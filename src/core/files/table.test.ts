@@ -72,6 +72,34 @@ describe("a CSV file", () => {
   });
 });
 
+describe("a stray quote mark", () => {
+  it("never swallows the lines after it, also when a later quote closes it", async () => {
+    const t = await readTable(
+      fileOf("a.csv", 'Bill No,Party,Net Amount\n1,"abc,100\n2,"def",200\n3,ghi,300\n'),
+    );
+    expect(texts(t).slice(1)).toEqual([
+      ["1", '"abc', "100"],
+      ["2", "def", "200"],
+      ["3", "ghi", "300"],
+    ]);
+    expect(lines(t)).toEqual([1, 2, 3, 4]);
+    expect(t.brokenQuote).toBe(true);
+  });
+
+  it("is told apart from a proper quote with spaces after it, and from inches", async () => {
+    const t = await readTable(fileOf("a.csv", '"A" ,5" pipe,"say ""hi"""\n'));
+    expect(texts(t)).toEqual([["A", '5" pipe', 'say "hi"']]);
+    expect(t.brokenQuote).toBe(false);
+  });
+
+  it("does not make a large broken file slow", async () => {
+    const started = Date.now();
+    const t = await readTable(fileOf("a.csv", 'x,"y\n'.repeat(60_000)));
+    expect(t.sheets[0]!.rows).toHaveLength(60_000);
+    expect(Date.now() - started).toBeLessThan(3000);
+  });
+});
+
 describe("an Excel file", () => {
   const styles =
     '<styleSheet><numFmts count="3"><numFmt numFmtId="164" formatCode="dd\\-mmm\\-yy"/><numFmt numFmtId="165" formatCode="0000"/><numFmt numFmtId="166" formatCode="&quot;Rs. &quot;#,##0.00"/></numFmts>' +
@@ -104,6 +132,42 @@ describe("an Excel file", () => {
     // A number shown with leading zeros is read as it is shown.
     expect(rows[2]!.cells[0]!.text).toBe("0012");
     expect(rows[2]!.cells[1]!.day).toBe("2025-12-10");
+  });
+
+  it("reads a number the way its format shows it, and keeps what the format says beside it", async () => {
+    const t = await readTable(
+      fileOf(
+        "a.xlsx",
+        makeXlsx(
+          [
+            {
+              name: "S",
+              data: '<row r="1"><c r="A1" s="1"><v>12</v></c><c r="B1" s="2"><v>7</v></c><c r="C1" s="3"><v>200</v></c><c r="D1" s="4"><v>5</v></c></row>',
+            },
+          ],
+          {
+            styles:
+              '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="&quot;INV-&quot;0000"/><numFmt numFmtId="165" formatCode="00\\/&quot;26&quot;"/><numFmt numFmtId="166" formatCode="#,##0.00&quot; Cr&quot;"/><numFmt numFmtId="167" formatCode="0"/></numFmts>' +
+              '<cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="165"/><xf numFmtId="166"/><xf numFmtId="167"/></cellXfs></styleSheet>',
+          },
+        ),
+      ),
+    );
+    const cells = t.sheets[0]!.rows[0]!.cells;
+    expect(cells.map((c) => c.text)).toEqual(["INV-0012", "07/26", "200", "5"]);
+    expect(cells[2]).toMatchObject({ number: 200, beside: " Cr" });
+  });
+
+  it("does not fill a wide sheet with empty cells", async () => {
+    const t = await readTable(
+      fileOf(
+        "a.xlsx",
+        makeXlsx([
+          { name: "S", data: '<row r="1"><c r="A1"><v>1</v></c><c r="XFD1" s="0"/></row>' },
+        ]),
+      ),
+    );
+    expect(t.sheets[0]!.rows[0]!.cells).toHaveLength(1);
   });
 
   it("knows the other calendar Excel can use", async () => {

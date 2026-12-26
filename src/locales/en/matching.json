@@ -25,7 +25,7 @@
     "size": "These lines are too large to send together. Export a shorter period.",
     "sameColumn": "Choose a different column for each.",
     "needColumns": "Choose the columns with the bill number and the amount.",
-    "brokenQuote": "A quote mark in this file is never closed. Look at the first lines below before you match."
+    "brokenQuote": "This file has a quote mark (\") in the wrong place. Before you match, compare the number of lines and the total below with your billing software."
   },
   "map": {
     "title": "Check the columns",
@@ -48,7 +48,11 @@
     "unreadLines": "{count} {count|line has|lines have} an amount or a date that cannot be read. {count|It is|They are} listed in the result.",
     "emptyLines": "{count} {count|line has|lines have} none of these columns filled and {count|is|are} left out.",
     "column": "Column {letter}",
-    "namedColumn": "{name} (column {letter})"
+    "namedColumn": "{name} (column {letter})",
+    "monthFirst": "HomeDesk reads the dates in this file with the month first.",
+    "dayFirst": "HomeDesk reads the dates in this file with the day first.",
+    "commaDecimal": "HomeDesk reads the comma in these amounts as the decimal sign.",
+    "dotDecimal": "HomeDesk reads the dot in these amounts as the decimal sign."
   },
   "period": {
     "from": "First bill date",
@@ -80,7 +84,8 @@
     "open": "{count} to look at",
     "showing": "{from} to {to} of {total}",
     "newer": "Newer",
-    "older": "Older"
+    "older": "Older",
+    "nothing": "Nothing was compared"
   },
   "result": {
     "title": "Bills of {from} to {to}",

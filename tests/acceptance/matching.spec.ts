@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { makeXlsx } from "../../src/core/files/test-zip";
 import { contextAs, expectNoSidewaysScroll, sql, W } from "./helpers";
@@ -90,7 +91,7 @@ for (const [who, width] of [
     const before = billsNow();
     try {
       await choose(page);
-      await expect(page.getByLabel(/^First bill date/)).toHaveValue("2023-12-01");
+      await expect(page.getByLabel(/^First bill date/)).toHaveValue("2023-12-30");
       await page.getByLabel(/^First bill date/).fill(FROM);
       await page.getByLabel(/^Last bill date/).fill(TO);
       await expect(page.getByText("1 line is outside these dates")).toBeVisible();
@@ -141,6 +142,26 @@ for (const [who, width] of [
     }
   });
 }
+
+test("a file that is refused can be repaired and chosen again under its own name", async ({
+  browser,
+  baseURL,
+}, info) => {
+  const ctx = await contextAs(browser, baseURL!, "demo.manager");
+  const page = await ctx.newPage();
+  await page.goto("/money/matching");
+  const file = page.getByLabel("Bill list from the billing software");
+  await untilLive(file);
+  const path = info.outputPath("bills.csv");
+  await writeFile(path, "<html><table></table></html>");
+  await file.setInputFiles(path);
+  await expect(page.getByRole("alert").filter({ hasText: "web page" })).toBeVisible();
+  await writeFile(path, "Bill No,Net\nS-1,5\n");
+  await file.setInputFiles(path);
+  await expect(page.getByText("1 line · total ₹5.00")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Check the columns" })).toBeFocused();
+  await ctx.close();
+});
 
 test("who may not match has no menu row and no page, and a result is not theirs to open", async ({
   browser,

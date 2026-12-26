@@ -45,11 +45,21 @@ export function HistoryList({
                       </span>
                     </span>
                     <span
-                      className={open ? "match-tag match-tag--look" : "match-tag match-tag--good"}
+                      className={
+                        open
+                          ? "match-tag match-tag--look"
+                          : u.matched_count
+                            ? "match-tag match-tag--good"
+                            : "match-tag"
+                      }
                     >
                       {open
                         ? t("matching.history.open", { count: f.count(open) })
-                        : t("matching.history.allMatch")}
+                        : t(
+                            u.matched_count
+                              ? "matching.history.allMatch"
+                              : "matching.history.nothing",
+                          )}
                     </span>
                   </Link>
                 </li>

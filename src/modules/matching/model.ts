@@ -1,7 +1,7 @@
 // What the matching screens and the server share. No database access here.
 import type { RegionalSettings } from "@/core/regional/formats";
 import type { ColumnMap } from "./lib/columns";
-import type { SentLine } from "./lib/lines";
+import type { PackedLines, SentLine } from "./lib/lines";
 
 export const RESULT_KINDS = [
   "amount_differs",
@@ -76,7 +76,7 @@ export interface MatchInput {
   to: string;
   fileName: string;
   columns: ColumnMap;
-  lines: SentLine[];
+  lines: PackedLines;
 }
 
 export const MATCHING_ERRORS = [
@@ -117,8 +117,9 @@ export const pageOf = (v: string | undefined): number => {
 };
 
 /**
- * The dates to compare when a file has just been read: the file's own first and last day. A file of
- * nearly a month is taken as the whole month, so a day with bills only in HomeDesk is not missed.
+ * The dates to compare when a file has just been read: the file's own first and last day. A file that
+ * begins and ends within three days of whole months is taken as whole months, so a day with bills only
+ * in HomeDesk is not missed.
  * Without days in the file: this month until today.
  */
 export function suggestPeriod(lines: SentLine[], today: string): { from: string; to: string } {
@@ -130,12 +131,14 @@ export function suggestPeriod(lines: SentLine[], today: string): { from: string;
     if (!to || day > to) to = day;
   }
   if (!from) return { from: `${today.slice(0, 8)}01`, to: today };
-  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
-  if (days < 24) return { from, to };
   const end = new Date(Date.UTC(Number(to.slice(0, 4)), Number(to.slice(5, 7)), 0))
     .toISOString()
     .slice(0, 10);
-  return { from: `${from.slice(0, 8)}01`, to: end > today && to <= today ? today : end };
+  const last = end > today && to <= today ? today : end;
+  const wholeMonths =
+    Number(from.slice(8)) <= 3 && Number(last.slice(8)) - Number(to.slice(8)) <= 3;
+  const long = Date.parse(to) - Date.parse(from) >= 24 * 86_400_000;
+  return wholeMonths && long ? { from: `${from.slice(0, 8)}01`, to: last } : { from, to };
 }
 
 export const outsideCount = (lines: SentLine[], from: string, to: string): number =>

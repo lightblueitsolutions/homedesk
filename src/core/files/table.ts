@@ -10,6 +10,8 @@ export interface Cell {
   number?: number;
   /** Excel only: the cell holds a day ("2026-04-30"). */
   day?: string;
+  /** Excel only: letters the number's format shows beside it (" Cr"), which are not in the number. */
+  beside?: string;
   /** Excel only: a formula with an error or with no saved answer. */
   noAnswer?: true;
 }
@@ -21,7 +23,7 @@ export interface Line {
 export interface Table {
   /** The sheets that hold anything, in the file's order. A CSV file has one, with no name. */
   sheets: Array<{ name: string; rows: Line[] }>;
-  /** CSV only: a quote mark was opened and never closed, so it was read as a plain letter. */
+  /** CSV only: a quote mark did not close its cell properly, so it was read as a plain letter. */
   brokenQuote: boolean;
 }
 
@@ -125,6 +127,15 @@ function parse(src: string, sep: string, most: number, first = 1) {
   // Where the open quote started, to go back to when it is never closed.
   let open = { at: -1, line: 0 };
   let literal = -1;
+  // A quote that closes nothing: read it as a letter and go on from there, so it takes no line with it.
+  const reopen = () => {
+    broken = true;
+    quoted = false;
+    literal = open.at;
+    line = open.line;
+    field = "";
+    return open.at;
+  };
   const endRow = () => {
     cells.push(plain(field));
     field = "";
@@ -134,13 +145,7 @@ function parse(src: string, sep: string, most: number, first = 1) {
   for (let i = 0; i <= src.length; i += 1) {
     if (i === src.length) {
       if (!quoted) break;
-      // Never closed: read that quote as a letter and go on from there.
-      broken = true;
-      quoted = false;
-      literal = open.at;
-      line = open.line;
-      field = "";
-      i = open.at;
+      i = reopen();
     }
     const ch = src[i]!;
     if (quoted) {
@@ -148,7 +153,16 @@ function parse(src: string, sep: string, most: number, first = 1) {
         if (src[i + 1] === '"') {
           field += '"';
           i += 1;
-        } else quoted = false;
+        } else {
+          // Only the end of the cell may follow, with spaces at most.
+          let next = i + 1;
+          while (src[next] === " ") next += 1;
+          const end = src[next];
+          if (end === undefined || end === sep || end === "\n" || end === "\r") {
+            quoted = false;
+            i = next - 1;
+          } else i = reopen() - 1;
+        }
       } else {
         if (ch === "\n" || (ch === "\r" && src[i + 1] !== "\n")) line += 1;
         field += ch;
@@ -219,7 +233,18 @@ async function excelTable(buf: ArrayBuffer): Promise<Table> {
   return { sheets, brokenQuote: false };
 }
 
-type Look = { kind: "day" } | { kind: "zeros"; width: number } | null;
+type Look =
+  | { kind: "day" }
+  /** Text and zeros: 12 is shown as INV-0012. */
+  | { kind: "zeros"; before: string; width: number; after: string }
+  | { kind: "beside"; text: string }
+  | null;
+
+/** The texts of a number format, with or without quote marks: "INV-" and \/ and plain signs. */
+const FORMAT_TEXT = /"([^"]*)"|\\(.)|([-/():. ])/g;
+const formatText = (s: string) => s.replace(FORMAT_TEXT, (_, a, b, c) => a ?? b ?? c ?? "");
+const TEXT_PART = `((?:"[^"]*"|\\\\.|[-/(): ])*)`;
+const ZEROS = new RegExp(`^${TEXT_PART}(0+)${TEXT_PART}$`);
 
 /** For each cell style: whether its number is shown as a day, or filled up with zeros. */
 function cellLooks(styles: string): Look[] {
@@ -233,9 +258,18 @@ function cellLooks(styles: string): Look[] {
     const id = Number(/\bnumFmtId="(\d+)"/.exec(m[1]!)?.[1] ?? 0);
     if ((id >= 14 && id <= 17) || id === 22) return { kind: "day" };
     const code = (codes.get(id) ?? "").split(";")[0]!;
-    if (/^0{2,}$/.test(code)) return { kind: "zeros", width: code.length };
+    const z = ZEROS.exec(code);
+    if (z && code !== "0")
+      return {
+        kind: "zeros",
+        before: formatText(z[1]!),
+        width: z[2]!.length,
+        after: formatText(z[3]!),
+      };
     const bare = code.replace(/"[^"]*"|\\.|\[[^\]]*\]|_./g, "").toLowerCase();
-    return /[yd]/.test(bare) && !/[0#]/.test(bare) ? { kind: "day" } : null;
+    if (/[yd]/.test(bare) && !/[0#]/.test(bare)) return { kind: "day" };
+    const text = [...code.matchAll(/"([^"]*)"/g)].map((q) => q[1]).join("");
+    return text.trim() ? { kind: "beside", text } : null;
   });
 }
 
@@ -253,6 +287,9 @@ function numberText(n: number): string {
   return String(Number(n.toPrecision(15)));
 }
 
+const MAX_COLUMNS = 500;
+const NOTHING: Cell = { text: "" };
+
 function sheetRows(xml: string, shared: string[], looks: Look[], from1904: boolean): Line[] {
   const rows: Line[] = [];
   let last = 0;
@@ -265,9 +302,14 @@ function sheetRows(xml: string, shared: string[], looks: Look[], from1904: boole
       const body = cm[2] ?? "";
       const ref = /\br="([A-Z]+)\d+"/.exec(at)?.[1];
       const idx = ref ? columnIndex(ref) : cells.length;
-      if (idx > 16384) continue;
-      while (cells.length < idx) cells.push({ text: "" });
-      cells[idx] = readCell(at, body, shared, looks, from1904);
+      const cell = readCell(at, body, shared, looks, from1904);
+      // A sheet can be 16,384 columns wide with nothing in them but colour.
+      if ((cell.text === "" && !cell.noAnswer) || idx >= MAX_COLUMNS) {
+        if (!ref) cells.push(NOTHING);
+        continue;
+      }
+      while (cells.length < idx) cells.push(NOTHING);
+      cells[idx] = cell;
     }
     if (cells.some((c) => c.text.trim() !== "" || c.noAnswer)) rows.push({ line, cells });
   }
@@ -299,8 +341,12 @@ function readCell(
     if (day) return { text: day, day };
   }
   const text = numberText(n);
-  return {
-    text: look?.kind === "zeros" && n >= 0 ? text.padStart(look.width, "0") : text,
-    number: n,
-  };
+  if (look?.kind === "zeros" && n >= 0 && Number.isInteger(n))
+    return {
+      text: look.before + text.padStart(look.width, "0") + look.after,
+      number: n,
+      ...(/[a-z]/i.test(look.before + look.after) ? { beside: look.before + look.after } : {}),
+    };
+  if (look?.kind === "beside") return { text, number: n, beside: look.text };
+  return { text, number: n };
 }

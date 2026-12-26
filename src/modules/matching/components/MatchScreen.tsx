@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton, Button, Card, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -17,7 +17,7 @@ import {
   type ColumnLabel,
   type Columns,
 } from "../lib/columns";
-import { linesToSend, MAX_FILE_MB, MAX_LINES } from "../lib/lines";
+import { linesToSend, MAX_FILE_MB, MAX_LINES, packLines } from "../lib/lines";
 import {
   outsideCount,
   readTotal,
@@ -66,6 +66,15 @@ export function MatchScreen({
   // A file picked before the screen's buttons came alive is read as soon as it is ready (DL-2830).
   const earlyFileRead = useRef(false);
 
+  // The two steps replace each other: whoever does not see that is taken to the new one.
+  const step = useRef<HTMLDivElement>(null);
+  const isChosen = chosen !== null;
+  const wasChosen = useRef(isChosen);
+  useEffect(() => {
+    if (wasChosen.current !== isChosen) step.current?.focus();
+    wasChosen.current = isChosen;
+  }, [isChosen]);
+
   const place = places.find((p) => p.id === placeId) ?? places[0];
   const formats = useMemo(
     () => (place?.settings ? bindFormats(place.settings) : company),
@@ -105,58 +114,71 @@ export function MatchScreen({
 
   if (!chosen || !rows || !sent)
     return (
-      <Card title={t("matching.upload.title")}>
-        <div className="match-form">
-          {places.length > 1 ? (
-            <Field label={t("matching.upload.place")} required>
-              <Select
-                value={placeId}
-                onChange={(e) => setPlaceId(e.target.value)}
-                options={places.map((p) => ({
-                  value: p.id,
-                  label: p.is_active ? p.name : t("matching.upload.closedPlace", { name: p.name }),
-                }))}
+      <div
+        ref={step}
+        tabIndex={-1}
+        role="group"
+        aria-label={t("matching.upload.title")}
+        className="match-step"
+      >
+        <Card title={t("matching.upload.title")}>
+          <div className="match-form">
+            {places.length > 1 ? (
+              <Field label={t("matching.upload.place")} required>
+                <Select
+                  value={placeId}
+                  onChange={(e) => setPlaceId(e.target.value)}
+                  options={places.map((p) => ({
+                    value: p.id,
+                    label: p.is_active
+                      ? p.name
+                      : t("matching.upload.closedPlace", { name: p.name }),
+                  }))}
+                />
+              </Field>
+            ) : null}
+            <Field
+              label={t("matching.upload.file")}
+              hint={t("matching.upload.help", {
+                mb: String(MAX_FILE_MB),
+                lines: company.count(MAX_LINES),
+              })}
+            >
+              <input
+                className="match-file"
+                type="file"
+                accept=".csv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ref={(el) => {
+                  const f = el?.files?.[0];
+                  if (f && !earlyFileRead.current) {
+                    earlyFileRead.current = true;
+                    void readFile(f);
+                  }
+                }}
+                disabled={reading}
+                onChange={(e) => {
+                  earlyFileRead.current = true;
+                  const f = e.target.files?.[0];
+                  // The same file, repaired, can be chosen again.
+                  e.target.value = "";
+                  if (f) void readFile(f);
+                }}
               />
             </Field>
+          </div>
+          {reading ? (
+            <p className="match-muted" role="status">
+              {t("matching.upload.reading")}
+            </p>
           ) : null}
-          <Field
-            label={t("matching.upload.file")}
-            hint={t("matching.upload.help", {
-              mb: String(MAX_FILE_MB),
-              lines: company.count(MAX_LINES),
-            })}
-          >
-            <input
-              className="match-file"
-              type="file"
-              accept=".csv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              ref={(el) => {
-                const f = el?.files?.[0];
-                if (f && !earlyFileRead.current) {
-                  earlyFileRead.current = true;
-                  void readFile(f);
-                }
-              }}
-              onChange={(e) => {
-                earlyFileRead.current = true;
-                const f = e.target.files?.[0];
-                if (f) void readFile(f);
-              }}
-            />
-          </Field>
-        </div>
-        {reading ? (
-          <p className="match-muted" role="status">
-            {t("matching.upload.reading")}
-          </p>
-        ) : null}
-        {problem ? (
-          <p className="match-error" role="alert">
-            {problem}
-          </p>
-        ) : null}
-        <p className="match-muted">{t("matching.upload.privacy")}</p>
-      </Card>
+          {problem ? (
+            <p className="match-error" role="alert">
+              {problem}
+            </p>
+          ) : null}
+          <p className="match-muted">{t("matching.upload.privacy")}</p>
+        </Card>
+      </div>
     );
 
   const change = (next: Partial<Chosen>) => {
@@ -211,7 +233,7 @@ export function MatchScreen({
           amount: labels[amount]!.value,
           ...(date >= 0 ? { date: labels[date]!.value } : {}),
         },
-        lines: sent.lines,
+        lines: packLines(sent.lines),
       });
       if (r.ok) return router.push(`/money/matching/${r.data.id}`);
       setProblem(t(`matching.errors.${r.error}`));
@@ -240,173 +262,197 @@ export function MatchScreen({
       dateRead: Boolean(l[3]),
     };
   });
+  const usual = formats.settings;
+  const commaFormat = usual.numberFormat === "dot_comma" || usual.numberFormat === "space_comma";
+  const notes: string[] = [];
+  if (sent.otherWay.date)
+    notes.push(
+      t(usual.dateFormat === "MM/DD/YYYY" ? "matching.map.dayFirst" : "matching.map.monthFirst"),
+    );
+  if (sent.otherWay.amount)
+    notes.push(t(commaFormat ? "matching.map.dotDecimal" : "matching.map.commaDecimal"));
   const unreadLines = sent.lines.filter((l) => l[2] === "" || l[3] === "").length;
 
   return (
-    <Card
-      title={t("matching.map.title")}
-      subtitle={[places.length > 1 ? place?.name : null, chosen.fileName]
-        .filter(Boolean)
-        .join(" · ")}
-      actions={
-        <Button variant="secondary" size="sm" disabled={busy} onClick={() => setChosen(null)}>
-          {t("matching.upload.other")}
-        </Button>
-      }
+    <div
+      ref={step}
+      tabIndex={-1}
+      role="group"
+      aria-label={t("matching.map.title")}
+      className="match-step"
     >
-      {remembered ? <p className="match-muted">{t("matching.map.remembered")}</p> : null}
-      {chosen.table.brokenQuote ? (
-        <p className="match-warning">{t("matching.problems.brokenQuote")}</p>
-      ) : null}
-      <div className="match-form">
-        {chosen.table.sheets.length > 1 ? (
-          <Field label={t("matching.map.sheet")}>
+      <Card
+        title={t("matching.map.title")}
+        subtitle={[places.length > 1 ? place?.name : null, chosen.fileName]
+          .filter(Boolean)
+          .join(" · ")}
+        actions={
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setChosen(null)}>
+            {t("matching.upload.other")}
+          </Button>
+        }
+      >
+        {remembered ? <p className="match-muted">{t("matching.map.remembered")}</p> : null}
+        {chosen.table.brokenQuote ? (
+          <p className="match-warning">{t("matching.problems.brokenQuote")}</p>
+        ) : null}
+        <div className="match-form">
+          {chosen.table.sheets.length > 1 ? (
+            <Field label={t("matching.map.sheet")}>
+              <Select
+                value={String(chosen.sheet)}
+                onChange={(e) =>
+                  change(start(chosen.fileName, chosen.table, Number(e.target.value)))
+                }
+                options={chosen.table.sheets.map((s, i) => ({ value: String(i), label: s.name }))}
+              />
+            </Field>
+          ) : null}
+          <Field label={t("matching.map.header")}>
             <Select
-              value={String(chosen.sheet)}
-              onChange={(e) => change(start(chosen.fileName, chosen.table, Number(e.target.value)))}
-              options={chosen.table.sheets.map((s, i) => ({ value: String(i), label: s.name }))}
+              value={String(header)}
+              onChange={(e) => setHeader(Number(e.target.value))}
+              options={[
+                ...rows.slice(0, HEADER_LINES).map((r, i) => ({
+                  value: String(i),
+                  label: t("matching.map.headerLine", {
+                    line: r.line,
+                    text: shorten(
+                      r.cells
+                        .map((c) => c.text.trim())
+                        .filter(Boolean)
+                        .join(", "),
+                    ),
+                  }),
+                })),
+                { value: "-1", label: t("matching.map.noHeader") },
+              ]}
             />
           </Field>
-        ) : null}
-        <Field label={t("matching.map.header")}>
-          <Select
-            value={String(header)}
-            onChange={(e) => setHeader(Number(e.target.value))}
-            options={[
-              ...rows.slice(0, HEADER_LINES).map((r, i) => ({
-                value: String(i),
-                label: t("matching.map.headerLine", {
-                  line: r.line,
-                  text: shorten(
-                    r.cells
-                      .map((c) => c.text.trim())
-                      .filter(Boolean)
-                      .join(", "),
-                  ),
-                }),
-              })),
-              { value: "-1", label: t("matching.map.noHeader") },
-            ]}
-          />
-        </Field>
-        <Field label={t("matching.map.number")} required>
-          <Select
-            value={String(number)}
-            onChange={(e) => change({ columns: { ...columns, number: Number(e.target.value) } })}
-            options={[{ value: "-1", label: t("matching.map.choose") }, ...options]}
-          />
-        </Field>
-        <Field label={t("matching.map.amount")} required>
-          <Select
-            value={String(amount)}
-            onChange={(e) => change({ columns: { ...columns, amount: Number(e.target.value) } })}
-            options={[{ value: "-1", label: t("matching.map.choose") }, ...options]}
-          />
-        </Field>
-        <Field label={t("matching.map.date")}>
-          <Select
-            value={String(date)}
-            onChange={(e) => change({ columns: { ...columns, date: Number(e.target.value) } })}
-            options={[{ value: "-1", label: t("matching.map.noDate") }, ...options]}
-          />
-        </Field>
-      </div>
+          <Field label={t("matching.map.number")} required>
+            <Select
+              value={String(number)}
+              onChange={(e) => change({ columns: { ...columns, number: Number(e.target.value) } })}
+              options={[{ value: "-1", label: t("matching.map.choose") }, ...options]}
+            />
+          </Field>
+          <Field label={t("matching.map.amount")} required>
+            <Select
+              value={String(amount)}
+              onChange={(e) => change({ columns: { ...columns, amount: Number(e.target.value) } })}
+              options={[{ value: "-1", label: t("matching.map.choose") }, ...options]}
+            />
+          </Field>
+          <Field label={t("matching.map.date")}>
+            <Select
+              value={String(date)}
+              onChange={(e) => change({ columns: { ...columns, date: Number(e.target.value) } })}
+              options={[{ value: "-1", label: t("matching.map.noDate") }, ...options]}
+            />
+          </Field>
+        </div>
 
-      {stop ? (
-        <p className="match-error" role="status">
-          {stop}
-        </p>
-      ) : (
-        <>
-          <section className="match-preview">
-            <h3 className="match-h3">{t("matching.map.preview")}</h3>
-            <table className="match-table match-table--small">
-              <thead>
-                <tr>
-                  <th scope="col">{t("matching.map.line")}</th>
-                  <th scope="col">{t("matching.map.number")}</th>
-                  {date >= 0 ? <th scope="col">{t("matching.result.columns.date")}</th> : null}
-                  <th scope="col" className="match-num">
-                    {t("matching.map.amount")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {preview.map((p) => (
-                  <tr key={p.line}>
-                    <td className="match-short">{p.line}</td>
-                    <td>{p.number}</td>
-                    {date >= 0 ? (
-                      <td className={p.dateRead ? "match-short" : undefined}>{p.date}</td>
-                    ) : null}
-                    <td className="match-num">{p.amount}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="match-strong">
-              {t("matching.map.facts", {
-                count: company.count(sent.lines.length),
-                total: formats.money(readTotal(sent.lines)),
-              })}
-            </p>
-            <p className="match-muted">{t("matching.map.factsHelp")}</p>
-            {unreadLines ? (
-              <p className="match-warning">
-                {t("matching.map.unreadLines", { count: company.count(unreadLines) })}
-              </p>
-            ) : null}
-            {sent.empty ? (
-              <p className="match-muted">
-                {t("matching.map.emptyLines", { count: company.count(sent.empty) })}
-              </p>
-            ) : null}
-          </section>
-
-          <div className="match-form">
-            <Field label={t("matching.period.from")} required>
-              <Input
-                type="date"
-                value={period.from}
-                onChange={(e) => change({ period: { ...period, from: e.target.value } })}
-              />
-            </Field>
-            <Field label={t("matching.period.to")} required>
-              <Input
-                type="date"
-                value={period.to}
-                onChange={(e) => change({ period: { ...period, to: e.target.value } })}
-              />
-            </Field>
-          </div>
-          <p className="match-muted">
-            {t(date >= 0 ? "matching.period.help" : "matching.period.noDate")}
+        {stop ? (
+          <p className="match-error" role="status">
+            {stop}
           </p>
-          {outside && period.from && period.to ? (
-            <p className="match-warning">
-              {t("matching.period.outside", { count: company.count(outside) })}
+        ) : (
+          <>
+            <section className="match-preview">
+              <h3 className="match-h3">{t("matching.map.preview")}</h3>
+              <table className="match-table match-table--small">
+                <thead>
+                  <tr>
+                    <th scope="col">{t("matching.map.line")}</th>
+                    <th scope="col">{t("matching.map.number")}</th>
+                    {date >= 0 ? <th scope="col">{t("matching.result.columns.date")}</th> : null}
+                    <th scope="col" className="match-num">
+                      {t("matching.map.amount")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.map((p) => (
+                    <tr key={p.line}>
+                      <td className="match-short">{p.line}</td>
+                      <td>{p.number}</td>
+                      {date >= 0 ? (
+                        <td className={p.dateRead ? "match-short" : undefined}>{p.date}</td>
+                      ) : null}
+                      <td className="match-num">{p.amount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="match-strong">
+                {t("matching.map.facts", {
+                  count: company.count(sent.lines.length),
+                  total: formats.money(readTotal(sent.lines)),
+                })}
+              </p>
+              <p className="match-muted">{t("matching.map.factsHelp")}</p>
+              {notes.map((n) => (
+                <p key={n} className="match-warning">
+                  {n}
+                </p>
+              ))}
+              {unreadLines ? (
+                <p className="match-warning">
+                  {t("matching.map.unreadLines", { count: company.count(unreadLines) })}
+                </p>
+              ) : null}
+              {sent.empty ? (
+                <p className="match-muted">
+                  {t("matching.map.emptyLines", { count: company.count(sent.empty) })}
+                </p>
+              ) : null}
+            </section>
+
+            <div className="match-form">
+              <Field label={t("matching.period.from")} required>
+                <Input
+                  type="date"
+                  value={period.from}
+                  onChange={(e) => change({ period: { ...period, from: e.target.value } })}
+                />
+              </Field>
+              <Field label={t("matching.period.to")} required>
+                <Input
+                  type="date"
+                  value={period.to}
+                  onChange={(e) => change({ period: { ...period, to: e.target.value } })}
+                />
+              </Field>
+            </div>
+            <p className="match-muted">
+              {t(date >= 0 ? "matching.period.help" : "matching.period.noDate")}
             </p>
-          ) : null}
-        </>
-      )}
-      {problem ? (
-        <p className="match-error" role="alert">
-          {problem}
-        </p>
-      ) : null}
-      <div className="match-actions">
-        <ActionButton
-          variant="primary"
-          onAction={run}
-          busy={busy}
-          busyLabel={t("matching.running")}
-          doneLabel={false}
-          disabled={stop !== null || !period.from || !period.to}
-        >
-          {t("matching.run")}
-        </ActionButton>
-      </div>
-    </Card>
+            {outside && period.from && period.to ? (
+              <p className="match-warning">
+                {t("matching.period.outside", { count: company.count(outside) })}
+              </p>
+            ) : null}
+          </>
+        )}
+        {problem ? (
+          <p className="match-error" role="alert">
+            {problem}
+          </p>
+        ) : null}
+        <div className="match-actions">
+          <ActionButton
+            variant="primary"
+            onAction={run}
+            busy={busy}
+            busyLabel={t("matching.running")}
+            doneLabel={false}
+            disabled={stop !== null || !period.from || !period.to}
+          >
+            {t("matching.run")}
+          </ActionButton>
+        </div>
+      </Card>
+    </div>
   );
 }
 

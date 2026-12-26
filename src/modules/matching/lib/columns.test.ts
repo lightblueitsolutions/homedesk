@@ -30,6 +30,8 @@ describe("finding the line with the column names", () => {
     expect(findHeader(sheet(["S1", "100", "01/04/2026"], ["S2", "200", "02/04/2026"]), null)).toBe(
       -1,
     );
+    // A bill with an amount and a day in words is still a bill.
+    expect(findHeader(sheet(["INV-1", "Rs 500", "5 Apr 2026"]), null)).toBe(-1);
     expect(columnLabels(sheet(["S1", "100"]), -1)).toEqual([
       { value: "Column A", name: null, letter: "A" },
       { value: "Column B", name: null, letter: "B" },

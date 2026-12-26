@@ -18,6 +18,10 @@ describe("the dates that are suggested", () => {
     expect(suggestPeriod(f, "2026-05-02")).toEqual({ from: "2026-04-01", to: "2026-04-30" });
     expect(suggestPeriod(f, "2026-04-29")).toEqual({ from: "2026-04-01", to: "2026-04-29" });
   });
+  it("are not widened for a file that starts or ends in the middle of a month", () => {
+    const f = [line("2026-03-15"), line("2026-04-14")];
+    expect(suggestPeriod(f, "2026-05-02")).toEqual({ from: "2026-03-15", to: "2026-04-14" });
+  });
   it("are this month until today when the file has no days", () => {
     expect(suggestPeriod([line(null)], "2026-05-02")).toEqual({
       from: "2026-05-01",

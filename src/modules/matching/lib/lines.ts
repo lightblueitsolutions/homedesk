@@ -20,6 +20,47 @@ export interface SentLines {
   /** Lines whose amount or day could not be read: sent, and shown in the result. */
   unread: { amount: number; date: number };
   tooMany: "lines" | "size" | null;
+  /** The file writes these the other way than the company, and is read its own way. */
+  otherWay: { amount: boolean; date: boolean };
+}
+
+/** The lines on their way to the server: days as a count from the first one, to fit in one request. */
+export interface PackedLines {
+  first: string;
+  /** The last part: days after `first`, -1 for a day that could not be read, null for no date column. */
+  lines: Array<[number, string, string, number | null]>;
+}
+
+const DAY = 86_400_000;
+
+export function packLines(lines: SentLine[]): PackedLines {
+  const first = lines.reduce((f, [, , , d]) => (d && (!f || d < f) ? d : f), "") || "2000-01-01";
+  const start = Date.parse(first);
+  const count = (d: string | null) =>
+    d === null ? null : d === "" ? -1 : Math.round((Date.parse(d) - start) / DAY);
+  return { first, lines: lines.map(([line, no, amount, d]) => [line, no, amount, count(d)]) };
+}
+
+/** The same lines again, or null when this is not what the page sends. */
+export function unpackLines(packed: unknown): SentLine[] | null {
+  const p = packed as Partial<PackedLines> | null;
+  if (!p || typeof p !== "object" || !Array.isArray(p.lines)) return null;
+  const start =
+    typeof p.first === "string" && /^\d{4}-\d\d-\d\d$/.test(p.first) ? Date.parse(p.first) : NaN;
+  if (Number.isNaN(start)) return null;
+  const out: SentLine[] = [];
+  for (const l of p.lines as unknown[]) {
+    if (!Array.isArray(l) || l.length !== 4) return null;
+    const [line, no, amount, n] = l as [unknown, unknown, unknown, unknown];
+    if (typeof line !== "number" || typeof no !== "string" || typeof amount !== "string")
+      return null;
+    if (n === null) out.push([line, no, amount, null]);
+    else if (n === -1) out.push([line, no, amount, ""]);
+    else if (typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 100_000)
+      out.push([line, no, amount, new Date(start + n * DAY).toISOString().slice(0, 10)]);
+    else return null;
+  }
+  return out;
 }
 
 export function linesToSend(
@@ -32,7 +73,13 @@ export function linesToSend(
   const column = (i: number) => data.flatMap((r) => (i >= 0 && r.cells[i] ? [r.cells[i]] : []));
   const amount = amountReader(column(columns.amount), settings.numberFormat, settings.currencyCode);
   const day = dayReader(column(columns.date), settings.dateFormat);
-  const out: SentLines = { lines: [], empty: 0, unread: { amount: 0, date: 0 }, tooMany: null };
+  const out: SentLines = {
+    lines: [],
+    empty: 0,
+    unread: { amount: 0, date: 0 },
+    tooMany: null,
+    otherWay: { amount: amount.other, date: day.other },
+  };
   const filled = (r: Line, i: number) => {
     const c = i >= 0 ? r.cells[i] : undefined;
     return c !== undefined && (c.text.trim() !== "" || c.noAnswer === true);
@@ -54,7 +101,7 @@ export function linesToSend(
     out.lines.push([r.line, number, a ?? "", d]);
   }
   if (out.lines.length > MAX_LINES) out.tooMany = "lines";
-  else if (new TextEncoder().encode(JSON.stringify(out.lines)).length > MAX_SEND_BYTES)
+  else if (new TextEncoder().encode(JSON.stringify(packLines(out.lines))).length > MAX_SEND_BYTES)
     out.tooMany = "size";
   return out;
 }

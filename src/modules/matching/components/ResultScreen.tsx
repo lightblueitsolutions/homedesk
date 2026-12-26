@@ -234,7 +234,7 @@ function Rows({
     amount_differs: [number, date, billing, homedesk, difference, order],
     billing_only: [number, date, billing, lines, note],
     homedesk_only: [number, homedesk, order],
-    duplicate: [number, billing, homedesk, lines, order],
+    duplicate: [number, billing, homedesk, lines, note, order],
     unreadable: [number, billing, date, lines, note],
   };
 

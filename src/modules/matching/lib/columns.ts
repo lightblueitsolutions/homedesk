@@ -118,8 +118,9 @@ export function findHeader(rows: Line[], last: ColumnMap | null): number {
     const names = filled.map((c) => clean(c.text));
     const known = names.filter((n) => lastNames.includes(n)).length * 100;
     const common = names.filter((n) => usual.has(n)).length * 10;
-    // Without a known name, a line of names has at least two texts.
-    const score = known + common || (filled.length > 1 ? 1 : 0);
+    // Without a known name, a line of names has at least two texts and no digits.
+    const plain = filled.length > 1 && !filled.some((c) => /\d/.test(c.text));
+    const score = known + common || (plain ? 1 : 0);
     if (score > bestScore) {
       best = i;
       bestScore = score;

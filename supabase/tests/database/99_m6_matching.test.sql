@@ -236,6 +236,12 @@ select is((select string_agg(problem, ' ' order by file_row_number) from public.
 create temp table dateless as select pg_temp.door(:a_owner, 'compare', pg_temp.args('[[2, "INV-102", "700", null]]', '{"column_map": {"number": "A", "amount": "B"}}')) as answer;
 select is((select matched_count || ' ' || unreadable_count from public.reconciliation_uploads where id = (select (answer ->> 'id')::uuid from dateless)), '1 0', 'without a date column, every line is compared');
 
+create temp table torn as select pg_temp.door(:a_owner, 'compare', pg_temp.args('[[2, "INV-109", "120", null], [3, "INV-109", "", null], [4, "0012", "5", null], [5, "12", "5", null]]', '{"column_map": {"number": "A", "amount": "B"}}')) as answer;
+select is((select concat(result, ' ', problem, ' ', coalesce(billing_amount::text, 'none')) from public.reconciliation_rows where upload_id = (select (answer ->> 'id')::uuid from torn) and invoice_number = 'INV-109'),
+  'duplicate amount_unreadable none', 'a repeated number with an unreadable amount says so and has no half sum');
+select is((select hint || hint_value from public.reconciliation_rows where upload_id = (select (answer ->> 'id')::uuid from torn) and invoice_number = '12'),
+  'leading_zeros0012', 'the hint about zeros also names a bill that matched another line');
+
 -- ---------------------------------------------------------------- 6. pressed twice
 create temp table twice (id text);
 do $$

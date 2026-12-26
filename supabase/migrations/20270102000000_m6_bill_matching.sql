@@ -56,7 +56,8 @@ alter table public.reconciliation_rows
     check (result = 'homedesk_only' or (file_row_number is not null and (billing_amount is not null or problem is not null or result = 'duplicate'))),
   add constraint reconciliation_rows_homedesk_check
     check (result in ('billing_only', 'duplicate', 'unreadable') or homedesk_amount is not null),
-  add constraint reconciliation_rows_unreadable_check check ((result = 'unreadable') = (problem is not null)),
+  add constraint reconciliation_rows_unreadable_check
+    check (case result when 'unreadable' then problem is not null when 'duplicate' then true else problem is null end),
   add constraint reconciliation_rows_number_check check (invoice_number is not null or problem = 'number_missing');
 comment on column public.reconciliation_rows.invoice_number is 'The number as the file has it; as HomeDesk has it when the file does not.';
 comment on column public.reconciliation_rows.orders is 'The orders behind the number in HomeDesk on that day: id, number, amount, cancelled.';
@@ -150,7 +151,8 @@ begin
   ), billing as materialized (
     select app.reconciliation_key(l.number) as key, min(l.line) as line, array_agg(l.line order by l.line) as file_lines,
            (array_agg(l.number order by l.line))[1] as number, (array_agg(l.day order by l.line))[1] as day,
-           sum(l.amount) as amount, min(l.problem) as problem
+           -- Half a sum says nothing: none when one of the lines cannot be read.
+           case when bool_and(l.amount is not null) then sum(l.amount) end as amount, min(l.problem) as problem
     from lines l
     where not l.is_outside and coalesce(l.problem, '') not in ('number_missing', 'number_unreadable')
     group by 1
@@ -180,7 +182,7 @@ begin
                 else 'amount_differs' end as result,
            coalesce(f.key, h.key) as key, coalesce(f.number, h.number) as number, h.number as homedesk_number, f.line,
            f.file_lines, f.amount as billing_amount, f.day, h.amount as homedesk_amount, coalesce(h.orders, '[]'::jsonb) as orders,
-           case when h.n = 1 then h.job_id end as job_id, case when cardinality(f.file_lines) = 1 then f.problem end as problem
+           case when h.n = 1 then h.job_id end as job_id, f.problem
     from billing f
     full join homedesk h on h.key = f.key
     union all
@@ -189,8 +191,8 @@ begin
     where not l.is_outside and l.problem in ('number_missing', 'number_unreadable')
   ), kept as materialized (
     select * from compared c where not (c.result = 'homedesk_only' and c.homedesk_amount = 0)
-  ), only_here as materialized (
-    select app.reconciliation_loose_key(k.key) as loose, min(k.number) as number from kept k where k.result = 'homedesk_only' group by 1
+  ), in_homedesk as materialized (
+    select app.reconciliation_loose_key(k.key) as loose, min(k.homedesk_number) as number from kept k where k.homedesk_amount is not null group by 1
   ), saved as (
     insert into public.reconciliation_uploads (id, tenant_id, branch_id, file_name, column_map, compared_from, compared_to, row_count,
       matched_count, amount_differs_count, billing_only_count, homedesk_only_count, duplicate_count, unreadable_count,
@@ -229,7 +231,7 @@ begin
       and app.reconciliation_key(r.invoice_number) = k.key and r.branch_id = any (v_mine)
       and not (r.branch_id = v_branch and r.business_date between v_from and v_to)
     order by (r.branch_id = v_branch) desc, r.business_date desc, r.id limit 1) e on true
-  left join only_here o on k.result = 'billing_only' and o.loose = app.reconciliation_loose_key(k.key);
+  left join in_homedesk o on k.result = 'billing_only' and o.loose = app.reconciliation_loose_key(k.key);
 
   return jsonb_build_object('id', v_id);
 end;

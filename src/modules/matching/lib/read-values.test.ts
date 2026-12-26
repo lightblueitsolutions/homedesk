@@ -83,13 +83,19 @@ describe("amounts", () => {
     ).toEqual([...Array(12).fill(null), "1180.00"]);
   });
 
-  it("is not turned over by one odd line", () => {
-    expect(amounts(["1,180", "2,360", "3,540", "1,23"])).toEqual([
-      "1180.00",
-      "2360.00",
-      "3540.00",
+  it("leaves unclear amounts unread when one odd line speaks against the company's way", () => {
+    // 1,180 is 1180 or 1.18, and the only clear line says the second: nobody can know.
+    expect(amounts(["1,180", "2,360", "3,540", "500", "1,23"])).toEqual([
+      null,
+      null,
+      null,
+      "500.00",
       null,
     ]);
+    expect(amounts(["1.180", "2.500", "12.750", "1.180,50"])).toEqual([null, null, null, null]);
+    // Many clear lines and one odd one: the odd one stays unread, the others are sure.
+    const file = [...Array(12).fill("1,250.00"), "1,180", "1,23"];
+    expect(amounts(file)).toEqual([...Array(12).fill("1250.00"), "1180.00", null]);
   });
 
   it("knows a comma as the decimal sign: by the company, or by the file itself", () => {
@@ -106,9 +112,19 @@ describe("amounts", () => {
     expect(amounts(["1.234,50", "1,234.50"], "indian")).toEqual([null, "1234.50"]);
   });
 
-  it("reads Dr and Cr only when the whole file has the same one", () => {
-    expect(amounts(["1,180.00 Cr", "20.00 Cr.", "5"])).toEqual(["1180.00", "20.00", "5.00"]);
+  it("reads Dr and Cr only when every amount in the file has the same one", () => {
+    expect(amounts(["1,180.00 Cr", "20.00 Cr.", "0"])).toEqual(["1180.00", "20.00", "0.00"]);
     expect(amounts(["1,180.00 Cr", "20.00 Dr"])).toEqual([null, null]);
+    // Most likely a bill that was given back: not guessed, and never counted as a sale.
+    expect(amounts(["1000.00", "1200.00", "200.00 Cr"])).toEqual(["1000.00", "1200.00", null]);
+    const excel = [c("1000", { number: 1000 }), c("200", { number: 200, beside: " Cr" })];
+    const read = amountReader(excel, "indian", "INR");
+    expect(excel.map(read)).toEqual(["1000.00", null]);
+  });
+
+  it("reads a space inside an amount only where spaces part the thousands", () => {
+    expect(amounts(["100 200", "12 34"])).toEqual([null, null]);
+    expect(amounts(["100 200", "12 34"], "space_comma")).toEqual(["100200.00", null]);
   });
 
   it("takes numbers from Excel as they are, without the dust of its sums", () => {
@@ -143,6 +159,14 @@ describe("days", () => {
   it("follows the file when the file plainly uses the other order", () => {
     expect(days(["01/05/2026", "01/25/2026"])).toEqual(["2026-01-05", "2026-01-25"]);
     expect(days(["05/01/2026", "25/01/2026"], "MM/DD/YYYY")).toEqual(["2026-01-05", "2026-01-25"]);
+    // One odd line does not turn the others over; what is unclear is not guessed.
+    expect(days(["03/04/2026", "05/04/2026", "07/07/2026", "06/04/2026", "04/13/2026"])).toEqual([
+      null,
+      null,
+      "2026-07-07",
+      null,
+      null,
+    ]);
     // Both orders in one file: the company's, and the other lines stay unread.
     expect(days(["25/01/2026", "01/26/2026"])).toEqual(["2026-01-25", null]);
   });

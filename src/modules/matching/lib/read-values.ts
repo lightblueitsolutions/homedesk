@@ -4,11 +4,29 @@
 import type { Cell } from "@/core/files/table";
 import { MONTHS, type DateFormat, type NumberFormat } from "@/core/regional/formats";
 
-type Read = (cell: Cell | undefined) => string | null;
+type Read = ((cell: Cell | undefined) => string | null) & {
+  /** The file writes them the other way than the company does, and is read its own way. */
+  other: boolean;
+};
+
+/**
+ * Two ways of writing the same thing (1,180.00 or 1.180,00; 25/01 or 01/25). `own` and `other` count the
+ * values that can only be the company's way or only the other; `marked` counts all that could show it.
+ * `sure` is false when the file speaks against itself: then a value that both ways can read, with
+ * another meaning, is not guessed.
+ */
+function decide(own: number, other: number, marked: number): { other: boolean; sure: boolean } {
+  if (!other) return { other: false, sure: true };
+  if (!own && other * 2 >= marked) return { other: true, sure: true };
+  // An odd line among many clear ones changes nothing.
+  return { other: false, sure: own >= other * 10 };
+}
 
 // ---------------------------------------------------------------------------------- amounts
 
 const SPACES = /[\s\u00A0\u2007\u2009\u202F\u200B]+/g;
+/** Spaces between thousands: 1 234 567,50. */
+const SPACED = /^\d{1,3}(?: \d{3})+(?:[.,]\d+)?$/;
 const DOT = /^(\d+|\d{1,3}(,\d{2,3})*,\d{3})?(\.\d+)?$/;
 const COMMA = /^(\d+|\d{1,3}(\.\d{2,3})*\.\d{3})?(,\d+)?$/;
 
@@ -19,7 +37,11 @@ interface Parts {
 }
 
 /** The bare digits and signs of an amount, without the currency, or null when there is other text. */
-function amountParts(text: string, currency: string): Parts | null {
+function amountParts(text: string, currency: string, spaced: boolean): Parts | null {
+  // A space between two digits parts the thousands, or it is not one number at all.
+  const digits = text.replace(SPACES, " ").match(/\d(?:[\d., ]*\d)?/)?.[0] ?? "";
+  if (digits.includes(" ") && !(SPACED.test(digits) && (spaced || /[.,]/.test(digits))))
+    return null;
   let s = text
     .replace(SPACES, "")
     .replace(/[\u2212\u2013]/g, "-")
@@ -47,6 +69,10 @@ function amountParts(text: string, currency: string): Parts | null {
   return /^[\d.,]*\d$/.test(s) ? { digits: s, minus, side } : null;
 }
 
+/** Cr or Dr shown beside an Excel number. */
+const sideOf = (beside: string | undefined) =>
+  /\b(cr|dr)\b/i.exec(beside ?? "")?.[1]?.toLowerCase();
+
 /** Two decimals, or null when it is larger than any bill can be. */
 function money(n: number): string | null {
   if (!Number.isFinite(n) || Math.abs(n) >= 1e12) return null;
@@ -57,39 +83,52 @@ function money(n: number): string | null {
 
 export function amountReader(column: Cell[], format: NumberFormat, currencyCode: string): Read {
   const currency = /^[A-Z]{3}$/.test(currencyCode) ? currencyCode : "INR";
+  const spaced = format === "space_comma";
+  const own = format === "dot_comma" || spaced;
+  let bare = 0;
   let onlyDot = 0;
   let onlyComma = 0;
   let marked = 0;
   const sides = new Set<string>();
   for (const c of column) {
-    if (c.number !== undefined || c.day || c.noAnswer) continue;
-    const p = amountParts(c.text, currency);
+    if (c.day || c.noAnswer) continue;
+    if (c.number !== undefined) {
+      const side = sideOf(c.beside);
+      if (side) sides.add(side);
+      else if (c.number !== 0) bare += 1;
+      continue;
+    }
+    const p = amountParts(c.text, currency, spaced);
     if (!p) continue;
     if (p.side) sides.add(p.side);
+    else if (/[1-9]/.test(p.digits)) bare += 1;
     if (/[.,]/.test(p.digits)) marked += 1;
     const dot = DOT.test(p.digits);
     const comma = COMMA.test(p.digits);
     if (dot && !comma) onlyDot += 1;
     if (comma && !dot) onlyComma += 1;
   }
-  const own = format === "dot_comma" || format === "space_comma";
-  // The file may use the other sign than the company, but one odd line does not turn all others over:
-  // at least half of the amounts with a sign in them must be clear about it.
-  const other = own ? onlyDot && !onlyComma : onlyComma && !onlyDot;
-  const comma = other && (own ? onlyDot : onlyComma) * 2 >= marked ? !own : own;
+  const way = decide(own ? onlyComma : onlyDot, own ? onlyDot : onlyComma, marked);
+  const comma = way.other ? !own : own;
+  // Cr and Dr mean the opposite of each other, and which one is a sale depends on the program. One of
+  // them beside every amount says nothing; beside a few it most likely marks a bill given back.
+  const oneSide = sides.size === 1 && bare === 0;
 
-  return (cell) => {
+  const read = (cell: Cell | undefined) => {
     if (!cell || cell.day || cell.noAnswer) return null;
-    if (cell.number !== undefined) return money(cell.number);
-    const p = amountParts(cell.text, currency);
+    if (cell.number !== undefined)
+      return sideOf(cell.beside) && !oneSide ? null : money(cell.number);
+    const p = amountParts(cell.text, currency, spaced);
     if (!p || !(comma ? COMMA : DOT).test(p.digits)) return null;
-    // Cr and Dr mean the opposite of each other, and which one is a sale depends on the program.
-    if (p.side && sides.size > 1) return null;
+    if (p.side && !oneSide) return null;
+    if (!way.sure && /[.,]/.test(p.digits) && DOT.test(p.digits) && COMMA.test(p.digits))
+      return null;
     const plain = comma
       ? p.digits.replace(/\./g, "").replace(",", ".")
       : p.digits.replace(/,/g, "");
     return money((p.minus ? -1 : 1) * Number(plain));
   };
+  return Object.assign(read, { other: way.other });
 }
 
 // ------------------------------------------------------------------------------------- days
@@ -127,24 +166,30 @@ function findDay(raw: string): Found {
 }
 
 export function dayReader(column: Cell[], format: DateFormat): Read {
+  const own = format === "MM/DD/YYYY";
   let dayFirst = 0;
   let monthFirst = 0;
+  let marked = 0;
   for (const c of column) {
     if (c.number !== undefined || c.day) continue;
     const f = findDay(c.text);
     if (!f || !("first" in f)) continue;
+    // 07/07 is the same day both ways.
+    if (f.first !== f.second) marked += 1;
     if (f.first > 12 && f.second <= 12) dayFirst += 1;
     if (f.second > 12 && f.first <= 12) monthFirst += 1;
   }
-  const own = format === "MM/DD/YYYY";
-  const month = dayFirst && monthFirst ? own : dayFirst ? false : monthFirst ? true : own;
+  const way = decide(own ? monthFirst : dayFirst, own ? dayFirst : monthFirst, marked);
+  const month = way.other ? !own : own;
 
-  return (cell) => {
+  const read = (cell: Cell | undefined) => {
     if (!cell) return null;
     if (cell.day) return cell.day;
     const f = findDay(cell.text);
     if (!f) return null;
     if ("day" in f) return f.day;
+    if (!way.sure && f.first <= 12 && f.second <= 12 && f.first !== f.second) return null;
     return month ? makeDay(f.year, f.first, f.second) : makeDay(f.year, f.second, f.first);
   };
+  return Object.assign(read, { other: way.other });
 }

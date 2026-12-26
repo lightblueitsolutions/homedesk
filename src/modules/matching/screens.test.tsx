@@ -14,8 +14,10 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 
+import { HistoryList } from "./components/HistoryList";
 import { MatchScreen } from "./components/MatchScreen";
 import { ResultScreen } from "./components/ResultScreen";
+import { unpackLines } from "./lib/lines";
 import type { MatchInput, Place, ResultRow, Upload } from "./model";
 
 const formats = bindFormats(FALLBACK_REGIONAL);
@@ -81,7 +83,8 @@ describe("choosing a file", () => {
       fireEvent.click(screen.getByRole("button", { name: "Match" }));
     });
     await waitFor(() => expect(push).toHaveBeenCalledWith("/money/matching/r1"));
-    const sent = submit.mock.calls[0]![0] as MatchInput;
+    const raw = submit.mock.calls[0]![0] as MatchInput;
+    const sent = { ...raw, lines: unpackLines(raw.lines) };
     expect(sent).toEqual({
       branchId: "p1",
       from: "2026-04-02",
@@ -132,6 +135,24 @@ describe("choosing a file", () => {
     await choose("a.csv", "Bill No,Net\nS1,5\n");
     expect(await screen.findByText("Check the columns")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("lets the person choose the same file again after repairing it, and moves the reader along", async () => {
+    open();
+    const input = screen.getByLabelText("Bill list from the billing software") as HTMLInputElement;
+    await choose("a.xls", "<html></html>");
+    expect(input.value).toBe("");
+    await choose("a.csv", "Bill No,Net\nS1,5\n");
+    expect(document.activeElement?.textContent).toContain("Check the columns");
+  });
+
+  it("says when the file writes dates or amounts another way than the company", async () => {
+    open();
+    await choose("a.csv", "Bill No;Net;Bill Date\nS1;1.180,50;01/25/2026\nS2;7,50;01/26/2026\n");
+    expect(
+      await screen.findByText(/reads the dates in this file with the month first/),
+    ).toBeTruthy();
+    expect(screen.getByText(/reads the comma in these amounts as the decimal sign/)).toBeTruthy();
   });
 
   it("shows what the server refused and keeps everything that was chosen", async () => {
@@ -193,6 +214,31 @@ const row = (over: Partial<ResultRow>): ResultRow => ({
   hint: null,
   hint_value: null,
   ...over,
+});
+
+describe("earlier results", () => {
+  const list = (over: Partial<Upload>) =>
+    render(
+      <HistoryList
+        history={{ total: 1, items: [{ ...upload, ...over }] }}
+        page={1}
+        formats={formats}
+      />,
+    );
+  const none = {
+    amount_differs_count: 0,
+    billing_only_count: 0,
+    homedesk_only_count: 0,
+    duplicate_count: 0,
+    unreadable_count: 0,
+  };
+  it("say what is open, that all is well, or that there was nothing to compare", () => {
+    list({}).unmount();
+    list(none);
+    expect(screen.getByText("Everything matches")).toBeTruthy();
+    list({ ...none, matched_count: 0 });
+    expect(screen.getByText("Nothing was compared")).toBeTruthy();
+  });
 });
 
 describe("a result", () => {
@@ -297,6 +343,16 @@ describe("a result", () => {
       />,
     );
     expect(screen.getByText("2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 4 more")).toBeTruthy();
+    rerender(
+      <ResultScreen
+        upload={upload}
+        kind="duplicate"
+        page={1}
+        formats={formats}
+        rows={[row({ result: "duplicate", billing_amount: null, problem: "amount_unreadable" })]}
+      />,
+    );
+    expect(screen.getByText("The amount cannot be read")).toBeTruthy();
     rerender(
       <ResultScreen
         upload={upload}

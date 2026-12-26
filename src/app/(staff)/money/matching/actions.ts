@@ -5,6 +5,7 @@ import { can, getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { keyedDoor } from "@/core/idempotency/server";
+import { unpackLines } from "@/modules/matching/lib/lines";
 import {
   isDayText,
   MATCHING_ERRORS,
@@ -27,8 +28,8 @@ export async function matchBills(
   if (!can(me, "insights.reconciliation_upload")) return no("not_allowed");
   const sessionId = await currentSessionId();
   if (!sessionId) return no("not_signed_in");
-  if (!input || typeof input !== "object" || !Array.isArray(input.lines))
-    return no("value_invalid");
+  const lines = unpackLines(input?.lines);
+  if (!lines) return no("value_invalid");
   if (!isDayText(input.from) || !isDayText(input.to)) return no("dates_invalid");
 
   const { data, error } = await keyedDoor(
@@ -44,7 +45,7 @@ export async function matchBills(
         .replace(/\p{Cc}+/gu, " ")
         .slice(-200),
       column_map: input.columns,
-      rows: input.lines,
+      rows: lines,
     },
     requestKey,
   );
