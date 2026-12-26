@@ -11,7 +11,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(109);
+select plan(113);
 
 create function pg_temp.session_of(p_user uuid) returns uuid
 language plpgsql as $$
@@ -214,6 +214,26 @@ select is((select d ->> 'state' from i1), 'open', 'the session shows the form');
 select ok((select d ->> 'name' from i1) is null and (select jsonb_array_length(d -> 'addresses') from i1) = 0,
           'a new number has no name and no saved addresses');
 select is((select (d ->> 'requests_left')::int from i1), 3, 'three requests left today');
+
+-- A number known only from a Quick Entry without a name (DL-5940) is asked for the name too.
+savepoint unnamed;
+insert into public.customers (tenant_id, mobile, name, is_name_pending, source)
+select s.tenant_id, s.mobile, 'New Customer', true, 'other' from booking_private.sessions s
+where s.token_hash = extensions.digest((select d ->> 'token' from s1), 'sha256');
+select ok(public.booking_session_info((select d ->> 'token' from s1)) ->> 'name' is null,
+          'the page does not greet somebody by the stand-in');
+select is(public.booking_submit((select d ->> 'token' from s1), '203.0.113.2'::inet, jsonb_build_object(
+          'workspace_id', (select ws_id from k), 'requested_on', (app.tenant_today(:tenant_a) + 1)::text,
+          'request_key', gen_random_uuid(),
+          'new_address', jsonb_build_object('address_text', '12 Rose Street', 'pin_code', '682001'))) ->> 'state',
+          'name_required', 'the name is asked');
+select is(public.booking_submit((select d ->> 'token' from s1), '203.0.113.2'::inet, jsonb_build_object(
+          'workspace_id', (select ws_id from k), 'requested_on', (app.tenant_today(:tenant_a) + 1)::text,
+          'request_key', gen_random_uuid(), 'name', 'Asha Booking',
+          'new_address', jsonb_build_object('address_text', '12 Rose Street', 'pin_code', '682001'))) ->> 'state',
+          'thanks', 'and with it the request is made');
+select is(public.booking_session_info((select d ->> 'token' from s1)) ->> 'name', 'Asha Booking', 'the name is kept');
+rollback to unnamed;
 
 create function pg_temp.submit(p_token text, p_req jsonb) returns jsonb
 language sql as $$ select public.booking_submit(p_token, '203.0.113.2'::inet, p_req) $$;

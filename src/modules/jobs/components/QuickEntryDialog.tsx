@@ -116,11 +116,7 @@ export function QuickEntryDialog({
           label={t("jobs.entry.numberPending")}
           hint={t("jobs.entry.numberPendingHint")}
         />
-        {numberPending ? (
-          <Field label={t("jobs.entry.customerName")}>
-            <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-          </Field>
-        ) : (
+        {numberPending ? null : (
           <Field label={t("jobs.entry.mobile")} required>
             <PhoneInput
               autoFocus={!chooseBranch}
@@ -130,6 +126,9 @@ export function QuickEntryDialog({
             />
           </Field>
         )}
+        <Field label={t("jobs.entry.customerName")} hint={t("jobs.quick.nameHint")}>
+          <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+        </Field>
         <ErrorList errors={errors} />
         {duplicates ? (
           <DuplicateWarning

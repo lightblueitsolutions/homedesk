@@ -50,6 +50,11 @@
 ## Morning briefing (27 Dec 2026)
 
 - Each morning at 8 the Super Admin and the Branch Managers get one page about their locations: yesterday's orders, money and complaints, days that nobody closed, and what is planned today. It is also a card on the Today page, and an alert in the bell and on the phone. The company can change the time or switch it off.
+
+## A Quick Entry works for a new number (27 Dec 2026)
+
+- A Quick Entry saves from a mobile number alone, also when the customer is new; the name can be typed there or later (DL-5940).
+
 ## Quick Entry buttons save in every company (27 Dec 2026)
 
 - Settings > Quick Entry lists only the branches that offer the workspace, so a new button saves, and only once (DL-5939).
