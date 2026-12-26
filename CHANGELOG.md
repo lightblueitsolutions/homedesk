@@ -4,6 +4,15 @@
 
 - The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
 
+## The order page tells the whole story (26 Dec 2026)
+
+- Staff notes on an order, at the desk and on the phone. The customer never sees them (DL-5901).
+- The history shows every step, edit, file, note, message and payment in one list, with the old and the new value (DL-5902).
+- The customer's flags stand at the top of the order page and of the driver's page (DL-5903).
+- An order kept for later shows why, and the offer that was made. "Other" needs words (DL-5904).
+- A wrong photo can be taken off an order, with a reason (DL-5905).
+- "Do not pay the driver any extra charge" stands on the slip, the dispatch page and in the message, for an outside driver and only when the customer pays no delivery fee. A message about an outside driver no longer promises live tracking (DL-5906, DL-5907).
+
 ## A press right after a page opens is not lost (26 Dec 2026)
 
 - A switch pressed in the first moment after a page opens, before the page's code is running, did nothing and had to be pressed again. The press is now kept and the switch turns as soon as the page is ready (DL-5505).

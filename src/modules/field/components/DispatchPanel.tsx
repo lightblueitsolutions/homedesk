@@ -43,6 +43,7 @@ export function DispatchPanel({
   driverLimit,
   trackingSms,
   missing = [],
+  customerPaysDelivery = false,
 }: {
   options: DispatchOptions;
   countMap: () => Promise<void>;
@@ -58,6 +59,8 @@ export function DispatchPanel({
     | null;
   /** The order's own details that must be filled before it goes out, so a refusal can name them. */
   missing?: SheetField[];
+  /** The customer pays a delivery fee: the extra charge line is then left out (DL-5906). */
+  customerPaysDelivery?: boolean;
 }) {
   const formats = useFormats();
   const router = useRouter();
@@ -238,7 +241,11 @@ export function DispatchPanel({
                     ]}
                   />
                 </Field>
-                <p className="field-note field-note--warn">{t("field.dispatch.externalNotice")}</p>
+                {customerPaysDelivery ? null : (
+                  <p className="field-note field-note--warn">
+                    {t("field.dispatch.externalNotice")}
+                  </p>
+                )}
                 <p className="field-hint">{t("field.dispatch.externalNoLink")}</p>
               </>
             ) : (

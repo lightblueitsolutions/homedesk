@@ -339,6 +339,7 @@ function EntryForm({
         : "mobile_invalid";
   const dateProblem = !requestedOn || requestedOn < today || requestedOn > lastDay;
   const callBackProblem = deferred && (!callBack || callBack < today);
+  const deferWordsProblem = deferred && deferReason === "other" && !deferText.trim();
   const locationKinds = LOCATION_KINDS.filter(
     (k) => k !== "none" && (k !== "location_link" || locate?.on),
   );
@@ -477,6 +478,7 @@ function EntryForm({
       mobileProblem ||
       dateProblem ||
       callBackProblem ||
+      deferWordsProblem ||
       Object.keys(addrProblems).length ||
       nameMissing ||
       personMissing ||
@@ -875,7 +877,15 @@ function EntryForm({
                   onChange={(e) => setCallBack(e.target.value)}
                 />
               </Field>
-              <Field label={t("jobs.entry.deferText")}>
+              <Field
+                label={t("jobs.entry.deferText")}
+                required={deferReason === "other"}
+                error={
+                  showProblems && deferWordsProblem
+                    ? t("jobs.errors.defer_words_required")
+                    : undefined
+                }
+              >
                 <Input
                   value={deferText}
                   maxLength={300}

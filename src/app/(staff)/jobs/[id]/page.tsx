@@ -11,7 +11,12 @@ import { dayIn } from "@/core/regional/days";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import { isUuid } from "@/modules/jobs/model";
-import { loadSavedAddresses, loadSettings, loadSheet } from "@/modules/jobs/server/data";
+import {
+  loadExtras,
+  loadSavedAddresses,
+  loadSettings,
+  loadSheet,
+} from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
 import { loadPanel } from "@/modules/messaging/server/data";
 import { MessagesPanel } from "@/modules/messaging/components/MessagesPanel";
@@ -62,6 +67,7 @@ import {
 } from "../../money/actions";
 import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
+import { addJobNote, removeJobFile, removeJobNote } from "../order-actions";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import { JobOffersCard } from "@/modules/delivery-offers/ui/JobOffersCard";
 import { loadJobOffers } from "@/modules/delivery-offers/server/data";
@@ -159,6 +165,7 @@ export default async function JobSheetPage({
     visits,
     loyaltyOn,
     billPhotos,
+    extras,
   ] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
@@ -183,6 +190,7 @@ export default async function JobSheetPage({
     loadMembershipsForJob(db, id),
     moduleOn("loyalty"),
     db.rpc("money_bill_photos", { p_job_id: id }),
+    loadExtras(db, id),
   ]);
   if (!sheet) notFound();
   const [addressSetup, viewer, addresses] = await Promise.all([
@@ -207,6 +215,8 @@ export default async function JobSheetPage({
           <CustomersProvider viewer={viewer}>
             <JobSheetScreen
               sheet={sheet}
+              extras={extras}
+              currency={money.currency}
               // The day is the company's own, as the database checks it.
               request={{
                 today: dayIn(settings.timeZone),
@@ -390,6 +400,8 @@ export default async function JobSheetPage({
                 prepareUpload: prepareJobFile,
                 abandonUpload: abandonJobFile,
                 fileLink,
+                removeFile: removeJobFile,
+                notes: { add: addJobNote, remove: removeJobNote },
               }}
             />
           </CustomersProvider>
