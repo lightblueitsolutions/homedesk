@@ -8,3 +8,7 @@ TC-P11M28-01 · Approved · 27 Dec 2026 · AI assistant: no company switch; each
 TC-P11M28-02 · Approved · 27 Dec 2026 · AI assistant: one setting per role
 TC-P9M613-06 · Approved · 27 Dec 2026 · logos: the Super Admin sets the company's, a location's manager sets their own location's
 TC-P22M13-01 · Approved · 27 Dec 2026 · a customer's prepaid balance, and the link that shows it, open only with the right to them
+
+At 02:01 IST the same night he chose "Approve all three" on decision card cmsg_018iPxArNKZrka8CPzWioQG1RLBDi1iLKqwdq2htP8HURf.
+
+TC-P22M13-02 · Approved · 27 Dec 2026 · a customer's free delivery, the points, vouchers and memberships on an order, and the offers settings open only with the right to them
