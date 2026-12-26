@@ -21,6 +21,7 @@
   "errors": {
     "notAllowed": "You do not have permission for this.",
     "notFound": "{label} not found.",
+    "gone": "Not found. It may have been removed, or you may not change it. Refresh the page.",
     "generic": "Something went wrong. Please try again.",
     "network": "Could not reach HomeDesk. Check the connection and try again.",
     "signedOut": "You were signed out. Sign in again.",

@@ -4,6 +4,7 @@
 import type { CustomersRepository } from "./repository";
 import {
   CustomersError,
+  NOT_FOUND,
   type Address,
   type AddressInput,
   type Attachment,
@@ -173,7 +174,7 @@ export function createSupabaseCustomersRepository(
   };
   const update = async (table: string, id: string, patch: Record<string, unknown>) => {
     const key = await nextKey();
-    ok(
+    const saved = ok(
       await client.rpc("keyed_write", {
         p_table: table,
         p_op: "update",
@@ -182,6 +183,9 @@ export function createSupabaseCustomersRepository(
         p_request_key: key,
       }),
     );
+    // Row security hides a record of another company, or one the person may not change, and the
+    // database then changes nothing without an error. That is never answered with "saved" (DL-5260).
+    if (!saved) throw new CustomersError("Nothing was changed.", NOT_FOUND);
   };
   const insert = async <T>(table: string, row: Record<string, unknown>) => {
     const key = await nextKey();

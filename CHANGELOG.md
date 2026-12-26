@@ -1,5 +1,10 @@
 # Change log
 
+## A change that met no record says so (26 Dec 2026)
+
+- Changing a customer, address, note, photo, flag or flag type that does not exist, or that you may not see, now says "Not found" instead of "Saved". One that a colleague has already removed is refused as before (DL-5260).
+- On a customer's page and in Flag types a button reads "Saved" only when the change was saved. Before, it said so after a refusal too, and said nothing after a saved profile.
+
 ## Location IDs (26 Dec 2026)
 
 - A location ID can be 1 to 15 capital letters, digits, hyphens and dots, for example KOCHI-01. An ID left empty fills itself. "Change format", which gave every location a new ID, is gone (DL-3350, DL-5259).

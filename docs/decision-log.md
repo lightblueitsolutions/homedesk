@@ -8423,3 +8423,10 @@ Question: The change to location IDs (DL-3350 to DL-3352) waited since 12 Decemb
 Decision: In two steps. First the ID's shape and the console's words, which change no stored row. Later, after a restored and counted backup, the empty contact emails of older locations (DL-3351). One rule is a little stricter than DL-3350: an ID starts with a letter or a digit, so that a spreadsheet never reads it as a sum. "Change format" leaves the settings, as DL-3350 planned: it renumbered every location and would wipe an ID typed by hand. A company keeps its way of filling an empty ID (numbers, unless it chose otherwise before).
 Decided by: Builder
 Tier: C (TC-P9M613-04) · Affects: location IDs · Supersedes: none
+
+## DL-5260 · 26 Dec 2026
+
+Question: A customer, address, note, photo, flag or flag type is changed or removed by its number, but no such record is there for this person. What does HomeDesk answer?
+Decision: "Not found", and the screen says so. Before, the answer was "saved" although nothing had changed. The same words are used when the record belongs to another company or the person may not change it, so the answer tells nobody that a record exists elsewhere.
+Decided by: Builder
+Tier: B · Affects: the customer page, Flag types · Supersedes: none
