@@ -38,6 +38,9 @@ test("every Company settings section saves on its own and keeps its change after
   );
   // Automatic sign-out moved to Sign-in Rules (DL-3141); this section keeps the own-password switch.
   const ownPasswordBefore = sql(`select is_own_password_change_allowed from ${TS}`) === "t";
+  // The customer word moved to Terminology (standard 6.1 §8.7, DL-3323); Names keeps the display name.
+  const TN = `public.tenants where id = '${SEPT_TENANT_ID}'`;
+  const nameBefore = sql(`select display_name from ${TN}`);
   const { ctx, page } = await ownerPage(browser, baseURL!);
   try {
     await page.goto("/settings/company");
@@ -64,12 +67,12 @@ test("every Company settings section saves on its own and keeps its change after
 
     // A change typed in one section is not sent when another section is saved.
     const names = section(page, "Names");
-    await names.getByLabel("Customer word (one)").fill("Client");
+    await names.getByLabel("Company display name").fill("Sept Saved Name");
     const region = section(page, "Country and formats");
     await region.getByLabel("Time format").selectOption("24h");
     await saveAndSee(region, "Save country and formats");
     await expect(names.getByText("Not saved yet")).toBeVisible();
-    expect(sql(`select customer_label_singular from ${TS}`)).not.toBe("Client");
+    expect(sql(`select display_name from ${TN}`)).not.toBe("Sept Saved Name");
     await saveAndSee(names, "Save names");
 
     // Sign-in and Work rules.
@@ -99,7 +102,9 @@ test("every Company settings section saves on its own and keeps its change after
       "Sept Help Desk",
     );
     await expect(section(page, "Country and formats").getByLabel("Time format")).toHaveValue("24h");
-    await expect(section(page, "Names").getByLabel("Customer word (one)")).toHaveValue("Client");
+    await expect(section(page, "Names").getByLabel("Company display name")).toHaveValue(
+      "Sept Saved Name",
+    );
     await expect(
       section(page, "Sign-in").getByRole("switch", { name: /Staff may change their own password/ }),
     ).toHaveAttribute("aria-checked", ownPasswordBefore ? "false" : "true");
@@ -111,9 +116,10 @@ test("every Company settings section saves on its own and keeps its change after
     ).toHaveValue("7 Test Street");
     expect(
       sql(
-        `select concat_ws('|', support_name, support_phone, time_format, customer_label_singular, is_own_password_change_allowed, cash_overdue_after_hours, address_city) from ${TS}`,
+        `select concat_ws('|', support_name, support_phone, time_format, is_own_password_change_allowed, cash_overdue_after_hours, address_city) from ${TS}`,
       ),
-    ).toBe(`Sept Help Desk|+919800000002|24h|Client|${ownPasswordBefore ? "f" : "t"}|10|Kochi`);
+    ).toBe(`Sept Help Desk|+919800000002|24h|${ownPasswordBefore ? "f" : "t"}|10|Kochi`);
+    expect(sql(`select display_name from ${TN}`)).toBe("Sept Saved Name");
 
     for (const w of [320, 390, 768, 1024, 1440]) {
       await expectNoSidewaysScroll(page, w, "company settings");
@@ -134,6 +140,7 @@ test("every Company settings section saves on its own and keeps its change after
          address_country_code = null, address_postal_code = null
        where tenant_id = '${SEPT_TENANT_ID}'`,
     );
+    sql(`update public.tenants set display_name = ${q(nameBefore)} where id = '${SEPT_TENANT_ID}'`);
   }
 });
 

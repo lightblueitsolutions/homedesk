@@ -22,6 +22,10 @@
 
 - Where people may sign in with their mobile number, a number that already signs somebody in at another company cannot be given to a person. Before, it was accepted and then neither person could sign in with it (DL-5254).
 
+## Your company's words on one page (26 Dec 2026)
+
+- Settings has a page "Terminology" with every word a company may rename: the word for a location and for the person in charge of one, for a customer and for the front desk, each with its default and a Reset button. The words left Organisation Profile; nothing about the words themselves changed (DL-3320, DL-3321).
+
 ## Four totals on top of the Money overview (26 Dec 2026)
 
 - The Money overview starts with this month in four figures: Recorded, Pay on delivery, Pay Later open and Advance taken. Recorded is money that came in, compared with the same days of last month; tips are named on their own line and not added in, and the pictures below say that they include them (DL-2180 to DL-2185, DL-5250).

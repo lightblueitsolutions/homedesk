@@ -218,9 +218,6 @@ export interface CompanySettings {
   currencyCode: string;
   timeZone: string;
   phoneCountryCode: string;
-  customerLabelSingular: string;
-  customerLabelPlural: string;
-  frontDeskLabel: string;
   signInMethod: "password" | "password_email_otp" | "email_otp";
   isOwnPasswordChangeAllowed: boolean;
   idleSignOutMinutes: number;
@@ -251,7 +248,7 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     db
       .from("tenant_settings")
       .select(
-        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format, address_line1, address_line2, address_line3, address_city, address_state_code, address_country_code, address_postal_code",
+        "currency_code, time_zone, phone_country_code, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format, address_line1, address_line2, address_line3, address_city, address_state_code, address_country_code, address_postal_code",
       )
       .eq("tenant_id", tenantId)
       .maybeSingle(),
@@ -269,9 +266,6 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     currencyCode: s.currency_code as string,
     timeZone: s.time_zone as string,
     phoneCountryCode: s.phone_country_code as string,
-    customerLabelSingular: s.customer_label_singular as string,
-    customerLabelPlural: s.customer_label_plural as string,
-    frontDeskLabel: s.front_desk_label as string,
     signInMethod: s.sign_in_method as CompanySettings["signInMethod"],
     isOwnPasswordChangeAllowed: Boolean(s.is_own_password_change_allowed),
     idleSignOutMinutes: Number(s.idle_sign_out_minutes),

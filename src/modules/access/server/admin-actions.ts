@@ -282,9 +282,6 @@ function addressArgs(v: unknown, prefix: string): Record<string, string | null> 
 
 export interface CompanySettingsInput {
   displayName: string;
-  customerLabelSingular: string;
-  customerLabelPlural: string;
-  frontDeskLabel: string;
   signInMethod: "password" | "password_email_otp" | "email_otp";
   isOwnPasswordChangeAllowed: boolean;
   isFrontDeskHubTenantWide: boolean;
@@ -305,19 +302,31 @@ export interface CompanySettingsInput {
   registeredAddress: AddressParts;
 }
 
-/** The company's stored automatic sign-out (read as the signed-in person), or null. */
-async function storedIdleMinutes(): Promise<number | null> {
+const WORDS = ["customer_label_singular", "customer_label_plural", "front_desk_label"] as const;
+
+/**
+ * What the company's save also carries but other screens own, as stored now (read as the signed-in
+ * person): automatic sign-out (Sign-in Rules) and the words (Terminology). Null when unreadable.
+ */
+async function storedElsewhere(): Promise<Record<string, string | number> | null> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return null;
   const { data } = await (
     await userClient()
   )
     .from("tenant_settings")
-    .select("idle_sign_out_minutes")
+    .select(
+      "idle_sign_out_minutes, customer_label_singular, customer_label_plural, front_desk_label",
+    )
     .eq("tenant_id", me.tenantId)
     .maybeSingle();
-  const v = (data as { idle_sign_out_minutes?: unknown } | null)?.idle_sign_out_minutes;
-  return Number.isInteger(v) ? (v as number) : null;
+  const row = data as Record<string, unknown> | null;
+  if (!row || !Number.isInteger(row.idle_sign_out_minutes)) return null;
+  if (WORDS.some((w) => typeof row[w] !== "string")) return null;
+  return {
+    idle_sign_out_minutes: row.idle_sign_out_minutes as number,
+    ...Object.fromEntries(WORDS.map((w) => [w, row[w] as string])),
+  };
 }
 
 export async function saveCompanySettings(
@@ -328,9 +337,6 @@ export async function saveCompanySettings(
   if (!a) return invalid();
   const strings = {
     display_name: text(a.displayName, 120),
-    customer_label_singular: text(a.customerLabelSingular, 40),
-    customer_label_plural: text(a.customerLabelPlural, 40),
-    front_desk_label: text(a.frontDeskLabel, 40),
     sign_in_method: text(a.signInMethod, 30),
     cancellation_control: text(a.cancellationControl, 30),
     support_name: text(a.supportName, 120),
@@ -355,18 +361,18 @@ export async function saveCompanySettings(
   ) {
     return invalid();
   }
-  // Automatic sign-out moved to Sign-in Rules (DL-3141): the stored value passes through, and one
-  // sent by a tab opened before the move is ignored.
-  const idle = await storedIdleMinutes();
-  if (idle === null) return invalid();
+  // Automatic sign-out moved to Sign-in Rules (DL-3141) and the words to Terminology (DL-3321): the
+  // stored values pass through, and ones sent by a tab opened before the move are ignored.
+  const elsewhere = await storedElsewhere();
+  if (elsewhere === null) return invalid();
   // The company sign-in method is retired (standard 6.1 §5.7, DL-3120): two-factor is set per role,
   // where the email-sending check now lives (DL-3125). The stored value passes through unchanged.
   return call(
     "save_company_settings",
     {
       ...strings,
+      ...elsewhere,
       is_own_password_change_allowed: a.isOwnPasswordChangeAllowed === true,
-      idle_sign_out_minutes: idle,
       is_front_desk_hub_tenant_wide: a.isFrontDeskHubTenantWide === true,
       is_contact_sharing_on: a.isContactSharingOn !== false,
       cash_overdue_after_hours: a.cashOverdueAfterHours,
@@ -377,30 +383,8 @@ export async function saveCompanySettings(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Standard v4.1 step 7 (§3.2-3.6): the company's words, the branch ID format and a branch's formats.
+// Standard v4.1 step 7 (§3.2-3.6): the branch ID format and a branch's formats.
 // ---------------------------------------------------------------------------------------------
-
-export interface BranchWordsInput {
-  branchLabelSingular: string;
-  branchLabelPlural: string;
-  branchHeadLabel: string;
-}
-
-/** Owner: the company's word for a branch (one and many) and for its head. */
-export async function saveBranchWords(
-  input: unknown,
-  requestKey: string,
-): Promise<AdminResult<{ ok: boolean }>> {
-  const a = rec(input);
-  if (!a) return invalid();
-  const fields = {
-    branch_label_singular: text(a.branchLabelSingular, 40),
-    branch_label_plural: text(a.branchLabelPlural, 40),
-    branch_head_label: text(a.branchHeadLabel, 40),
-  };
-  if (Object.values(fields).some((v) => v === null)) return invalid();
-  return call("save_branch_words", fields, requestKey);
-}
 
 /** Owner: a new branch ID format; every branch gets a new ID in it (the screen asks first). */
 export async function changeBranchCodeFormat(

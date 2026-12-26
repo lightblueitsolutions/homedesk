@@ -16,7 +16,15 @@ const query = {
   select: () => query,
   eq: () => query,
   maybeSingle: async () => ({
-    data: storedIdle === null ? null : { idle_sign_out_minutes: storedIdle },
+    data:
+      storedIdle === null
+        ? null
+        : {
+            idle_sign_out_minutes: storedIdle,
+            customer_label_singular: "Member",
+            customer_label_plural: "Members",
+            front_desk_label: "Reception",
+          },
   }),
 };
 vi.mock("@/core/auth/supabase", () => ({
@@ -48,6 +56,16 @@ describe("company settings: automatic sign-out lives in Sign-in Rules (DL-3141)"
     rpc.mockClear();
     expect((await keyed(saveCompanySettings)(settings("password"))).ok).toBe(true);
     expect(JSON.stringify(rpc.mock.calls[0])).toContain('"idle_sign_out_minutes":45');
+  });
+
+  it("never puts back words that Terminology changed meanwhile (DL-3321)", async () => {
+    rpc.mockClear();
+    expect((await keyed(saveCompanySettings)(settings("password"))).ok).toBe(true);
+    const sent = JSON.stringify(rpc.mock.calls[0]);
+    expect(sent).toContain('"customer_label_singular":"Member"');
+    expect(sent).toContain('"customer_label_plural":"Members"');
+    expect(sent).toContain('"front_desk_label":"Reception"');
+    expect(sent).not.toContain("Patient");
   });
 
   it("saves nothing when the stored value cannot be read", async () => {
