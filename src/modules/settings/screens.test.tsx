@@ -154,6 +154,106 @@ describe("settings screens", () => {
     expect(screen.getByText(/already has 3 buttons/)).toBeTruthy();
   });
 
+  it("quick entry: only the branches that offer the workspace are listed and saved (DL-5939)", async () => {
+    const store = sampleSettingsStore();
+    const [first, second] = store.branches!;
+    const ws = store.workspaces![0]!;
+    store.branch_workspaces = [
+      { id: "o1", workspace_id: ws.id, branch_id: first!.id, is_enabled: true },
+      { id: "o2", workspace_id: ws.id, branch_id: second!.id, is_enabled: false },
+    ];
+    const repo = createMemorySettingsRepository(store);
+    render(
+      <SettingsProvider repository={repo}>
+        <QuickEntryScreen />
+      </SettingsProvider>,
+    );
+    fireEvent.click((await screen.findAllByRole("button", { name: "Add button" }))[0]!);
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByRole("switch", { name: String(first!.name) });
+    expect(within(dialog).queryByRole("switch", { name: String(second!.name) })).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText(/Label/), { target: { value: "One" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect((await repo.list("quick_entry_button_branches")).map((l) => l)).toMatchObject([
+      { branch_id: first!.id, is_enabled: true },
+    ]);
+  });
+
+  it("quick entry: a workspace that no branch offers says so", async () => {
+    render(
+      <SettingsProvider
+        repository={createMemorySettingsRepository({
+          ...sampleSettingsStore(),
+          branch_workspaces: [],
+        })}
+      >
+        <QuickEntryScreen />
+      </SettingsProvider>,
+    );
+    fireEvent.click((await screen.findAllByRole("button", { name: "Add button" }))[0]!);
+    expect(await screen.findByText(/None of your branches offers this workspace/)).toBeTruthy();
+  });
+
+  it("quick entry: Save again after a half-saved button finishes it, and adds no second one", async () => {
+    const repo = createMemorySettingsRepository(sampleSettingsStore());
+    const insert = repo.insert.bind(repo);
+    let refuse = true;
+    repo.insert = (async (table: Parameters<typeof insert>[0], row: Record<string, unknown>) => {
+      if (table === "quick_entry_button_branches" && refuse) throw new Error("Not now.");
+      return insert(table, row);
+    }) as typeof repo.insert;
+    render(
+      <SettingsProvider repository={repo}>
+        <QuickEntryScreen />
+      </SettingsProvider>,
+    );
+    fireEvent.click((await screen.findAllByRole("button", { name: "Add button" }))[0]!);
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findAllByRole("switch");
+    fireEvent.change(within(dialog).getByLabelText(/Label/), { target: { value: "One" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await within(dialog).findByText("Not now.");
+    refuse = false;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await repo.list("quick_entry_buttons")).toHaveLength(1);
+    expect((await repo.list("quick_entry_button_branches")).length).toBeGreaterThan(0);
+  });
+
+  it("vehicles: after a half save, the form shows what was really saved", async () => {
+    const store = sampleSettingsStore();
+    const [first, second] = store.branches!;
+    store.vehicles = [{ id: "v1", name: "Van", vehicle_number: "KL 07 AB 1234", is_active: true }];
+    store.vehicle_branches = [
+      { id: "l1", vehicle_id: "v1", branch_id: first!.id, is_enabled: true },
+    ];
+    const repo = createMemorySettingsRepository(store);
+    repo.insert = async () => {
+      throw new Error("Not now.");
+    };
+    render(
+      <SettingsProvider repository={repo}>
+        <VehiclesScreen />
+      </SettingsProvider>,
+    );
+    const open = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+      return screen.findByRole("dialog");
+    };
+    let dialog = await open();
+    const sw = (b: typeof first) => within(dialog).getByRole("switch", { name: String(b!.name) });
+    await waitFor(() => expect(sw(first).getAttribute("aria-checked")).toBe("true"));
+    fireEvent.click(sw(first)); // off: saved
+    fireEvent.click(sw(second)); // on: refused
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await within(dialog).findByText("Not now.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    dialog = await open();
+    await waitFor(() => expect(sw(first).getAttribute("aria-checked")).toBe("false"));
+    expect(sw(second).getAttribute("aria-checked")).toBe("false");
+  });
+
   it("transport options list the default options", async () => {
     wrap(<TransportScreen />);
     expect(await screen.findByText("Own bike")).toBeTruthy();

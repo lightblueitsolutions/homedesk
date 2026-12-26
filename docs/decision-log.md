@@ -8410,6 +8410,13 @@ Decision: With the address stands one "Open map", for every order with an addres
 Decided by: Builder
 Tier: B, and C for the one fact the page is told (TC-P22M4-23) · Affects: order page · Supersedes: none
 
+## DL-5939 · 27 Dec 2026
+
+Question: A company with two branches could not add a Quick Entry button for a workspace that only one of them offers. Save said the branch does not offer the workspace, yet the button was there, and Save again added a second one. What should happen?
+Decision: The form lists, and saves, only the branches that offer the workspace; when none does it says so. The settings door may read which branches offer a workspace, for the person's own branches and for people who may see this screen, and never write it. When a row was saved and its branches were not, Save again finishes that row; the same holds for vehicles and outside drivers. A change to a saved row sends only the branches the person touched. This is one cause of a refused save; it is not proven to be the one reported in DL-5102, whose company has one branch.
+Decided by: Builder
+Tier: B · Card: none · Affects: Settings > Quick Entry, Vehicles, External drivers · Supersedes: none
+
 ## DL-5505 · 26 Dec 2026
 
 Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?

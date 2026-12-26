@@ -27,6 +27,7 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
     message_templates: [],
     workspace_upload_rules: [],
     branches: [],
+    branch_workspaces: [],
     ...seed,
   };
 
@@ -307,6 +308,15 @@ export function sampleSettingsStore(): Partial<Store> {
   );
   return {
     branches,
+    // Every branch offers every workspace, until a test says otherwise.
+    branch_workspaces: branches.flatMap((b) =>
+      workspaces.map((w) => ({
+        id: `bw-${b.id}-${w.id}`,
+        branch_id: b.id,
+        workspace_id: w.id,
+        is_enabled: true,
+      })),
+    ),
     workspaces,
     workspace_stages: stages,
     transport_options,
