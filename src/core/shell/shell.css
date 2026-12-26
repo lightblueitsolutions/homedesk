@@ -419,6 +419,15 @@
     display: none;
   }
 }
+/* Between a tablet and a wide screen the bar has no room for everything. The date and the person's
+   name give way to the page's title, which is nowhere else on the page (DL-5615).
+   The name stays at the foot of the left menu. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .app-clock__date,
+  .app-user__name {
+    display: none;
+  }
+}
 
 /* ---------- Search in the left menu, under the brand (DL-2011) ---------- */
 .rail-menu__search {
