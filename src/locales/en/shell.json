@@ -126,5 +126,12 @@
     "unsaved": "Not saved yet: press Save in this section.",
     "fixAbove": "Some boxes above need a change. They are marked in red.",
     "otherSection": "Fill in {section} first, then save this section again."
+  },
+  "display": {
+    "title": "Screen display",
+    "hint": "How every screen of your company looks. Everyone sees a change when the page is next loaded or refreshed.",
+    "clockDate": "Show the date beside the clock",
+    "clockDateHint": "The clock at the top of every desktop screen also shows today's date.",
+    "failed": "Could not save. Try again."
   }
 }

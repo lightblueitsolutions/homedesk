@@ -536,7 +536,10 @@ export async function prepareJobFile(
   return { ok: true, data: { attachmentId: recorded.data, path, token: signed.data.token } };
 }
 
-/** Clears away the record of a job file whose upload did not finish (the uploader's own, 24 h). */
+/**
+ * Clears away the record of a job file whose upload did not finish, or that a photo detail then
+ * refused (the uploader's own, 24 h).
+ */
 export async function abandonJobFile(
   attachmentId: unknown,
   requestKey: string,
@@ -549,7 +552,7 @@ export async function abandonJobFile(
     "attachments",
     "update",
     attachmentId,
-    { deleted_at: new Date().toISOString(), delete_reason: "Upload did not finish" },
+    { deleted_at: new Date().toISOString(), delete_reason: "Upload not finished or not accepted" },
     requestKey,
   );
   return { ok: true, data: undefined };

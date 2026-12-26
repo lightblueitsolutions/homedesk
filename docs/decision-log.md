@@ -7200,7 +7200,7 @@ Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(
 ## DL-5409 · 26 Dec 2026
 
 Question: A company can make an own detail that holds a photo, but no screen could fill it, so an order that needed one was stuck. How is it filled?
-Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. The database already had the rules; nothing there changed.
+Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. A photo already on the order can be the detail too. The screens never offer a verification or proof photo, and refuse one whose picture does not open; the database itself takes any photo of the same order from somebody who may edit it. An order that has its five photos offers that list alone, so a needed detail does not leave it stuck. The one case left is an order whose five photos all broke off while sending: the phone then says so, and that the office can delete one on the customer's page to make room. On the phone each photo carries the number it has in the list. Nothing in the database changed.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/jobs/components/CustomField.tsx, src/modules/jobs/direct-upload.ts · Supersedes: none
 
@@ -7378,3 +7378,32 @@ Question: Orders, the board, New entry, leads, Today and the field pages printed
 Decision: These screens print through the shared company formats (DL-5380). A length of time shows its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". A time of day without a date follows the company's clock. A page about one order or one lead, and the daily job sheet, print in the formats of the record's own branch where that branch has its own. Seconds stay only on the running clocks and on "updated at" of Today. Working out a calendar day in a time zone has one home, src/core/regional/days.ts. The live timers keep their own form, because they tick.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none
+
+## DL-3400 · 12 Dec 2026
+
+Question: The top-bar clock always showed India time (Asia/Kolkata) whatever the company's time zone (standard 6.1 audit, section 9.4 bug). How is it fixed?
+Decision: The staff layout reads the company's regional settings once (getRegionalSettings, shared with the page) and passes time zone, 12/24-hour clock and date format to the clock. The browser's own time zone is never used. The clock still ticks in the browser with no server calls and stays desktop only (Ibrahim's answer 7, recorded exception). Once the top-bar branch picker exists (section 9.2), the open branch's own time zone wins.
+Update 26 Dec 2026: the time zone and formats now reach the clock through the shared company formats (DL-5380), so only the date switch is passed to it.
+Decided by: Builder (standard 6.1 section 9.4)
+Tier: B · Affects: Top bar · Supersedes: none
+
+## DL-3401 · 12 Dec 2026
+
+Question: Standard 9.4 makes the date beside the clock a company setting, default off. HomeDesk has always shown it. What happens to existing companies?
+Decision: New companies start off. Companies that exist on 12 Dec 2026 keep it on until their Owner switches it off, so nobody's screen changes without their say. The switch is "Screen display" on Settings > Company (Owner only); it moves with that page when Settings is restructured (section 8).
+Decided by: Builder (Ibrahim: keep data and current behaviour; standard default for new companies)
+Tier: C (TC-P10M94-01) · Affects: Company settings, top bar · Supersedes: none
+
+## DL-3402 · 12 Dec 2026
+
+Question: Where does the new switch save, given that other standard 6.1 work rewrites the big company-settings save at the same time?
+Decision: Its own small database door, set_company_display, Owner only, running as the person so row rules apply; the tenant_settings activity trigger records the change. Later screen display switches (phone masking, section 12.6) join the same door.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
+
+## DL-3403 · 12 Dec 2026
+
+Question: The one-time-key list of functions (standard 1.3) is a fixed list that several pieces of work extend at once. How is a name added without dropping another's?
+Decision: The migration reads the list that is live and appends the new name, so it keeps whatever is there whatever order migrations land in. Any later rewrite of app.request_key_rpc_functions must keep set_company_display.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none

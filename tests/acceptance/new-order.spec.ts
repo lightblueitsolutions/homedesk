@@ -56,12 +56,16 @@ test("the waiting-order alert stays away after Dismiss, and the count stays", as
   const waiting = await count.textContent();
   for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "alert");
   await untilLive(alert.getByRole("button", { name: "Dismiss" }));
+  // Tests that run beside this one enter orders too, and a new order rightly brings a new alert. So the
+  // number of the order on screen is read first: that one must not come back.
+  const order = (await alert.textContent())!.match(/[A-Z]{2,}-\d+/)![0];
+  const dismissed = alert.filter({ hasText: order });
   await alert.getByRole("button", { name: "Dismiss" }).click();
-  await expect(alert).toHaveCount(0);
+  await expect(dismissed).toHaveCount(0);
   await page.goto("/customers");
   await expect(count).toBeVisible();
   expect(Number(await count.textContent())).toBeGreaterThanOrEqual(Number(waiting));
   await page.waitForTimeout(1500);
-  await expect(alert).toHaveCount(0);
+  await expect(dismissed).toHaveCount(0);
   await ctx.close();
 });
