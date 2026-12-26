@@ -22,6 +22,18 @@ export interface SentLines {
   tooMany: "lines" | "size" | null;
   /** The file writes these the other way than the company, and is read its own way. */
   otherWay: { amount: boolean; date: boolean };
+  /** CSV: lines with more cells than the file has columns, so an amount may stand in another column. */
+  moved: number;
+  /** The days Excel most likely turned round, 5 January into 1 May. */
+  turned: boolean;
+}
+
+/** How many columns a CSV has: as many as the line of names, or as most lines have. */
+function widthOf(rows: Line[], header: number): number {
+  if (header >= 0) return rows[header]?.cells.length ?? 0;
+  const often = new Map<number, number>();
+  for (const r of rows) often.set(r.cells.length, (often.get(r.cells.length) ?? 0) + 1);
+  return [...often].reduce((best, w) => (w[1] > best[1] ? w : best), [0, 0])[0];
 }
 
 /** The lines on their way to the server: days as a count from the first one, to fit in one request. */
@@ -68,9 +80,13 @@ export function linesToSend(
   header: number,
   columns: Columns,
   settings: Pick<RegionalSettings, "numberFormat" | "dateFormat" | "currencyCode">,
+  csv = false,
 ): SentLines {
   const data = rows.slice(header + 1);
-  const column = (i: number) => data.flatMap((r) => (i >= 0 && r.cells[i] ? [r.cells[i]] : []));
+  const width = csv ? widthOf(rows, header) : Infinity;
+  const hasMoved = (r: Line) => r.cells.slice(width).some((c) => c.text.trim() !== "");
+  const column = (i: number) =>
+    data.flatMap((r) => (i >= 0 && r.cells[i] && !hasMoved(r) ? [r.cells[i]] : []));
   const amount = amountReader(column(columns.amount), settings.numberFormat, settings.currencyCode);
   const day = dayReader(column(columns.date), settings.dateFormat);
   const out: SentLines = {
@@ -79,6 +95,8 @@ export function linesToSend(
     unread: { amount: 0, date: 0 },
     tooMany: null,
     otherWay: { amount: amount.other, date: day.other },
+    moved: 0,
+    turned: day.turned,
   };
   const filled = (r: Line, i: number) => {
     const c = i >= 0 ? r.cells[i] : undefined;
@@ -89,8 +107,10 @@ export function linesToSend(
       out.empty += 1;
       continue;
     }
-    const a = amount(r.cells[columns.amount]);
-    const d = columns.date >= 0 ? (day(r.cells[columns.date]) ?? "") : null;
+    const moved = hasMoved(r);
+    if (moved) out.moved += 1;
+    const a = moved ? null : amount(r.cells[columns.amount]);
+    const d = columns.date >= 0 ? ((moved ? null : day(r.cells[columns.date])) ?? "") : null;
     if (a === null) out.unread.amount += 1;
     if (d === "") out.unread.date += 1;
     // The database cannot hold a zero letter; the next one is refused there as unreadable, as it should.

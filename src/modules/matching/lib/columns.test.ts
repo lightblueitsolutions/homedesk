@@ -26,6 +26,11 @@ describe("finding the line with the column names", () => {
     expect(findHeader(rows, { number: "Kuitti", amount: "Summa" })).toBe(1);
   });
 
+  it("knows the names also beside tax rates written as numbers", () => {
+    const rows = sheet(["Bill No", "5", "18", "Amount"], ["S1", "2", "3", "100"]);
+    expect(findHeader(rows, null)).toBe(0);
+  });
+
   it("knows a file without column names", () => {
     expect(findHeader(sheet(["S1", "100", "01/04/2026"], ["S2", "200", "02/04/2026"]), null)).toBe(
       -1,

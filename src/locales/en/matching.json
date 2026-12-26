@@ -46,6 +46,8 @@
     "facts": "{count} {count|line|lines} · total {total}",
     "factsHelp": "Compare this total with the total in your billing software.",
     "unreadLines": "{count} {count|line has|lines have} an amount or a date that cannot be read. {count|It is|They are} listed in the result.",
+    "moved": "{count} {count|line has|lines have} more cells than there are column names, so the amount is not read. A comma inside a name or an amount does this: save the file as .xlsx, or put quote marks around it.",
+    "turned": "Excel most likely changed the dates in this file (5 January into 1 May), so those are not read. Choose the file from your billing software without opening it in Excel first.",
     "emptyLines": "{count} {count|line has|lines have} none of these columns filled and {count|is|are} left out.",
     "column": "Column {letter}",
     "namedColumn": "{name} (column {letter})",

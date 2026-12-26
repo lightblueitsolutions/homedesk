@@ -110,12 +110,13 @@ export function findHeader(rows: Line[], last: ColumnMap | null): number {
   let bestScore = 0;
   rows.slice(0, HEADER_LINES).forEach((r, i) => {
     const filled = r.cells.filter((c) => c.text.trim() !== "");
-    // A line with a number or a day in it is a bill, not a line of names.
+    const names = filled.map((c) => clean(c.text));
+    // A line with a number or a day in it is a bill, not a line of names, unless two names are known.
     if (
+      names.filter((n) => usual.has(n) || lastNames.includes(n)).length < 2 &&
       filled.some((c) => c.number !== undefined || c.day || /^[-₹]?[\d.,/-]+$/.test(c.text.trim()))
     )
       return;
-    const names = filled.map((c) => clean(c.text));
     const known = names.filter((n) => lastNames.includes(n)).length * 100;
     const common = names.filter((n) => usual.has(n)).length * 10;
     // Without a known name, a line of names has at least two texts and no digits.

@@ -34,6 +34,11 @@ describe("a CSV file", () => {
       "A1",
       "1,180,00",
     ]);
+    // Nothing but the one amount to go by.
+    expect(texts(await readTable(fileOf("a.csv", "101;1180,50\n102;20,75")))[0]).toEqual([
+      "101",
+      "1180,50",
+    ]);
     // Excel's own first line about the separator is not data.
     expect(texts(await readTable(fileOf("a.csv", "sep=;\nNo;Net\nA1;5")))[0]).toEqual([
       "No",
@@ -92,6 +97,21 @@ describe("a stray quote mark", () => {
     expect(t.brokenQuote).toBe(false);
   });
 
+  it("is a quote also after a space, and a ditto mark is not one", async () => {
+    const t = await readTable(fileOf("a.csv", '101, "Smith, John", 2, "1,180.00"\n'));
+    expect(texts(t)).toEqual([["101", "Smith, John", " 2", "1,180.00"]]);
+    const d = await readTable(fileOf("a.csv", '101,",1,500\n102,",1,600\n'));
+    expect(texts(d)).toEqual([
+      ["101", '"', "1", "500"],
+      ["102", '"', "1", "600"],
+    ]);
+    expect(d.brokenQuote).toBe(true);
+    // An address over two lines is one cell.
+    const a = await readTable(fileOf("a.csv", 'A,"12, High Road\nKochi, Kerala",5\nB,x,6\n'));
+    expect(texts(a)).toHaveLength(2);
+    expect(a.brokenQuote).toBe(false);
+  });
+
   it("does not make a large broken file slow", async () => {
     const started = Date.now();
     const t = await readTable(fileOf("a.csv", 'x,"y\n'.repeat(60_000)));
@@ -142,20 +162,30 @@ describe("an Excel file", () => {
           [
             {
               name: "S",
-              data: '<row r="1"><c r="A1" s="1"><v>12</v></c><c r="B1" s="2"><v>7</v></c><c r="C1" s="3"><v>200</v></c><c r="D1" s="4"><v>5</v></c></row>',
+              data: '<row r="1"><c r="A1" s="1"><v>12</v></c><c r="B1" s="2"><v>7</v></c><c r="C1" s="3"><v>200</v></c><c r="D1" s="4"><v>5</v></c><c r="E1" s="5"><v>12</v></c><c r="F1" s="6"><v>120045</v></c><c r="G1" s="7"><v>200</v></c><c r="H1" s="8"><v>12</v></c></row>',
             },
           ],
           {
             styles:
-              '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="&quot;INV-&quot;0000"/><numFmt numFmtId="165" formatCode="00\\/&quot;26&quot;"/><numFmt numFmtId="166" formatCode="#,##0.00&quot; Cr&quot;"/><numFmt numFmtId="167" formatCode="0"/></numFmts>' +
-              '<cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="165"/><xf numFmtId="166"/><xf numFmtId="167"/></cellXfs></styleSheet>',
+              '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="&quot;INV-&quot;0000"/><numFmt numFmtId="165" formatCode="00\\/&quot;26&quot;"/><numFmt numFmtId="166" formatCode="#,##0.00&quot; Cr&quot;"/><numFmt numFmtId="167" formatCode="0"/><numFmt numFmtId="168" formatCode="&quot;INV-&quot;#"/><numFmt numFmtId="169" formatCode="00-0000"/><numFmt numFmtId="170" formatCode="#,##0.00 \\C\\r"/><numFmt numFmtId="171" formatCode="&quot;INV-&quot;General"/></numFmts>' +
+              '<cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="165"/><xf numFmtId="166"/><xf numFmtId="167"/><xf numFmtId="168"/><xf numFmtId="169"/><xf numFmtId="170"/><xf numFmtId="171"/></cellXfs></styleSheet>',
           },
         ),
       ),
     );
     const cells = t.sheets[0]!.rows[0]!.cells;
-    expect(cells.map((c) => c.text)).toEqual(["INV-0012", "07/26", "200", "5"]);
+    expect(cells.map((c) => c.text)).toEqual([
+      "INV-0012",
+      "07/26",
+      "200",
+      "5",
+      "INV-12",
+      "12-0045",
+      "200",
+      "INV-12",
+    ]);
     expect(cells[2]).toMatchObject({ number: 200, beside: " Cr" });
+    expect(cells[6]!.beside).toContain("Cr");
   });
 
   it("does not fill a wide sheet with empty cells", async () => {

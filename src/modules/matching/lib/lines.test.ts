@@ -26,6 +26,26 @@ describe("the lines that are sent", () => {
     expect(out.unread).toEqual({ amount: 2, date: 3 });
   });
 
+  it("of a CSV with more cells than column names are left unread: their cells have moved", () => {
+    const moved: Line[] = [
+      { line: 1, cells: [{ text: "Bill No" }, { text: "Date" }, { text: "Amount" }] },
+      { line: 2, cells: ["101", "05/04/2026", "1", "180.00"].map((text) => ({ text })) },
+      { line: 3, cells: ["102", "06/04/2026", "90.00", ""].map((text) => ({ text })) },
+    ];
+    const columns = { number: 0, date: 1, amount: 2 };
+    expect(linesToSend(moved, 0, columns, format, true).lines).toEqual([
+      [2, "101", "", ""],
+      [3, "102", "90.00", "2026-04-06"],
+    ]);
+    // In Excel every cell has its own place.
+    expect(linesToSend(moved, 0, columns, format).lines[0]).toEqual([
+      2,
+      "101",
+      "1.00",
+      "2026-04-05",
+    ]);
+  });
+
   it("have no day when no date column is chosen", () => {
     const out = linesToSend(rows, 0, { number: 0, amount: 1, date: -1 }, format);
     expect(out.lines[0]).toEqual([4, "INV-1", "1180.00", null]);

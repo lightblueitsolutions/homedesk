@@ -25,6 +25,8 @@ export interface Table {
   sheets: Array<{ name: string; rows: Line[] }>;
   /** CSV only: a quote mark did not close its cell properly, so it was read as a plain letter. */
   brokenQuote: boolean;
+  /** In a CSV a cell is known by the separators before it alone, so one too many moves the rest. */
+  from: "csv" | "excel";
 }
 
 export type TableProblem =
@@ -76,7 +78,8 @@ function decodeText(b: Uint8Array): string {
   }
 }
 
-const SEPARATORS = [",", ";", "\t", "|"] as const;
+// The comma last: between equals it is the decimal sign of an amount (101;1180,50).
+const SEPARATORS = [";", "\t", "|", ","] as const;
 
 /** What separates the columns: the sign that cuts the first lines into the same number of parts. */
 function findSeparator(text: string): string {
@@ -110,11 +113,28 @@ function csvTable(raw: string): Table {
     first = 2;
   }
   const out = parse(text, sep ?? findSeparator(text), Infinity, first);
-  return { sheets: out.rows.length ? [{ name: "", rows: out.rows }] : [], brokenQuote: out.broken };
+  return {
+    sheets: out.rows.length ? [{ name: "", rows: out.rows }] : [],
+    brokenQuote: out.broken,
+    from: "csv",
+  };
 }
 
 /** ="0012" is how some programs keep Excel from changing 0012 to 12. */
 const plain = (s: string): Cell => ({ text: /^="([^"]*)"$/.exec(s)?.[1] ?? s });
+
+/**
+ * A quote mark can also stand for "the same as above". Between two of those lies what is no cell: the
+ * end of one line and the start of the next.
+ */
+const isDitto = (field: string, sep: string) =>
+  /[\r\n]/.test(field) &&
+  field.includes(sep) &&
+  [sep, "\r", "\n"].includes(field[0]!) &&
+  [sep, "\r", "\n"].includes(field[field.length - 1]!);
+
+/** Nothing or a few spaces before a quote mark: it still opens the cell. */
+const isBlank = (field: string) => field.length < 20 && /^ *$/.test(field);
 
 function parse(src: string, sep: string, most: number, first = 1) {
   const rows: Line[] = [];
@@ -158,7 +178,10 @@ function parse(src: string, sep: string, most: number, first = 1) {
           let next = i + 1;
           while (src[next] === " ") next += 1;
           const end = src[next];
-          if (end === undefined || end === sep || end === "\n" || end === "\r") {
+          if (
+            (end === undefined || end === sep || end === "\n" || end === "\r") &&
+            !isDitto(field, sep)
+          ) {
             quoted = false;
             i = next - 1;
           } else i = reopen() - 1;
@@ -167,8 +190,9 @@ function parse(src: string, sep: string, most: number, first = 1) {
         if (ch === "\n" || (ch === "\r" && src[i + 1] !== "\n")) line += 1;
         field += ch;
       }
-    } else if (ch === '"' && field === "" && i !== literal) {
+    } else if (ch === '"' && i !== literal && isBlank(field)) {
       quoted = true;
+      field = "";
       open = { at: i, line };
     } else if (ch === sep) {
       cells.push(plain(field));
@@ -230,21 +254,57 @@ async function excelTable(buf: ArrayBuffer): Promise<Table> {
     const rows = sheetRows(xml, shared, looks, from1904);
     if (rows.length) sheets.push({ name: decodeXml(/\bname="([^"]*)"/.exec(at)?.[1] ?? ""), rows });
   }
-  return { sheets, brokenQuote: false };
+  return { sheets, brokenQuote: false, from: "excel" };
 }
 
 type Look =
   | { kind: "day" }
-  /** Text and zeros: 12 is shown as INV-0012. */
-  | { kind: "zeros"; before: string; width: number; after: string }
+  /** Text around digits, or a number filled up with zeros: 12 is shown as INV-0012 or 00-12. */
+  | { kind: "digits"; parts: Array<string | number>; letters: string }
   | { kind: "beside"; text: string }
   | null;
 
-/** The texts of a number format, with or without quote marks: "INV-" and \/ and plain signs. */
-const FORMAT_TEXT = /"([^"]*)"|\\(.)|([-/():. ])/g;
-const formatText = (s: string) => s.replace(FORMAT_TEXT, (_, a, b, c) => a ?? b ?? c ?? "");
-const TEXT_PART = `((?:"[^"]*"|\\\\.|[-/(): ])*)`;
-const ZEROS = new RegExp(`^${TEXT_PART}(0+)${TEXT_PART}$`);
+/**
+ * The parts of a number format: text ("INV-", \\/ and plain signs), room for another sign (_) and *-),
+ * and digits (000, # or General).
+ */
+const FORMAT_PART = /"([^"]*)"|\\(.)|[_*].|([-/(): ])|(0+)|(#+|General)/gi;
+
+/** Text and widths, when a format is nothing but whole numbers with text around or between them. */
+function digitsLook(code: string): Look {
+  const parts: Array<string | number> = [];
+  let end = 0;
+  for (const m of code.matchAll(FORMAT_PART)) {
+    if (m.index !== end) return null;
+    end += m[0].length;
+    const text = m[1] ?? m[2] ?? m[3];
+    if (text !== undefined) parts.push(text);
+    else if (m[4]) parts.push(m[4].length);
+    else if (m[5]) parts.push(0);
+  }
+  const widths = parts.filter((p) => typeof p === "number");
+  const text = parts.filter((p) => typeof p === "string").join("");
+  if (end !== code.length || !widths.length || (widths.length > 1 && widths.includes(0)))
+    return null;
+  if (widths.length === 1 && widths[0]! < 2 && !text.trim()) return null;
+  return { kind: "digits", parts, letters: /[a-z]/i.test(text) ? text : "" };
+}
+
+/** The digits of a whole number in their places, from the right. */
+function placeDigits(parts: Array<string | number>, digits: string): string {
+  const widths = parts.filter((p) => typeof p === "number");
+  let left = digits.padStart(
+    widths.reduce((n, w) => n + w, 0),
+    "0",
+  );
+  const groups: string[] = [];
+  for (const w of widths.slice(1).reverse()) {
+    groups.unshift(left.slice(-w));
+    left = left.slice(0, -w);
+  }
+  groups.unshift(left);
+  return parts.map((p) => (typeof p === "string" ? p : groups.shift())).join("");
+}
 
 /** For each cell style: whether its number is shown as a day, or filled up with zeros. */
 function cellLooks(styles: string): Look[] {
@@ -258,17 +318,13 @@ function cellLooks(styles: string): Look[] {
     const id = Number(/\bnumFmtId="(\d+)"/.exec(m[1]!)?.[1] ?? 0);
     if ((id >= 14 && id <= 17) || id === 22) return { kind: "day" };
     const code = (codes.get(id) ?? "").split(";")[0]!;
-    const z = ZEROS.exec(code);
-    if (z && code !== "0")
-      return {
-        kind: "zeros",
-        before: formatText(z[1]!),
-        width: z[2]!.length,
-        after: formatText(z[3]!),
-      };
+    const digits = digitsLook(code);
+    if (digits) return digits;
     const bare = code.replace(/"[^"]*"|\\.|\[[^\]]*\]|_./g, "").toLowerCase();
     if (/[yd]/.test(bare) && !/[0#]/.test(bare)) return { kind: "day" };
-    const text = [...code.matchAll(/"([^"]*)"/g)].map((q) => q[1]).join("");
+    const text = [...code.matchAll(/"([^"]*)"|\\(.)|[_*]./g)]
+      .map((q) => q[1] ?? q[2] ?? "")
+      .join("");
     return text.trim() ? { kind: "beside", text } : null;
   });
 }
@@ -341,11 +397,11 @@ function readCell(
     if (day) return { text: day, day };
   }
   const text = numberText(n);
-  if (look?.kind === "zeros" && n >= 0 && Number.isInteger(n))
+  if (look?.kind === "digits")
     return {
-      text: look.before + text.padStart(look.width, "0") + look.after,
+      text: n >= 0 && Number.isInteger(n) ? placeDigits(look.parts, text) : text,
       number: n,
-      ...(/[a-z]/i.test(look.before + look.after) ? { beside: look.before + look.after } : {}),
+      ...(look.letters ? { beside: look.letters } : {}),
     };
   if (look?.kind === "beside") return { text, number: n, beside: look.text };
   return { text, number: n };

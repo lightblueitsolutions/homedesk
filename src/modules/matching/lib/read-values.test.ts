@@ -122,6 +122,25 @@ describe("amounts", () => {
     expect(excel.map(read)).toEqual(["1000.00", null]);
   });
 
+  it("takes the side of nearly all amounts, and leaves the few without one unread", () => {
+    // A total line without its mark.
+    expect(amounts(["1180.00 Dr", "600.00 Dr", "600.00 Dr", "2380.00"])).toEqual([
+      "1180.00",
+      "600.00",
+      "600.00",
+      null,
+    ]);
+    const many = [...Array(20).fill("5.00 Dr"), "7.00", "8.00 Dr"];
+    expect(amounts(many)).toEqual([...Array(20).fill("5.00"), null, "8.00"]);
+  });
+
+  it("does not take 1.180 for 1.18 when nothing in the file says so", () => {
+    expect(amounts(["1.180", "2.500", "500"])).toEqual([null, null, "500.00"]);
+    expect(amounts(["1,180", "2,500"], "dot_comma")).toEqual([null, null]);
+    expect(amounts(["1.180", "500.00"])).toEqual(["1.18", "500.00"]);
+    expect(amounts(["1,180", "2,500"])).toEqual(["1180.00", "2500.00"]);
+  });
+
   it("reads a space inside an amount only where spaces part the thousands", () => {
     expect(amounts(["100 200", "12 34"])).toEqual([null, null]);
     expect(amounts(["100 200", "12 34"], "space_comma")).toEqual(["100200.00", null]);
@@ -171,6 +190,42 @@ describe("days", () => {
     expect(days(["25/01/2026", "01/26/2026"])).toEqual(["2026-01-25", null]);
   });
 
+  it("reads the time in its usual forms, and is quick about a cell that is no day", () => {
+    expect(
+      days([
+        "25/4/2026, 10:30 AM",
+        "25.04.2026 14.30",
+        "2026-04-25T10:30:00.000Z",
+        "25-Apr-2026 9:05 pm",
+      ]),
+    ).toEqual(Array(4).fill("2026-04-25"));
+    const started = Date.now();
+    expect(days([`1${" ".repeat(500_000)}2`])).toEqual([null]);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it("leaves days unread that Excel most likely turned round", () => {
+    // A day-first file opened in an Excel that is set to month first: 05/01 becomes 1 May, 25/01 stays text.
+    const col = [
+      c("2026-05-01", { day: "2026-05-01" }),
+      c("2026-06-01", { day: "2026-06-01" }),
+      c("25/01/2026"),
+    ];
+    const read = dayReader(col, "DD/MM/YYYY");
+    expect(col.map(read)).toEqual([null, null, "2026-01-25"]);
+    expect(read.turned).toBe(true);
+    const fine = [
+      c("2026-05-21", { day: "2026-05-21" }),
+      c("2026-06-01", { day: "2026-06-01" }),
+      c("25/01/2026"),
+    ];
+    expect(fine.map(dayReader(fine, "DD/MM/YYYY"))).toEqual([
+      "2026-05-21",
+      "2026-06-01",
+      "2026-01-25",
+    ]);
+  });
+
   it("reads month names", () => {
     expect(
       days(["5-Jan-26", "05 January 2026", "Jan 5, 2026", "5 Sept 2026", "Mon, 5 Jan 2026"]),
@@ -181,6 +236,7 @@ describe("days", () => {
     const read = dayReader([], "DD/MM/YYYY");
     expect(read(c("2026-01-05", { day: "2026-01-05" }))).toBe("2026-01-05");
     expect(read(c("46000", { number: 46000 }))).toBeNull();
+    expect(read(c("9999-12-31", { day: "9999-12-31" }))).toBeNull();
     expect(days(["", "31/02/2026", "soon", "1/2", "00/01/2026", "05/01/0026"])).toEqual(
       Array(6).fill(null),
     );

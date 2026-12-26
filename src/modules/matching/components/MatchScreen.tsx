@@ -104,12 +104,13 @@ export function MatchScreen({
   };
 
   const rows = chosen ? chosen.table.sheets[chosen.sheet]!.rows : null;
+  const csv = chosen?.table.from === "csv";
   const header = chosen?.header ?? -1;
   const columns = chosen?.columns ?? NONE;
   const labels = useMemo(() => (rows ? columnLabels(rows, header) : []), [rows, header]);
   const sent = useMemo(
-    () => (rows ? linesToSend(rows, header, columns, formats.settings) : null),
-    [rows, header, columns, formats],
+    () => (rows ? linesToSend(rows, header, columns, formats.settings, csv) : null),
+    [rows, header, columns, formats, csv],
   );
 
   if (!chosen || !rows || !sent)
@@ -150,8 +151,9 @@ export function MatchScreen({
                 accept=".csv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 ref={(el) => {
                   const f = el?.files?.[0];
-                  if (f && !earlyFileRead.current) {
+                  if (el && f && !earlyFileRead.current) {
                     earlyFileRead.current = true;
+                    el.value = "";
                     void readFile(f);
                   }
                 }}
@@ -401,6 +403,12 @@ export function MatchScreen({
                   {t("matching.map.unreadLines", { count: company.count(unreadLines) })}
                 </p>
               ) : null}
+              {sent.moved ? (
+                <p className="match-warning">
+                  {t("matching.map.moved", { count: company.count(sent.moved) })}
+                </p>
+              ) : null}
+              {sent.turned ? <p className="match-warning">{t("matching.map.turned")}</p> : null}
               {sent.empty ? (
                 <p className="match-muted">
                   {t("matching.map.emptyLines", { count: company.count(sent.empty) })}
