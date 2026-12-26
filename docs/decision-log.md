@@ -9636,3 +9636,10 @@ Question: The final walks open every page and press every button as every role. 
 Decision: The browser checks get a third part beside the two of DL-5263, on every pull request, and "All gates" counts it like the others. Part 1 runs the gates and then the tests of the final checks, one at a time, because they look at the whole company and disturb each other. Part 2 runs the widths, the acceptance tests and every page as every role. Part 3 presses every button. No test is left out.
 Decided by: Builder, within the approved split (TC-P22M4-26)
 Tier: C · Affects: .github/workflows/ci.yml, scripts/test-parts.mjs, playwright.config.ts · Supersedes: the number of parts in DL-5263
+
+## DL-5941 · 27 Dec 2026
+
+Question: Who may change the email of a Super Admin (Owner)?
+Decision: Nobody in the company, not even the Super Admin (standard 8.1 §5.6). They add a person with the new email and hand over with a code to both. If that cannot be done, the Product Admin moves the email in the Product Admin console: Organisation ID, User ID, a fresh second step and a written reason, kept in the company's Audit Trail and in the console's log, without the address. The move ends the person's sessions, waiting codes, unused links and remembered computers. An account that has no email yet still gives its first one itself, so that nobody is shut out; the page says that it is final. Their password stays, and the form reminds the Product Admin to make a new-password link when somebody else may know it. An Owner handover that is still open ends whenever the email of one of its two people changes, because its codes go to those addresses; the other person is told. A person who is no longer a Super Admin (one Super Admin gave them another role) is an ordinary person, and their email changes as anybody's. For every other person nothing changes.
+Decided by: standard 8.1 §5.6 (Ibrahim's document), on his standing rule of 27 Dec 2026, no card pressed
+Tier: C (sign-in) · Card TC-P22M4-29 · Affects: app.admin_save_staff, app.console_support, staff page, Product Admin console · Supersedes: the 11 Dec 2026 rule that an Owner changes their own email on their page
