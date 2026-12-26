@@ -336,7 +336,13 @@
     "userIdHint": "8 digits. The person reads it to you from My profile, or their admin from the staff page.",
     "do": "Action",
     "reasonHint": "At least 5 letters. The company can read this.",
-    "submit": "Do this"
+    "submit": "Do this",
+    "moveTitle": "Move a Super Admin's email",
+    "moveIntro": "Only on a support request that you have checked. The company cannot do this itself: normally it adds a new person and hands over. It ends their sessions, waiting codes and links, and remembered computers. The next sign-in code goes to the new email. Their password stays: if somebody else may know it, also make a new-password link above.",
+    "newEmail": "New email",
+    "newEmailHint": "Read it back to the person, letter by letter.",
+    "moveReasonHint": "How you checked who asked, without an email address. The company can read this.",
+    "moveSubmit": "Move the email"
   },
   "help": {
     "unblock": "Unlock after wrong passwords",
@@ -348,7 +354,8 @@
     "forcePassword": "Ask for a new password at next sign-in",
     "cancelForcePassword": "Cancel the request for a new password",
     "signOutEverywhere": "Sign out on every device",
-    "resetTwoFactor": "Reset two-step sign-in"
+    "resetTwoFactor": "Reset two-step sign-in",
+    "changeEmail": "Move the Super Admin's email"
   },
   "plans": {
     "title": "Plans",
@@ -590,6 +597,10 @@
     "ownerMobile": "Give the Super Admin's mobile number.",
     "ownerEmail": "Give a valid email address for the Super Admin.",
     "emailInUse": "This email already belongs to someone in HomeDesk. Use another one.",
+    "emailInvalid": "Give a valid email address.",
+    "reasonNoEmail": "Leave the email address out of the reason.",
+    "emailSame": "This is already their email.",
+    "notSuperAdmin": "This person is not a Super Admin. Their company changes their email on the staff page.",
     "self": "You cannot do this to your own account."
   },
   "email": {
