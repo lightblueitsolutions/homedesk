@@ -1,5 +1,9 @@
 # Change log
 
+## A Super Admin's email stays (27 Dec 2026)
+
+- Nobody in the company changes a Super Admin's email in the app. A new email is a new person and "Make Owner", confirmed by both. When the old email is gone, the Product Admin moves it in the console on a support request, with a reason that the company can read (DL-5941).
+
 ## Home stays quick as a company grows (27 Dec 2026)
 
 - The cash tile on Home, the cash page and the morning briefing look up what they need instead of going through every payment and every cancelled order of the company. With 100,000 orders Home is ready on the server in under 0.2 seconds, before 0.28 (DL-5748, DL-5749).

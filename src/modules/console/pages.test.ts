@@ -222,6 +222,31 @@ describe("what a page says", () => {
     expect(text.match(/48210937/g)!.length).toBeGreaterThanOrEqual(3);
   });
 
+  // Standard 8.1 §5.6 (DL-5941).
+  it("moves a Super Admin's email in a form of its own, never from the list of helps", async () => {
+    const page = await open("support", `org=${ORG}`);
+    expect(
+      box(formOf(page, "support"), "do").options!.some(([value]) => value === "change_email"),
+    ).toBe(false);
+    const move = formOf(page, "move_email");
+    expect(move.fields.map((f) => f.name)).toEqual(["org", "user_number", "new_email", "reason"]);
+    expect(box(move, "org").value).toBe(ORG);
+    expect(move.action).toBe("support");
+    expect(move.values!({ new_email: "a@b.test", reason: "Ticket 31" })).toMatchObject({
+      do: "change_email",
+      new_email: "a@b.test",
+    });
+    for (const [outcome, words] of [
+      ["not_super_admin", "not a Super Admin"],
+      ["reason_no_email", "out of the reason"],
+      ["email_same", "already their email"],
+      ["email_in_use", "already belongs to someone"],
+      ["email_invalid", "valid email address"],
+      ["person_not_found", "No person in that company"],
+    ] as const)
+      expect(errorText(outcome)).toContain(words);
+  });
+
   it("puts every saved detail of the log in words", async () => {
     const line = async (details: object) => {
       answers.activity = { total: 1, page: 1, page_size: 50, entries: [{ action: "x", details }] };

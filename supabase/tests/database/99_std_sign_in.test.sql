@@ -340,8 +340,8 @@ select ok((select bool_and(app.auth_is_owner_role(role_id)) from public.staff_pr
   'both are Owners now');
 select is(pg_temp.door(:a_owner, 'save_staff', pg_temp.edit(:a_manager, 'taken.over@test.invalid')), 'email_owner_only',
   'one Owner cannot change another Owner''s email (review B1)');
-select is(pg_temp.door(:a_manager, 'save_staff', pg_temp.edit(:a_manager, 'manager.new@test.invalid')), 'ok',
-  'an Owner changes their own');
+select is(pg_temp.door(:a_manager, 'save_staff', pg_temp.edit(:a_manager, 'manager.new@test.invalid')), 'email_owner_only',
+  'nor do they change their own (standard 8.1 §5.6, DL-5941)');
 select is(pg_temp.act(:a_owner, 'force_password', :a_manager), '42501',
   'one Owner cannot ask another for a new password');
 
