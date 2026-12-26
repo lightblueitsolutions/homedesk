@@ -3,12 +3,7 @@ import { fromColumns, type AddressParts } from "@/core/address/model";
 import { getAccess } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { areaOf, EXCLUDABLE_AREAS, type ExcludableArea } from "@/core/permissions/catalogue";
-import {
-  BRANCH_CODE_FORMATS,
-  type BranchCodeFormat,
-  type StaffRow,
-  type StaffStatus,
-} from "../admin-model";
+import { type StaffRow, type StaffStatus } from "../admin-model";
 import { isBuiltPermission } from "@/core/modules/built";
 import { fetchAllRows } from "@/core/data/fetch-all";
 
@@ -328,18 +323,6 @@ export async function loadTenantBasics(tenantId: string): Promise<{
     displayName: (tnt.data?.display_name as string) ?? "",
     isFrontDeskHub: s.data?.is_front_desk_hub_tenant_wide === true,
   };
-}
-
-/** The company's branch ID format (standard 3.6). */
-export async function loadBranchCodeFormat(tenantId: string): Promise<BranchCodeFormat> {
-  const db = await userClient();
-  const { data } = await db
-    .from("tenant_settings")
-    .select("branch_code_format")
-    .eq("tenant_id", tenantId)
-    .maybeSingle();
-  const f = data?.branch_code_format as string | undefined;
-  return BRANCH_CODE_FORMATS.includes(f as BranchCodeFormat) ? (f as BranchCodeFormat) : "numeric";
 }
 
 export interface PermissionKey {

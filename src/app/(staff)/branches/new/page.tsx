@@ -5,7 +5,6 @@ import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { getAccess, requireStaff } from "@/core/auth/access";
 import {
-  loadBranchCodeFormat,
   loadBranches,
   loadRoles,
   loadStaffList,
@@ -27,13 +26,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewBranchPage() {
   const me = await requireStaff();
   if (!me.isOwner) redirect("/branches");
-  const [branches, workspaces, staff, roles, basics, codeFormat] = await Promise.all([
+  const [branches, workspaces, staff, roles, basics] = await Promise.all([
     loadBranches(),
     loadWorkspaces(),
     loadStaffList(me.tenantId),
     loadRoles(),
     loadTenantBasics(me.tenantId),
-    loadBranchCodeFormat(me.tenantId),
   ]);
   const addressSetup = await getAddressSetup(me.tenantId);
   const bmRoles = new Set(roles.filter((r) => r.isBranchManager).map((r) => r.id));
@@ -57,7 +55,6 @@ export default async function NewBranchPage() {
             .filter((s) => bmRoles.has(s.roleId))
             .map((s) => ({ id: s.id, name: s.fullName }))}
           staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
-          codeFormat={codeFormat}
           save={saveBranch}
         />
       </AddressSetupProvider>

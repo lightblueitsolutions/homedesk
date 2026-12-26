@@ -1,5 +1,10 @@
 # Change log
 
+## Location IDs (26 Dec 2026)
+
+- A location ID can be 1 to 15 capital letters, digits, hyphens and dots, for example KOCHI-01. An ID left empty fills itself. "Change format", which gave every location a new ID, is gone (DL-3350, DL-5259).
+- HomeDesk's console says locations instead of branches (DL-3352).
+
 ## Lighter pages with photos and files (26 Dec 2026)
 
 - The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).

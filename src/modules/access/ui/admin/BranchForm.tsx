@@ -11,9 +11,9 @@ import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
   branchCodeFits,
+  BRANCH_CODE_MAX,
   type AdminErrorKey,
   type AdminResult,
-  type BranchCodeFormat,
 } from "../../admin-model";
 import type { BranchInput } from "../../server/admin-actions";
 import type { BranchDetail } from "../../server/admin-data";
@@ -48,7 +48,6 @@ export function BranchForm({
   workspaces,
   managerCandidates,
   staff,
-  codeFormat,
   save,
   phoneCode,
 }: {
@@ -61,7 +60,6 @@ export function BranchForm({
   managerCandidates: Array<{ id: string; name: string }>;
   staff: Array<{ id: string; name: string }>;
   /** The company's branch ID format (standard 3.6). */
-  codeFormat: BranchCodeFormat;
   save: WithKey<(input: BranchInput) => Promise<AdminResult<{ branch_id: string }>>>;
   /** The branch's, else the company's phone country code (standard 12.4). */
   phoneCode: string;
@@ -208,24 +206,16 @@ export function BranchForm({
           <Field
             label={t("access.admin.branches.code")}
             hint={
-              v.branchCode && !branchCodeFits(codeFormat, v.branchCode)
-                ? t("access.admin.branches.codeMismatch", {
-                    format: t(`access.admin.branchWords.format.${codeFormat}`),
-                  })
-                : t(
-                    isNew ? "access.admin.branches.codeHintNew" : "access.admin.branches.codeHint",
-                    {
-                      format: t(`access.admin.branchWords.format.${codeFormat}`),
-                    },
-                  )
+              v.branchCode && !branchCodeFits(v.branchCode)
+                ? t("access.admin.branches.codeMismatch")
+                : t(isNew ? "access.admin.branches.codeHintNew" : "access.admin.branches.codeHint")
             }
           >
             <Input
               value={v.branchCode}
-              maxLength={10}
+              maxLength={BRANCH_CODE_MAX}
               disabled={!owner}
               autoCapitalize="characters"
-              inputMode={codeFormat === "numeric" ? "numeric" : "text"}
               onChange={(e) => setV({ ...v, branchCode: e.target.value.toUpperCase() })}
             />
           </Field>

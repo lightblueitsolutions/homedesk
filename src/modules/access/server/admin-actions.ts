@@ -13,10 +13,9 @@ import { currentSessionId } from "@/core/auth/sign-in";
 import { EXCLUDABLE_AREAS, PERMISSION_KEYS } from "@/core/permissions/catalogue";
 import {
   adminErrorKeys,
-  BRANCH_CODE_FORMATS,
+  BRANCH_CODE_MAX,
   permissionScopes,
   type AdminResult,
-  type BranchCodeFormat,
 } from "../admin-model";
 import { keyedDoor } from "@/core/idempotency/server";
 import { userClient } from "@/core/auth/supabase";
@@ -231,7 +230,7 @@ export async function saveBranch(
     // the one filled in automatically).
     contact_email: text(a.contactEmail, 254),
   };
-  const code = a.branchCode === undefined ? undefined : text(a.branchCode, 10);
+  const code = a.branchCode === undefined ? undefined : text(a.branchCode, BRANCH_CODE_MAX);
   if (code === null) return invalid();
   const head = optionalId(a.headStaffId);
   if (
@@ -403,18 +402,8 @@ export async function saveCompanySettings(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Standard v4.1 step 7 (§3.2-3.6): the branch ID format and a branch's formats.
+// Standard v4.1 step 7 (§3.2-3.6): a branch's formats.
 // ---------------------------------------------------------------------------------------------
-
-/** Owner: a new branch ID format; every branch gets a new ID in it (the screen asks first). */
-export async function changeBranchCodeFormat(
-  input: unknown,
-  requestKey: string,
-): Promise<AdminResult<{ changed: number }>> {
-  const a = rec(input);
-  if (!a || !BRANCH_CODE_FORMATS.includes(a.format as BranchCodeFormat)) return invalid();
-  return call("change_branch_code_format", { format: a.format }, requestKey);
-}
 
 export interface BranchFormatInput {
   branchId: string;

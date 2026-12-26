@@ -5,7 +5,6 @@ import { t } from "@/core/i18n";
 import { can, getAccess, requireStaff } from "@/core/auth/access";
 import { isUuid } from "@/core/auth/route";
 import {
-  loadBranchCodeFormat,
   loadBranchDetail,
   loadBranches,
   loadRoles,
@@ -42,18 +41,16 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
   if (!me.isOwner && !can(me, "access.manage_staff") && !mayFormat) redirect("/");
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [branch, branches, workspaces, staff, roles, basics, codeFormat, region, company] =
-    await Promise.all([
-      loadBranchDetail(id),
-      loadBranches(),
-      loadWorkspaces(),
-      loadStaffList(me.tenantId),
-      loadRoles(),
-      loadTenantBasics(me.tenantId),
-      loadBranchCodeFormat(me.tenantId),
-      getRegionCatalogue(),
-      getRegionalSettings(me.tenantId),
-    ]);
+  const [branch, branches, workspaces, staff, roles, basics, region, company] = await Promise.all([
+    loadBranchDetail(id),
+    loadBranches(),
+    loadWorkspaces(),
+    loadStaffList(me.tenantId),
+    loadRoles(),
+    loadTenantBasics(me.tenantId),
+    getRegionCatalogue(),
+    getRegionalSettings(me.tenantId),
+  ]);
   if (!branch) notFound();
   const addressSetup = await getAddressSetup(me.tenantId, id);
   const manages = me.isOwner || (await managesBranch(id, me.staffId));
@@ -86,7 +83,6 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
               .filter((s) => bmRoles.has(s.roleId))
               .map((s) => ({ id: s.id, name: s.fullName }))}
             staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
-            codeFormat={codeFormat}
             save={saveBranch}
           />
         </AddressSetupProvider>
