@@ -17,6 +17,12 @@ There is no staging environment and no second database, by the owner's decision 
 - **Database:** merging to `main` applies new migrations to the hosted database through the Supabase GitHub integration (§19.2). Nobody runs SQL by hand in the dashboard. Seed files are never applied automatically; Demo rows are added by hand as described in docs/hosted-sandbox.md.
 - **Scheduled jobs** (pg_cron) run only on the hosted database: `homedesk-every-minute` (pending leads, reminders, delay alerts, order auto-close; skips quiet minutes since DL-3600) plus the jobs listed in `app.job_expectations`. Vercel runs three more (`vercel.json`): phone alerts every minute, the check for failed or late jobs every 15 minutes, stored-file removal daily.
 
+## Addresses
+
+- `www.homedesk.in` is the product. `product.admin.console.homedesk.in` is the Product Admin Console, in the same repository and Vercel project; the gatekeeper (`src/proxy.ts`) decides by the host (DL-5604).
+- `NEXT_PUBLIC_SITE_URL` must be the product's full address in Production: the console's own address and the company links it makes are worked out from it.
+- Locally and in CI the console opens at `http://product.admin.console.localhost:3100`.
+
 ## Rules
 
 - Test links (previews) have sign-in off and no live keys (DL-5218). Never add a Supabase, email, phone alert or scheduler key to the Preview environment in Vercel. Changes that need a sign-in are checked on a throwaway local database.

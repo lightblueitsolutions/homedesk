@@ -7373,6 +7373,97 @@ Decision: The product. What a person types before a page's code is running is ha
 Decided by: Builder
 Tier: B; the unit test counter in scripts/ now names failed tests, which the check counts as Tier C · Card: TC-P23M0-02 · Affects: src/core/ui/early-input.ts, scripts/check-tests-ran.mjs, tests/e2e/top-quick-entry.spec.ts · Supersedes: none
 
+## DL-5600 · 26 Dec 2026
+
+Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?
+Decision: Section 24, for all three. (1) The team page goes: Product Admins are added, removed and reset only by a reviewed database change. (2) The Support sign-in goes. (3) The console has no staff list. Every account action stays, on one page, Support access: the Product Admin types the Organisation ID, the person's 8-digit User ID and a reason; the company sees it in its Audit Trail. The old order summary is not shown.
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG1NW9kFz5bS4zxzYYziPEQP5, option A, 26 Dec 2026 01:01 IST)
+Tier: C (sign-in, permissions, privacy) · Card: TC-P24M12-10 · Affects: Product Admin Console · Supersedes: the Support role of Phase 4 section 3 (DL-1502 and later) once the old pages close
+
+## DL-5601 · 26 Dec 2026
+
+Question: Where do the Product ID, and the numbers that must never be used again, live?
+Decision: In the database only. product_identity holds one 15-character ID, drawn inside the database by the rules of standard 8.1 section 24.2; a trigger refuses any change, second row or removal, and no app role can read the table. The owner reads it in Supabase, Table Editor, product_identity. It is never written in this repository, a log, an email or a company screen, and CLAUDE.md and progress.md say only that it exists (section 24.3 wins over the general habit of listing IDs there). Tests make their own throwaway one. retired_org_ids and retired_user_numbers keep any number whose row is ever hard-deleted, and the draw skips them. The three tables hold no company data, so the catalogue test's list of tables without a tenant_id names them. The draw also throws away a number that looks chosen (section 2.1), and an Organisation ID or User ID sent with a new row is ignored, whoever sends it.
+Decided by: Builder (standard 8.1 sections 2.1, 7.3, 24.2)
+Tier: C (database) · Card: TC-P24M12-01, -02, -03 · Affects: product_identity, retired_org_ids, retired_user_numbers, staff_profiles.user_number · Supersedes: none
+
+## DL-5602 · 26 Dec 2026
+
+Question: Section 24.7 names a "subscriptions" and a "payments" table. HomeDesk has other tables. Add or map?
+Decision: Payments map to subscription_payments, which now also says the plan, the currency and the term it paid for; still append-only, a wrong one is undone by a second entry. Terms are new: subscription_terms, one row per term, which may not overlap. tenant_subscriptions stays as the company's state; its "paid until" always equals the end of the last term once terms exist, so it is changed by adding a term, no longer typed. Terms are billing records and stay when a company is removed, like payments, so the removal test's list of kept tables names them. A company without a recorded payment gets no made-up term: the console says "Not set". Plan prices stay empty until the owner gives them. The page refuses a payment reference that looks like a card number.
+Decided by: Builder (standard 8.1 section 24.7; Ibrahim's console request, items 3 and 6)
+Tier: C (money, database) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, subscription_payments, company state · Supersedes: DL-1520 only where "paid until" was typed by hand
+
+## DL-5603 · 26 Dec 2026
+
+Question: Section 24.4 allows no reset link. How does a new Product Admin choose the first password, and what if the phone and backup codes are lost?
+Decision: One set-up email. Its link works once, within 24 hours; a newer one ends the older one. It sets the password and the authenticator app and shows the 10 backup codes once. It never opens a session: the person then signs in with all the steps. It says neither the Product ID nor whether an email is known. The key sits after a # in the address, so it never reaches a server log. Only a reviewed database change, or another Product Admin who has just passed the second step, can start one; that ends every open console session of the person. Console emails go through the one shared email part (src/core/auth/email.ts), first at once and, if that fails, again by the every-minute job.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (sign-in) · Card: TC-P24M12-06, -07, -08 · Affects: Product Admin Console sign-in · Supersedes: none
+
+## DL-5604 · 26 Dec 2026
+
+Question: What opens at the console's address, and what happens on every other address?
+Decision: The gatekeeper looks at the host first. On product.admin.console.<domain> only the console's own paths answer; everything else, company pages included, is a plain "Not found". On every other address the console's path is a plain "Not found" too. The console has its own cookie for its own address, its own accounts and its own sessions: no company sign-in opens it and a console sign-in opens no company page. Its pages are plain HTML with no script from outside, no analytics and no error reporting; robots.txt asks search engines to stay out; no page, email or sitemap of the product links to it. Because its header shows the Product ID, its tests take no screenshots, recordings or traces.
+Decided by: Builder (standard 8.1 sections 24.1, 24.9; Ibrahim's console request, items 1 and 8)
+Tier: C (sign-in address) · Card: TC-P24M12-11 · Affects: src/proxy.ts, src/core/auth/console-address.ts, next.config.ts · Supersedes: DL-5502
+
+## DL-5605 · 26 Dec 2026
+
+Question: The old platform list showed more about each company than section 24.6 allows (credits, map use, locations used). Where do those go?
+Decision: To the company's own page in the console. The main table has only the columns of 24.6. Low SMS credits are marked on the company's SMS page; map use, now also for earlier months, and locations used are on the company page. Every staff map now counts as one load (the Today map, first entry, order location and dispatch), at most once a minute for a person, so the number is no longer too low. Times in the console are shown in UTC because its readers are HomeDesk's own people and companies are in different time zones.
+Decided by: Builder (standard 8.1 section 24.6; ledger P3-013, P4-072, P4-073)
+Tier: B · Card: none · Affects: Product Admin Console, src/core/maps · Supersedes: none
+
+## DL-5606 · 26 Dec 2026
+
+Question: When do the old /platform pages close?
+Decision: Not in this change. Both work side by side until the owner has signed in to the console once; then a separate change removes the old pages, their sign-in, the team and Support functions and the old set-up button. A browser test runs every old platform function in the console first.
+Decided by: Ibrahim (console request, 26 Dec 2026)
+Tier: C (sign-in) · Card: its own, with that change · Affects: src/app/(platform), .github/workflows/setup-super-admin.yml · Supersedes: none
+
+## DL-5607 · 26 Dec 2026
+
+Question: A term, or a payment on the wrong company, was entered by mistake. Terms are never deleted. How is it put right?
+Decision: The console can cancel a term with a reason. The row stays, marked cancelled; "paid until" becomes the end of the last term that is left; when none is left it is what it was before the first term (DL-5610). A term with a payment that still stands is refused: the payment is reversed first, so money always has its term. A new term never makes the end date earlier; that is done on purpose, by changing or cancelling a term. When a plan change is planned or taken back, every running and later term shows the plan of its own days. The console takes only days from 2000 to 2100 and plain amounts. An end date from before terms existed that is later than every term is still shown as the end date.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, the console's term page · Supersedes: none
+
+## DL-5608 · 26 Dec 2026
+
+Question: What does a line of Console activity say about a change?
+Decision: The new values, and only those that really changed, for settings and plans also when a price was emptied; for an SMS text which text it was; for a credit correction which entry it corrects. No person's name or contact details. A form sent twice is one change and one line: each form that adds something carries its own key. Wrong sign-in tries are all in the log, also during a lock.
+Decided by: Builder (standard 8.1 sections 1.7 and 24.8)
+Tier: C (audit) · Card: TC-P24M12-09 · Affects: platform_activity_log · Supersedes: none
+
+## DL-5609 · 26 Dec 2026
+
+Question: A company is on a plan, currency or phone code that is no longer on the lists. What does its form show?
+Decision: What the company has stays on its list and stays chosen, a plan marked "no longer offered", so opening and saving a form never changes it unasked. The company may keep it; no other company can move to it.
+Decided by: Builder
+Tier: B · Card: none · Affects: the console's plan and settings pages · Supersedes: none
+
+## DL-5610 · 26 Dec 2026
+
+Question: Some companies had an end date before terms existed. What happens to it when terms are entered, changed or cancelled?
+Decision: It is written down when the company gets its first term (tenant_subscriptions.end_before_terms). The end date is the end of the last term, or that older date while it is later; when no term is left the older date is back. A term that had taken that day over and is then made shorter takes it along: the correction counts. The running term cannot be cancelled while a later one waits. A lower plan that waits for the day after a term moves with that day. While the old /platform page is open, its "Paid until" box is refused for a company that has terms. A cancelled term stays on the company's page, marked. A payment is recorded only once it has been made, so its day is today or earlier.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term and payment pages · Supersedes: DL-5607 only where the end date became empty
+
+## DL-5611 · 26 Dec 2026
+
+Question: Who may press Start on a set-up link that has been used, and what does the log say?
+Decision: Only the browser that pressed it before, on that same link, goes on where it was. Everyone else sees "This link does not work", and the log has a line saying whose link it was. A set-up already started is not ended by sending its email again. Resets take turns. Set-up counts under the same limit of tries a minute as the other sign-in steps, and an IPv6 network counts as one address there as it does in the database.
+Decided by: Builder
+Tier: C (sign-in) · Card: TC-P24M12-07, -08 · Affects: console_auth, console_outbox, the console's set-up pages · Supersedes: none
+
+## DL-5612 · 26 Dec 2026
+
+Question: Which corrections of a term may stop a company, or let it run without an end?
+Decision: None by accident. (1) A term put right to a day that has passed no longer takes the company's older end date along (DL-5610 did); only one made shorter to a day still to come does. To stop a company, suspend it; the page says so. (2) A sooner end date given on the old /platform page is final: the older, later date does not come back. (3) A company created with a term keeps at least one, because it had no end date before it. (4) A company without an end date gets its running term, or the payment for it, before older ones: days that have passed alone would stop it within the hour. (5) With no term left, no older date is kept apart from the end date. All rules about the end date are listed and checked in one place, supabase/tests/database/99_console_terms_random.test.sql: 100 made-up companies, 30 random steps each, fixed seeds. A new rule goes there.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term page · Supersedes: DL-5610 only where a shortened term took the older date along
+
 ## DL-5410 · 26 Dec 2026
 
 Question: Orders, the board, New entry, leads, Today and the field pages printed dates and times by hand, each in its own way, and a length of time could read "335 h 21 min". What is the one way?

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type * as Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { t } from "@/core/i18n";
+import { countMapLoad } from "@/core/maps/count-load";
 import { boundsOf } from "../model";
 
 // Same free map tiles as the field module (assumption 01-11), changeable in the server settings.
@@ -69,6 +70,7 @@ export function OutNowMap({ pins }: { pins: MapPin[] }) {
       }).addTo(s.map);
       s.layer = L.layerGroup().addTo(s.map);
       draw();
+      void countMapLoad().catch(() => undefined);
     });
     return () => {
       cancelled = true;
