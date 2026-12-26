@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(27);
+select plan(29);
 
 
 \set r_walk '''d1e00000-0000-4000-8000-0000000007b1'''
@@ -81,6 +81,8 @@ update public.jobs set started_at = now(), driver_staff_id = :a_field2, external
 update public.location_points set is_latest = false where job_id in (select id from o);
 insert into public.location_points (tenant_id, job_id, branch_id, staff_id, latitude, longitude, accuracy_m, recorded_at)
 select :tenant_a, id, :a_branch_parent, :a_field2, 9.913713, 76.313713, 10, now() from o where not is_done;
+-- The demo data dates the driver's pay by the server's clock; the walk asks for the company's own day.
+update public.driver_payouts set business_date = app.tenant_today(:tenant_a) where branch_id = :a_branch_parent;
 update public.ratings set comment = 'WALK-RATING' where branch_id = :a_branch_parent;
 set local session_replication_role = origin;
 
@@ -334,9 +336,9 @@ select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from
           'customer_memberships_read (customer_memberships), points_customer (point_entries), promoter_pay_list '
           || '(promoter_pay_lines)', 'Loyalty off: only the customer''s own points and memberships, and promoter pay through Staff pay');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'earnings' and area = 'earnings'),
-          'driver_pay_job (driver_payouts)', 'Staff pay off: only what an outside driver is paid, for whoever sends orders out');
+          'driver_pay_job (driver_payouts), driver_pay_payouts (driver_payouts)', 'Staff pay off: only what an outside driver is paid, for whoever sends orders out');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'jobs' and area = 'jobs'),
-          'activity_log_page (jobs), activity_log_page (trips), dashboard_day (jobs), earnings_lines (jobs), '
+          'activity_log_page (jobs), activity_log_page (trips), dashboard_day (jobs), driver_pay_payouts (jobs), earnings_lines (jobs), '
           || 'money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs)', 'Jobs off: only the order number beside a payment, points or pay');
 select is((select string_agg(who || ': ' || f || ' (' || src || ')', ', ' order by who, f, src) from shown
            where who = area and who in ('leads', 'field', 'messages', 'insights')),
@@ -345,28 +347,49 @@ select is((select string_agg(who || ': ' || f || ' (' || src || ')', ', ' order 
 -- ================================================================================ 3. an order they put themselves on
 -- Whoever sends orders out can put themselves on any order. That must not open what is off for them;
 -- an order somebody else gave them stays theirs.
-create temp table own_order (who text, area text, a text);
-create function pg_temp.look(p_who text) returns void language plpgsql as $$
-declare v_area text; v_job uuid := (select id from pg_temp.o where not is_done); v text;
+-- Every single area, then two at once, then all of them: one area must never give back another.
+create temp table own_order (who text, off text, a text);
+-- "all", "none" or "some" of these.
+create function pg_temp.of(variadic p boolean[]) returns text language sql immutable as $$
+  select case when bool_and(coalesce(x, false)) then 'all' when bool_or(x) then 'some' else 'none' end from unnest(p) x $$;
+-- Does this give an answer? Refused ("not found", "not allowed") is a no; anything else that goes wrong is shown.
+create function pg_temp.opens(p_expression text) returns boolean language plpgsql as $$
+declare v boolean;
 begin
-  for v_area in select unnest(array['money', 'loyalty', 'field']) loop
-    perform pg_temp.limit_to(array[v_area]);
+  execute format('select (%s)', replace(p_expression, 'ORDER', quote_literal((select id from pg_temp.o where not is_done)) || '::uuid')) into v;
+  return coalesce(v, false);
+exception when no_data_found or insufficient_privilege then
+  return false;
+end;
+$$;
+create function pg_temp.look(p_who text) returns void language plpgsql as $$
+declare v_off text; v text;
+begin
+  for v_off in select unnest(array['money', 'loyalty', 'field', 'jobs', 'jobs money', 'jobs loyalty', 'field jobs', 'field money',
+                                   'jobs leads field money loyalty earnings messages insights']) loop
+    perform pg_temp.limit_to(string_to_array(v_off, ' '));
     perform pg_temp.login_as('d1c00000-0000-4000-8000-0000000007c1');
     perform set_config('role', 'authenticated', true);
-    v := case v_area
-      when 'money' then concat_ws(' ', public.money_job_panel(v_job) is not null, public.money_job_payment(v_job) is not null,
-        exists (select 1 from public.payments where job_id = v_job), exists (select 1 from public.invoice_rows where job_id = v_job),
-        exists (select 1 from public.delivery_fees where job_id = v_job))
-      when 'loyalty' then concat_ws(' ', public.points_for_job(v_job) is not null, public.vouchers_for_job(v_job) is not null,
-        public.offers_job_panel(v_job) is not null, public.referral_for_job(v_job) is not null)
-      else concat_ws(' ', public.field_dispatch_options(v_job) -> 'location' <> 'null'::jsonb) end;
+    v := concat_ws(', ',
+      'order ' || pg_temp.of(pg_temp.opens('exists (select 1 from public.jobs where id = ORDER)')),
+      'money ' || pg_temp.of(pg_temp.opens('public.money_job_panel(ORDER) is not null'), pg_temp.opens('public.money_job_payment(ORDER) is not null'),
+        pg_temp.opens('exists (select 1 from public.payments where job_id = ORDER)'),
+        pg_temp.opens('exists (select 1 from public.invoice_rows where job_id = ORDER)'),
+        pg_temp.opens('exists (select 1 from public.delivery_fees where job_id = ORDER)')),
+      'loyalty ' || pg_temp.of(pg_temp.opens('public.points_for_job(ORDER) is not null'), pg_temp.opens('public.vouchers_for_job(ORDER) is not null'),
+        pg_temp.opens('public.offers_job_panel(ORDER) is not null'), pg_temp.opens('public.referral_for_job(ORDER) is not null')),
+      'road ' || pg_temp.of(pg_temp.opens('public.field_job(ORDER) is not null'),
+        pg_temp.opens('position((ORDER)::text in public.field_home()::text) > 0'),
+        pg_temp.opens('position((ORDER)::text in public.field_offline_pack()::text) > 0')),
+      'place ' || pg_temp.of(pg_temp.opens('public.field_dispatch_options(ORDER) -> ''location'' <> ''null''::jsonb')));
     perform set_config('role', 'none', true);
-    insert into own_order values (p_who, v_area, v);
+    insert into own_order values (p_who, v_off, v);
   end loop;
   perform pg_temp.limit_to('{}');
 end;
 $$;
 grant select on o to authenticated;
+update public.tenant_settings set is_offline_mode_on = true where tenant_id = :tenant_a;
 select pg_temp.look('not on it');
 insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, created_by)
 select :tenant_a, id, :u_two, 'accompanying', :u_two from o where not is_done;
@@ -379,14 +402,27 @@ delete from public.job_assignments where staff_id = :u_two;
 update public.jobs set driver_staff_id = :u_two where id in (select id from o where not is_done);
 select pg_temp.look('driver who also sends orders out');
 update public.jobs set driver_staff_id = :a_field2 where id in (select id from o where not is_done);
-select is((select string_agg(who || ', ' || area || ' off: ' || a, '; ' order by who, area) from own_order),
-          'driver who also sends orders out, field off: f; driver who also sends orders out, loyalty off: f f f f; '
-          || 'driver who also sends orders out, money off: f f f f f; not on it, field off: f; not on it, loyalty off: f f f f; '
-          || 'not on it, money off: f f f f f; put themselves on it, field off: f; put themselves on it, loyalty off: f f f f; '
-          || 'put themselves on it, money off: f f f f f; was given it, field off: t; was given it, loyalty off: t t t t; '
-          || 'was given it, money off: t t t t t',
-          'putting yourself on an order opens nothing that is off for you; an order you were given stays yours');
-
+update public.tenant_settings set is_offline_mode_on = false where tenant_id = :tenant_a;
+select is((select string_agg(off || ' off: ' || a, '; ' order by off) from own_order where who = 'not on it'),
+          'field off: order all, money all, loyalty all, road none, place none; '
+          || 'field jobs off: order none, money some, loyalty some, road none, place none; '
+          || 'field money off: order all, money none, loyalty all, road none, place none; '
+          || 'jobs off: order none, money some, loyalty some, road none, place none; '
+          || 'jobs leads field money loyalty earnings messages insights off: order none, money none, loyalty none, road none, place none; '
+          || 'jobs loyalty off: order none, money some, loyalty none, road none, place none; '
+          || 'jobs money off: order none, money none, loyalty some, road none, place none; '
+          || 'loyalty off: order all, money all, loyalty none, road none, place all; '
+          || 'money off: order all, money none, loyalty all, road none, place all',
+          'an order that is not theirs: each area off closes its own part, and two off never open what one closes');
+select is((select string_agg(x.who || ', ' || x.off || ' off: ' || x.a, '; ' order by x.who, x.off)
+           from own_order x join own_order n on n.off = x.off and n.who = 'not on it'
+           where x.who in ('put themselves on it', 'driver who also sends orders out')
+             and (split_part(x.a, ', road', 1) <> split_part(n.a, ', road', 1)
+                  or (x.off ~ '(jobs|field)' and split_part(x.a, ', road', 2) <> split_part(n.a, ', road', 2)))),
+          null, 'putting yourself on an order opens nothing that is off for you');
+select is((select string_agg(off || ' off: ' || a, '; ' order by off) from own_order
+           where who = 'was given it' and a not like 'order all, money all, loyalty all, road all, %'),
+          null, 'an order somebody else gave you stays yours, whatever is off');
 -- ================================================================================ 4. who is told
 select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('app', 'public') and p.prosrc ~ 'public\.(branch_managers|role_permissions|staff_branches)'
@@ -448,6 +484,8 @@ insert into saves (area, f, args) values
   ('loyalty', 'app.points_send_code', '{}'),
   ('loyalty', 'app.referrals_record', '{}'),
   ('loyalty', 'app.referrals_cancel', '{"referral_id": "@referral"}'),
+  ('money', 'app.voucher_apply', '{"voucher_id": "@voucher", "bill_amount": "100"}'),
+  ('money', 'app.voucher_remove', '{}'),
   ('loyalty', 'app.voucher_apply', '{"voucher_id": "@voucher", "bill_amount": "100"}'),
   ('loyalty', 'app.voucher_remove', '{}'),
   ('loyalty', 'app.offers_set_urgent_core', '{"is_urgent": true}'),

@@ -53,7 +53,9 @@ function OnJob({
   return (
     <div className="vch-form">
       <p className="vch-muted">{t("vouchers.job.on", { name: data.name })}</p>
-      <p className="vch-give">{t("vouchers.job.give", { amount: money(data.discount) })}</p>
+      {data.discount === null ? null : (
+        <p className="vch-give">{t("vouchers.job.give", { amount: money(data.discount) })}</p>
+      )}
       {data.by ? <p className="vch-muted">{t("vouchers.job.by", { name: data.by })}</p> : null}
       {remove && data.may_remove ? (
         open ? (
