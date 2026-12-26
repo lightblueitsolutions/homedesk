@@ -44,6 +44,8 @@ on Monday and sold on Tuesday.
   or prepaid balance is put right by correcting that payment, so it stands beside the money, never in it.
 - **Driver cost by order**: the pay of a trip shared by the orders that went. The delivery fee counts once.
   Tips are passed on to the driver, so they are not a cost.
+- **Incentives**: the amount to pay (`app.incentive_to_pay`). A dispute can change it, and the line-by-line report
+  then shows the first amount beside it (`99_incentive_reports.test.sql`).
 - **Sales in the points, offers and campaign reports**: the bills on the completed orders that used the offer
   or came from the campaign or referral.
 - **Discount to date, Codes used**: over every location, because an offer's budget and codes are the company's.

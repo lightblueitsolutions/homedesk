@@ -12,7 +12,7 @@ import {
   loadRoles,
   loadStaffDetail,
   loadStaffExclusions,
-  loadStaffNames,
+  loadApproverChoices,
   loadTenantBasics,
 } from "@/modules/access/server/admin-data";
 import { saveModuleExclusions, saveStaff } from "@/modules/access/server/admin-actions";
@@ -51,18 +51,17 @@ export default async function StaffDetailPage({
   const { id } = await params;
   const { added, limits } = await searchParams;
   if (!isUuid(id)) notFound();
-  const [staff, roles, branches, names, basics, formats, roleAreas, exclusions] = await Promise.all(
-    [
+  const [staff, roles, branches, approvers, basics, formats, roleAreas, exclusions] =
+    await Promise.all([
       loadStaffDetail(id),
       loadRoles(),
       loadBranches(),
-      loadStaffNames(),
+      loadApproverChoices(id),
       loadTenantBasics(me.tenantId),
       getFormats(me.tenantId),
       loadRoleAreas(),
       loadStaffExclusions(id),
-    ],
-  );
+    ]);
   if (!staff) notFound();
 
   const isSelf = staff.id === me.staffId;
@@ -268,7 +267,7 @@ export default async function StaffDetailPage({
           branches={branches
             .filter((b) => b.isActive || staff.branchIds.includes(b.id))
             .map((b) => ({ id: b.id, name: b.name }))}
-          approvers={names}
+          approvers={approvers}
           isOwner={me.isOwner}
           canChangeEmail={
             isOwnerLikeRole(staff.roleId, roles)

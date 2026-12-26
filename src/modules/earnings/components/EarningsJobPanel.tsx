@@ -3,21 +3,24 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { ActionButton, Input } from "@/core/ui";
+import { ActionButton, Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { sharesValid, type EarningsResult, type JobEarnings } from "../model";
 import { EarningsErrors, LineRow, useAction } from "./shared";
+import { TeamFixDialog, type CorrectTeamAction } from "./TeamFixDialog";
 
 /**
  * The incentives part of a job sheet: the lines of this job the person may see, and, when the
- * workspace splits team incentives by set percentages, the team's shares (DL-112).
+ * workspace splits team incentives by set percentages, the team's shares (DL-112). Who may correct a
+ * finished order can also say here who really did it (DL-6208).
  */
 export function EarningsJobPanel({
   jobId,
   data,
   currency,
   setShares,
+  correctTeam,
 }: {
   jobId: string;
   data: JobEarnings;
@@ -28,17 +31,19 @@ export function EarningsJobPanel({
       shares: Array<{ staffId: string; percent: string }>;
     }) => Promise<EarningsResult<{ job_id: string }>>
   >;
+  correctTeam: CorrectTeamAction;
 }) {
   const team = data.shares?.team ?? [];
   const [values, setValues] = useState<string[]>(
     team.map((m) => (m.share_percent === null ? "" : String(Number(m.share_percent)))),
   );
+  const [fixing, setFixing] = useState(false);
   const { busy, errors, run } = useAction();
   const total = values.reduce((sum, v) => sum + (Number(v) || 0), 0);
   const notSet = team.some((m) => m.share_percent === null);
   const showShares = data.shares && team.length >= 2;
 
-  if (!data.lines.length && !showShares) return null;
+  if (!data.lines.length && !showShares && !data.team_fix) return null;
 
   return (
     <section className="earn-panel" aria-label={t("earnings.job.title")}>
@@ -97,6 +102,21 @@ export function EarningsJobPanel({
             </div>
           ) : null}
         </div>
+      ) : null}
+      {data.team_fix ? (
+        <div>
+          <Button variant="secondary" onClick={() => setFixing(true)}>
+            {t("earnings.job.fixTeam")}
+          </Button>
+        </div>
+      ) : null}
+      {fixing && data.team_fix ? (
+        <TeamFixDialog
+          jobId={jobId}
+          fix={data.team_fix}
+          correct={correctTeam}
+          onClose={() => setFixing(false)}
+        />
       ) : null}
     </section>
   );

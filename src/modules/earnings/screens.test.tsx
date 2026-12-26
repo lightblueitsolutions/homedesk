@@ -5,7 +5,17 @@ import { LinesScreen, type LinesActions } from "./components/LinesScreen";
 import { MyEarningsScreen } from "./components/MyEarningsScreen";
 import { EarningsJobPanel } from "./components/EarningsJobPanel";
 import en from "@/locales/en/earnings.json";
-import type { JobEarnings, Line, LinesPage, Mine, Options, RuleRow } from "./model";
+import type {
+  Dispute,
+  JobEarnings,
+  Leaver,
+  Line,
+  LinesPage,
+  Mine,
+  Options,
+  RuleRow,
+  SettlePreview,
+} from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -86,6 +96,7 @@ const rulesActions = (): RulesActions => ({
   loadRule: vi.fn(async () => null),
   save: vi.fn(async () => ok({ rule_id: id(301) })),
   setActive: vi.fn(async () => ok({ rule_id: id(300) })),
+  continuePlan: vi.fn(async () => ok({ continued_id: id(302) })),
   preview: vi.fn(async () => ok({ mode: "amount" as const, applies: true, lines: [] })),
 });
 
@@ -134,6 +145,140 @@ describe("Incentive rules screen", () => {
   });
 });
 
+const leaver = (n: number, over: Partial<Leaver> = {}): Leaver => ({
+  plan_id: id(400 + n),
+  customer_name: `Customer ${n}`,
+  branch_name: "Main",
+  workspace_name: "Lab",
+  signer_id: id(210),
+  signer_name: "Gone One",
+  left_on: "2026-11-20",
+  plan_ends_on: "2027-03-31",
+  continued: null,
+  people: [{ id: id(200), name: "Field One" }],
+  ...over,
+});
+
+describe("Recurring order rule", () => {
+  it("asks for the two amounts and how long, and nothing about a team", async () => {
+    const actions = rulesActions();
+    const { container } = render(
+      <RulesScreen rules={[]} options={options} currency="INR" actions={actions} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /new/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Recurring order" }));
+    noCheckbox(container);
+    expect(screen.queryByRole("group", { name: en.editor.who })).toBeNull();
+    expect(screen.queryByRole("group", { name: en.editor.basis })).toBeNull();
+    // Only a real job can be previewed: a typed amount belongs to no recurring order.
+    expect(screen.queryByRole("button", { name: en.preview.byAmount })).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Rule name/), { target: { value: "Sign-ups" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Lab" }));
+    fireEvent.change(screen.getByLabelText(/Amount for the first job/), {
+      target: { value: "50" },
+    });
+    const save = screen.getByRole("button", { name: "Save rule" });
+    await act(async () => fireEvent.click(save));
+    expect(screen.getByText(en.errors.plan_amounts_invalid)).toBeTruthy();
+    expect(actions.save).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Amount for each later job/), {
+      target: { value: "20" },
+    });
+    await act(async () => fireEvent.click(save));
+    await waitFor(() => expect(actions.save).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(actions.save).mock.calls[0]?.[0];
+    expect(sent).toMatchObject({
+      basis: "plan_orders",
+      who_earns: "plan_signer",
+      first_amount: "50",
+      later_amount: "20",
+      earning_window: "12_months",
+    });
+    expect(sent).not.toHaveProperty("flat_amount");
+  });
+
+  it("goes back to a normal rule with nothing of the recurring one left", async () => {
+    const actions = rulesActions();
+    render(<RulesScreen rules={[]} options={options} currency="INR" actions={actions} />);
+    fireEvent.click(screen.getByRole("button", { name: /new/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Recurring order" }));
+    fireEvent.click(screen.getByRole("button", { name: "Normal" }));
+    fireEvent.change(screen.getByLabelText(/Rule name/), { target: { value: "Lab flat" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Lab" }));
+    fireEvent.change(screen.getByLabelText(/Flat amount per job/), { target: { value: "50" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save rule" })));
+    await waitFor(() => expect(actions.save).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(actions.save).mock.calls[0]?.[0];
+    expect(sent).toMatchObject({ basis: "flat_per_job", who_earns: "job_team" });
+    expect(sent).not.toHaveProperty("first_amount");
+  });
+
+  it("says in the list what it pays", () => {
+    const recurring: RuleRow = {
+      ...rule,
+      basis: "plan_orders",
+      who_earns: "plan_signer",
+      flat_amount: null,
+      first_amount: 50,
+      later_amount: 20,
+      earning_window: "plan",
+    };
+    render(
+      <RulesScreen rules={[recurring]} options={options} currency="INR" actions={rulesActions()} />,
+    );
+    expect(
+      screen.getByText(/50\.00 for the first job, .*20\.00 for each later one, as long as/),
+    ).toBeTruthy();
+  });
+
+  it("lets the Owner continue a leaver's recurring order once, with a person, a date and a reason", async () => {
+    const actions = rulesActions();
+    render(
+      <RulesScreen
+        rules={[rule]}
+        leavers={[
+          leaver(1),
+          leaver(2, {
+            continued: {
+              name: "Field One",
+              ends_on: "2027-01-31",
+              reason: "Looks after them",
+              is_signer: false,
+              has_left: false,
+            },
+          }),
+        ]}
+        options={options}
+        currency="INR"
+        actions={actions}
+      />,
+    );
+    expect(screen.getByText(/Looks after them/)).toBeTruthy();
+    expect(
+      screen.getAllByRole("link", { name: /^Open/ }).map((a) => a.getAttribute("href")),
+    ).toEqual([`/recurring/${id(401)}`, `/recurring/${id(402)}`]);
+    const buttons = screen.getAllByRole("button", { name: "Continue" });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]!);
+    const go = screen.getAllByRole("button", { name: "Continue" }).at(-1)!;
+    expect(go).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText(/Who gets it/), { target: { value: id(200) } });
+    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "Took over" } });
+    await act(async () => fireEvent.click(go));
+    expect(actions.continuePlan).toHaveBeenCalledWith(
+      { planId: id(401), payTo: id(200), endsOn: "2027-03-31", reason: "Took over" },
+      expect.any(String),
+    );
+  });
+
+  it("shows no section when nobody left", () => {
+    render(
+      <RulesScreen rules={[rule]} options={options} currency="INR" actions={rulesActions()} />,
+    );
+    expect(screen.queryByText(en.leavers.title)).toBeNull();
+  });
+});
+
 describe("Rule preview", () => {
   it("says a typed amount shows an equal split when a workspace uses set percentages", () => {
     const opts: Options = {
@@ -159,7 +304,64 @@ const page = (over: Partial<LinesPage> = {}): LinesPage => ({
   branches: [{ id: id(2), name: "Main" }],
   can_approve: true,
   can_settle: true,
+  may_pay_raised: false,
   is_truncated: false,
+  ...over,
+});
+
+// 50 to pay, 20 of it taken off for an earlier order, and one disputed line left out.
+const plan: SettlePreview = {
+  total: 30,
+  people: [
+    {
+      staff_id: id(200),
+      name: "Field One",
+      added: 50,
+      taken_off: -20,
+      pays: 30,
+      waits: 0,
+      lines: [
+        {
+          line_id: id(2),
+          job_number: "LS-000002",
+          amount: 50,
+          used: 50,
+          what: "pay",
+          earned_on: "2026-11-20",
+          reason: null,
+        },
+        {
+          line_id: id(8),
+          job_number: "LS-000008",
+          amount: -20,
+          used: -20,
+          what: "take",
+          earned_on: "2026-11-02",
+          reason: "Order was shared",
+        },
+        {
+          line_id: id(9),
+          job_number: "LS-000009",
+          amount: 70,
+          used: 0,
+          what: "disputed",
+          earned_on: "2026-11-03",
+          reason: null,
+        },
+      ],
+    },
+  ],
+};
+const dispute = (over: Partial<Dispute> = {}): Dispute => ({
+  id: id(400),
+  status: "open",
+  reason: "Far drive",
+  old_amount: 50,
+  new_amount: null,
+  decision_note: null,
+  decided_by: null,
+  decided_at: null,
+  created_at: "2026-11-21T10:00:00Z",
   ...over,
 });
 
@@ -168,6 +370,9 @@ const linesActions = (): LinesActions => ({
   approve: vi.fn(async () => ok({ count: 1 })),
   reject: vi.fn(async () => ok({ count: 1 })),
   settle: vi.fn(async () => ok({ count: 1 })),
+  previewSettle: vi.fn(async () => plan),
+  decide: vi.fn(async () => ok({ dispute_id: id(400) })),
+  correct: vi.fn(async () => ok({ line_id: id(401) })),
 });
 
 const filters = { status: null, staffId: null, month: null, branchId: null };
@@ -217,8 +422,171 @@ describe("Incentive lines screen", () => {
     const confirm = Array.from(dialog.querySelectorAll("button")).find(
       (b) => b.textContent === "Mark settled",
     );
+    // The button waits until the payment is worked out.
+    await waitFor(() => expect(confirm!.hasAttribute("disabled")).toBe(false));
     await act(async () => fireEvent.click(confirm!));
-    expect(actions.settle).toHaveBeenCalledWith({ lineIds: [id(2)], note: "" }, expect.any(String));
+    expect(actions.previewSettle).toHaveBeenCalledWith([id(2)]);
+    expect(actions.settle).toHaveBeenCalledWith(
+      { lineIds: [id(2)], note: "", total: 30 },
+      expect.any(String),
+    );
+  });
+
+  it("shows before paying what is taken off, what is left out and why", async () => {
+    const actions = linesActions();
+    const held = line(9, {
+      status: "approved",
+      amount: 70,
+      held_by_dispute: true,
+      dispute: dispute(),
+    });
+    render(
+      <LinesScreen
+        initial={page({ lines: [line(2, { status: "approved", can_settle: true }), held] })}
+        initialFilters={filters}
+        currency="INR"
+        actions={actions}
+      />,
+    );
+    fireEvent.click(screen.getByRole("switch", { name: /Select all/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark settled" }));
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(dialog.textContent).toContain("Total to mark settled: ₹30.00"));
+    expect(actions.previewSettle).toHaveBeenCalledWith([id(2), id(9)]);
+    expect(dialog.textContent).toContain("Job LS-000008 · -₹20.00 · Order was shared");
+    expect(dialog.textContent).toContain("Left out of this payment: Job LS-000009 (Disputed)");
+  });
+
+  it("asks again when the amount changed while the window was open", async () => {
+    const actions = linesActions();
+    actions.settle = vi.fn(async () => ({
+      ok: false as const,
+      errors: ["payment_changed" as const],
+    }));
+    render(
+      <LinesScreen initial={page()} initialFilters={filters} currency="INR" actions={actions} />,
+    );
+    fireEvent.click(screen.getByRole("switch", { name: /LS-000002/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark settled" }));
+    const dialog = await screen.findByRole("dialog");
+    const confirm = Array.from(dialog.querySelectorAll("button")).find(
+      (b) => b.textContent === "Mark settled",
+    );
+    await waitFor(() => expect(confirm!.hasAttribute("disabled")).toBe(false));
+    await act(async () => fireEvent.click(confirm!));
+    expect(dialog.textContent).toContain(en.errors.payment_changed);
+    await waitFor(() => expect(actions.previewSettle).toHaveBeenCalledTimes(2));
+  });
+
+  it("decides a dispute with a note, and says when somebody else must pay", async () => {
+    const actions = linesActions();
+    render(
+      <LinesScreen
+        initial={page({ lines: [line(5, { dispute: dispute(), can_decide_dispute: true })] })}
+        initialFilters={filters}
+        currency="INR"
+        actions={actions}
+      />,
+    );
+    expect(screen.getByText("Disputed: Far drive")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Decide dispute" }));
+    const save = screen.getByRole("button", { name: "Save decision" });
+    expect(save.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByLabelText("Decision"), { target: { value: "change" } });
+    fireEvent.change(screen.getByLabelText(/New amount/), { target: { value: "40" } });
+    expect(screen.queryByText(en.lines.raisesHint)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/New amount/), { target: { value: "80" } });
+    expect(screen.getByText(en.lines.raisesHint)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Note to the person/), { target: { value: "Agreed" } });
+    await act(async () => fireEvent.click(save));
+    expect(actions.decide).toHaveBeenCalledWith(
+      { disputeId: id(400), decision: "change", note: "Agreed", newAmount: "80" },
+      expect.any(String),
+    );
+  });
+
+  it("says that letting go of an amount to take back is a raise, but not to the Owner", () => {
+    const lines = [
+      line(5, {
+        amount: -50,
+        dispute: dispute({ old_amount: -50 }),
+        can_decide_dispute: true,
+      }),
+    ];
+    for (const owner of [false, true]) {
+      const { unmount } = render(
+        <LinesScreen
+          initial={page({ lines, may_pay_raised: owner })}
+          initialFilters={filters}
+          currency="INR"
+          actions={linesActions()}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Decide dispute" }));
+      expect(screen.queryByText(en.lines.raisesHint)).toBeNull();
+      fireEvent.change(screen.getByLabelText("Decision"), { target: { value: "reject" } });
+      expect(screen.queryByText(en.lines.raisesHint) === null).toBe(owner);
+      unmount();
+    }
+  });
+
+  it("changes an amount to take back without asking for the minus", async () => {
+    const actions = linesActions();
+    render(
+      <LinesScreen
+        initial={page({
+          lines: [
+            line(5, {
+              amount: -50,
+              dispute: dispute({ old_amount: -50 }),
+              can_decide_dispute: true,
+            }),
+          ],
+        })}
+        initialFilters={filters}
+        currency="INR"
+        actions={actions}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Decide dispute" }));
+    fireEvent.change(screen.getByLabelText("Decision"), { target: { value: "change" } });
+    fireEvent.change(screen.getByLabelText(/New amount to take back/), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText(/Note to the person/), { target: { value: "Half" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save decision" })));
+    expect(vi.mocked(actions.decide).mock.calls[0]?.[0]).toMatchObject({ newAmount: "-20" });
+  });
+
+  it("corrects a paid line with an amount and a reason", async () => {
+    const actions = linesActions();
+    render(
+      <LinesScreen
+        initial={page({ lines: [line(6, { status: "settled", can_correct: true })] })}
+        initialFilters={filters}
+        currency="INR"
+        actions={actions}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Correct" }));
+    fireEvent.change(screen.getByLabelText(/^Amount/), { target: { value: "12.50" } });
+    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "Order was shared" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save correction" })));
+    expect(actions.correct).toHaveBeenCalledWith(
+      { lineId: id(6), amount: "-12.50", reason: "Order was shared" },
+      expect.any(String),
+    );
+  });
+
+  it("says when nobody in the company can decide", () => {
+    render(
+      <LinesScreen
+        initial={page({ lines: [line(5, { dispute: dispute(), nobody_can_decide: true })] })}
+        initialFilters={filters}
+        currency="INR"
+        actions={linesActions()}
+      />,
+    );
+    expect(screen.getByText(en.dispute.nobody)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Decide dispute" })).toBeNull();
   });
 
   it("reloads when a filter changes", async () => {
@@ -251,7 +619,13 @@ describe("My earnings", () => {
   it("switches months with large buttons", async () => {
     const load = vi.fn(async () => ({ ...mine, month: "2026-10", lines: [] }));
     const { container } = render(
-      <MyEarningsScreen initial={mine} month="2026-11" currency="INR" load={load} />,
+      <MyEarningsScreen
+        initial={mine}
+        month="2026-11"
+        currency="INR"
+        load={load}
+        dispute={vi.fn()}
+      />,
     );
     noCheckbox(container);
     expect(screen.getByText("November 2026")).toBeTruthy();
@@ -260,8 +634,57 @@ describe("My earnings", () => {
     expect(await screen.findByText("No incentives this month.")).toBeTruthy();
   });
 
+  it("disputes a line with a reason, and shows what will be taken off before payday", async () => {
+    const send = vi.fn(async () => ok({ dispute_id: id(400) }));
+    const load = vi.fn(async () => ({
+      ...mine,
+      lines: [line(1, { dispute: dispute(), can_dispute: false })],
+    }));
+    const { container } = render(
+      <MyEarningsScreen
+        initial={{
+          ...mine,
+          lines: [line(1, { can_dispute: true })],
+          to_take_back: [
+            line(7, {
+              amount: -20,
+              line_kind: "correction",
+              origin: "by_hand",
+              correct_reason: "Order was shared",
+            }),
+          ],
+        }}
+        month="2026-11"
+        currency="INR"
+        load={load}
+        dispute={send}
+      />,
+    );
+    expect(screen.getByText(en.mine.takeBackTitle)).toBeTruthy();
+    expect(screen.getByText("Correction: Order was shared")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dispute" }));
+    noCheckbox(container);
+    const save = screen.getByRole("button", { name: "Send dispute" });
+    expect(save.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByLabelText(/What is not right/), {
+      target: { value: "Far drive" },
+    });
+    await act(async () => fireEvent.click(save));
+    expect(send).toHaveBeenCalledWith({ lineId: id(1), reason: "Far drive" }, expect.any(String));
+    expect(await screen.findByText(en.mine.disputeSent)).toBeTruthy();
+    expect(screen.getByText("Disputed: Far drive")).toBeTruthy();
+  });
+
   it("says so when the role does not show incentives", () => {
-    render(<MyEarningsScreen initial={null} month="2026-11" currency="INR" load={vi.fn()} />);
+    render(
+      <MyEarningsScreen
+        initial={null}
+        month="2026-11"
+        currency="INR"
+        load={vi.fn()}
+        dispute={vi.fn()}
+      />,
+    );
     expect(screen.getByText("Your role does not show incentives.")).toBeTruthy();
   });
 });
@@ -281,7 +704,13 @@ describe("Job sheet incentives", () => {
   it("saves shares only when they add up to 100", async () => {
     const setShares = vi.fn(async () => ok({ job_id: id(101) }));
     render(
-      <EarningsJobPanel jobId={id(101)} data={data(true)} currency="INR" setShares={setShares} />,
+      <EarningsJobPanel
+        jobId={id(101)}
+        data={data(true)}
+        currency="INR"
+        setShares={setShares}
+        correctTeam={vi.fn()}
+      />,
     );
     const save = screen.getByRole("button", { name: /Save/ });
     const [a, b] = screen.getAllByRole("textbox");
@@ -305,7 +734,13 @@ describe("Job sheet incentives", () => {
 
   it("shows shares read-only to people who may not set them", () => {
     render(
-      <EarningsJobPanel jobId={id(101)} data={data(false)} currency="INR" setShares={vi.fn()} />,
+      <EarningsJobPanel
+        jobId={id(101)}
+        data={data(false)}
+        currency="INR"
+        setShares={vi.fn()}
+        correctTeam={vi.fn()}
+      />,
     );
     expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
     for (const box of screen.getAllByRole("textbox"))
@@ -319,8 +754,82 @@ describe("Job sheet incentives", () => {
         data={{ lines: [], shares: null }}
         currency="INR"
         setShares={vi.fn()}
+        correctTeam={vi.fn()}
       />,
     );
     expect(container.textContent).toBe("");
+  });
+
+  it("corrects who did a finished order, with a reason", async () => {
+    const correct = vi.fn(async () => ok({ job_id: id(101) }));
+    const { container } = render(
+      <EarningsJobPanel
+        jobId={id(101)}
+        currency="INR"
+        setShares={vi.fn()}
+        correctTeam={correct}
+        data={{
+          lines: [],
+          shares: null,
+          team_fix: {
+            is_team_allowed: true,
+            is_lead_worker_used: true,
+            may_be_nobody: false,
+            assigned: id(200),
+            accompanying: [],
+            lead: id(200),
+            people: [
+              { id: id(200), name: "Field One", has_left: false },
+              { id: id(201), name: "Field Two", has_left: false },
+              { id: id(202), name: "Field Three", has_left: true },
+            ],
+          },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Correct who did this order" }));
+    noCheckbox(container);
+    const save = screen.getByRole("button", { name: "Save correction" });
+    expect(save.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByLabelText("Done by"), { target: { value: id(201) } });
+    fireEvent.click(screen.getByRole("switch", { name: /Field Three \(left\)/ }));
+    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "Swapped" } });
+    await act(async () => fireEvent.click(save));
+    // The lead was the first person, who is no longer on it.
+    expect(correct).toHaveBeenCalledWith(
+      { jobId: id(101), assigned: id(201), accompanying: [id(202)], lead: null, reason: "Swapped" },
+      expect.any(String),
+    );
+  });
+
+  it("still shows who went along when the workspace takes no team any more", () => {
+    render(
+      <EarningsJobPanel
+        jobId={id(101)}
+        currency="INR"
+        setShares={vi.fn()}
+        correctTeam={vi.fn()}
+        data={{
+          lines: [],
+          shares: null,
+          team_fix: {
+            is_team_allowed: false,
+            is_lead_worker_used: false,
+            may_be_nobody: false,
+            assigned: id(200),
+            accompanying: [id(201)],
+            lead: null,
+            people: [
+              { id: id(200), name: "Field One", has_left: false },
+              { id: id(201), name: "Field Two", has_left: false },
+              { id: id(202), name: "Field Three", has_left: false },
+            ],
+          },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Correct who did this order" }));
+    expect(screen.getByRole("switch", { name: /Field Two/ })).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: /Field Three/ })).toBeNull();
   });
 });

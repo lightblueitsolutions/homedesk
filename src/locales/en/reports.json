@@ -107,11 +107,15 @@
     },
     "incentives": {
       "title": "Incentives",
-      "about": "Incentives earned in these days, by person. Earned is everything that was not rejected."
+      "about": "Incentives earned in these days, by person, as they are to be paid after disputes. Earned is everything that was not rejected."
     },
     "incentives_lines": {
       "title": "Incentives, line by line",
-      "about": "Every incentive earned in these days, with its order and rule."
+      "about": "Every incentive earned in these days, with its order and rule. First amount shows only where a dispute changed what is paid."
+    },
+    "incentive_disputes": {
+      "title": "Incentive disputes",
+      "about": "Incentives that staff disputed in these days, what was decided, by whom and why. The difference is what the decisions added or took away."
     },
     "driver_payouts": {
       "title": "Driver payouts",
@@ -212,6 +216,8 @@
     "customers": "All {customers}",
     "day": "Date",
     "days": "Days",
+    "decided_at": "Decided at",
+    "decided_by": "Decided by",
     "delivery": "Delivery",
     "delivery_fees": "Delivery fees billed",
     "difference": "Difference",
@@ -226,10 +232,12 @@
     "fee": "Delivery fee",
     "fee_share": "Delivery fee share",
     "finished_at": "Finished at",
+    "first_amount": "First amount",
     "found_by": "Came through",
     "give_back": "To give back",
     "handed_over": "Handed over",
     "held": "Held now",
+    "job_number": "Order",
     "landmark": "Landmark",
     "last_collected": "Last collected",
     "last_order": "Last order",
@@ -245,6 +253,7 @@
     "name": "Name",
     "net": "Received",
     "net_cost": "Net driver cost",
+    "new_amount": "New amount",
     "new_customers": "New {customers}",
     "new_leads": "New leads",
     "new_orders": "Orders from new",
@@ -253,7 +262,6 @@
     "oldest": "Oldest since",
     "oldest_unpaid": "Oldest unpaid",
     "order": "Order",
-    "job_number": "Order",
     "orders": "Orders",
     "other_phone": "Other phone",
     "over_limit": "Over the limit",
@@ -271,6 +279,7 @@
     "postal_code": "Postal code",
     "product": "Product",
     "profile": "Pay profile",
+    "raised_at": "Raised at",
     "rate": "Rate",
     "reason": "Reason",
     "received": "Received",
@@ -291,9 +300,9 @@
     "source": "Source",
     "staff": "Staff",
     "stage": "Stage",
-    "surcharges": "Urgent surcharges",
     "state": "State",
     "still_open": "Still open",
+    "surcharges": "Urgent surcharges",
     "tip_correction": "Tip correction",
     "tips": "Tips",
     "to_correct": "To put right by correction",
@@ -388,6 +397,13 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "settled": "Paid"
+    },
+    "dispute_state": {
+      "open": "Waiting for a decision",
+      "kept": "Amount kept",
+      "changed": "Amount changed",
+      "rejected": "Line rejected",
+      "closed": "Closed, order changed"
     },
     "yes_no": {
       "yes": "Yes",

@@ -5,7 +5,7 @@ import { userClient } from "@/core/auth/supabase";
 import { MyEarningsScreen } from "@/modules/earnings/components/MyEarningsScreen";
 import { monthOf, type Mine } from "@/modules/earnings/model";
 import { loadMoneySettings, todayIn } from "@/modules/money/server/data";
-import { loadMine } from "@/app/(staff)/earnings/actions";
+import { disputeLine, loadMine } from "@/app/(staff)/earnings/actions";
 import "@/modules/earnings/components/earnings.css";
 
 export const metadata: Metadata = {
@@ -31,6 +31,7 @@ export default async function FieldEarningsPage() {
       month={month}
       currency={settings.currency}
       load={loadMine}
+      dispute={disputeLine}
       calculatorHref={calcOn ? "/field/earnings/calculator" : undefined}
     />
   );

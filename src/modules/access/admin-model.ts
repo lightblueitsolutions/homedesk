@@ -306,3 +306,9 @@ export interface MobileSignInAnswer {
   is_mobile_sign_in_on: boolean;
   must_change?: MobileSignInClash[];
 }
+/** Who can approve a person's incentives, and who does now (public.earnings_approver_choices). */
+export interface ApproverChoices {
+  can_change: boolean;
+  current: string | null;
+  people: Array<{ id: string; name: string; can_approve: boolean }>;
+}

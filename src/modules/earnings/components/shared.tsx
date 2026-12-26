@@ -69,12 +69,53 @@ export function lineFacts(l: Line, currency: string, formats: Formats): string[]
     facts.push(t("earnings.line.share", { percent: Number(l.share_percent) }));
   }
   if (l.is_lead) facts.push(t("earnings.line.lead"));
-  if (l.basis !== "flat_per_job" && l.sales !== null && l.sales !== undefined) {
+  if (
+    l.basis !== "flat_per_job" &&
+    l.basis !== "plan_orders" &&
+    l.sales !== null &&
+    l.sales !== undefined
+  ) {
     facts.push(t("earnings.line.sales", { amount: formats.money(l.sales, currency) }));
   }
+  if (l.place) facts.push(t(`earnings.place.${l.place}`));
   if (l.tier) facts.push(t("earnings.line.tier", { n: l.tier }));
+  if (l.first_amount !== null && l.first_amount !== undefined)
+    facts.push(t("earnings.line.first", { amount: formats.money(l.first_amount, currency) }));
   if (l.note === "shares_not_set") facts.push(t("earnings.line.sharesNotSet"));
   return facts;
+}
+
+/** Why a correction line is there, and what became of its dispute. */
+function LineStory({ line }: { line: Line }) {
+  const d = line.dispute;
+  return (
+    <>
+      {line.origin === "carried" ? (
+        <p className="earn-muted">{t("earnings.line.carried")}</p>
+      ) : null}
+      {line.correct_reason ? (
+        <p className="earn-muted">
+          {t("earnings.line.correctReason", { reason: line.correct_reason })}
+        </p>
+      ) : line.made_reason && line.status !== "rejected" ? (
+        <p className="earn-muted">{t("earnings.line.madeReason", { reason: line.made_reason })}</p>
+      ) : null}
+      {d?.status === "open" ? (
+        <p>{t("earnings.dispute.open", { reason: d.reason })}</p>
+      ) : d ? (
+        <p className="earn-muted">
+          {t(`earnings.dispute.${d.status}`, {
+            name: d.decided_by ?? "",
+            note: d.decision_note ?? "",
+          })}
+        </p>
+      ) : null}
+      {line.nobody_can_decide ? (
+        <p className="earn-strong">{t("earnings.dispute.nobody")}</p>
+      ) : null}
+      {line.settle_by_other ? <p className="earn-muted">{t("earnings.line.byYou")}</p> : null}
+    </>
+  );
 }
 
 /** One incentive line as a card row. `lead` sits before the text (a row toggle on the lines screen). */
@@ -83,11 +124,14 @@ export function LineRow({
   currency,
   showPerson,
   lead,
+  actions,
 }: {
   line: Line;
   currency: string;
   showPerson: boolean;
   lead?: ReactNode;
+  /** Buttons for this line, under its text. */
+  actions?: ReactNode;
 }) {
   const formats = useFormats();
   const facts = lineFacts(line, currency, formats);
@@ -114,6 +158,11 @@ export function LineRow({
               {t("earnings.kind.correction")}
             </Badge>
           ) : null}
+          {line.dispute?.status === "open" ? (
+            <Badge tone="warn" glyph={<Icon name="alert" size={12} />}>
+              {t("earnings.lines.disputed")}
+            </Badge>
+          ) : null}
           <span className="earn-muted">
             {[
               t("earnings.lines.job", { number: line.job_number }),
@@ -136,6 +185,8 @@ export function LineRow({
         {line.status === "settled" && line.settle_note ? (
           <p className="earn-muted">{line.settle_note}</p>
         ) : null}
+        <LineStory line={line} />
+        {actions ? <div className="earn-actions">{actions}</div> : null}
       </div>
     </li>
   );

@@ -21,11 +21,14 @@ const allSql = readdirSync(MIGRATIONS)
   .sort()
   .map((f) => readFileSync(`${MIGRATIONS}/${f}`, "utf8"));
 
-/** Every event key any database function passes to app.notify (third argument, incl. case ... end). */
+/**
+ * Every event key any database function passes to app.notify, or to app.earnings_tell, which hands it on
+ * (third argument, incl. case ... end).
+ */
 function notifiedKeys(): Set<string> {
   const keys = new Set<string>();
   for (const sql of allSql) {
-    for (const m of sql.matchAll(/app\.notify\(\s*[^,()]+,\s*[^,()]+,\s*/g)) {
+    for (const m of sql.matchAll(/app\.(?:notify|earnings_tell)\(\s*[^,()]+,\s*[^,()]+,\s*/g)) {
       const rest = sql.slice(m.index! + m[0].length, m.index! + m[0].length + 300);
       const head = rest.startsWith("case")
         ? rest.slice(0, rest.search(/\bend\b/) + 3)
