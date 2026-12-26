@@ -7582,3 +7582,10 @@ Question: A customer wants to show a prescription or a fault when booking on the
 Decision: Only on a page whose branch switched it on; it is off everywhere at first. The customer adds up to 3 photos, sees who will look at them before picking, and they are sent after the request itself, from the same 30-minute session that a code on the customer's mobile opened. A request never fails because of a photo; one that did not get through can be sent again. The phone makes the photo smaller; the server takes only a whole JPEG picture of at most 4 MB, removes the place, the phone and every other hidden note from it, and counts photos for each request, internet address and link. The photo lies in the same private store as the other files of an order, under a name made by the database, and only people who may open the order see it. When the request is cancelled while it is still a lead or new, its customer photos are deleted; files the staff added stay. A photo that never finished is cleaned up after an hour. A photo that belongs to work that was accepted is kept like every other file of the order.
 Decided by: Builder (finish plan M10)
 Tier: C (privacy, an upload open to people who are not signed in) · Card: TC-P22M10-02 · Affects: public booking page, booking settings, order files · Supersedes: DL-1451
+
+## DL-6421 · 26 Dec 2026
+
+Question: A photo could be added to a complaint only after it was saved. When does a photo picked on the new complaint form get stored?
+Decision: After the complaint is saved. The photos wait on the device, up to 6, and are checked for type and size when they are picked. Saving makes the complaint first and then sends each photo through the same checked steps as on the complaint's own page, so a form that is left never leaves a file behind, and no rule changes. If a photo does not get through, the complaint stays saved, the page says which complaint and how many photos are left, and offers to send them again.
+Decided by: Builder (finish plan M10)
+Tier: B · Affects: new complaint page · Supersedes: none

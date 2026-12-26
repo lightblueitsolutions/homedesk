@@ -574,6 +574,9 @@
 }
 
 /* Photos on a complaint (DL-1320): same look as the job files list. */
+.cmp-label {
+  font-weight: 600;
+}
 .cmp-photos {
   list-style: none;
   margin: 0;

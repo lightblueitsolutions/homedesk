@@ -74,7 +74,11 @@
     "save": "Save complaint",
     "changeCustomer": "Change customer",
     "customerHint": "Search the customer by name or mobile number.",
-    "fromRating": "Made from a low rating."
+    "fromRating": "Made from a low rating.",
+    "removePhoto": "Remove {name}",
+    "photosLeft": "Complaint {number} is saved. {n} {n|photo|photos} could not be sent.",
+    "photosAgain": "Send the {n|photo|photos} again",
+    "open": "Open the complaint"
   },
   "detail": {
     "title": "Complaint",

@@ -11,8 +11,10 @@ import {
   loadRatingJob,
 } from "@/modules/complaints/server/data";
 import {
+  abandonComplaintPhoto,
   createComplaint,
   optionsForBranch,
+  prepareComplaintPhoto,
   searchCustomers,
 } from "@/modules/complaints/server/actions";
 import { isUuid } from "@/modules/complaints/model";
@@ -57,6 +59,7 @@ export default async function NewComplaintPage({
       optionsFor={optionsForBranch}
       searchCustomers={searchCustomers}
       submit={createComplaint}
+      photoActions={{ prepare: prepareComplaintPhoto, abandon: abandonComplaintPhoto }}
     />
   );
 }
