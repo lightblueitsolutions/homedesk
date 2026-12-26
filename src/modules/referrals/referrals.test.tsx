@@ -247,7 +247,6 @@ describe("referral job card", () => {
         countryCode="+91"
         jobId={id(1)}
         data={{ is_referrals_on: true, can_record: true, can_cancel: false, referral: null }}
-        timeZone="Asia/Kolkata"
         actions={a}
       />,
     );
@@ -285,7 +284,7 @@ describe("referral job card", () => {
             cancel_reason: null,
           },
         }}
-        timeZone="Asia/Kolkata"
+
         actions={actions()}
       />,
     );
@@ -312,7 +311,7 @@ describe("referral job card", () => {
             cancel_reason: null,
           },
         }}
-        timeZone="Asia/Kolkata"
+
         actions={actions()}
       />,
     );
@@ -340,7 +339,7 @@ describe("referral job card", () => {
             cancel_reason: null,
           },
         }}
-        timeZone="Asia/Kolkata"
+
         actions={actions()}
       />,
     );
@@ -358,7 +357,6 @@ describe("referral job card", () => {
         countryCode="+91"
         jobId={id(1)}
         data={{ is_referrals_on: false, can_record: false, can_cancel: false, referral: null }}
-        timeZone="Asia/Kolkata"
         actions={actions()}
       />,
     );

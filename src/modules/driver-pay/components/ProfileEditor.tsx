@@ -6,7 +6,6 @@ import { useState } from "react";
 import { ActionButton, Button, Icon, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatMoney } from "@/modules/money/model";
 import {
   draftProblems,
   newRule,
@@ -23,6 +22,7 @@ import {
   type RuleType,
 } from "../model";
 import { DriverPayErrors, Segmented, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface ProfileEditorActions {
   save: WithKey<
@@ -202,6 +202,7 @@ function PreviewBox({
   currency: string;
   preview: ProfileEditorActions["preview"];
 }) {
+  const formats = useFormats();
   const [distance, setDistance] = useState("");
   const [orderValue, setOrderValue] = useState("");
   const [fee, setFee] = useState("");
@@ -280,21 +281,23 @@ function PreviewBox({
       {result ? (
         <div role="status">
           <p className="earn-strong">
-            {t("driverPay.preview.payout", { amount: formatMoney(result.payout_amount, currency) })}
+            {t("driverPay.preview.payout", {
+              amount: formats.money(result.payout_amount, currency),
+            })}
           </p>
           <ul className="earn-list">
             {result.parts.map((p, i) => (
               <li key={i} className="earn-muted">
                 {t("driverPay.preview.part", {
                   rule: t(`driverPay.ruleType.${p.rule_type}`),
-                  amount: formatMoney(p.amount, currency),
+                  amount: formats.money(p.amount, currency),
                 })}
               </li>
             ))}
             {Number(result.tip_amount) > 0 ? (
               <li className="earn-muted">
                 {t("driverPay.preview.tipPart", {
-                  amount: formatMoney(result.tip_amount, currency),
+                  amount: formats.money(result.tip_amount, currency),
                 })}
               </li>
             ) : null}

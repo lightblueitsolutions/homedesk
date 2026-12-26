@@ -4,8 +4,6 @@ import {
   csvCell,
   csvFileName,
   downloadHref,
-  formatMonth,
-  formatPoints,
   isDay,
   isReportKey,
   parseCampaigns,
@@ -17,6 +15,9 @@ import {
   reportHref,
   vouchersCsv,
 } from "./model";
+import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
+
+const formats = bindFormats({ ...FALLBACK_REGIONAL, dateFormat: "DD.MM.YYYY" });
 
 const baseJson = {
   from: "2026-10-26",
@@ -148,14 +149,6 @@ describe("filters and links", () => {
   });
 });
 
-describe("formatting", () => {
-  it("shows points without a needless .00 and months in words", () => {
-    expect(formatPoints(1234.5)).toBe("1,234.5");
-    expect(formatPoints(100)).toBe("100");
-    expect(formatMonth("2026-11")).toBe("Nov 2026");
-  });
-});
-
 describe("the download", () => {
   it("quotes cells and stops a typed = + - @ from running as a formula", () => {
     expect(csvCell('say "hi", ok')).toBe('"say ""hi"", ok"');
@@ -192,9 +185,9 @@ describe("the download", () => {
       months: [{ month: "2026-11", issued: 180, redeemed: 30, expired: 10, reversed: 5 }],
       expiring: { d30: { points: 60, customers: 1 } },
     })!;
-    const csv = pointsCsv(p);
+    const csv = pointsCsv(p, formats);
     expect(csv).toContain("Clinic,180,30,10,5,183");
-    expect(csv).toContain("2026-11,180,30,10,5");
+    expect(csv).toContain("November 2026,180,30,10,5");
     expect(csv.endsWith("\r\n")).toBe(true);
 
     const v = parseVouchers({
@@ -216,7 +209,7 @@ describe("the download", () => {
         },
       ],
     })!;
-    expect(vouchersCsv(v)).toContain("'=Spring,Percent off,3,1,2,50,2,1000");
+    expect(vouchersCsv(v, formats)).toContain("'=Spring,Percent off,3,1,2,50,2,1000");
 
     const c = parseCampaigns({
       ...baseJson,
@@ -238,6 +231,6 @@ describe("the download", () => {
       },
       referrals: { has_data: true, total: 2 },
     })!;
-    expect(campaignsCsv(c)).toContain("Diwali,4,2,1,1,50,900");
+    expect(campaignsCsv(c, formats)).toContain("Diwali,4,2,1,1,50,900");
   });
 });

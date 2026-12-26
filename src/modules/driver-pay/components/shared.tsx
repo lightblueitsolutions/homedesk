@@ -4,8 +4,6 @@ import { useCallback, useId, useState, type ReactNode } from "react";
 import { Badge, Icon } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { useRefreshAndWait } from "@/core/ui/refresh-and-wait";
-import { formatDate } from "@/modules/customers/components/format";
-import { formatMoney } from "@/modules/money/model";
 import {
   needsConfirm,
   statusTone,
@@ -14,6 +12,8 @@ import {
   type PayoutLine,
   type PayoutStatus,
 } from "../model";
+import type { Formats } from "@/core/regional/bound";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /** The database's reasons for refusing a driver pay action, in plain language. */
 export function DriverPayErrors({ errors }: { errors: DriverPayErrorKey[] }) {
@@ -62,7 +62,7 @@ export function StatusBadge({ status }: { status: PayoutStatus }) {
 }
 
 /** How a line's amount was worked out, in one short row of facts. */
-export function payoutFacts(l: PayoutLine, currency: string): string[] {
+export function payoutFacts(l: PayoutLine, currency: string, formats: Formats): string[] {
   const facts: string[] = [];
   if (l.line_kind === "payout") {
     facts.push(
@@ -71,14 +71,16 @@ export function payoutFacts(l: PayoutLine, currency: string): string[] {
         : t("driverPay.line.distanceUnknown"),
     );
     if (l.order_value !== null)
-      facts.push(t("driverPay.line.orderValue", { amount: formatMoney(l.order_value, currency) }));
+      facts.push(
+        t("driverPay.line.orderValue", { amount: formats.money(l.order_value, currency) }),
+      );
     if (Number(l.delivery_fee) > 0)
-      facts.push(t("driverPay.line.fee", { amount: formatMoney(l.delivery_fee, currency) }));
+      facts.push(t("driverPay.line.fee", { amount: formats.money(l.delivery_fee, currency) }));
     facts.push(
-      t("driverPay.line.calculated", { amount: formatMoney(l.calculated_amount, currency) }),
+      t("driverPay.line.calculated", { amount: formats.money(l.calculated_amount, currency) }),
     );
     if (Number(l.tip_amount) > 0)
-      facts.push(t("driverPay.line.tip", { amount: formatMoney(l.tip_amount, currency) }));
+      facts.push(t("driverPay.line.tip", { amount: formats.money(l.tip_amount, currency) }));
     if (l.is_full_time) facts.push(t("driverPay.line.fullTime"));
   }
   return facts;
@@ -98,7 +100,8 @@ export function PayoutRow({
   lead?: ReactNode;
   actions?: ReactNode;
 }) {
-  const facts = payoutFacts(line, currency);
+  const formats = useFormats();
+  const facts = payoutFacts(line, currency, formats);
   const title =
     line.line_kind === "correction"
       ? line.correction_kind === "tip"
@@ -116,7 +119,7 @@ export function PayoutRow({
           <span
             className={`earn-amount${Number(line.payout_amount) < 0 ? " earn-amount--minus" : ""}`}
           >
-            {formatMoney(line.payout_amount, currency)}
+            {formats.money(line.payout_amount, currency)}
           </span>
         </div>
         <div className="earn-item__meta">
@@ -135,7 +138,7 @@ export function PayoutRow({
             {[
               line.line_kind === "correction" && showDriver ? line.driver_name : null,
               line.job_numbers.join(", "),
-              formatDate(line.business_date, "UTC"),
+              formats.day(line.business_date),
               line.branch_name,
             ]
               .filter(Boolean)
@@ -149,7 +152,7 @@ export function PayoutRow({
         {line.override_amount !== null ? (
           <p className="earn-muted">
             {t("driverPay.line.override", {
-              amount: formatMoney(line.override_amount, currency),
+              amount: formats.money(line.override_amount, currency),
               reason: line.override_reason ?? "",
             })}
           </p>

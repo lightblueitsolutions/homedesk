@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionButton, Badge, Button, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
 import {
   SMS_EVENTS,
@@ -18,6 +17,7 @@ import {
 import type { TemplateInput } from "../server/platform-actions";
 import { SmsErrors } from "./Feedback";
 import "./sms.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * Super admin: the DLT-registered SMS texts (section 3.1). A text is pasted exactly as registered,
@@ -36,6 +36,7 @@ export function TemplatesPanel({
     isActive: boolean;
   }) => Promise<SmsResult<{ template_id: string; is_active: boolean }>>;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [event, setEvent] = useState<string>(SMS_EVENTS[0]);
   const [language, setLanguage] = useState<SmsLanguage>("en");
@@ -151,7 +152,7 @@ export function TemplatesPanel({
                   <span className="sms-muted">
                     {t("sms.templates.dltShown", {
                       id: tpl.dltId,
-                      date: formatShortDate(new Date(tpl.createdAt)),
+                      date: formats.date(tpl.createdAt),
                     })}
                   </span>
                 </div>

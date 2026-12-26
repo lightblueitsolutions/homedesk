@@ -5,15 +5,10 @@ import { useState } from "react";
 import { Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import {
-  formatPoints,
-  parsePoints,
-  type PointsErrorKey,
-  type PointsForJob,
-  type PointsResult,
-} from "../model";
+import { parsePoints, type PointsErrorKey, type PointsForJob, type PointsResult } from "../model";
 import { PointsErrors, newKey } from "./Feedback";
 import "./loyalty.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface PointsJobActions {
   sendCode: (input: unknown) => Promise<PointsResult<{ otpId: string }>>;
@@ -101,6 +96,7 @@ function AdvanceToPoints({
   above: number;
   advance: NonNullable<PointsJobActions["advance"]>;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [points, setPoints] = useState(String(above));
@@ -111,7 +107,9 @@ function AdvanceToPoints({
   if (!open)
     return (
       <div className="pts-form">
-        <p className="pts-muted">{t("loyalty.job.advanceHint", { amount: formatPoints(above) })}</p>
+        <p className="pts-muted">
+          {t("loyalty.job.advanceHint", { amount: formats.points(above) })}
+        </p>
         <div className="pts-actions">
           <Button variant="secondary" onClick={() => setOpen(true)}>
             {t("loyalty.job.advance")}
@@ -185,6 +183,7 @@ export function PointsJobCard({
   open: boolean;
   actions: PointsJobActions;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const ready = data.is_on && data.may_use ? data : null;
   const max = ready ? Math.min(ready.available, Math.max(due, 0)) : 0;
@@ -242,7 +241,7 @@ export function PointsJobCard({
     setOtpId(null);
     setCode("");
     setUseKey(newKey());
-    setDone(t("loyalty.job.used", { points: formatPoints(r.data.points) }));
+    setDone(t("loyalty.job.used", { points: formats.points(r.data.points) }));
     router.refresh();
   };
 
@@ -257,7 +256,7 @@ export function PointsJobCard({
       <dl className="pts-facts">
         <div>
           <dt>{t("loyalty.card.available")}</dt>
-          <dd>{formatPoints(ready.available)}</dd>
+          <dd>{formats.points(ready.available)}</dd>
         </div>
       </dl>
       {ready.is_number_pending ? (
@@ -274,7 +273,7 @@ export function PointsJobCard({
         >
           <Field
             label={t("loyalty.job.howMany")}
-            hint={t("loyalty.job.howManyHint", { max: formatPoints(max) })}
+            hint={t("loyalty.job.howManyHint", { max: formats.points(max) })}
           >
             <Input inputMode="decimal" value={points} onChange={(e) => setPoints(e.target.value)} />
           </Field>
@@ -338,10 +337,10 @@ export function PointsJobCard({
           {ready.lines.map((l) => (
             <li key={l.id} className="pts-row">
               <span>
-                {t("loyalty.job.line", { points: formatPoints(l.amount) })}
+                {t("loyalty.job.line", { points: formats.points(l.amount) })}
                 {l.left < l.amount ? (
                   <span className="pts-muted">
-                    {t("loyalty.job.lineLeft", { left: formatPoints(l.left) })}
+                    {t("loyalty.job.lineLeft", { left: formats.points(l.left) })}
                   </span>
                 ) : null}
               </span>

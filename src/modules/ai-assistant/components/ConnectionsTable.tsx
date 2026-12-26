@@ -5,20 +5,14 @@ import { t } from "@/core/i18n";
 import { DataTable, type Column } from "@/core/ui";
 import { formatWhen, type AiConnectionRow } from "../lib/view";
 import { DisconnectButton } from "./AiForms";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * Rule Settings, AI Assistant, Connections (§22.4): every live connection in the company, with
  * View activity (that person's AI Activity) and, for those who may manage, Disconnect.
  */
-export function ConnectionsTable({
-  rows,
-  timeZone,
-  manage,
-}: {
-  rows: AiConnectionRow[];
-  timeZone: string;
-  manage: boolean;
-}) {
+export function ConnectionsTable({ rows, manage }: { rows: AiConnectionRow[]; manage: boolean }) {
+  const formats = useFormats();
   const columns: Column<AiConnectionRow>[] = [
     {
       key: "user_name",
@@ -34,12 +28,12 @@ export function ConnectionsTable({
     {
       key: "connected_at",
       header: t("aiAssistant.common.connectedOn"),
-      render: (r) => formatWhen(r.connected_at, timeZone),
+      render: (r) => formatWhen(r.connected_at, formats),
     },
     {
       key: "last_used_at",
       header: t("aiAssistant.common.lastUsed"),
-      render: (r) => formatWhen(r.last_used_at, timeZone),
+      render: (r) => formatWhen(r.last_used_at, formats),
     },
     {
       key: "actions",

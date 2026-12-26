@@ -4,8 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatShortDate } from "@/core/dates";
-import { formatMoney } from "@/modules/money/model";
 import { Field } from "@/modules/customers/components/Field";
 import {
   isDay,
@@ -17,6 +15,7 @@ import {
 } from "../model";
 import { MembershipErrors, newKey } from "./Feedback";
 import "./memberships.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Action<T> = (input: unknown) => Promise<MembershipResult<T>>;
 export interface MembershipActions {
@@ -37,6 +36,7 @@ function SellForm({
   currency: string;
   sell: NonNullable<MembershipActions["sell"]>;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pkgId, setPkgId] = useState("");
@@ -103,7 +103,7 @@ function SellForm({
             { value: "", label: t("memberships.sell.choose") },
             ...data.packages.map((p) => ({
               value: p.id,
-              label: `${p.name} · ${formatMoney(p.price, currency)}`,
+              label: `${p.name} · ${formats.money(p.price, currency)}`,
             })),
           ]}
         />
@@ -114,7 +114,7 @@ function SellForm({
             pkg.visits !== null ? t("memberships.common.visits", { n: String(pkg.visits) }) : null,
             pkg.prepaid_amount !== null
               ? t("memberships.common.balanceOf", {
-                  amount: formatMoney(pkg.prepaid_amount, currency),
+                  amount: formats.money(pkg.prepaid_amount, currency),
                 })
               : null,
             t("memberships.common.forDays", { days: String(pkg.valid_days) }),
@@ -183,8 +183,8 @@ function SellForm({
           ) : null}
           <span className="mbr-muted">
             {t("memberships.sell.total", {
-              total: formatMoney(linesTotal(lines), currency),
-              price: formatMoney(pkg.price, currency),
+              total: formats.money(linesTotal(lines), currency),
+              price: formats.money(pkg.price, currency),
             })}
           </span>
         </div>
@@ -335,16 +335,14 @@ export function MembershipsCard({
   customerId,
   data,
   currency,
-  timeZone,
   actions,
 }: {
   customerId: string;
   data: CustomerMemberships;
   currency: string;
-  timeZone: string;
   actions: MembershipActions;
 }) {
-  const day = (d: string) => formatShortDate(new Date(`${d}T00:00:00`), timeZone);
+  const formats = useFormats();
   return (
     <section className="mbr-panel" aria-labelledby="mbr-card-title">
       <h2 id="mbr-card-title" className="mbr-title">
@@ -353,7 +351,7 @@ export function MembershipsCard({
       <dl className="mbr-facts">
         <div>
           <dt>{t("memberships.card.prepaid")}</dt>
-          <dd>{formatMoney(data.prepaid_balance, currency)}</dd>
+          <dd>{formats.money(data.prepaid_balance, currency)}</dd>
         </div>
       </dl>
       {data.memberships.length === 0 ? (
@@ -383,12 +381,12 @@ export function MembershipsCard({
                 {m.prepaid_amount !== null ? (
                   <div>
                     <dt>{t("memberships.card.balanceLeft")}</dt>
-                    <dd>{formatMoney(m.prepaid_left ?? 0, currency)}</dd>
+                    <dd>{formats.money(m.prepaid_left ?? 0, currency)}</dd>
                   </div>
                 ) : null}
                 <div>
                   <dt>{t("memberships.card.ends")}</dt>
-                  <dd>{day(m.ends_on)}</dd>
+                  <dd>{formats.day(m.ends_on)}</dd>
                 </div>
               </dl>
               {m.workspaces.length ? (

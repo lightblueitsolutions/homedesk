@@ -4,10 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActionButton, Badge, Icon, PageHeader, Select, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime } from "@/core/dates";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { LiveTimer, ServerClock, useServerNow } from "@/modules/jobs/components/LiveTimer";
-import { formatDay } from "@/modules/field/model";
-import { formatMoney } from "@/modules/money/model";
 import {
   ATTENTION_KEYS,
   STAGE_COUNT_KEYS,
@@ -63,6 +61,7 @@ export function TodayBoard({
   refresh: (input: { branchId: string | null }) => Promise<Board | null>;
   home?: HomeExtras;
 }) {
+  const formats = useFormats();
   // The branch shown. Changing it re-reads the board in place: the page keeps its scroll and only
   // the figures change (standard 8.1 section 25.6).
   const [branch, setBranch] = useState(branchId);
@@ -169,7 +168,6 @@ export function TodayBoard({
   const outNowPanel = board.out_now ? (
     <OutNowTile
       jobs={board.out_now}
-      timeZone={board.time_zone}
       serverTime={board.server_time}
       sheet={board.can.stages && sheetBranch ? sheetHref(sheetBranch, null) : null}
     />
@@ -183,9 +181,9 @@ export function TodayBoard({
           breadcrumbs={[t("today.board.breadcrumb")]}
           meta={
             <span className="today-muted" suppressHydrationWarning>
-              {formatDay(board.today, board.time_zone)} ·{" "}
+              {formats.day(board.today)} ·{" "}
               {t("today.board.updatedAt", {
-                time: formatClockTime(new Date(board.server_time), board.time_zone),
+                time: formats.time(board.server_time, { seconds: true }),
               })}
             </span>
           }
@@ -449,15 +447,14 @@ function StagesPanel({
 
 function OutNowTile({
   jobs,
-  timeZone,
   serverTime,
   sheet,
 }: {
   jobs: OutNowJob[];
-  timeZone: string;
   serverTime: string;
   sheet: string | null;
 }) {
+  const formats = useFormats();
   const now = useServerNow();
   const people = new Set(jobs.map((j) => j.person_name).filter(Boolean)).size;
   // The map only moves when a refresh brings new points, not on every tick of the clock.
@@ -535,7 +532,7 @@ function OutNowTile({
                             <span className="today-home__pill" data-tone="amber">
                               <span suppressHydrationWarning>
                                 {t("today.outNow.lastSeen", {
-                                  time: formatClockTime(new Date(j.point.recorded_at), timeZone),
+                                  time: formats.time(j.point.recorded_at),
                                 })}
                               </span>
                             </span>
@@ -598,9 +595,10 @@ function SmallPanel({
 }
 
 function SalesTile({ sales, currency }: { sales: NonNullable<Board["sales"]>; currency: string }) {
+  const formats = useFormats();
   return (
     <SmallPanel id="today-sales" title={t("today.sales.title")} sub={t("today.sales.subtitle")}>
-      <p className="today-small__big">{formatMoney(sales.total, currency)}</p>
+      <p className="today-small__big">{formats.money(sales.total, currency)}</p>
       <p className="today-home__sub">{t("today.sales.jobs", { count: sales.jobs })}</p>
       {sales.workspaces.length === 0 ? (
         <p className="today-home__sub">{t("today.sales.none")}</p>
@@ -609,7 +607,7 @@ function SalesTile({ sales, currency }: { sales: NonNullable<Board["sales"]>; cu
           {sales.workspaces.map((w) => (
             <li key={w.workspace_id} className="today-line">
               <span>{w.name}</span>
-              <span className="today-figure">{formatMoney(w.total, currency)}</span>
+              <span className="today-figure">{formats.money(w.total, currency)}</span>
             </li>
           ))}
         </ul>
@@ -619,6 +617,7 @@ function SalesTile({ sales, currency }: { sales: NonNullable<Board["sales"]>; cu
 }
 
 function CashTile({ cash, currency }: { cash: NonNullable<Board["cash"]>; currency: string }) {
+  const formats = useFormats();
   const more = cash.staff_count - cash.staff.length;
   return (
     <SmallPanel
@@ -630,12 +629,12 @@ function CashTile({ cash, currency }: { cash: NonNullable<Board["cash"]>; curren
       <div className="today-pair">
         <div>
           <p className="today-home__sub">{t("today.cash.total")}</p>
-          <p className="today-small__big">{formatMoney(cash.total, currency)}</p>
+          <p className="today-small__big">{formats.money(cash.total, currency)}</p>
         </div>
         <div>
           <p className="today-home__sub">{t("today.cash.overdue")}</p>
           <p className="today-small__big" data-alert={cash.overdue > 0 ? "true" : undefined}>
-            {formatMoney(cash.overdue, currency)}
+            {formats.money(cash.overdue, currency)}
           </p>
         </div>
       </div>
@@ -650,10 +649,10 @@ function CashTile({ cash, currency }: { cash: NonNullable<Board["cash"]>; curren
                 <span className="today-muted today-line__sub">{s.branch_name}</span>
               </span>
               <span className="today-figure">
-                {formatMoney(s.cash_in_hand, currency)}
+                {formats.money(s.cash_in_hand, currency)}
                 {s.overdue > 0 ? (
                   <Badge tone="danger" glyph={<Icon name="clock" size={12} />}>
-                    {formatMoney(s.overdue, currency)}
+                    {formats.money(s.overdue, currency)}
                   </Badge>
                 ) : null}
               </span>
@@ -665,7 +664,7 @@ function CashTile({ cash, currency }: { cash: NonNullable<Board["cash"]>; curren
       {cash.drivers_pending > 0 ? (
         <p className="today-line">
           <span>{t("today.cash.drivers")}</span>
-          <span className="today-figure">{formatMoney(cash.drivers_pending, currency)}</span>
+          <span className="today-figure">{formats.money(cash.drivers_pending, currency)}</span>
         </p>
       ) : null}
     </SmallPanel>

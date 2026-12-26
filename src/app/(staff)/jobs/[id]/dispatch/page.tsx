@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { BranchFormats } from "@/core/regional/BranchFormats";
 import { isUuid } from "@/modules/field/model";
 import { DispatchPanel } from "@/modules/field/components/DispatchPanel";
-import { loadDispatchOptions, loadFieldSettings } from "@/modules/field/server/data";
+import { loadDispatchOptions } from "@/modules/field/server/data";
 import { missingFields } from "@/modules/jobs/model";
 import { loadSheet } from "@/modules/jobs/server/data";
 import { loadMoneySettings } from "@/modules/money/server/data";
@@ -32,9 +33,8 @@ export default async function DispatchPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [options, settings, money, panel, smsOptions, sheet] = await Promise.all([
+  const [options, money, panel, smsOptions, sheet] = await Promise.all([
     loadDispatchOptions(db, id),
-    loadFieldSettings(db, me.tenantId),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     loadSmsOptions(db),
@@ -50,13 +50,14 @@ export default async function DispatchPage({ params }: { params: Promise<{ id: s
       : null;
   const dispatched = sheet?.stages.find((s) => s.tag === "dispatched");
   return (
-    <DispatchPanel
-      options={options}
-      timeZone={settings.timeZone}
-      countMap={countJobMap}
-      driverLimit={driverLimit}
-      missing={sheet && dispatched ? missingFields(sheet, dispatched.id) : []}
-      trackingSms={smsOptions.trackingBySms ? sendTrackingSms : null}
-    />
+    <BranchFormats tenantId={me.tenantId} branchId={sheet?.job.branch_id ?? null}>
+      <DispatchPanel
+        options={options}
+        countMap={countJobMap}
+        driverLimit={driverLimit}
+        missing={sheet && dispatched ? missingFields(sheet, dispatched.id) : []}
+        trackingSms={smsOptions.trackingBySms ? sendTrackingSms : null}
+      />
+    </BranchFormats>
   );
 }

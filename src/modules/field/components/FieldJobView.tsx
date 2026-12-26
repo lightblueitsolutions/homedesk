@@ -7,6 +7,7 @@ import type { JobSheetActions, SheetCollect } from "@/modules/jobs/components/Jo
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { whatsAppDigits } from "@/core/phone";
 import {
   ActionButton,
@@ -22,7 +23,6 @@ import { CustomField, fillFirst, useNeededFields } from "@/modules/jobs/componen
 import { missingFields, type Sheet } from "@/modules/jobs/model";
 import { OrderTimers, ServerClock } from "@/modules/jobs/components/LiveTimer";
 import {
-  formatDay,
   mainAction,
   jobMapsUrl,
   shouldSendPoint,
@@ -36,6 +36,7 @@ import {
 import { postField } from "./client";
 import {
   metaOf,
+  savePhotoDetail,
   uploadDirect,
   type FileMeta,
   type TicketResult,
@@ -51,7 +52,6 @@ import "./field.css";
 export function FieldJobView({
   job,
   serverTime,
-  timeZone,
   countryCode,
   fileUrls,
   prepareProof,
@@ -63,7 +63,6 @@ export function FieldJobView({
 }: {
   job: FieldJobData;
   serverTime: string;
-  timeZone: string;
   countryCode: string;
   fileUrls: Record<string, string>;
   /** Records the proof photo and returns a one-time upload ticket (the phone then sends it). */
@@ -81,8 +80,10 @@ export function FieldJobView({
   details?: {
     sheet: Pick<Sheet, "stages" | "fields" | "can_edit">;
     setValue: JobSheetActions["setValue"];
+    prepareUpload: JobSheetActions["prepareUpload"];
   } | null;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [, refreshAndWait] = useRefreshAndWait();
   const [busy, setBusy] = useState(false);
@@ -151,15 +152,9 @@ export function FieldJobView({
   };
   const refused = (key: FieldErrorKey, tag: string) =>
     key === "fields_missing" ? askFor(missingFor(tag)) : setError(key);
-  const saveDetail = async (
-    fieldId: string,
-    value: string | number | boolean | null,
-    reason: string | null,
-  ) => {
+  const saveDetail = async (save: () => ReturnType<JobSheetActions["setValue"]>) => {
     setBusy(true);
-    const r = await keyed(details!.setValue)({ jobId: job.id, fieldId, value, reason }).catch(
-      () => ({ ok: false as const, errors: ["failed" as const] }),
-    );
+    const r = await save().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
     if (r.ok) await refreshAndWait();
     else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
     setBusy(false);
@@ -279,7 +274,7 @@ export function FieldJobView({
           ) : null}
         </div>
         <p className="field-hint">
-          {job.workspace.name} · {t("field.job.requested")} {formatDay(job.requested_on, timeZone)}
+          {job.workspace.name} · {t("field.job.requested")} {formats.day(job.requested_on)}
           {job.requested_window ? ` · ${job.requested_window}` : ""}
         </p>
         <div className="field-card__timers">
@@ -507,7 +502,25 @@ export function FieldJobView({
                   }
                   disabled={busy || !details!.sheet.can_edit}
                   attention={needed.includes(f.id)}
-                  onSave={(value, reason) => saveDetail(f.id, value, reason)}
+                  onSave={(value, reason) =>
+                    saveDetail(() =>
+                      keyed(details!.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
+                    )
+                  }
+                  onPhoto={(file) =>
+                    saveDetail(() =>
+                      savePhotoDetail(
+                        {
+                          prepareUpload: details!.prepareUpload,
+                          abandonUpload: abandonProof,
+                          setValue: details!.setValue,
+                        },
+                        job.id,
+                        f.id,
+                        file,
+                      ),
+                    )
+                  }
                 />
               ))}
             </div>

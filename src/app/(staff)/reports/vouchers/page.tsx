@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { getFormats } from "@/core/regional/server";
 import { parseFilters } from "@/modules/campaign-reports/model";
 import { loadVouchersReport, loadWithFallback } from "@/modules/campaign-reports/server/data";
 import { VouchersScreen } from "@/modules/campaign-reports/components/VouchersScreen";
@@ -17,10 +18,11 @@ export default async function Page({
 }: {
   searchParams: Promise<{ from?: string; to?: string; b?: string }>;
 }) {
-  await requireStaff();
+  const me = await requireStaff();
   const filters = parseFilters(await searchParams);
   const db = await userClient();
   const report = await loadWithFallback(loadVouchersReport, db, filters);
   if (!report) return <p className="app-empty">{t("campaignReports.common.noAccess")}</p>;
-  return <VouchersScreen report={report} filters={filters} />;
+  const formats = await getFormats(me.tenantId, report.branch_id);
+  return <VouchersScreen report={report} filters={filters} formats={formats} />;
 }

@@ -4,12 +4,12 @@ import { useRef, useState } from "react";
 import { ActionButton, Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDateTime } from "@/modules/customers/components/format";
 import type { MoneyCharts } from "../charts";
-import { formatMoney, type CashOverview, type MoneyResult } from "../model";
+import { type CashOverview, type MoneyResult } from "../model";
 import { MoneyChartsPanel } from "./MoneyCharts";
 import { AmountField } from "./PaymentPanel";
 import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Handover = CashOverview["handovers"][number];
 
@@ -21,14 +21,12 @@ type Handover = CashOverview["handovers"][number];
 export function CashOverviewScreen({
   initial,
   currency,
-  timeZone,
   charts: initialCharts,
   customerPlural = "Customers",
   actions,
 }: {
   initial: CashOverview;
   currency: string;
-  timeZone: string;
   /** The two pictures (UI part C); left out, the screen shows the figures only, as before. */
   charts?: MoneyCharts | null;
   customerPlural?: string;
@@ -43,13 +41,14 @@ export function CashOverviewScreen({
     }) => Promise<MoneyResult<unknown>>;
   };
 }) {
+  const formats = useFormats();
   const [data, setData] = useState(initial);
   const [charts, setCharts] = useState(initialCharts);
   // Only the latest branch choice may land, so a slow earlier answer never shows (review N2).
   const latest = useRef(0);
   const [branchId, setBranchId] = useState<string>("");
   const [reverse, setReverse] = useState<Handover | null>(null);
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
 
   const [loading, setLoading] = useState(false);
   const reload = async (id: string) => {
@@ -131,7 +130,7 @@ export function CashOverviewScreen({
                   {s.oldest_collected_at ? (
                     <span className="money-muted">
                       {t("money.overview.since", {
-                        when: formatDateTime(s.oldest_collected_at, timeZone),
+                        when: formats.dateTime(s.oldest_collected_at),
                       })}
                     </span>
                   ) : null}
@@ -197,7 +196,7 @@ export function CashOverviewScreen({
                           to: h.to_name,
                         })}
                   </span>
-                  <span className="money-muted">{formatDateTime(h.at, timeZone)}</span>
+                  <span className="money-muted">{formats.dateTime(h.at)}</span>
                   <span
                     className={`money-amount${h.kind === "reverse" ? " money-amount--minus" : ""}`}
                   >

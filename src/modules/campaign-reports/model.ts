@@ -1,4 +1,5 @@
 import { t } from "@/core/i18n";
+import type { Formats } from "@/core/regional/bound";
 
 // Shapes and small pure helpers for the points, offer and campaign reports (Phase 3 step 8,
 // DL-1490 to DL-1499). No framework and no database here, so the screens, the download and the
@@ -430,45 +431,6 @@ export function quickRanges(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Formatting
-// ---------------------------------------------------------------------------------------------
-
-/** Points as a plain number; whole numbers drop the ".00". */
-export function formatPoints(v: number): string {
-  const n = Number.isFinite(v) ? v : 0;
-  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n);
-}
-
-export function formatCount(v: number): string {
-  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(
-    Number.isFinite(v) ? v : 0,
-  );
-}
-
-/** "2026-11" as "Nov 2026". */
-export function formatMonth(month: string): string {
-  const d = new Date(`${month}-01T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return month;
-  return new Intl.DateTimeFormat("en-IN", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(d);
-}
-
-/** "2026-11-24" as "24 Nov 2026". */
-export function formatDayLabel(day: string): string {
-  const d = new Date(`${day}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return day;
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(d);
-}
-
-// ---------------------------------------------------------------------------------------------
 // CSV download. Text a person typed (a campaign or offer name) can start with = + - or @, which a
 // spreadsheet may run as a formula, so those cells are prefixed with an apostrophe (DL-1496).
 // ---------------------------------------------------------------------------------------------
@@ -492,11 +454,16 @@ const kindLabel = (kind: string): string =>
     ? t(`campaignReports.vouchers.kinds.${kind}`)
     : kind;
 
-export function pointsCsv(r: PointsReport): string {
+export function pointsCsv(r: PointsReport, formats: Formats): string {
   const k = "campaignReports.points";
   const lines = [
     csvRow([t("campaignReports.points.title")]),
-    csvRow([t("campaignReports.common.from"), r.from, t("campaignReports.common.to"), r.to]),
+    csvRow([
+      t("campaignReports.common.from"),
+      formats.day(r.from),
+      t("campaignReports.common.to"),
+      formats.day(r.to),
+    ]),
     "",
     csvRow([
       t(`${k}.byBranch.name`),
@@ -523,7 +490,9 @@ export function pointsCsv(r: PointsReport): string {
       t(`${k}.byMonth.expired`),
       t(`${k}.byMonth.reversed`),
     ]),
-    ...r.months.map((x) => csvRow([x.month, x.issued, x.redeemed, x.expired, x.reversed])),
+    ...r.months.map((x) =>
+      csvRow([formats.month(x.month), x.issued, x.redeemed, x.expired, x.reversed]),
+    ),
     "",
     csvRow([
       t(`${k}.expiring.title`),
@@ -537,11 +506,16 @@ export function pointsCsv(r: PointsReport): string {
   return `${lines.join("\r\n")}\r\n`;
 }
 
-export function vouchersCsv(r: VouchersReport): string {
+export function vouchersCsv(r: VouchersReport, formats: Formats): string {
   const k = "campaignReports.vouchers.table";
   const lines = [
     csvRow([t("campaignReports.vouchers.title")]),
-    csvRow([t("campaignReports.common.from"), r.from, t("campaignReports.common.to"), r.to]),
+    csvRow([
+      t("campaignReports.common.from"),
+      formats.day(r.from),
+      t("campaignReports.common.to"),
+      formats.day(r.to),
+    ]),
     "",
     csvRow([
       t(`${k}.name`),
@@ -585,13 +559,18 @@ export function vouchersCsv(r: VouchersReport): string {
   return `${lines.join("\r\n")}\r\n`;
 }
 
-export function campaignsCsv(r: CampaignsReport): string {
+export function campaignsCsv(r: CampaignsReport, formats: Formats): string {
   const o = "campaignReports.campaigns.offers";
   const l = "campaignReports.campaigns.leads";
   const f = "campaignReports.campaigns.referrals";
   const lines = [
     csvRow([t("campaignReports.campaigns.title")]),
-    csvRow([t("campaignReports.common.from"), r.from, t("campaignReports.common.to"), r.to]),
+    csvRow([
+      t("campaignReports.common.from"),
+      formats.day(r.from),
+      t("campaignReports.common.to"),
+      formats.day(r.to),
+    ]),
     "",
     csvRow([t(`${o}.title`)]),
     csvRow([

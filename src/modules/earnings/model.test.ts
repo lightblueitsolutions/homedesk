@@ -10,7 +10,6 @@ import {
   isDay,
   isMonth,
   isUuid,
-  monthLabel,
   monthOf,
   nextTier,
   parseNumber,
@@ -227,7 +226,6 @@ describe("earnings model", () => {
     expect(monthOf("2026-11-23")).toBe("2026-11");
     expect(shiftMonth("2026-01", -1)).toBe("2025-12");
     expect(shiftMonth("2026-12", 1)).toBe("2027-01");
-    expect(monthLabel("2026-11")).toBe("November 2026");
   });
 
   it("acts only on selected lines that allow the action", () => {
