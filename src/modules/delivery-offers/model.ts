@@ -86,6 +86,9 @@ export const OFFERS_ERRORS = [
   "ends_invalid",
   "already_decided",
   "loyalty_off",
+  "office_bills",
+  "not_your_bill",
+  "below_paid",
   "failed",
 ] as const;
 export type OffersErrorKey = (typeof OFFERS_ERRORS)[number];

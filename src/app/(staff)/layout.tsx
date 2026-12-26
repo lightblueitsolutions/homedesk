@@ -7,6 +7,7 @@ import { AppShell } from "@/core/shell/AppShell";
 import { displayMark, screenDisplay } from "@/core/display/mark";
 import { PhoneMaskProvider } from "@/core/phone/PhoneMaskProvider";
 import { can, requireStaff } from "@/core/auth/access";
+import { menuAccessOf } from "@/core/nav/visible";
 import { userClient } from "@/core/auth/supabase";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
@@ -88,7 +89,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
             clockShowDate={display.showDate}
             railUser={{ name: me.fullName, role: me.roleName }}
             homeHref={typeof landing.data === "string" ? landing.data : "/"}
-            menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
+            menuAccess={menuAccessOf(me.isOwner, me.permissions)}
             modulesOff={plan?.modulesOff ?? []}
             quickEntry={
               quickButtons.length ? (

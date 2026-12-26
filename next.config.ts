@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { CONSOLE_SERVER_HEADERS } from "./src/core/auth/console-address";
 import { reportEnvironment } from "./src/core/monitoring/sentry-options";
 
 // One id per deployment. The running page compares it with what the server now
@@ -29,7 +30,12 @@ const config: NextConfig = {
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: reportEnvironment(process.env),
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // The Product Admin Console sends its own, stricter set (src/core/auth/console-address.ts).
+    const onConsole = [{ type: "host" as const, value: "product\\.admin\\.console\\..*" }];
+    return [
+      { source: "/:path*", missing: onConsole, headers: securityHeaders },
+      { source: "/:path*", has: onConsole, headers: CONSOLE_SERVER_HEADERS },
+    ];
   },
 };
 

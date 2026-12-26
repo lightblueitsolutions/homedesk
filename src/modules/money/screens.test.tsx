@@ -3,8 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { PaymentPanel, type PaymentPanelActions } from "./components/PaymentPanel";
 import { FieldCashScreen } from "./components/FieldCashScreen";
 import { ReceiveCashScreen } from "./components/ReceiveCashScreen";
+import { BalanceDueScreen } from "./components/BalanceDueScreen";
 import { DayCloseScreen } from "./components/DayCloseScreen";
-import type { DayClosePreview, JobPanel, MyCash } from "./model";
+import type { BalanceDue, DayClosePreview, JobPanel, MyCash } from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -46,6 +47,7 @@ const panel = (over: Partial<JobPanel> = {}): JobPanel => ({
       reason: null,
       created_at: "2026-11-22T10:00:00Z",
       created_by_name: "Reception",
+      is_mine: false,
     },
   ],
   delivery_fee: { is_customer_paying: true, amount: 50, created_at: "2026-11-22T10:00:00Z" },
@@ -84,7 +86,15 @@ const panel = (over: Partial<JobPanel> = {}): JobPanel => ({
     advance: true,
     edit_number: true,
     override_driver_limit: false,
+    bill: true,
+    correct_own: false,
+    refund: true,
+    late_payment: false,
+    fee: true,
   },
+  short: null,
+  money_back: 0,
+  other_back: 0,
   driver_limit: null,
   ...over,
 });
@@ -99,6 +109,108 @@ const panelActions = (over: Partial<PaymentPanelActions> = {}): PaymentPanelActi
   correctPayment: vi.fn(async () => ok(null)),
   overrideDriverLimit: vi.fn(async () => ok(null)),
   ...over,
+});
+
+describe("who may enter the bill (DL-5701, DL-5702)", () => {
+  const show = (can: Partial<JobPanel["can"]>, over: Partial<JobPanel> = {}) =>
+    render(
+      <PaymentPanel
+        panel={panel({ ...over, can: { ...panel().can, ...can } })}
+        currency="INR"
+        actions={panelActions()}
+      />,
+    );
+  const own = [{ ...panel().invoice_rows[0]!, is_mine: true }];
+
+  it("shows the driver the bill without any way to change it", () => {
+    show({ bill: false, edit_number: false, fee: false });
+    expect(screen.getByText("INV-A1")).toBeTruthy();
+    for (const name of [/add invoice row/i, /no invoice/i, /delivery fee/i, /fix number/i])
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.getByText(/office enters the bill/i)).toBeTruthy();
+  });
+  it("lets the person who did a service put right their own bill, not another's", () => {
+    show({ correct_own: true });
+    expect(screen.queryByRole("button", { name: /correct amount/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /fix number/i })).toBeNull();
+    show({ correct_own: true }, { invoice_rows: own });
+    expect(screen.getByRole("button", { name: /correct amount/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /fix number/i })).toBeTruthy();
+  });
+  it("says why money is still due and lets the office take it later (DL-5704, DL-5705)", () => {
+    show(
+      { late_payment: true },
+      {
+        job_status: "completed",
+        short: { amount: 750, reason: "Short of change", by: "Anu", at: "2026-11-22T10:00:00Z" },
+      },
+    );
+    expect(screen.getByText(/750.* still due.*Short of change.*Anu/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /later payment/i }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+  it("lets the office give money back on a cancelled order (DL-5706)", () => {
+    const totals = { invoice: 0, delivery_fee: 0, grand_total: 0, paid: 300, balance_due: -300 };
+    const jobs = panel().jobs.map((j) => ({ ...j, is_cancelled: true }));
+    show({ bill: false, fee: false }, { job_status: "cancelled", totals, jobs, money_back: 300 });
+    fireEvent.click(screen.getByRole("button", { name: /^refund$/i }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /take advance/i })).toBeNull();
+  });
+  it("tells everyone else that the office gives money back (DL-5708)", () => {
+    const totals = { invoice: 0, delivery_fee: 0, grand_total: 0, paid: 300, balance_due: -300 };
+    show({ refund: false }, { totals, money_back: 300 });
+    expect(screen.queryByRole("button", { name: /^refund$/i })).toBeNull();
+    expect(screen.getByText(/₹300\.00.*office records it/i)).toBeTruthy();
+  });
+  it("never offers cash for what was not paid in money (DL-5708)", () => {
+    const totals = {
+      invoice: 250,
+      delivery_fee: 0,
+      grand_total: 250,
+      paid: 400,
+      balance_due: -150,
+    };
+    show({}, { totals, money_back: 50, other_back: 100 });
+    expect(screen.getByText(/₹100\.00.*not paid in money/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^refund$/i }));
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: /amount/i }).value).toBe("50");
+  });
+  it("does not say money is owed back when all of it was written off (DL-5708)", () => {
+    const totals = {
+      invoice: 50,
+      delivery_fee: 0,
+      grand_total: 50,
+      paid: 100,
+      balance_due: -50,
+    };
+    show({}, { totals, money_back: 0, other_back: 0 });
+    expect(screen.queryByText("Owed back to the customer")).toBeNull();
+    expect(screen.getByText("Written off, nothing goes back")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^refund$/i })).toBeNull();
+  });
+  it("offers no refund when none of it was money", () => {
+    const totals = {
+      invoice: 250,
+      delivery_fee: 0,
+      grand_total: 250,
+      paid: 400,
+      balance_due: -150,
+    };
+    show({}, { totals, money_back: 0, other_back: 150 });
+    expect(screen.queryByRole("button", { name: /^refund$/i })).toBeNull();
+    expect(screen.getByText(/₹150\.00.*not paid in money.*someone who may correct/i)).toBeTruthy();
+  });
+  it("leaves the delivery fee to whoever the database lets change it (DL-5701)", () => {
+    show({ bill: true, fee: false });
+    expect(screen.getByRole("button", { name: /add invoice row/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /delivery fee/i })).toBeNull();
+  });
+  it("names each part of the bill for a screen reader", () => {
+    show({});
+    expect(screen.getByRole("region", { name: "Invoice rows" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Payments" })).toBeTruthy();
+  });
 });
 
 describe("payment panel on the job sheet", () => {
@@ -162,6 +274,11 @@ describe("payment panel on the job sheet", () => {
             advance: false,
             edit_number: true,
             override_driver_limit: false,
+            bill: true,
+            fee: true,
+            correct_own: false,
+            refund: false,
+            late_payment: false,
           },
         })}
         currency="INR"
@@ -188,6 +305,11 @@ describe("payment panel on the job sheet", () => {
             advance: true,
             edit_number: true,
             override_driver_limit: false,
+            bill: true,
+            fee: true,
+            correct_own: false,
+            refund: false,
+            late_payment: false,
           },
         })}
         currency="INR"
@@ -212,6 +334,7 @@ describe("payment panel on the job sheet", () => {
         panel={{
           ...cancelled,
           totals: { invoice: 0, delivery_fee: 0, grand_total: 0, paid, balance_due: -paid },
+          money_back: paid,
         }}
         currency="INR"
         actions={panelActions()}
@@ -238,6 +361,11 @@ describe("payment panel on the job sheet", () => {
             advance: true,
             edit_number: true,
             override_driver_limit: true,
+            bill: true,
+            fee: true,
+            correct_own: false,
+            refund: false,
+            late_payment: false,
           },
           driver_limit: {
             limit: 5000,
@@ -453,5 +581,69 @@ describe("day-end close", () => {
         differenceReason: "Coin short",
       }),
     );
+  });
+});
+
+describe("Balance due (DL-5706)", () => {
+  const data: BalanceDue = {
+    branches: [{ id: id(80), name: "South" }],
+    branch_id: id(80),
+    due: [
+      {
+        job_id: id(1),
+        job_number: "PD-000001",
+        customer_name: "Asha Demo",
+        balance: 200,
+        reason: "Short of change",
+        by: "Anu Demo",
+        since: "2026-11-22T10:00:00Z",
+      },
+    ],
+    give_back: [
+      {
+        job_id: id(2),
+        job_number: "LS-000002",
+        customer_name: null,
+        amount: 100,
+        other: 0,
+        since: "2026-11-22T10:00:00Z",
+      },
+    ],
+  };
+  const show = (over: Partial<BalanceDue> = {}, load = vi.fn()) =>
+    render(<BalanceDueScreen initial={{ ...data, ...over }} currency="INR" actions={{ load }} />);
+
+  it("lists who still owes, why, and what is owed back, each opening its order", () => {
+    show();
+    expect(screen.getByRole("link", { name: "PD-000001" }).getAttribute("href")).toBe(
+      `/jobs/${id(1)}`,
+    );
+    expect(screen.getByText(/Short of change.*Anu Demo/)).toBeTruthy();
+    expect(screen.queryByText(/not paid in money/i)).toBeNull();
+    expect(screen.getAllByText("₹200.00").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "LS-000002" })).toBeTruthy();
+  });
+  it("keeps the location that was open, and says so, when another could not be opened", async () => {
+    const branches = [...data.branches, { id: id(81), name: "North" }];
+    show(
+      { branches },
+      vi.fn(async () => null),
+    );
+    await act(
+      async () =>
+        void fireEvent.change(screen.getByRole("combobox"), { target: { value: id(81) } }),
+    );
+    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe(id(80));
+    expect(screen.getByRole("alert").textContent).toMatch(/did not work/i);
+    expect(screen.getByRole("link", { name: "PD-000001" })).toBeTruthy();
+  });
+  it("keeps what was never paid in money apart from money to give back (DL-5708)", () => {
+    show({ give_back: [{ ...data.give_back[0]!, amount: 0, other: 100 }] });
+    expect(screen.queryByText("To give back")).toBeNull();
+    expect(screen.getByText(/₹100\.00 was not paid in money.*correct that payment/i)).toBeTruthy();
+  });
+  it("says so when nobody owes anything", () => {
+    show({ due: [], give_back: [] });
+    expect(screen.getByText(/nobody owes/i)).toBeTruthy();
   });
 });
