@@ -1,5 +1,9 @@
 # Change log
 
+## A first entry with a wrong workspace is refused (26 Dec 2026)
+
+- A first entry sent with a workspace that is not the company's is refused, and nothing is made (DL-5937).
+
 ## Comparing a bill photo with the amount (27 Dec 2026)
 
 - Settings, Orders has a switch "Compare photos of the bill with the amount", for the Super Admin, off at the start. When it is on, a new photo on an order with one bill shows beside it whether it matches the bill, differs, or could not be read. It can misread a photo: the typed amount always counts and no order is stopped (DL-5741).
