@@ -8144,6 +8144,20 @@ Decision: Yes. Row rules are on for every internal table, without a policy, so a
 Decided by: Builder
 Tier: C (TC-P22M4-15) · Affects: six app tables, every page's headers · Supersedes: none
 
+## DL-5900 · 26 Dec 2026
+
+Question: A button pressed in the first moment of a page, before the page's code runs, does nothing and says nothing. On a slowed-down processor every one of 36 early presses on one screen was lost. DL-3000 left this out. What happens now?
+Decision: The press is kept and acts once, as soon as the page can. The same small script that keeps early typing (DL-3000) now also holds a press on a button or on a table row that opens something, and the button looks pressed and waiting until its press has been acted on. A held press never reaches the page's code at that moment, not even half way, so the one time it is passed on is the only time it acts: pressing Save or Take payment three times acts once. While a press is held, everything the person does after it waits behind it, so choices, text, presses and sending a form happen in the order they were done; the same button pressed again after more typing acts once, with all of the text; for example "Card" and then Save never saves "Cash". If a button is gone, switched off, or lies behind a window that has opened by its turn, then the page is no longer what the person saw: that press and all that followed it are let go, and the buttons look normal again. A press waits at most 30 seconds after the page's code starts. Links are the browser's own work and are left alone. Not covered: a button that opens a file picker or a new tab may be refused by the browser when the page needs more than about five seconds, because browsers allow those only right after a press.
+Decided by: Builder (asked for by the lead of the finish plan)
+Tier: B · Affects: every button; src/core/ui/early-input.ts, src/app/globals.css · Supersedes: the last sentence of DL-3000 ("Not covered: switches and buttons") and "Only switches" in DL-5505: any other button keeps its press too, and lets it go when the page has changed by its turn
+
+## DL-5935 · 26 Dec 2026
+
+Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?
+Decision: The page makes that one request itself (src/core/files/send-to-ticket.ts). The ticket, the storage rules, the size and type limits and the way back after a failed upload stay as they were. The size limit stays as it is.
+Decided by: Builder
+Tier: B · Affects: order page, driver's order page, staff documents and every other page with an upload · Supersedes: none
+
 ## DL-5505 · 26 Dec 2026
 
 Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?
@@ -8157,10 +8171,3 @@ Question: What happens when a company switches mobile sign-in on while a number 
 Decision: It stays off, and the Super Admin sees the company's own people whose number must change, each with a link and one of two reasons: used for sign-in elsewhere, or shared with another person here. Nothing is said about the other person or company. Deactivated people do not count; suspended ones do, because they come back. The switch and every save that brings a number into use share one lock, so neither looks while the other is halfway. The setting itself can no longer be written past the switch. Numbers are compared in full, with their country code. A company that has it on already is not asked again, and switching it off never asks. A second person given a number their own colleague has is still saved while the switch is on: that is outside this card, and it takes the mobile sign-in only from people of the same company.
 Decided by: Ibrahim (card cmsg_018iPxArNKZrka8CPzWioQG1Vmihv7oh9kjG1KdjxLGoCr); who counts and the locks: Builder
 Tier: C (TC-P22M4-17) · Affects: Sign-in Rules, staff numbers · Supersedes: none
-
-## DL-5935 · 26 Dec 2026
-
-Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?
-Decision: The page makes that one request itself (src/core/files/send-to-ticket.ts). The ticket, the storage rules, the size and type limits and the way back after a failed upload stay as they were. The size limit stays as it is.
-Decided by: Builder
-Tier: B · Affects: order page, driver's order page, staff documents and every other page with an upload · Supersedes: none

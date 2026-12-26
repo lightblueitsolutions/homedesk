@@ -54,12 +54,24 @@ let root: Root | null = null;
 let stop: (() => void) | null = null;
 let host: HTMLDivElement | null = null;
 
+/** Listeners of one run of the script: a script left over from another test would hear every press. */
+let scriptListeners: Parameters<typeof document.addEventListener>[] = [];
+function runScript() {
+  delete win.__hdEarlyInput;
+  const add = document.addEventListener.bind(document);
+  document.addEventListener = ((...a: Parameters<typeof add>) => {
+    scriptListeners.push(a);
+    add(...a);
+  }) as typeof add;
+  new Function(EARLY_INPUT_SCRIPT)();
+  document.addEventListener = add;
+}
+
 function serverPage(onSend: (s: Sent) => void) {
   host = document.createElement("div");
   host.innerHTML = renderToString(<Form onSend={onSend} />);
   document.body.appendChild(host);
-  delete win.__hdEarlyInput;
-  new Function(EARLY_INPUT_SCRIPT)();
+  runScript();
   const q = <T extends Element>(label: string) =>
     host!.querySelector(`[aria-label="${label}"]`) as unknown as T;
   return {
@@ -91,6 +103,8 @@ async function hydrate(onSend: (s: Sent) => void, withReplay = true) {
 }
 
 afterEach(() => {
+  for (const a of scriptListeners) document.removeEventListener(a[0], a[1], a[2]);
+  scriptListeners = [];
   stop?.();
   stop = null;
   act(() => root?.unmount());
@@ -204,6 +218,224 @@ describe("text typed before the page is ready", () => {
   });
 });
 
+// DL-5900: a button pressed before the page's code runs used to do nothing and say nothing.
+describe("a button pressed before the page is ready", () => {
+  let acts: string[] = [];
+
+  function Desk() {
+    const [mode, setMode] = useState("cash");
+    const [on, setOn] = useState(false);
+    const [closed, setClosed] = useState(false);
+    const [asking, setAsking] = useState(false);
+    const [note, setNote] = useState("");
+    return (
+      <div>
+        <button aria-label="upi" type="button" onClick={() => setMode("upi")}>
+          <i aria-label="upi icon" />
+        </button>
+        <button
+          aria-label="switch"
+          type="button"
+          role="switch"
+          aria-checked={on}
+          onClick={() => setOn(!on)}
+        />
+        <button
+          aria-label="pay"
+          type="button"
+          onClick={() => acts.push(`paid ${mode} ${on} ${note}`.trim())}
+        />
+        <button aria-label="full" type="button" onClick={() => setNote("500")} />
+        <button aria-label="ask" type="button" onClick={() => setAsking(true)} />
+        <button aria-label="off" type="button" onClick={() => setClosed(true)} />
+        {closed ? null : (
+          <button aria-label="gone" type="button" onClick={() => acts.push("gone")} />
+        )}
+        <a aria-label="link" href="#there" onClick={() => acts.push("link")}>
+          {"There"}
+        </a>
+        <output>{asking ? "asking" : ""}</output>
+        {asking ? <div role="dialog" aria-modal="true" /> : null}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            acts.push(`sent ${mode} ${note}`.trim());
+          }}
+        >
+          <input aria-label="note" value={note} onChange={(e) => setNote(e.target.value)} />
+          <button aria-label="card" type="button" onClick={() => setMode("card")} />
+          <button aria-label="save" type="submit" />
+        </form>
+      </div>
+    );
+  }
+  const get = <T extends HTMLElement>(label: string) =>
+    host!.querySelector(`[aria-label="${label}"]`) as unknown as T;
+
+  function open() {
+    acts = [];
+    host = document.createElement("div");
+    host.innerHTML = renderToString(<Desk />);
+    document.body.appendChild(host);
+    runScript();
+  }
+  async function start() {
+    await act(async () => {
+      root = hydrateRoot(host!, <Desk />);
+    });
+    stop = startEarlyInputReplay(win);
+    for (let i = 0; i < 8; i += 1) {
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 110));
+      });
+    }
+  }
+  it("acts once, also when it was pressed three times", async () => {
+    open();
+    get("pay").click();
+    get("pay").click();
+    get("pay").click();
+    await start();
+    expect(acts).toEqual(["paid cash false"]);
+  });
+
+  it("shows that the press was heard until it has acted", async () => {
+    open();
+    get("upi icon").click();
+    expect(get("upi").hasAttribute("data-early-press")).toBe(true);
+    await start();
+    expect(get("upi").hasAttribute("data-early-press")).toBe(false);
+  });
+
+  it("keeps several presses in their order, after what was typed", async () => {
+    open();
+    typeEarly(get<HTMLInputElement>("note"), "Asha");
+    get("upi").click();
+    get("switch").click();
+    get("pay").click();
+    await start();
+    expect(acts).toEqual(["paid upi true Asha"]);
+  });
+
+  it("text typed after a press is not undone by that press", async () => {
+    open();
+    get("full").click();
+    typeEarly(get<HTMLInputElement>("note"), "100");
+    get("pay").click();
+    await start();
+    expect(acts).toEqual(["paid cash false 100"]);
+    expect(get<HTMLInputElement>("note").value).toBe("100");
+  });
+
+  it("text typed before a press is what that press acts on, and newer text stays", async () => {
+    open();
+    typeEarly(get<HTMLInputElement>("note"), "first");
+    get("pay").click();
+    typeEarly(get<HTMLInputElement>("note"), "second");
+    await start();
+    expect(acts).toEqual(["paid cash false first"]);
+    expect(get<HTMLInputElement>("note").value).toBe("second");
+  });
+
+  it("the same button pressed again after more text acts once, with all the text", async () => {
+    open();
+    typeEarly(get<HTMLInputElement>("note"), "first");
+    get("pay").click();
+    typeEarly(get<HTMLInputElement>("note"), "second");
+    get("pay").click();
+    await start();
+    expect(acts).toEqual(["paid cash false second"]);
+  });
+
+  it("what was typed stays when a press is let go", async () => {
+    open();
+    typeEarly(get<HTMLInputElement>("note"), "first");
+    get("off").click();
+    get("gone").click();
+    typeEarly(get<HTMLInputElement>("note"), "second");
+    get("pay").click();
+    await start();
+    expect(acts).toEqual([]);
+    expect(get<HTMLInputElement>("note").value).toBe("second");
+  });
+
+  it("a form waits for the choice pressed before it", async () => {
+    open();
+    typeEarly(get<HTMLInputElement>("note"), "Asha");
+    get("card").click();
+    get("save").click();
+    await start();
+    expect(acts).toEqual(["sent card Asha"]);
+  });
+
+  it("a button that is gone by its turn is not pressed, nor anything after it", async () => {
+    open();
+    get("off").click();
+    get("gone").click();
+    get("pay").click();
+    get("save").click();
+    await start();
+    expect(acts).toEqual([]);
+    expect(host!.querySelector("[data-early-press]")).toBeNull();
+    expect(win.__hdEarlyInput!.forms).toHaveLength(0);
+  });
+
+  it("a button covered by a window that opened is not pressed", async () => {
+    open();
+    get("ask").click();
+    get("pay").click();
+    await start();
+    expect(host!.querySelector("output")!.textContent).toBe("asking");
+    expect(acts).toEqual([]);
+  });
+
+  it("a link is left to the browser", () => {
+    open();
+    const press = new MouseEvent("click", { bubbles: true, cancelable: true });
+    get("link").dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(false);
+    expect(win.__hdEarlyInput!.presses).toHaveLength(0);
+  });
+
+  it("is dropped, and says so, when the page's code never takes the button", () => {
+    open();
+    get("pay").click();
+    const state = win.__hdEarlyInput!;
+    const at = state.presses[0]!.at;
+    expect(replayEarlyInput(state, at + 10)).toBe(true);
+    expect(replayEarlyInput(state, at + GIVE_UP_MS + 1)).toBe(false);
+    expect(get("pay").hasAttribute("data-early-press")).toBe(false);
+    expect(acts).toEqual([]);
+  });
+
+  it("a second press just before the held one acts does not make it act twice", async () => {
+    open();
+    get("pay").click();
+    await act(async () => {
+      root = hydrateRoot(host!, <Desk />);
+    });
+    expect(isOwned(get("pay"))).toBe(true); // React would act on a press now
+    await act(async () => get("pay").click());
+    stop = startEarlyInputReplay(win);
+    await act(async () => get("pay").click());
+    await act(async () => get("card").click()); // a later choice waits its turn too
+    await act(async () => get("save").click());
+    for (let i = 0; i < 6; i += 1)
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 110));
+      });
+    expect(acts).toEqual(["paid cash false", "sent card"]);
+  });
+
+  it("does nothing to a press once the page is ready", async () => {
+    open();
+    await start();
+    await act(async () => get("pay").click());
+    await act(async () => get("pay").click());
+    expect(acts).toEqual(["paid cash false", "paid cash false"]);
+  });
+});
+
 // A slow device, for real: React works through this form in many small turns, so a test can act
 // while it is half way (DL-5503). React runs on the whole document here, as it does in the app: the
 // order in which the keeper and React hear an event depends on it.
@@ -295,7 +527,15 @@ describe("while React is half way through the form", () => {
       };
       c.port2.postMessage(0);
     });
-  const settle = () => new Promise((r) => setTimeout(r, 400));
+  /**
+   * Waits until React has finished the form, however busy the computer is, and then long enough for
+   * anything kept to be given once, or wrongly twice.
+   */
+  const settle = async () => {
+    const started = performance.now();
+    while (!isOwned(get("name")) && performance.now() - started < 8000) await wait(10);
+    await wait(400);
+  };
   const get = <T extends Element>(label: string) =>
     document.querySelector(`[aria-label="${label}"]`) as unknown as T;
   const button = () => document.querySelector<HTMLElement>("button[type=submit]")!;
@@ -540,6 +780,14 @@ describe("while React is half way through the form", () => {
     expect(log).toEqual(["sent Asha"]);
   });
 
+  it("a button pressed half way acts once", async () => {
+    await openHalfWay(() => get<HTMLElement>("act").click());
+    get<HTMLElement>("act").click();
+    get<HTMLElement>("act").click();
+    await settle();
+    expect(log).toEqual(["click "]);
+  });
+
   it("text typed long before the page's code arrived is kept", async () => {
     await openHalfWay(() => {
       typeEarly(get("name"), "Asha");
@@ -590,8 +838,7 @@ describe("a switch pressed before the page is ready", () => {
     host = document.createElement("div");
     host.innerHTML = renderToString(<Switches onSend={send} />);
     document.body.appendChild(host);
-    delete win.__hdEarlyInput;
-    new Function(EARLY_INPUT_SCRIPT)();
+    runScript();
     return {
       sw: host.querySelector<HTMLButtonElement>('[role="switch"]')!,
       word: host.querySelector<HTMLSpanElement>('[role="switch"] span')!,
@@ -669,11 +916,14 @@ describe("a switch pressed before the page is ready", () => {
     expect(sent).toEqual([true]);
   });
 
-  it("leaves every other button alone: only a switch is pressed again", async () => {
+  // DL-5505 kept switches only; since DL-5900 every button keeps its press.
+  it("another button beside it acts once too", async () => {
     const p = open();
     p.plain.click();
+    p.plain.click();
     await live();
-    expect(p.plain.textContent).toBe("0");
+    expect(p.plain.textContent).toBe("1");
+    expect(p.sw.getAttribute("aria-checked")).toBe("false");
   });
 
   it("a switch that left the page, or that React never takes over, is let go", () => {
@@ -705,8 +955,7 @@ describe("a switch pressed before the page is ready", () => {
     host = document.createElement("div");
     host.innerHTML = renderToString(page(false));
     document.body.appendChild(host);
-    delete win.__hdEarlyInput;
-    new Function(EARLY_INPUT_SCRIPT)();
+    runScript();
     const sw = host.querySelector<HTMLButtonElement>('[role="switch"]')!;
     await act(async () => {
       root = hydrateRoot(host!, page(true));
