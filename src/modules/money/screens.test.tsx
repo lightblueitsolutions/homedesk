@@ -800,6 +800,49 @@ describe("day-end close", () => {
     expect(screen.getByText(/Another Cashier/)).toBeTruthy();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
   });
+
+  it("says that today is closed and never offers tomorrow (DL-5711)", async () => {
+    const { load } = show(undefined, undefined, {
+      ...preview,
+      open_day: "2026-11-23",
+      closed: {
+        at: "2026-11-22T15:00:00Z",
+        by: "Cashier",
+        expected: 1000,
+        counted: 1000,
+        difference: 0,
+        reason: null,
+        groups: {},
+      },
+    });
+    expect(screen.getByRole("heading", { name: "Today is closed" })).toBeTruthy();
+    expect(screen.getByText("Money recorded now counts for 23 Nov 2026.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^(Close|Go to) / })).toBeNull();
+    const day = screen.getByLabelText<HTMLInputElement>(/^Day/);
+    expect(day.max).toBe("2026-11-22");
+    // Typed past the limit: a browser lets that through.
+    await act(async () => void fireEvent.change(day, { target: { value: "2026-11-23" } }));
+    expect(load).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Today is closed" })).toBeTruthy();
+  });
+
+  it("leads from an earlier closed day to the day that is still open", () => {
+    show(undefined, undefined, {
+      ...preview,
+      day: "2026-11-20",
+      closed: {
+        at: "2026-11-20T15:00:00Z",
+        by: "Cashier",
+        expected: 1000,
+        counted: 1000,
+        difference: 0,
+        reason: null,
+        groups: {},
+      },
+    });
+    expect(screen.getByRole("heading", { name: "20 Nov 2026 is closed" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Go to 22 Nov 2026" })).toBeTruthy();
+  });
 });
 
 describe("Balance due (DL-5706)", () => {

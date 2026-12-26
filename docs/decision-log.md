@@ -7443,6 +7443,13 @@ Decision: The second person waits for the first, and what is left is read only a
 Decided by: Builder; waits for the card
 Tier: C (money) · Card: TC-P22M3-07 · Affects: correcting a Pay Later settlement · Supersedes: none
 
+## DL-5711 · 26 Dec 2026
+
+Question: Once today was closed, the day-end close page opened on tomorrow, with a Close button that could only answer "That day has not started yet." What should it show?
+Decision: Today, as "Today is closed", with the figures that were kept and one line that says which day money recorded now counts for. A day to come is never offered: not by the page, not by a button, not by the date box. When several earlier days are still open, the page opens on the first of them, as before. Only the screen changes; the database refused such a close already.
+Decided by: Builder (part of the approved day-end close)
+Tier: C (money screen) · Card: TC-P22M3-04 · Affects: Day-end close page · Supersedes: none
+
 ## DL-5721 · 26 Dec 2026
 
 Question: How does a location close its day?

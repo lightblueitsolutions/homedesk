@@ -126,6 +126,11 @@ test("a bill paid short, its balance, and the day closed while cash is still out
       await expect(closed).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
     await expect(page.getByRole("button", { name: /^Close / })).toHaveCount(0);
+    // Opened again it stays on today, and never offers tomorrow (DL-5711).
+    await page.goto("/money/close");
+    await expect(page.getByRole("heading", { name: "Today is closed" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Close|Go to) / })).toHaveCount(0);
+    for (const w of [360, 768, 1280]) await expectNoSidewaysScroll(page, w, "today is closed");
   });
 
   await test.step("the person still holding the cash sees it until the desk receives it", async () => {
