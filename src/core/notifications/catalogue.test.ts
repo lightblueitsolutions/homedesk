@@ -50,8 +50,8 @@ describe("notification event catalogue (standard 6.1 §11.3, DL-3520)", () => {
   });
 
   it("matches the database mirror app.notification_catalogue() exactly", () => {
-    // The first list, and the events later files add to it (the database tests count the result).
-    const sql = allSql.filter((s) => s.includes("app.notification_catalogue()")).join("\n");
+    // The database test compares these lines with the function itself (99_std_notifications).
+    const sql = readFileSync("supabase/tests/database/99_std_notifications.test.sql", "utf8");
     const rows = [...sql.matchAll(/\('([a-z_.]+)', (true|false), array\[([^\]]*)\]/g)].map((m) => ({
       key: m[1]!,
       push: m[2] === "true",

@@ -4,6 +4,10 @@
 -- 30,000 points entries, 8,000 voucher uses, 4,000 leads and 1,500 referrals in one company.
 begin;
 \ir _fixtures.psql
+-- Locations of different types are never added up (99_m5_review.test.sql). The sums over locations
+-- below are over locations of one type.
+update public.branches b set type_label = (select min(x.type_label) from public.branches x where x.tenant_id = b.tenant_id)
+where b.tenant_id in (:tenant_a, :tenant_b);
 
 select no_plan();
 
@@ -161,29 +165,29 @@ insert into speed
 select u.who, r.what, pg_temp.ms_as(u.id, format(r.sql, null, null, null))
 from (values ('owner', :a_owner::uuid), ('branch manager', :a_manager::uuid), ('report viewer', :a_viewer::uuid)) u(who, id)
 cross join (values
-  ('points, 30 days', 'select public.report_points(%L, %L, %L)'),
-  ('vouchers, 30 days', 'select public.report_vouchers(%L, %L, %L)'),
-  ('campaigns, 30 days', 'select public.report_campaigns(%L, %L, %L)')) r(what, sql);
+  ('points, 30 days', 'select public.report_points(%L, %L, %L, null)'),
+  ('vouchers, 30 days', 'select public.report_vouchers(%L, %L, %L, null)'),
+  ('campaigns, 30 days', 'select public.report_campaigns(%L, %L, %L, null)')) r(what, sql);
 insert into speed
 select 'owner', r.what, pg_temp.ms_as(:a_owner, format(r.sql, app.tenant_today(:tenant_a) - 364, app.tenant_today(:tenant_a), null))
 from (values
-  ('points, a full year', 'select public.report_points(%L, %L, %L)'),
-  ('vouchers, a full year', 'select public.report_vouchers(%L, %L, %L)'),
-  ('campaigns, a full year', 'select public.report_campaigns(%L, %L, %L)')) r(what, sql);
+  ('points, a full year', 'select public.report_points(%L, %L, %L, null)'),
+  ('vouchers, a full year', 'select public.report_vouchers(%L, %L, %L, null)'),
+  ('campaigns, a full year', 'select public.report_campaigns(%L, %L, %L, null)')) r(what, sql);
 insert into speed
 select 'owner', 'points, one branch, a full year',
-  pg_temp.ms_as(:a_owner, format('select public.report_points(%L, %L, %L)', app.tenant_today(:tenant_a) - 364, app.tenant_today(:tenant_a), :a_branch_parent));
+  pg_temp.ms_as(:a_owner, format('select public.report_points(%L, %L, %L, null)', app.tenant_today(:tenant_a) - 364, app.tenant_today(:tenant_a), :a_branch_parent));
 
 select diag(who || ', ' || what || ': ' || ms || ' ms') from speed order by who, what;
 select is((select string_agg(who || ' ' || what || ' ' || ms || ' ms', '; ') from speed where ms >= 1000), null,
   'with 20,000 jobs every report answers in under a second');
 
 -- The numbers are right at this size, too.
-select is((pg_temp.read_as(:a_owner, format('select public.report_points(%L, %L, null)', app.tenant_today(:tenant_a) - 364, app.tenant_today(:tenant_a)))
+select is((pg_temp.read_as(:a_owner, format('select public.report_points(%L, %L, null, null)', app.tenant_today(:tenant_a) - 364, app.tenant_today(:tenant_a)))
            -> 'totals' ->> 'balance')::numeric,
           (select sum(signed_points) from public.point_entries where tenant_id = :tenant_a and business_date <= app.tenant_today(:tenant_a)),
           'at this size the balance equals the sum of every entry');
-select is((pg_temp.read_as(:a_owner, format('select public.report_campaigns(%L, %L, null)', app.tenant_today(:tenant_a) - 364, app.tenant_today(:tenant_a)))
+select is((pg_temp.read_as(:a_owner, format('select public.report_campaigns(%L, %L, null, null)', app.tenant_today(:tenant_a) - 364, app.tenant_today(:tenant_a)))
            -> 'lead_campaigns' -> 'totals' ->> 'leads')::int,
           (select count(*)::int from public.leads where tenant_id = :tenant_a and campaign_name is not null
              and created_at >= (app.tenant_today(:tenant_a) - 364)::timestamp at time zone 'Asia/Kolkata'),

@@ -8,6 +8,10 @@
 -- Speed at 20,000 jobs is in 99_campaign_reports_speed.
 begin;
 \ir _fixtures.psql
+-- Locations of different types are never added up (99_m5_review.test.sql). The sums over locations
+-- below are over locations of one type.
+update public.branches b set type_label = (select min(x.type_label) from public.branches x where x.tenant_id = b.tenant_id)
+where b.tenant_id in (:tenant_a, :tenant_b);
 
 select no_plan();
 
@@ -32,11 +36,11 @@ end;
 $$;
 
 create function pg_temp.pts(p_user uuid, p_from date default null, p_to date default null, p_branch uuid default null) returns jsonb
-language sql as $$ select pg_temp.read_as(p_user, format('select public.report_points(%L, %L, %L)', p_from, p_to, p_branch)) $$;
+language sql as $$ select pg_temp.read_as(p_user, format('select public.report_points(%L, %L, %L, null)', p_from, p_to, p_branch)) $$;
 create function pg_temp.vch(p_user uuid, p_from date default null, p_to date default null, p_branch uuid default null) returns jsonb
-language sql as $$ select pg_temp.read_as(p_user, format('select public.report_vouchers(%L, %L, %L)', p_from, p_to, p_branch)) $$;
+language sql as $$ select pg_temp.read_as(p_user, format('select public.report_vouchers(%L, %L, %L, null)', p_from, p_to, p_branch)) $$;
 create function pg_temp.cmp(p_user uuid, p_from date default null, p_to date default null, p_branch uuid default null) returns jsonb
-language sql as $$ select pg_temp.read_as(p_user, format('select public.report_campaigns(%L, %L, %L)', p_from, p_to, p_branch)) $$;
+language sql as $$ select pg_temp.read_as(p_user, format('select public.report_campaigns(%L, %L, %L, null)', p_from, p_to, p_branch)) $$;
 
 -- The download door as the server calls it: 'ok', or the rule key (HINT), else the error code.
 create function pg_temp.door(p_user uuid, p_key text, p_filters jsonb) returns text
@@ -60,7 +64,14 @@ $$;
 create function pg_temp.job_sales(p_job text) returns numeric
 language sql as $$
   select coalesce(sum(i.amount), 0) from public.invoice_rows i join public.jobs j on j.id = i.job_id and j.tenant_id = i.tenant_id
-  where j.job_number = p_job and j.tenant_id = 'd1000000-0000-4000-8000-000000000000' $$;
+  where j.job_number = p_job and j.tenant_id = 'd1000000-0000-4000-8000-000000000000'
+    -- Sales are the bills of completed orders, as in every report (docs/reports.md).
+    and j.completed_at is not null and j.cancelled_at is null $$;
+
+-- LS-000001 is completed, so that these reports have sales to count; the two others are still open.
+set local session_replication_role = replica;
+update public.jobs set completed_at = now() where job_number = 'LS-000001' and tenant_id = :tenant_a;
+set local session_replication_role = origin;
 
 -- The branch the fixture job sits in, and the other branch of the company.
 create temp table fx as
@@ -196,10 +207,10 @@ analyze public.point_entries;
 analyze public.voucher_uses;
 
 -- ======================================================================== who may open them
-select ok(not has_function_privilege('anon', 'public.report_points(date, date, uuid)', 'execute'), 'the points report is closed to signed-out visitors');
-select ok(not has_function_privilege('anon', 'public.report_vouchers(date, date, uuid)', 'execute'), 'and the voucher report');
-select ok(not has_function_privilege('anon', 'public.report_campaigns(date, date, uuid)', 'execute'), 'and the campaign report');
-select ok(has_function_privilege('authenticated', 'public.report_points(date, date, uuid)', 'execute'), 'signed-in people can ask (the database then decides)');
+select ok(not has_function_privilege('anon', 'public.report_points(date, date, uuid, text)', 'execute'), 'the points report is closed to signed-out visitors');
+select ok(not has_function_privilege('anon', 'public.report_vouchers(date, date, uuid, text)', 'execute'), 'and the voucher report');
+select ok(not has_function_privilege('anon', 'public.report_campaigns(date, date, uuid, text)', 'execute'), 'and the campaign report');
+select ok(has_function_privilege('authenticated', 'public.report_points(date, date, uuid, text)', 'execute'), 'signed-in people can ask (the database then decides)');
 select ok(not has_function_privilege('authenticated', 'public.report_export_log(uuid, inet, text, jsonb)', 'execute'),
   'signed-in people cannot call the download door themselves');
 select ok(has_function_privilege('service_role', 'public.report_export_log(uuid, inet, text, jsonb)', 'execute'), 'the server can');
@@ -248,8 +259,8 @@ select is((select (d ->> 'has_data')::boolean from p), true, 'points have data')
 select is((pg_temp.pts(:a_viewer_br) -> 'totals' ->> 'issued')::numeric, 7::numeric, 'the centre report person sees only the centre');
 select is(jsonb_array_length(pg_temp.pts(:a_viewer_br) -> 'branches'), 1, 'and only the centre in the branch list');
 select is(pg_temp.pts(:a_viewer_br, null, null, (select b0 from fx)), null, 'asking for the clinic gives nothing');
-select is((pg_temp.pts(:a_viewer) -> 'totals' ->> 'issued')::numeric, (select (d -> 'totals' ->> 'issued')::numeric from p),
-  'the all-branches report person sees the company figure');
+select is((pg_temp.pts(:a_viewer) -> 'totals' ->> 'issued')::numeric, (select (r ->> 'issued')::numeric from p, jsonb_array_elements(d -> 'rows') r where (r ->> 'id')::uuid = (select b0 from fx)),
+  'a report person of all locations who may not compare them sees one location at a time');
 
 -- No customer details.
 select ok(not (select d::text ~* '(Anita|Rahul|Fathima|9811100|customer_id|mobile)' from p), 'the points report holds no customer name, mobile or id');
@@ -333,9 +344,14 @@ select is((select (r ->> 'budget_amount')::numeric from jsonb_array_elements(pg_
   'an all-branches person does');
 select is(pg_temp.pts(:a_owner) ->> 'can_compare', 'true', 'the Owner may compare locations');
 select is(pg_temp.pts(:a_viewer) ->> 'can_compare', 'false', 'a reports person without the comparison key may not');
+select is((pg_temp.pts(:a_viewer) ->> 'branch_id')::uuid, (select b0 from fx), 'the answer says which location it is');
+select is((pg_temp.vch(:a_viewer) ->> 'branch_id')::uuid, (select b0 from fx), 'also for the offers');
+select is((pg_temp.cmp(:a_viewer) ->> 'branch_id')::uuid, (select b0 from fx), 'and the campaigns');
+select is(pg_temp.pts(:a_owner) ->> 'branch_id', null, 'nothing chosen and all of one type: no single location');
 select is(jsonb_array_length(pg_temp.pts(:a_viewer) -> 'rows'), 0, 'so gets no per-location points rows');
 select is(jsonb_array_length(pg_temp.vch(:a_viewer) -> 'by_branch'), 0, 'and no per-location offer rows');
-select is((pg_temp.pts(:a_viewer) -> 'totals' ->> 'issued')::numeric, (select (d -> 'totals' ->> 'issued')::numeric from p), 'but still the company totals');
+select is((pg_temp.pts(:a_viewer) -> 'totals' ->> 'issued')::numeric, (select (r ->> 'issued')::numeric from p, jsonb_array_elements(d -> 'rows') r where (r ->> 'id')::uuid = (select b0 from fx)), 'and the totals are those of the one location');
+select is((pg_temp.pts(:a_viewer, null, null, (select b1 from fx)) -> 'totals' ->> 'issued')::numeric, 7::numeric, 'the other location when they pick it');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.cmp(:a_viewer_br) -> 'offers' -> 'rows')), 0, 'campaigns: no clinic offers for the centre person');
 select is(pg_temp.cmp(:a_viewer_br) -> 'offers' ->> 'has_data', 'true', 'campaigns: offers exist for the centre (Spring covers both)');
 
