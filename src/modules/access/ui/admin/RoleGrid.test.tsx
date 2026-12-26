@@ -72,7 +72,9 @@ describe("RoleGrid Settings rows (standard 6.1 §8.6)", () => {
 
   it("a screen only the Owner can change says so and cannot be switched", () => {
     render(<Harness start={{}} />);
-    const cell = screen.getByRole("switch", { name: /^View: Organisation Profile \(Owner only\)/ });
+    const cell = screen.getByRole("switch", {
+      name: /^View: Organisation Profile \(Super Admin only\)/,
+    });
     expect(cell.hasAttribute("disabled")).toBe(true);
   });
 });

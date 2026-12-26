@@ -208,17 +208,17 @@
     },
     "deleteAddress": {
       "title": "Delete this address?",
-      "description": "It goes to the recycle bin for 90 days. Owner and branch managers can restore it.",
+      "description": "It goes to the recycle bin for 90 days. Super Admin and branch managers can restore it.",
       "action": "Delete address"
     },
     "deleteNote": {
       "title": "Delete this note?",
-      "description": "It goes to the recycle bin for 90 days. Owner and branch managers can restore it.",
+      "description": "It goes to the recycle bin for 90 days. Super Admin and branch managers can restore it.",
       "action": "Delete note"
     },
     "deletePhoto": {
       "title": "Delete this photo?",
-      "description": "It goes to the recycle bin for 90 days. Owner and branch managers can restore it.",
+      "description": "It goes to the recycle bin for 90 days. Super Admin and branch managers can restore it.",
       "action": "Delete photo"
     }
   },

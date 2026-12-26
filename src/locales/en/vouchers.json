@@ -89,7 +89,7 @@
     "perCustomer": "Uses per customer",
     "perCustomerHint": "Leave empty for no limit.",
     "roles": "Who can apply it",
-    "rolesHint": "The Owner always can.",
+    "rolesHint": "The Super Admin always can.",
     "active": "Voucher is on",
     "kindFixed": "A coupon stays a coupon, and a used voucher keeps its kind of discount.",
     "save": "Save voucher",

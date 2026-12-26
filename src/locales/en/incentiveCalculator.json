@@ -9,7 +9,7 @@
   "off": "The incentive calculator is switched off for your company.",
   "offForStaff": "Switched off: your staff cannot open the calculator. You can still preview it.",
   "openSettings": "Change this in Settings",
-  "noPlans": "No incentive plan covers you right now. When the Owner adds one, it shows here.",
+  "noPlans": "No incentive plan covers you right now. When the Super Admin adds one, it shows here.",
   "pickLabel": "Choose a department and plan",
   "department": "Department",
   "plan": "Incentive plan",
@@ -49,7 +49,7 @@
     "description": "Let staff who earn incentives see what their month could pay",
     "label": "Staff can use the incentive calculator",
     "hint": "Shows each person only their own plans and their own numbers. Nothing is recorded.",
-    "ownerOnly": "Only the Owner can change this.",
+    "ownerOnly": "Only the Super Admin can change this.",
     "saved": "Saved.",
     "failed": "Not saved. Try again."
   },

@@ -138,7 +138,7 @@ describe("owner SMS screen", () => {
 
   it("says only the Owner sees the numbers when there are none", () => {
     render(<OwnerSmsScreen credits={null} messages={[]} />);
-    expect(document.body.textContent).toMatch(/Only the Owner/);
+    expect(document.body.textContent).toMatch(/Only the Super Admin/);
   });
 });
 

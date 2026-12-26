@@ -49,7 +49,7 @@
     "subtitle": "Rules work out staff incentives when a job is completed. Payouts happen outside HomeDesk.",
     "new": "New rule",
     "empty": "No incentive rules yet. Make one to start working out incentives.",
-    "notAllowed": "Only the Owner manages incentive rules.",
+    "notAllowed": "Only the Super Admin manages incentive rules.",
     "active": "Active",
     "paused": "Paused",
     "notStarted": "Not in force today",
