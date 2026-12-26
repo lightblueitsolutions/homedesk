@@ -6750,6 +6750,48 @@ Decision: Yes. my_suspended_company() answers nothing for a session past its dai
 Decided by: Builder
 Tier: C · Card: TC-P9M613-05 · Affects: public.my_suspended_company · Supersedes: none
 
+## DL-3920 · 13 Dec 2026
+
+Question: Ibrahim found the AI assistant setup confusing (13 Dec 2026): a company switch in Settings, an AI card on each role and two AI rows in the role's permission list. Should HomeDesk keep a company-wide AI switch?
+Decision: No. The company switch (`tenant_settings.is_ai_connector_on`), its function `set_ai_assistant_access`, its triggers and every check of it are removed. To stop AI for the company, the Super Admin sets the roles to No (and can Disconnect all). In his words: "the tenant doesn't need a master switch ... he'll manually go to the roles and turn off AI assistant."
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M28-01 · Affects: tenant_settings, the AI gate, my_access, Settings, AI Assistant · Supersedes: DL-3901 (company switch)
+
+## DL-3921 · 13 Dec 2026
+
+Question: How many AI controls does Role Master show?
+Decision: One per role, "AI assistant (MCP)": No by default for every role, new and copied included, always Yes for the Super Admin's role (it cannot be set to No). The permission keys `ai_assistant.view` and `ai_assistant.manage` are removed, so the permission list has no AI rows; Rule Settings, General, AI Assistant (every connection, Disconnect all, everyone's AI Activity and its CSV) is for the Super Admin only, and the Settings screen list gives it no keys of its own.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M28-02 · Affects: permission_keys, role_permissions, Role Master, AI Assistant settings · Supersedes: DL-3905
+
+## DL-3922 · 13 Dec 2026
+
+Question: What is a person's own AI switch by default, and when is the link shown?
+Decision: Off by default. A person whose role has AI assistant (MCP) sees AI Assistant in their user menu; the page shows My AI access, and only once they switch it On does it show their link with numbered steps for adding it as a custom connector (Claude: Settings, Connectors, Add custom connector, paste the link, sign in with the HomeDesk login).
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M28-01 · Affects: staff_profiles.ai_access_on, /me/ai-assistant · Supersedes: DL-3901 (own switch On)
+
+## DL-3923 · 13 Dec 2026
+
+Question: Where does the plan lock for AI (§22.4) live without a company switch?
+Decision: "ai_assistant" becomes a plan module (app.p4_module_keys), on in every existing plan. When HomeDesk switches it off for a plan or for one company in the console, the role setting shows locked with a short note, `set_role_ai_assistant` refuses Yes (hint `plan`), the menu entry goes, and the gate refuses every AI token of that company with the reason `plan`. The Subscription screen lists it with the other modules.
+Decided by: Builder (following §22.4)
+Tier: C · Card: TC-P11M28-01 · Affects: plan_modules, app.ai_refusal, set_role_ai_assistant, my_access · Supersedes: none
+
+## DL-3924 · 13 Dec 2026
+
+Question: What happens to existing settings when the company switch goes?
+Decision: Nobody gains AI access. In a company whose switch was Off, every role except the Super Admin's goes back to No. Every person's own switch goes Off, except a person with an AI app connected at that moment, whose switch and connection stay. The migration records these changes on the audit trail as usual; the two permission rows that go (DL-3921) are not recorded one by one.
+Decided by: Builder
+Tier: C · Card: TC-P11M28-01 · Affects: roles.ai_assistant, staff_profiles.ai_access_on · Supersedes: none
+
+## DL-3925 · 13 Dec 2026
+
+Question: What still ends a connection at once?
+Decision: Unchanged from DL-3906, without the company switch: a role set to No, the person's own switch Off, a change to a role without AI assistant, the person no longer active, Disconnect (one or all), Sign out everywhere, a password change and an email change. After a change to another role that has it, the connection works with the new role's rights. Old AI Activity rows that say a connection ended because the company switch went Off keep their wording.
+Decided by: Builder
+Tier: C · Card: TC-P11M28-01 · Affects: app_auth.ai_connections · Supersedes: DL-3906 (company switch)
+
 ## DL-4700 · 13 Dec 2026
 
 Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
@@ -8157,3 +8199,10 @@ Question: Two decisions disagree on what an AI app may do: DL-1005 says it never
 Decision: DL-3904 stays, and its hard locks grow by two. An AI app never enters or changes money or what stands for money (payments, bills, fees, cash, prepaid balances, points, vouchers, incentives, driver pay, the ways to pay), and it never uses Merge or Remove on a customer, because neither can be undone. Both hold for every role, the Super Admin's included. Until now an AI app could not reach the money records, but with the right role it could merge or remove a customer and change the ways to pay; no tool of the AI connector does so, a direct call did. The locks sit in the database so that they hold whatever is added. A money record written as a consequence is refused too, so an AI app cannot send out an order that makes driver pay. Correcting a customer's name, number or address and reading are not changed.
 Decided by: Builder's recommendation in the audit of 25 December 2026 (question CON-07); Ibrahim: card TC-P22M4-19
 Tier: C (TC-P22M4-19) · Affects: AI assistant, money records, customers · Supersedes: the open point between DL-1005 and DL-3904
+
+## DL-5258 · 26 Dec 2026
+
+Question: The change "one AI setting per role" (DL-3920 to DL-3925) waited since 13 December. How does it go live on today's product?
+Decision: Rebuilt on today's code with the same rules. Three differences. The old company switch stays in the database unused, and nobody can change it, until a later change takes it away (add first, remove later), so that a page open during the update keeps working. The Super Admin's AI Assistant screen is opened by no key at all, which follows the Settings rights that came in between (standard 6.1 section 8.5). When AI Assistant leaves a company's plan, its AI apps are disconnected at once and do not come back by themselves; before, they were only refused.
+Decided by: Builder
+Tier: C (TC-P11M28-01, TC-P11M28-02) · Affects: AI assistant, Role Master, Settings · Supersedes: DL-3920 (the moment the switch is taken away)

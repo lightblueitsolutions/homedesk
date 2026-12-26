@@ -1,5 +1,11 @@
 # Change log
 
+## One AI setting per role (26 Dec 2026)
+
+- Who may use an AI app is one setting on each role in Role Master, "AI assistant (MCP)". The company-wide switch and the two AI rows in a role's permissions are gone (DL-3920, DL-3921).
+- Each person's own AI access starts Off, and their link appears only once they switch it On (DL-3922).
+- AI Assistant is part of the plan: HomeDesk can switch it off for a plan or a company (DL-3923).
+
 ## AI apps and money (26 Dec 2026)
 
 - An AI app connected to HomeDesk can never enter or change money, and never merge or remove a customer, whatever its person may do. These stay on the HomeDesk screen (DL-5257).

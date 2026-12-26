@@ -173,6 +173,12 @@ describe("Settings structure (standard 6.1 §8, DL-3300..3303)", () => {
       prefixes.add(s.prefix);
       const head = SETTINGS_GROUPS.find((g) => g.id === s.group)!.head;
       const keys = screenKeys(s);
+      // AI Assistant is the Super Admin's, with no keys: the one AI control in Role Master is the
+      // role's "AI assistant (MCP)" setting (Ibrahim, 13 Dec 2026; DL-3921).
+      if (s.prefix === "ai_assistant") {
+        expect(keys).toEqual([]);
+        continue;
+      }
       expect(keys).toContain(`settings.${s.prefix}.view`);
       if (head === "rule") expect(s.actions).toEqual(["view", "manage"]);
       if (head === "audit" || s.prefix === "subscription") expect(s.actions).toEqual(["view"]);

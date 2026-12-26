@@ -309,7 +309,7 @@ where position(m.mark in c.q) = 0 or m.mark = '.17';
 
 select is((select string_agg(distinct f, ' ' order by f) from answers a join calls c on c.n = a.n
            where a.who = 'two' and not exists (select 1 from answers b join calls d on d.n = b.n where b.who = 'two' and d.f = c.f and b.a not like 'refused:%')),
-          'access_username_check company_export_files company_export_page company_export_tables driver_pay_preview '
+          'access_username_check ai_assistant_settings company_export_files company_export_page company_export_tables driver_pay_preview '
           || 'earnings_preview field_job incentive_calculator merge_customers_preview',
           'reads that only refuse this person, so the walk says nothing about them');
 select is((select string_agg(f, ' ' order by f) from (

@@ -40,10 +40,11 @@ function origin(h: Headers): string {
 }
 
 /**
- * My profile, AI Assistant (standard 6.1 §22.6): the person's own status, My AI access, the link
- * to paste into an AI app with short steps, every connected AI app as a card with Disconnect, and
- * the person's own AI Activity. The user menu shows it only when the company switch is On and the
- * person's role allows it; opening the address otherwise says why it is not available.
+ * My profile, AI Assistant (standard 6.1 §22.6): the person's own status, My AI access (Off by
+ * default), and only once it is On the link to paste into an AI app with numbered steps; every
+ * connected AI app as a card with Disconnect, and the person's own AI Activity. The user menu shows
+ * it when the person's role has "AI assistant (MCP)" and the plan includes it; opening the address
+ * otherwise says why it is not available.
  */
 export default async function MyAiAssistantPage({ searchParams }: { searchParams: Params }) {
   const me = await requireStaff();
@@ -56,11 +57,12 @@ export default async function MyAiAssistantPage({ searchParams }: { searchParams
   ]);
   const rows = s?.connections ?? [];
   const acts = activity ?? [];
-  const available = !!s && s.tenant_on && s.role_ok;
+  const available = !!s && s.plan_ok && s.role_ok;
+  const switchedOn = available && s?.user_on === true;
   const apps = [
     ...new Set([...rows.map((r) => r.ai_app), ...acts.map((a) => a.ai_app ?? "").filter(Boolean)]),
   ].sort();
-  const why = refusalText(s?.refusal ?? (s && !s.tenant_on ? "tenant_off" : "role_off"));
+  const why = refusalText(s?.refusal ?? (s && !s.plan_ok ? "plan" : "role_off"));
 
   return (
     <div className="app-stack">
@@ -77,16 +79,21 @@ export default async function MyAiAssistantPage({ searchParams }: { searchParams
             {available ? (
               <AiSwitch
                 kind="my"
-                checked={s?.user_on === true}
+                checked={switchedOn}
                 label={t("aiAssistant.mine.switchLabel")}
                 hint={t("aiAssistant.mine.switchHelp")}
                 testId="ai-my-switch"
               />
             ) : null}
+            {available && !switchedOn ? (
+              <p className="aia-note" data-testid="ai-switch-first">
+                {t("aiAssistant.mine.switchFirst")}
+              </p>
+            ) : null}
           </div>
         </Card>
 
-        {available ? (
+        {switchedOn ? (
           <Card
             title={t("aiAssistant.mine.connectTitle")}
             subtitle={t("aiAssistant.mine.connectMeta")}
@@ -96,12 +103,15 @@ export default async function MyAiAssistantPage({ searchParams }: { searchParams
                 <code data-testid="ai-connect-link">{link}</code>
                 <CopyLink value={link} />
               </div>
-              <ol className="aia-steps">
+              <p className="aia-text">{t("aiAssistant.mine.stepsTitle")}</p>
+              <ol className="aia-steps" data-testid="ai-connect-steps">
                 <li>{t("aiAssistant.mine.step1")}</li>
                 <li>{t("aiAssistant.mine.step2")}</li>
                 <li>{t("aiAssistant.mine.step3")}</li>
                 <li>{t("aiAssistant.mine.step4")}</li>
+                <li>{t("aiAssistant.mine.step5")}</li>
               </ol>
+              <p className="aia-note">{t("aiAssistant.mine.otherApps")}</p>
             </div>
           </Card>
         ) : null}

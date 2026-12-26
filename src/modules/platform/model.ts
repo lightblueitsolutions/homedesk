@@ -25,6 +25,7 @@ export const MODULE_KEYS = [
   "messaging",
   "leads",
   "insights",
+  "ai_assistant",
 ] as const;
 export type ModuleKey = (typeof MODULE_KEYS)[number];
 

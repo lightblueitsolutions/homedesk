@@ -10,7 +10,7 @@ import type { Formats } from "@/core/regional/bound";
 export const CONNECT_PATH = "/connect-ai";
 
 export const AI_REFUSALS = [
-  "tenant_off",
+  "plan",
   "role_off",
   "user_off",
   "inactive",
@@ -73,6 +73,7 @@ const ENDED = new Set([
   "admin",
   "admin_all",
   "tenant_off",
+  "plan_off",
   "role_off",
   "user_off",
   "signed_out_everywhere",

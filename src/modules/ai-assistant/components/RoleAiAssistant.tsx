@@ -1,23 +1,31 @@
-import Link from "next/link";
 import { t } from "@/core/i18n";
 import { Card } from "@/core/ui";
 import { AiSwitch } from "./AiForms";
 
 /**
- * A role's AI assistant card in Role Master (standard 6.1 §22.5). Saved on its own, on any role,
- * built-in roles included (like a sign-in rule, it is not a permission). Switching Off ends the
- * connections of everyone on the role at once. When the company switch is Off the card says so,
- * links to it, and the role switch is locked.
+ * A role's one AI setting in Role Master, "AI assistant (MCP)" (standard 6.1 §22.5): No by default
+ * for every role, new and copied included, and always Yes for the Super Admin's role. Saved on its
+ * own, on any role, built-in roles included (like a sign-in rule, it is not a permission). Yes
+ * gives the role's users "AI Assistant" in their own menu, where each person switches it on for
+ * themself. No ends the connections of everyone on the role at once. When the company's plan does
+ * not include AI Assistant the setting is locked, with a short note (it can still be set to No).
  */
 export function RoleAiAssistant({
   roleId,
   on,
-  tenantOn,
+  isOwnerRole,
+  planOk,
 }: {
   roleId: string;
   on: boolean;
-  tenantOn: boolean;
+  isOwnerRole: boolean;
+  planOk: boolean;
 }) {
+  const note = !planOk
+    ? t("aiAssistant.role.planNote")
+    : isOwnerRole
+      ? t("aiAssistant.role.ownerNote")
+      : null;
   return (
     <Card title={t("aiAssistant.role.title")} subtitle={t("aiAssistant.role.help")}>
       <div className="aia-stack" data-testid="role-ai-assistant">
@@ -25,19 +33,16 @@ export function RoleAiAssistant({
           kind="role"
           roleId={roleId}
           checked={on}
-          disabled={!tenantOn}
+          disabled={isOwnerRole || (!planOk && !on)}
           label={t("aiAssistant.role.switchLabel")}
           hint={t("aiAssistant.role.switchHelp")}
           testId="role-ai-switch"
         />
-        {tenantOn ? null : (
-          <p className="aia-note" data-testid="role-ai-tenant-off">
-            {t("aiAssistant.role.tenantOff")}{" "}
-            <Link href="/settings/ai-assistant" className="adm-link">
-              {t("aiAssistant.role.tenantOffLink")}
-            </Link>
+        {note ? (
+          <p className="aia-note" data-testid={planOk ? "role-ai-owner" : "role-ai-plan"}>
+            {note}
           </p>
-        )}
+        ) : null}
       </div>
     </Card>
   );
