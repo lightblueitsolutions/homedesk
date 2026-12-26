@@ -12,6 +12,7 @@ import {
 } from "@/modules/complaints/server/data";
 import {
   createComplaint,
+  customerOrders,
   optionsForBranch,
   searchCustomers,
 } from "@/modules/complaints/server/actions";
@@ -56,6 +57,7 @@ export default async function NewComplaintPage({
       initialOptions={options}
       optionsFor={optionsForBranch}
       searchCustomers={searchCustomers}
+      customerOrders={customerOrders}
       submit={createComplaint}
     />
   );

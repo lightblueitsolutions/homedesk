@@ -1,5 +1,10 @@
 "use server";
 
+import {
+  coordsFromMapLink,
+  expandShortMapLink,
+  isShortMapLink,
+} from "@/modules/customers/lib/mapLink";
 import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
@@ -8,10 +13,9 @@ import { currentSessionId } from "@/core/auth/sign-in";
 import { EXCLUDABLE_AREAS, PERMISSION_KEYS } from "@/core/permissions/catalogue";
 import {
   adminErrorKeys,
-  BRANCH_CODE_FORMATS,
+  BRANCH_CODE_MAX,
   permissionScopes,
   type AdminResult,
-  type BranchCodeFormat,
 } from "../admin-model";
 import { keyedDoor } from "@/core/idempotency/server";
 import { userClient } from "@/core/auth/supabase";
@@ -226,7 +230,7 @@ export async function saveBranch(
     // the one filled in automatically).
     contact_email: text(a.contactEmail, 254),
   };
-  const code = a.branchCode === undefined ? undefined : text(a.branchCode, 10);
+  const code = a.branchCode === undefined ? undefined : text(a.branchCode, BRANCH_CODE_MAX);
   if (code === null) return invalid();
   const head = optionalId(a.headStaffId);
   if (
@@ -247,6 +251,7 @@ export async function saveBranch(
     {
       ...(branchId ? { branch_id: branchId } : {}),
       ...fields,
+      map_link: await fullMapLink(fields.map_link ?? ""),
       parent_branch_id: parent,
       is_active: a.isActive !== false,
       workspace_ids: ws,
@@ -260,6 +265,20 @@ export async function saveBranch(
     },
     requestKey,
   );
+}
+
+/**
+ * A short map link carries no place, so it is opened here and the full link is kept (DL-5925). When it
+ * cannot be opened the short link stays and the place comes from the PIN code.
+ */
+async function fullMapLink(link: string): Promise<string> {
+  const typed = link.trim();
+  if (!isShortMapLink(typed)) return link;
+  const full = await expandShortMapLink(typed);
+  if (!full) return link;
+  if (full.length <= 500) return full;
+  const point = coordsFromMapLink(full);
+  return point ? `https://www.google.com/maps?q=${point.latitude},${point.longitude}` : link;
 }
 
 /**
@@ -383,18 +402,8 @@ export async function saveCompanySettings(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Standard v4.1 step 7 (§3.2-3.6): the branch ID format and a branch's formats.
+// Standard v4.1 step 7 (§3.2-3.6): a branch's formats.
 // ---------------------------------------------------------------------------------------------
-
-/** Owner: a new branch ID format; every branch gets a new ID in it (the screen asks first). */
-export async function changeBranchCodeFormat(
-  input: unknown,
-  requestKey: string,
-): Promise<AdminResult<{ changed: number }>> {
-  const a = rec(input);
-  if (!a || !BRANCH_CODE_FORMATS.includes(a.format as BranchCodeFormat)) return invalid();
-  return call("change_branch_code_format", { format: a.format }, requestKey);
-}
 
 export interface BranchFormatInput {
   branchId: string;
@@ -465,4 +474,25 @@ export async function saveModuleExclusions(
     list.push({ branch_id: e.branchId, area: e.area });
   }
   return call("save_module_exclusions", { staff_id: a.staffId, exclusions: list }, requestKey);
+}
+
+/** My profile: the signed-in person's own name and mobile number (DL-5933). */
+export async function saveMyDetails(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ staff_id: string; full_name: string; mobile: string }>> {
+  const a = rec(input);
+  const fullName = text(a?.fullName, 200);
+  const mobile = text(a?.mobile, 20);
+  if (!a || fullName === null || mobile === null) return invalid();
+  return call("save_my_details", { full_name: fullName, mobile }, requestKey);
+}
+
+/** My profile: a phone alert for every new order, for the signed-in person only (DL-5932). */
+export async function saveMyNewOrderAlert(
+  on: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ on: boolean }>> {
+  if (typeof on !== "boolean") return invalid();
+  return call("save_my_new_order_alert", { on }, requestKey);
 }

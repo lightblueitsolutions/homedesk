@@ -192,7 +192,12 @@ describe("customers route handler", () => {
 
 /** A fake Supabase client recording what it was asked. */
 function fakeClient(
-  opts: { signFails?: boolean; removeError?: string; confirmFails?: boolean } = {},
+  opts: {
+    signFails?: boolean;
+    removeError?: string;
+    confirmFails?: boolean;
+    nothingChanged?: boolean;
+  } = {},
 ) {
   const inserts: Array<{ table: string; row: Record<string, unknown> }> = [];
   const updates: Array<{ table: string; patch: Record<string, unknown> }> = [];
@@ -235,6 +240,7 @@ function fakeClient(
           return { data: { id: "a1", ...row }, error: null };
         }
         updates.push({ table: String(args.p_table), patch: row });
+        if (opts.nothingChanged) return { data: null, error: null };
         return { data: { id: args.p_id }, error: null };
       }
       if (name === "keyed_rpc") {
@@ -283,6 +289,33 @@ describe("server repository", () => {
     expect(f.inserts).toEqual([]);
     expect(f.updates).toEqual([]);
     expect(await repo.flagTypes()).toEqual([]);
+  });
+
+  it("answers 'not found', never 'saved', when a change met no record (DL-5260)", async () => {
+    const owner = { tenantId: TENANT, isOwner: true, permissions: {} };
+    const id = "44444444-4444-4444-8444-444444444444";
+    const changes: Record<string, unknown>[] = [
+      { op: "update", id, patch: { name: "x" } },
+      { op: "updateAddress", id, patch: { landmark: "x" } },
+      { op: "deleteAddress", id, reason: "x" },
+      { op: "saveFlagType", input: { id, name: "x" } },
+      { op: "editNote", id, body: "x" },
+      { op: "deleteNote", id, reason: "x" },
+      { op: "deletePhoto", id, reason: "x" },
+      { op: "removeFlag", id, reason: "x" },
+    ];
+    for (const body of changes) {
+      const answer = async (nothingChanged: boolean) => {
+        const { client } = fakeClient({ nothingChanged });
+        const repo = createSupabaseCustomersRepository(client, TENANT, undefined, KEY);
+        return handleCustomers(owner, repo, body);
+      };
+      expect(await answer(true), String(body.op)).toEqual({
+        status: 404,
+        body: { error: "not_found" },
+      });
+      expect((await answer(false)).status, String(body.op)).toBe(200);
+    }
   });
 
   it("gives each save of one request its own key made from the request's key, the same every time", async () => {

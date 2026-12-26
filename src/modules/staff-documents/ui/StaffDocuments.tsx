@@ -2,10 +2,10 @@
 import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
-import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionButton, Badge, Button, Input, SavedSignal, Select } from "@/core/ui";
+import { sendToTicket } from "@/core/files/send-to-ticket";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -41,21 +41,6 @@ export function DocErrors({ errors }: { errors: StaffDocErrorKey[] }) {
       ))}
     </div>
   );
-}
-
-/** Sends the file straight to the private bucket with the one-time ticket. */
-async function sendFile(ticket: StaffDocTicket, file: File): Promise<boolean> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return false;
-  const storage = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  }).storage;
-  const up = await storage
-    .from("staff-documents")
-    .uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: file.type, upsert: false })
-    .catch(() => ({ error: new Error("upload") }));
-  return !up.error;
 }
 
 /**
@@ -100,7 +85,7 @@ export function AddDocumentForm({
       setBusy(false);
       return setErrors(ticket.errors);
     }
-    const sent = await sendFile(ticket.data, file);
+    const sent = await sendToTicket("staff-documents", ticket.data, file);
     if (!sent) {
       await keyed(actions.abandon)(ticket.data.documentId).catch(() => undefined);
       setBusy(false);

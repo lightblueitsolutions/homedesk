@@ -164,7 +164,7 @@ select is((select string_agg(x.who || ': ' || x.list, '; ' order by x.who) from 
              where s.who in (select area from areas) and s.n = 0 group by s.who) x),
           'earnings: incentive_disputes incentive_lines recurring_incentive_overrides; field: location_points; insights: '
           || 'reconciliation_rows reconciliation_uploads; jobs: appointment_slots complaints incentive_job_shares '
-          || 'job_assignments job_custom_values job_stage_history jobs location_changes message_log next_step_answers '
+          || 'job_assignments job_custom_values job_notes job_stage_history job_value_changes jobs location_changes message_log next_step_answers '
           || 'offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin '
           || 'trips urgent_surcharges; leads: lead_calls leads; loyalty: compensations urgent_surcharges; messages: '
           || 'ratings; money: bill_photo_checks cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows '
@@ -175,7 +175,7 @@ select is((select string_agg(x.who || ': ' || x.list, '; ' order by x.who) from 
 -- forget to say what switches it off.
 create temp table homes (area text, tables text);
 insert into homes values
-  ('jobs', 'appointment_slots attachments complaints follow_up_items incentive_job_shares job_assignments job_custom_values job_stage_history jobs location_changes '
+  ('jobs', 'appointment_slots attachments complaints follow_up_items incentive_job_shares job_assignments job_custom_values job_notes job_stage_history job_value_changes jobs location_changes '
            || 'message_log next_step_answers offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin sms_log trips'),
   ('leads', 'leads lead_calls'),
   ('field', 'location_points vehicle_branches external_driver_branches'),
@@ -234,6 +234,7 @@ insert into given
 select 'p_job_id', id::text from clinic_jobs
 union all select 'p_branch_id', :a_branch_parent
 union all select distinct 'p_customer_id', customer_id::text from public.jobs where id in (select id from clinic_jobs) and customer_id is not null
+union all select distinct 'p_trip_id', trip_id::text from public.jobs where id in (select id from clinic_jobs) and trip_id is not null
 union all select 'p_workspace_id', id::text from public.workspaces where tenant_id = :tenant_a
 union all select 'p_lead_id', id::text from public.leads where branch_id = :a_branch_parent
 union all select a, id::text from public.complaints, unnest(array['p_id', 'p_complaint_id']) a where branch_id = :a_branch_parent
@@ -567,14 +568,16 @@ select is((select string_agg(f || ': ' || one || ' / ' || off, ', ' order by f) 
           null, 'an order''s own actions are refused too, with Jobs off and for someone who works elsewhere');
 
 -- A new action that loads an order belongs in one of the two lists above.
+-- app.driver_pay_enter: whoever settles driver pay (Money) or sends the order out (Jobs) may, so it closes with both off;
+-- 99_m4b_dispatch asks it with each area off.
 select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by n.nspname, p.proname)
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('app', 'public') and p.provolatile = 'v' and p.prosrc ~ '(can_see_job|jobs_load|money_load_job|msg_load_job)\('
              and p.oid not in (select oid from job_doors) and n.nspname || '.' || p.proname not in (select f from saves)),
-          'app.bill_photo_looked_at app.complaints_create_redo app.field_extras_checklist_photo_add app.field_extras_checklist_photo_remove '
+          'app.bill_photo_looked_at app.complaints_create_redo app.driver_pay_enter app.field_extras_checklist_photo_add app.field_extras_checklist_photo_remove '
           || 'app.field_extras_log_outside app.jobs_create_entry app.locate_attach app.locate_new_link app.locate_revoke '
-          || 'app.locate_set_point app.offline_apply app.remove_order_upload app.smsopt_cancel_with_code '
-          || 'app.smsopt_rating_sms app.smsopt_tracking_sms', 'actions that load an order in another way, each looked at by hand');
+          || 'app.locate_set_point app.offline_apply app.remove_job_file app.remove_job_note app.remove_order_upload '
+          || 'app.smsopt_cancel_with_code app.smsopt_rating_sms app.smsopt_tracking_sms app.trip_send_rest', 'actions that load an order in another way, each looked at by hand');
 
 select * from finish();
 rollback;

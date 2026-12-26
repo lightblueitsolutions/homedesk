@@ -78,6 +78,8 @@ language sql as $$ select pg_temp.count_of(p_board, p_key) - pg_temp.count_of((s
 -- Start of the company's day (India time). Jobs completed or cancelled "today" below are never dated
 -- before it, so a run in the first minutes after midnight still sees them as today's.
 \set sod 'date_trunc(''day'', now() at time zone ''Asia/Kolkata'') at time zone ''Asia/Kolkata'''
+-- A run that loaded the seed before midnight and comes here after it holds the seed's two for yesterday.
+update public.jobs set requested_on = :today where tenant_id = :tenant_a and job_number in ('PD-900001', 'PD-900002');
 
 -- The pharmacy workspace gets a Verification stage (the company can add one in settings).
 insert into public.workspace_stages (tenant_id, workspace_id, name, tag, sort_order)

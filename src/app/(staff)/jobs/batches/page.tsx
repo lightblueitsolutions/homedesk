@@ -29,7 +29,7 @@ export default async function BatchesPage({
     .order("name")
     .limit(100);
   const branches = ((data ?? []) as Array<{ id: string; name: string }>).filter(
-    (b) => me.isOwner || me.branchIds.includes(b.id),
+    (b) => me.isOwner || me.jobBranchIds.includes(b.id),
   );
   if (!branches.length) return <p className="app-empty">{t("fieldExtras.batches.none")}</p>;
   const chosen = branches.find((b) => isUuid(branch) && b.id === branch) ?? branches[0]!;

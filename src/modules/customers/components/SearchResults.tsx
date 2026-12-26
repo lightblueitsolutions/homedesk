@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, PageHeader, SkeletonList } from "@/core/ui";
+import { Card, SkeletonList } from "@/core/ui";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { FlagChips } from "./FlagChips";
 import { errorText } from "./format";
@@ -11,8 +11,7 @@ import { displayPhone } from "@/core/phone";
 
 /**
  * Global search results (Phase 1 section 6.1): the customers part. Results are limited by the
- * viewer's permissions in the database. The jobs and money modules add job and invoice number
- * results through their own search providers.
+ * viewer's permissions in the database. Orders have their own part (OrdersFound).
  */
 export function SearchResults({ query }: { query: string }) {
   const { repo, viewer } = useCustomers();
@@ -36,12 +35,7 @@ export function SearchResults({ query }: { query: string }) {
   const shown = searchable ? (found?.rows ?? null) : [];
   const refreshing = searchable && found !== null && found.query !== query;
   return (
-    <div className="cust-page">
-      <PageHeader
-        title={
-          query.trim() ? t("customers.search.title", { query }) : t("customers.search.titleEmpty")
-        }
-      />
+    <>
       {error ? (
         <p className="cust-error" role="alert">
           {error}
@@ -70,6 +64,6 @@ export function SearchResults({ query }: { query: string }) {
           ))}
         </ul>
       </Card>
-    </div>
+    </>
   );
 }

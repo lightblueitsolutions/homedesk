@@ -82,6 +82,8 @@ export async function firstEntry(
   await page.getByRole("button", { name: "Save entry" }).click();
   await page.waitForURL(/\/jobs\/[0-9a-f-]{36}/);
   const ms = Date.now() - started;
+  // The address changes a moment before the entry page is gone, and both show the workspace's own details.
+  await expect(page.getByRole("button", { name: "Save entry" })).toHaveCount(0);
   const id = /\/jobs\/([0-9a-f-]{36})/.exec(page.url())![1]!;
   return { id, ms };
 }
