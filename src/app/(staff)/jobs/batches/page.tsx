@@ -6,6 +6,7 @@ import { userClient } from "@/core/auth/supabase";
 import { loadDispatchOptions } from "@/modules/field/server/data";
 import { loadBatches } from "@/modules/field-extras/server/data";
 import { BatchesScreen, type BatchWithOptions } from "@/modules/field-extras/ui/BatchesScreen";
+import { pageBranch } from "@/core/branch/active";
 
 export const metadata: Metadata = {
   title: `${t("fieldExtras.batches.title")} · ${t("shell.product.name")}`,
@@ -18,7 +19,8 @@ export default async function BatchesPage({
   searchParams: Promise<{ branch?: string }>;
 }) {
   const me = await requireStaff("jobs.dispatch");
-  const { branch } = await searchParams;
+  // The page's own ?branch=, else the branch picked in the top bar (standard 6.1 section 9.2).
+  const branch = await pageBranch((await searchParams).branch, me.branchIds);
   const db = await userClient();
   const { data } = await db
     .from("branches")

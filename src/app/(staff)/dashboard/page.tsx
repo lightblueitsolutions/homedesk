@@ -7,6 +7,7 @@ import { loadDashboard } from "@/modules/insights/server/data";
 import { DashboardScreen } from "@/modules/insights/components/DashboardScreen";
 import "@/modules/insights/components/insights.css";
 import { refreshDashboard } from "./actions";
+import { pageBranch } from "@/core/branch/active";
 
 export const metadata: Metadata = {
   title: `${t("insights.dashboard.title")} · ${t("shell.product.name")}`,
@@ -18,8 +19,10 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ b?: string; d?: string }>;
 }) {
-  await requireStaff();
-  const { b, d } = await searchParams;
+  const me = await requireStaff();
+  const { b: fromAddress, d } = await searchParams;
+  // The page's own ?b=, else the branch picked in the top bar (standard 6.1 section 9.2).
+  const b = await pageBranch(fromAddress, me.branchIds);
   const db = await userClient();
   const day = isDay(d) ? d : null;
   const branchId = isUuid(b) ? b : null;
@@ -31,7 +34,7 @@ export default async function DashboardPage({
   // A new day or location (from the pickers, links or the back button) starts a fresh screen.
   return (
     <DashboardScreen
-      key={`${board.day}:${board.branch_id ?? "all"}`}
+      key={`${board.day}:${board.branch_id ?? "all"}:${fromAddress ? "address" : "picked"}`}
       initial={board}
       refresh={refreshDashboard}
     />

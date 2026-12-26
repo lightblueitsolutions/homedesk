@@ -17,6 +17,8 @@ import { t } from "@/core/i18n";
 import { isSettingsPath, railGroups, settingsItems, type MenuAccess } from "@/core/nav/visible";
 import { withoutOffModules } from "@/core/nav/modules";
 import { moduleRegistries } from "@/modules/registry.generated";
+import { RegionalProvider } from "@/core/regional/RegionalProvider";
+import type { RegionalSettings } from "@/core/regional/formats";
 import { Clock } from "./Clock";
 import { RailMenu } from "./RailMenu";
 import { BackButton } from "./BackButton";
@@ -129,6 +131,8 @@ export function AppShell({
   homeHref = "/",
   workspaces = NO_WORKSPACES,
   clockShowDate,
+  clockSettings,
+  branchPicker,
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
@@ -157,6 +161,10 @@ export function AppShell({
   workspaces?: readonly MenuWorkspace[];
   /** The company's "Show the date beside the clock" (standard 9.4). */
   clockShowDate?: boolean;
+  /** The picked branch's own time zone and formats for the clock; left out, the company's. */
+  clockSettings?: RegionalSettings | null;
+  /** The top-bar branch picker (standard 6.1 section 9.2); it shows only with two or more. */
+  branchPicker?: ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -300,6 +308,9 @@ export function AppShell({
               icon: <Icon name="settings" size={16} />,
             },
           ]}
+          picker={
+            branchPicker ? <div className="app-branch-picker--rail">{branchPicker}</div> : undefined
+          }
           search={
             <form className="app-search" role="search" onSubmit={onSearch}>
               <Search size={16} aria-hidden="true" className="app-search__icon" />
@@ -370,7 +381,14 @@ export function AppShell({
               line under the bar, so the bar never grows wider than the screen. */}
           {quickEntry}
           <div className="app-topbar__end">
-            <Clock showDate={clockShowDate} />
+            {branchPicker ? <div className="app-branch-picker--bar">{branchPicker}</div> : null}
+            {clockSettings ? (
+              <RegionalProvider settings={clockSettings}>
+                <Clock showDate={clockShowDate} />
+              </RegionalProvider>
+            ) : (
+              <Clock showDate={clockShowDate} />
+            )}
             <BackButton fallbackHref={homeHref} />
             <RefreshButton />
             {account}
