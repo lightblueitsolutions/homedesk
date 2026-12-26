@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Badge, Card, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
+import { leaveSetting } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
 import "@/modules/settings/components/subscription.css";
 import { isBuiltModule } from "@/core/modules/built";
@@ -33,7 +33,7 @@ const MODULE_ORDER = [
  */
 export default async function SubscriptionPage() {
   const me = await requireStaff();
-  if (!me.isOwner) redirect("/settings");
+  if (!me.isOwner) await leaveSetting(me, "/settings/subscription");
   const db = await userClient();
   const [plan, branches, formats] = await Promise.all([
     db.rpc("my_company_plan"),

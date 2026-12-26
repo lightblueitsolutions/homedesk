@@ -11,6 +11,11 @@
 - "Edit request" on the order page changes the need, the day, the time window and the address. An address typed on an order stays when its mobile number is added later (DL-5419).
 - A company at its plan's branch limit reads the limit (DL-5416). The sign-in pages carry one line with the maker's name (DL-5418).
 
+## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)
+
+- Every sign-out (with the reason, such as signed out, idle or ended by the Owner) and every failed sign-in (wrong password, wrong code, too many codes) is now in the activity log (DL-3500 to DL-3502).
+- Every activity log entry is linked into a tamper-evident chain, and a daily check confirms nothing was changed or removed; a failed check shows in the log (DL-3503 to DL-3505).
+
 ## One way to print dates, times and lengths of time (26 Dec 2026)
 
 - Orders, the board, New entry, leads, Today and the field pages print dates and times in the company's own format, and an order's pages in its branch's own. Long waits read "13 d 23 h" instead of "335 h 21 min" (DL-5410).
