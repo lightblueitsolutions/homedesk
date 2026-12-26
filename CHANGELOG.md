@@ -22,6 +22,10 @@
 
 - Where people may sign in with their mobile number, a number that already signs somebody in at another company cannot be given to a person. Before, it was accepted and then neither person could sign in with it (DL-5254).
 
+## Money overview: a Pay Later order counts once (26 Dec 2026)
+
+- The two pictures on the Money overview (money each day, and how customers paid) counted an order put on Pay Later when it was put on Pay Later and again when the customer paid, so the figure was shown too high. They now count money when it comes in. Points and prepaid balance used on an order are left out the same way. Only these pictures were wrong: no stored amount was wrong, and the statement, cash in hand and end-of-day figures are not changed (DL-5245).
+
 ## Sign-in rules have their own page (26 Dec 2026)
 
 - Settings has a page "Sign-in Rules" for the Super Admin: the automatic sign-out time and sign-in with a mobile number moved there from Organisation Profile, beside an optional daily sign-out time and the list of everyone's signed-in devices (DL-3140, DL-3141, DL-3142).

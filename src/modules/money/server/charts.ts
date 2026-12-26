@@ -30,7 +30,7 @@ export async function loadMoneyCharts(
 
   const modes = await db
     .from("payment_modes")
-    .select("id, name, sort_order, created_at, first_used_at");
+    .select("id, name, sort_order, base_key, created_at, first_used_at");
   if (modes.error) return null;
 
   // Paged by id (keyset), not by offset: a payment recorded while the pages are read cannot shift
