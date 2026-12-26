@@ -55,7 +55,10 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
           MAX_QUICK_ENTRY_BUTTONS
       )
         fail("A workspace can have at most 3 Quick Entry buttons switched on.");
-      if (table === "message_templates" && badPlaceholder(String(row.message_text ?? "")))
+      if (
+        table === "message_templates" &&
+        badPlaceholder(String(row.message_text ?? ""), String(row.when_used))
+      )
         fail("Unknown placeholder.");
       if (table === "workspace_upload_rules") fail("Upload rules are made with their workspace.");
       if (table === "workspaces") sameWorkspace(store.workspaces, row, null);
@@ -109,7 +112,10 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
       if (
         table === "message_templates" &&
         typeof patch.message_text === "string" &&
-        badPlaceholder(patch.message_text)
+        badPlaceholder(
+          patch.message_text,
+          String(patch.when_used ?? store.message_templates.find((r) => r.id === id)?.when_used),
+        )
       )
         fail("Unknown placeholder.");
       if (
@@ -283,6 +289,11 @@ export function sampleSettingsStore(): Partial<Store> {
           "Completed with rating link",
           "completed_rating",
           "{job number} is complete. Rate us: {rating link}",
+        ],
+        [
+          "Recurring order confirmed",
+          "plan_confirmed",
+          "Hello {customer name}, your order repeats {how often} until {end date}.",
         ],
       ] as const
     ).map(([name, when, text]) => ({

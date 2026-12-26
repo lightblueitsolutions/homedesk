@@ -68,6 +68,9 @@ select pg_temp.login_as(:a_manager);
 -- Prepaid balance race (Phase 3 step 5, review S1 of PR 84).
 \ir memberships_setup.psql
 
+-- Two at once on recurring orders (M7, races 27 to 29).
+\ir recurring_setup.psql
+
 -- Voucher race (Phase 3 step 4): two open jobs and a 300-off voucher with a budget of 500.
 \set cust_any 'd1d00000-0000-4000-8000-000000000001'
 insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,

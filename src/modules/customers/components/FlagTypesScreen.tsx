@@ -9,8 +9,11 @@ import type { FlagType, Tone } from "../types";
 
 const TONES: Tone[] = ["warn", "danger", "info", "brand", "neutral"];
 
-/** The tenant's flag names (Owner, "Manage settings"). Flags are switched off, never deleted. */
-export function FlagTypesScreen() {
+/**
+ * The tenant's flag names (Owner, "Manage settings"). Flags are switched off, never deleted.
+ * With recurring orders on, a flag can also mean "do not contact".
+ */
+export function FlagTypesScreen({ recurring = false }: { recurring?: boolean }) {
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
   const [rows, setRows] = useState<FlagType[]>([]);
@@ -71,6 +74,9 @@ export function FlagTypesScreen() {
         </p>
       ) : null}
       <Card title={t("customers.flagTypes.listTitle")}>
+        {recurring ? (
+          <p className="cust-muted">{t("customers.flagTypes.stopsContactHint")}</p>
+        ) : null}
         {rows.length === 0 ? <p className="cust-muted">{t("customers.flagTypes.none")}</p> : null}
         <ul className="cust-list">
           {rows.map((f) => (
@@ -85,6 +91,13 @@ export function FlagTypesScreen() {
                   save({ id: f.id, name: f.name, is_active: on }).catch(() => undefined)
                 }
               />
+              {recurring ? (
+                <Toggle
+                  label={t("customers.flagTypes.stopsContact")}
+                  checked={f.stops_contact ?? false}
+                  onChange={(on) => save({ id: f.id, name: f.name, stops_contact: on })}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

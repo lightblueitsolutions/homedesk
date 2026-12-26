@@ -32,6 +32,8 @@ import {
   shareWallet,
 } from "@/modules/memberships/server/actions";
 import { MembershipsCard } from "@/modules/memberships/ui/MembershipsCard";
+import { loadPlans } from "@/modules/recurring/server/data";
+import { CustomerRecurringCard } from "@/modules/recurring/ui/CustomerRecurringCard";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   // Checked here too, not only in the customers frame: since the frame waits inside Suspense, the
@@ -44,6 +46,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
     <div className="app-stack">
       <Customer360 id={id} />
       {isUuid(id) ? <ReportLink customerId={id} /> : null}
+      {isUuid(id) ? <RecurringSection customerId={id} /> : null}
       {isUuid(id) ? <PayLaterSection customerId={id} /> : null}
       {loyalty ? <FreeDeliverySection customerId={id} /> : null}
       {loyalty ? <PointsSection customerId={id} /> : null}
@@ -63,6 +66,25 @@ async function ReportLink({ customerId }: { customerId: string }) {
         {t("reports.customer.fromCustomer")}
       </Link>
     </p>
+  );
+}
+
+/**
+ * The customer's recurring orders (Phase 2 section 5), for whoever sees any or may make one. The
+ * database answers nothing when the company has recurring orders switched off.
+ */
+async function RecurringSection({ customerId }: { customerId: string }) {
+  const me = await requireStaff();
+  const db = await userClient();
+  const canManage = can(me, "jobs.manage_recurring");
+  const [plans, customer] = await Promise.all([
+    loadPlans(db, { customerId }),
+    db.from("customers").select("status").eq("id", customerId).maybeSingle(),
+  ]);
+  const active = customer.data?.status === "active";
+  if (!plans || (!plans.rows.length && !(canManage && active))) return null;
+  return (
+    <CustomerRecurringCard customerId={customerId} plans={plans} canManage={canManage && active} />
   );
 }
 

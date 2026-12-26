@@ -19,6 +19,9 @@
 .cmp .hd-page-head__row > * {
   min-width: 0;
 }
+.cmp .hd-page-head__meta {
+  flex-wrap: wrap;
+}
 .cmp .hd-page-head__actions {
   flex: 0 1 auto;
   flex-wrap: wrap;

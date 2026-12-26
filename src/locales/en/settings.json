@@ -217,7 +217,8 @@
     "empty": "No templates in this workspace yet.",
     "whenUsed": "When used",
     "text": "Message text",
-    "placeholders": "Placeholders you can use: {customer name}, {customer label}, {job number}, {workspace}, {branch trade name}, {branch phone}, {tracking link}, {rating link}, {google review link}, {amount due}, {staff name}, {driver name}, {driver phone}, {vehicle number}, {date}, {time}."
+    "placeholders": "Placeholders you can use: {customer name}, {customer label}, {job number}, {workspace}, {branch trade name}, {branch phone}, {tracking link}, {rating link}, {google review link}, {amount due}, {staff name}, {driver name}, {driver phone}, {vehicle number}, {date}, {time}.",
+    "recurringPlaceholders": "Placeholders you can use: {customer name}, {customer label}, {workspace}, {branch trade name}, {branch phone}, {staff name}, {how often}, {next date}, {end date}."
   },
   "events": {
     "job_received": "Job received",
@@ -226,6 +227,8 @@
     "verification_needed": "Verification needed (ask for photo)",
     "cancelled": "Cancelled",
     "pay_later_reminder": "Pay Later reminder (amount due)",
+    "plan_confirmed": "Recurring order confirmed",
+    "plan_ended": "Recurring order ended",
     "custom": "Custom (manual)"
   },
   "uploads": {

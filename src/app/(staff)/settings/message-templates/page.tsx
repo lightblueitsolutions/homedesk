@@ -1,5 +1,6 @@
 import { requireScreen } from "@/modules/settings/server/frame";
 import { can } from "@/core/auth/access";
+import { moduleOn } from "@/core/auth/company-plan";
 import { userClient } from "@/core/auth/supabase";
 import { NotificationRules } from "@/modules/messaging/components/NotificationRules";
 import { TemplateMasterTabs } from "@/modules/messaging/components/TemplateMasterTabs";
@@ -15,10 +16,14 @@ export default async function Page({
 }) {
   const me = await requireScreen("templates", "/settings/message-templates");
   const type = (await searchParams).type === "alerts" ? "alerts" : "customers";
-  const view = await loadNotificationSettings(await userClient(), me.tenantId);
+  const [view, recurring] = await Promise.all([
+    loadNotificationSettings(await userClient(), me.tenantId),
+    moduleOn("recurring_orders"),
+  ]);
   return (
     <TemplateMasterTabs
       initial={type}
+      recurring={recurring}
       alerts={
         <NotificationRules
           mode="texts"

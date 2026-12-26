@@ -25,7 +25,8 @@
     "held": "Cash with staff",
     "driver_held": "Cash with outside drivers",
     "complaints": "Open complaints",
-    "planned": "Orders planned"
+    "planned": "Orders planned",
+    "plans_ending": "Recurring orders ending within 7 days"
   },
   "holders": {
     "label": "Who holds the cash",

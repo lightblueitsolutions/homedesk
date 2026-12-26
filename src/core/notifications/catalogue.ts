@@ -118,6 +118,12 @@ export const NOTIFICATION_EVENTS: readonly NotificationEvent[] = [
   staff("jobs.complaint_assigned", PUSH, ["complaint_number"]),
   staff("jobs.complaint_escalated_bm", PUSH, ["complaint_number", "hours"]),
   staff("jobs.complaint_escalated_ow", PUSH, ["complaint_number", "hours"]),
+  // Recurring orders
+  { ...staff("jobs.recurring_ending", PUSH, ["date"]), since: "2026-12-27" },
+  { ...staff("jobs.recurring_made", BELL, ["count", "branch"]), since: "2026-12-27" },
+  { ...staff("jobs.recurring_missed", PUSH, ["count", "branch"]), since: "2026-12-27" },
+  { ...staff("jobs.recurring_paused", PUSH, []), since: "2026-12-27" },
+  { ...staff("jobs.recurring_paused_many", PUSH, ["count", "branch"]), since: "2026-12-27" },
   // Field
   staff("field.vehicle_clash_overridden", BELL, ["job_number"]),
   // Money
@@ -178,6 +184,7 @@ export const SAMPLE_VALUES: Readonly<Record<string, string>> = {
   length: "15 min",
   complaint_number: "CM-000045",
   hours: "24",
+  count: "3",
   title: "Holiday hours this week",
   balance: "120",
   customer: "Mary Thomas",

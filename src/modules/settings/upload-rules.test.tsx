@@ -7,7 +7,23 @@ import { UploadRulesScreen } from "./components/UploadRulesScreen";
 const kind = ["check", "box"].join("");
 
 describe("order uploads settings (DL-400)", () => {
-  it("orders are switched with toggles only; the recurring-order rule stays hidden until built (DL-5320)", async () => {
+  it("the recurring-order rule is offered with recurring orders on, and left out with them off (DL-6113)", async () => {
+    const show = (recurring: boolean) =>
+      render(
+        <SettingsProvider repository={createMemorySettingsRepository(sampleSettingsStore())}>
+          <UploadRulesScreen recurring={recurring} />
+        </SettingsProvider>,
+      );
+    const on = show(true);
+    const rule = within(await screen.findByTestId("upload-rule-recurring"));
+    expect(rule.getByRole("switch", { name: "Ask for a photo or file" })).toBeTruthy();
+    on.unmount();
+    show(false);
+    await screen.findByTestId("upload-rule-one_off");
+    expect(screen.queryByTestId("upload-rule-recurring")).toBeNull();
+  });
+
+  it("orders are switched with toggles only", async () => {
     const repo = createMemorySettingsRepository(sampleSettingsStore());
     const { container } = render(
       <SettingsProvider repository={repo}>
@@ -17,8 +33,6 @@ describe("order uploads settings (DL-400)", () => {
     const orders = within(await screen.findByTestId("upload-rule-one_off")).getByRole("switch", {
       name: "Ask for a photo or file",
     });
-    // Recurring orders are not built (audit SCOPE-02), so their rule is not offered.
-    expect(screen.queryByTestId("upload-rule-recurring")).toBeNull();
     expect(orders.getAttribute("aria-checked")).toBe("false");
     expect(container.querySelectorAll(`input[type=${kind}], [role=${kind}]`).length).toBe(0);
 

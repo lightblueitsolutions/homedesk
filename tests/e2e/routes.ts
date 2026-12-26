@@ -125,6 +125,12 @@ export const routes: RouteEntry[] = [
   { path: "/settings/lead-sound", kind: "staff", as: "owner" },
   { path: "/settings/delay-alerts", kind: "staff", as: "owner" },
   { path: "/settings/uploads", kind: "staff", as: "owner" },
+  // Recurring orders (M7, DL-6107): each part of the list, the form, and who may only look.
+  { path: "/recurring", kind: "both", as: "owner" },
+  { path: "/recurring", kind: "both", as: "staff" },
+  { path: "/recurring?tab=calls", kind: "both", as: "staff" },
+  { path: "/recurring?tab=declined", kind: "both", as: "staff" },
+  { path: "/recurring/new", kind: "both", as: "staff" },
   { path: "/complaints", kind: "staff", as: "owner" },
   { path: "/complaints/new", kind: "staff", as: "owner" },
   { path: "/settings/complaints", kind: "staff", as: "owner" },

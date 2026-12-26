@@ -16,6 +16,7 @@ import {
   type FollowUpRow,
   type LeadsResult,
 } from "../model";
+import { problemText } from "@/modules/recurring/model";
 import { CallHistory } from "./LeadCallScreen";
 import { DialNumber } from "./DialNumber";
 import { OutcomePanel, type OutcomeInput } from "./OutcomePanel";
@@ -145,7 +146,11 @@ function FollowUpCard({ row, countryCode }: { row: FollowUpRow; countryCode: str
           ) : null}
           {row.owner_name ? <span>{t("leads.list.owner", { name: row.owner_name })}</span> : null}
         </span>
-        {row.note ? <span className="leads-muted">{row.note}</span> : null}
+        {row.note ? (
+          <span className="leads-muted">
+            {row.kind === "recurring_problem" ? problemText(row.note) : row.note}
+          </span>
+        ) : null}
       </div>
       {row.href ? (
         <Link className="leads-card__go hd-focusable" href={row.href}>

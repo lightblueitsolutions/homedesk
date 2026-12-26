@@ -79,10 +79,10 @@ from public.leads l where l.tenant_id = :tenant_a;
 
 -- 5,000 standing orders (one per load customer), most active, due over the next 60 days.
 insert into public.recurring_plans (tenant_id, branch_id, workspace_id, customer_id, plan_type, address_id, repeat_unit, day_of_month,
-                                    first_on, ends_on, needs_text, signed_by_staff_id, status, confirmed_at, next_on)
+                                    first_on, ends_on, needs_text, signed_by_staff_id, status, pause_kind, confirmed_at, next_on)
 select :tenant_a, :a_branch_parent, :ws_pd, c.id, 'standing_order', a.id, 'month', 1 + (c.n % 28)::int,
        current_date - 30, current_date + 10 + (c.n % 300)::int, 'Monthly refill', :a_reception,
-       case when c.n % 10 = 0 then 'paused' else 'active' end, now(), current_date + (c.n % 60)::int
+       case when c.n % 10 = 0 then 'paused' else 'active' end, case when c.n % 10 = 0 then 'person' end, now(), current_date + (c.n % 60)::int
 from load_customers c join public.customer_addresses a on a.customer_id = c.id;
 
 -- 20,000 follow-up items, half due already.

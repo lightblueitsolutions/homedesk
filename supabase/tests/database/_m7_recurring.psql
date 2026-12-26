@@ -1,0 +1,67 @@
+-- Shared by the recurring order tests (M7): a company of the fixtures with its own customer, an
+-- address, and short ways to press a button and to read what a plan says now.
+-- The local database runs its own every-minute job. Holding the run's lock keeps it away until this
+-- test is over, and what it did this hour is forgotten, so only the test's own runs count.
+select pg_advisory_xact_lock(hashtextextended('homedesk-recurring-orders', 0)) is not null as only_ours \gset
+delete from app.recurring_runs;
+create temp table did (n serial, data jsonb);
+create function pg_temp.act(p_user uuid, p_action text, p_args jsonb) returns text
+language plpgsql as $$
+declare v_hint text; v_state text; v_text text; v_session uuid; v_out jsonb;
+begin
+  perform pg_temp.login_as(p_user);
+  v_session := (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid;
+  v_out := public.keyed_action('recurring_action', v_session, '198.51.100.71', p_action, p_args, gen_random_uuid()::text);
+  perform set_config('request.jwt.claims', '', true);
+  insert into did (data) values (v_out -> 'data');
+  return 'saved';
+exception when others then
+  get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate, v_text = message_text;
+  perform set_config('request.jwt.claims', '', true);
+  return coalesce(nullif(v_hint, ''), v_state || ' ' || v_text);
+end;
+$$;
+create function pg_temp.last_id() returns uuid language sql as $$ select (data ->> 'plan_id')::uuid from did order by n desc limit 1 $$;
+\set cust '''d7000000-0000-4000-8000-000000000001'''
+\set cust2 '''d7000000-0000-4000-8000-000000000002'''
+\set addr '''d7100000-0000-4000-8000-000000000001'''
+insert into public.customers (id, tenant_id, mobile, name) values
+  (:cust, :tenant_a, '+919700070001', 'Plan customer one'), (:cust2, :tenant_a, '+919700070002', 'Plan customer two');
+insert into public.customer_addresses (id, tenant_id, customer_id, address_line1, city, state_code, country_code, pin_code, is_default) values
+  (:addr, :tenant_a, :cust, '1 Test Road', 'Kochi', 'IN-KL', 'IN', '682001', true),
+  ('d7100000-0000-4000-8000-000000000002', :tenant_a, :cust2, '2 Test Road', 'Kochi', 'IN-KL', 'IN', '682001', true);
+select w.id as ws, w.display_name as ws_name from public.workspaces w join public.branch_workspaces bw on bw.workspace_id = w.id and bw.branch_id = :a_branch_parent and bw.is_enabled
+where w.tenant_id = :tenant_a and w.workspace_type = 'product_delivery' and w.is_active order by w.sort_order limit 1 \gset
+select app.tenant_today(:tenant_a) as today \gset
+-- The 5th of the month after next month's start: always far enough ahead, whatever day this runs.
+select (date_trunc('month', :'today'::date) + interval '1 month 4 days')::date as fifth \gset
+-- Every day open at both locations, no holidays: a test closes the days it is about.
+update public.branch_hours set is_open = true, opens_at = coalesce(opens_at, '09:00'), closes_at = coalesce(closes_at, '21:00') where tenant_id = :tenant_a;
+delete from public.branch_holidays where tenant_id = :tenant_a;
+-- What the form sends for a monthly standing order on the 5th.
+create function pg_temp.form(p_more jsonb default '{}') returns jsonb language sql as $$
+  select jsonb_build_object('customer_id', 'd7000000-0000-4000-8000-000000000001', 'branch_id', 'd1b00000-0000-4000-8000-000000000001',
+    'workspace_id', (select w.id from public.workspaces w join public.branch_workspaces bw on bw.workspace_id = w.id and bw.branch_id = 'd1b00000-0000-4000-8000-000000000001' and bw.is_enabled
+                     where w.tenant_id = 'd1000000-0000-4000-8000-000000000000' and w.workspace_type = 'product_delivery' and w.is_active order by w.sort_order limit 1),
+    'plan_type', 'standing_order', 'address_id', 'd7100000-0000-4000-8000-000000000001', 'repeat_every', 1, 'repeat_unit', 'month', 'day_of_month', 5,
+    'first_on', (date_trunc('month', app.tenant_today('d1000000-0000-4000-8000-000000000000')) + interval '1 month 4 days')::date,
+    'ends_on', (date_trunc('month', app.tenant_today('d1000000-0000-4000-8000-000000000000')) + interval '7 months 4 days')::date,
+    'days_ahead', 2, 'needs_text', 'Ten boxes of the usual', 'expected_amount', 450, 'signed_by_staff_id', 'd1c00000-0000-4000-8000-000000000003') || p_more $$;
+create function pg_temp.plan_says(p_plan uuid) returns text language sql as $$
+  select concat_ws(' ', p.status, p.pause_kind, 'next', coalesce(p.next_on::text, '-')) from public.recurring_plans p where p.id = p_plan $$;
+create function pg_temp.items(p_plan uuid) returns text language sql as $$
+  select coalesce(string_agg(f.kind || ' ' || f.status, ', ' order by f.created_at, f.kind, f.status), '-') from public.follow_up_items f where f.recurring_plan_id = p_plan $$;
+create function pg_temp.told(p_plan uuid, p_key text) returns integer language sql as $$
+  select count(*)::int from public.notifications where record_id = p_plan and event_key = p_key $$;
+-- A plan its customer said yes to.
+create function pg_temp.confirmed(p_more jsonb default '{}') returns uuid language plpgsql as $$
+declare v_id uuid; v_said text;
+begin
+  v_said := pg_temp.act('d1c00000-0000-4000-8000-000000000003', 'create', pg_temp.form(p_more));
+  if v_said <> 'saved' then raise exception 'test plan: %', v_said; end if;
+  v_id := pg_temp.last_id();
+  v_said := pg_temp.act('d1c00000-0000-4000-8000-000000000003', 'call', jsonb_build_object('plan_id', v_id, 'outcome', 'confirmed'));
+  if v_said <> 'saved' then raise exception 'test plan confirm: %', v_said; end if;
+  return v_id;
+end;
+$$;

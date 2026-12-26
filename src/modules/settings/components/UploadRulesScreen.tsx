@@ -9,7 +9,6 @@ import { saveError, useRows } from "./useRows";
 import { useSettingsRepository } from "./SettingsProvider";
 import { WorkspacePicker } from "./WorkspacePicker";
 import "./settings.css";
-import { isBuiltOrderKind } from "@/core/modules/built";
 
 const MAX_FILE_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** 1 MB up to the platform ceiling (the private file store's own limit, DL-409). */
@@ -20,7 +19,7 @@ const MAX_MB_CHOICES = [1, 2, 3, 4, 5];
  * orders and on recurring orders, each switched on separately, optional or mandatory, and the
  * stage a mandatory upload is needed before (Completed unless the company picks another).
  */
-export function UploadRulesScreen() {
+export function UploadRulesScreen({ recurring = false }: { recurring?: boolean }) {
   const workspaces = useRows<Workspace>("workspaces");
   const [picked, setPicked] = useState("");
   const active = useMemo(() => workspaces.rows.filter((w) => w.is_active), [workspaces.rows]);
@@ -38,7 +37,7 @@ export function UploadRulesScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const error = workspaces.error ?? rules.error ?? stages.error;
   const ordered = (["one_off", "recurring"] as const)
-    .filter(isBuiltOrderKind)
+    .filter((k) => k !== "recurring" || recurring)
     .map((k) => rules.rows.find((r) => r.order_kind === k))
     .filter((r): r is UploadRule => Boolean(r));
 

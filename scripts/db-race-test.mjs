@@ -1501,6 +1501,60 @@ try {
   check(self37.waited, "the switch waits for the Super Admin's own number being saved");
   check(self37.two.endsWith("on=false people=2"), "and is then answered", self37.two);
 
+  // Race 72 (M7): two people change the same recurring order. The second waits, then is told, and
+  // nothing of the first is lost.
+  const plan = (n) => `d7400000-0000-4000-8000-0000000000${n}`;
+  const planDoor = (who, action, args) =>
+    `select public.recurring_action('${who}'::uuid, '198.51.100.72'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const change72 = (needs) =>
+    planDoor(manager, "edit", {
+      plan_id: plan(72),
+      edits: 0,
+      reason: "Race change",
+      needs_text: needs,
+    });
+  const r72 = await hold(change72("Changed first"), change72("Changed second"));
+  check(r72.blocked, "race 72: the second person's change waits for the first");
+  check(
+    /Somebody else changed/.test(r72.bErr?.message ?? ""),
+    "and is told that somebody else changed it",
+    r72.bErr?.message ?? "saved",
+  );
+  const says72 = await one(
+    `select needs_text || ' ' || edits from public.recurring_plans where id = '${plan(72)}';`,
+  );
+  check(says72 === "Changed first 1", "the first change stands", says72);
+
+  // Race 73: somebody pauses an order that is due while the run is at work. The run does not wait
+  // for them, and does not make the order.
+  // Race 71: a second run at the same moment leaves the company to the first: one order, not two.
+  const runs = "select app.run_recurring_orders();";
+  // The database's own every-minute job stays away: b holds the run's lock from before the two orders
+  // are due until its own run is saved, and what that job did this hour is forgotten.
+  await b.send("begin;");
+  await b.send(
+    "select pg_advisory_xact_lock(hashtextextended('homedesk-recurring-orders', 0)) is null;",
+  );
+  await main.send(
+    `update public.recurring_plans set due_on = next_on where id in ('${plan(71)}', '${plan(73)}');
+     delete from app.recurring_runs;`,
+  );
+  await a.send("begin;");
+  await a.send("select set_config('role', 'service_role', true);");
+  await a.send(planDoor(manager, "pause", { plan_id: plan(73), reason: "Race pause" }));
+  const made71 = (await b.send(runs)).split("\n").pop();
+  check(made71 === "1", "race 73: the run passes by the order somebody is changing", made71);
+  await a.send("commit;");
+  const second71 = await one(runs);
+  check(second71 === "0", "race 71: a second run at the same moment makes nothing", second71);
+  await b.send("commit;");
+  await one(runs);
+  const n71 = await one(
+    `select string_agg(right(p.id::text, 2) || ':' || (select count(*) from public.jobs j where j.recurring_plan_id = p.id), ' ' order by p.id)
+     from public.recurring_plans p where p.id in ('${plan(71)}', '${plan(73)}');`,
+  );
+  check(n71 === "71:1 73:0", "one order for the one, none for the paused one", n71);
+
   // Race 38: two people each start an order of one trip. Starting is about one order: the second never waits
   // for the first, so they cannot end up waiting for each other (DL-5910). Sending out takes them all.
   const field = await session("d1c00000-0000-4000-8000-000000000007");
