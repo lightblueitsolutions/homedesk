@@ -22,6 +22,10 @@
 
 - Where people may sign in with their mobile number, a number that already signs somebody in at another company cannot be given to a person. Before, it was accepted and then neither person could sign in with it (DL-5254).
 
+## Four totals on top of the Money overview (26 Dec 2026)
+
+- The Money overview starts with this month in four figures: Recorded, Pay on delivery, Pay Later open and Advance taken. Recorded is money that came in, compared with the same days of last month; tips are named on their own line and not added in, and the pictures below say that they include them (DL-2180 to DL-2185, DL-5250).
+
 ## Money overview: a Pay Later order counts once (26 Dec 2026)
 
 - The two pictures on the Money overview (money each day, and how customers paid) counted an order put on Pay Later when it was put on Pay Later and again when the customer paid, so the figure was shown too high. They now count money when it comes in. Points and prepaid balance used on an order are left out the same way. Only these pictures were wrong: no stored amount was wrong, and the statement, cash in hand and end-of-day figures are not changed (DL-5245).
