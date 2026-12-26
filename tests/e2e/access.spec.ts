@@ -526,6 +526,19 @@ test.describe("G7: account actions across roles and companies", () => {
 test.describe("sign-in screen in the browser", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
+  test("the privacy notice and terms are open from sign-in; nothing below them is", async ({
+    page,
+  }) => {
+    await page.goto("/sign-in");
+    await page.getByRole("link", { name: "Privacy" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Privacy notice" })).toBeVisible();
+    await expect(page.getByText("Draft, being checked by a lawyer")).toBeVisible();
+    await page.getByRole("link", { name: "Terms" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Terms of use" })).toBeVisible();
+    await page.goto("/privacy/anything");
+    await expect(page).toHaveURL(/\/sign-in\?next=/);
+  });
+
   test("phone: a field staff member signs in and lands on the field screens", async ({ page }) => {
     await page.setExtraHTTPHeaders({ "x-forwarded-for": "198.19.0.10" });
     await page.setViewportSize({ width: 360, height: 740 });

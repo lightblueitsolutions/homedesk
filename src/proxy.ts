@@ -17,6 +17,8 @@ import {
 
 const PUBLIC = [
   /^\/sign-in$/,
+  // The privacy notice and the terms: plain text for everyone (DL-5385).
+  /^\/(privacy|terms)$/,
   /^\/sign-in\/email-code$/,
   /^\/link\/[A-Za-z0-9_-]+$/,
   /^\/platform\/sign-in$/,
@@ -26,6 +28,8 @@ const PUBLIC = [
   /^\/api\/auth\/sign-in$/,
   /^\/api\/auth\/code-only\/(start|verify)$/,
   /^\/api\/auth\/link$/,
+  // Supabase Auth's Send Email Hook (DL-3850): called by Supabase, checks the hook secret itself.
+  /^\/api\/auth\/send-email$/,
   // The scheduled file-removal job: no one is signed in; the route checks CRON_SECRET itself.
   /^\/api\/cron\/file-removals$/,
   // The nightly backup (DL-5230): the route checks CRON_SECRET itself.

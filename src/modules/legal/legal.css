@@ -1,0 +1,86 @@
+/* Privacy notice and terms: one readable column on every screen. */
+.legal {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
+  font-family: var(--font-sans);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+.legal h1 {
+  margin: var(--space-2) 0;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 800;
+}
+.legal h2 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.legal p {
+  margin: 0 0 var(--space-2);
+}
+.legal ul {
+  margin: 0 0 var(--space-2);
+  padding-left: 20px;
+  list-style: disc;
+}
+.legal__product {
+  font-weight: 700;
+  color: var(--brand-strong);
+}
+.legal__intro {
+  color: var(--ink-secondary);
+}
+.legal__draft {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--brand-strong);
+  border-radius: 12px;
+  background: var(--brand-soft);
+}
+.legal__draft p {
+  margin: var(--space-1) 0 0;
+}
+.legal__foot {
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--ink-secondary);
+}
+.legal-links {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.legal__foot .legal-links {
+  justify-content: flex-start;
+  margin: 0 0 var(--space-2);
+}
+/* Big enough to press on a phone. */
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+}
+
+/* Heard by screen readers only. */
+.legal-links__heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
