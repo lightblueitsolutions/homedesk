@@ -8,13 +8,12 @@
 export const UNBUILT_MODULES: readonly string[] = ["recurring_orders"];
 
 /**
- * Permission keys with no feature behind them yet (Phase 2 steps 4, 11 and 12, DL-5304).
+ * Permission keys with no feature behind them yet (Phase 2 steps 4 and 11, DL-5304).
  * "View money reports" comes back with the reports work: take it off this list there.
  */
 export const UNBUILT_PERMISSION_KEYS: readonly string[] = [
   "jobs.manage_recurring",
   "insights.view_money_reports",
-  "insights.reconciliation_upload",
 ];
 
 /** Order kinds of the order upload rules with no feature behind them yet. */

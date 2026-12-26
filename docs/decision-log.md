@@ -6399,6 +6399,34 @@ Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SE
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3340 · 12 Dec 2026
+
+Question: Standard 6.1 §2.1 asks that organisation IDs avoid "fancy" numbers (4 or more equal digits, 4-digit runs up or down, mirrored numbers). HomeDesk drew any 10-digit number.
+Decision: such a number is drawn again until it is plain. Existing IDs are kept (they are already given to companies). Built once, with the console: app.number_is_fancy and app.generate_organisation_id, DL-5601.
+Decided by: the standard (Ibrahim: "where in doubt follow the standard")
+Tier: C (TC-P24M12 cards) · Affects: new companies · Supersedes: none
+
+## DL-3341 · 12 Dec 2026
+
+Question: §2.2 company name 2 to 120 characters; §2.3 support contact required. HomeDesk allowed names up to 160 and a new company started with no support contact.
+Decision: tenants get 2-to-120 checks on the legal and display name (added NOT VALID, validated when no stored name is longer, so nothing is lost); onboarding and the form refuse longer names. A new company's support contact starts as its Super Admin (name, email, mobile); the company settings save already requires it and refuses emptying it (step 4).
+Decided by: the standard
+Tier: C (TC-P9M613-03) · Affects: onboarding, company settings · Supersedes: none
+
+## DL-3342 · 12 Dec 2026
+
+Question: §2.5 / §3.1 the first location is created in the same onboarding step. HomeDesk left it to the Owner's wizard.
+Decision: platform_onboard_tenant now creates the first location in the same transaction: name (default the display name), address by the one address rule in the company's country (line 1 to 3, city, state, postal code), phone (default the Super Admin's mobile) and contact email (default the Super Admin's email). Its ID fills itself and the wizard's location step counts as done. A wrong address answers 'location_address' with the part that is wrong. The console's page asks for it too (DL-5613).
+Decided by: the standard
+Tier: C (TC-P9M613-03) · Affects: onboarding page and database · Supersedes: none
+
+## DL-3343 · 12 Dec 2026
+
+Question: §2.5 the setup wizard comes before any module and its required steps cannot be skipped. HomeDesk only sent an unfinished Owner from the home page to the wizard.
+Decision: while the wizard is unfinished, the Super Admin can open only the wizard, the screens its steps open, Settings and their own profile; any other screen sends them back to the wizard. The required steps were already unskippable. The check rides on public.my_landing_path (it returns /setup for the Super Admin while the wizard is unfinished), so it adds no database trip and sign-in lands them in the wizard too. What people may see is still decided on the server and in the database.
+Decided by: the standard
+Tier: C (TC-P9M613-03, landing function) · Affects: a new company's Super Admin · Supersedes: none
+
 ## DL-3360 · 12 Dec 2026
 
 Question: Standard 6.1 §2.6 says a suspended company's users can sign in but see only a "Subscription suspended" page and the Subscription settings (Super Admin). HomeDesk signed them out at once with no reason shown (DL-1520).
@@ -7660,6 +7688,13 @@ Decision: Pay Later is followed order by order. Money that comes in, and a write
 Decided by: Ibrahim (approved on 26 Dec 2026, card cmsg_018iPxArNKZrka8CPzWioQG1ABjLQhvQsQQZrbvxYUvbvL, first line), after reviews of the same day. Before this the customer's whole balance was used, so one order's payment or write-off could clear another order's debt and be given back as well.
 Tier: C (money) · Card: TC-P22M3-06 · Affects: cancelling, payment corrections, refunds, points and prepaid give-back, Balance due · Supersedes: DL-704 and DL-705 on how much is taken off, nothing else
 
+## DL-5710 · 26 Dec 2026
+
+Question: Two people correct the same received Pay Later payment downwards in the same moment. What is left of it?
+Decision: The second person waits for the first, and what is left is read only after that. Before this it was read first, so both corrections could be accepted, together for more than was received: in a test with two connections 500 received was corrected down by 400 twice, and the customer owed 800 instead of 400.
+Decided by: Builder; waits for the card
+Tier: C (money) · Card: TC-P22M3-07 · Affects: correcting a Pay Later settlement · Supersedes: none
+
 ## DL-5711 · 26 Dec 2026
 
 Question: Once today was closed, the day-end close page opened on tomorrow, with a Close button that could only answer "That day has not started yet." What should it show?
@@ -7687,6 +7722,41 @@ Question: What if a location is not closed?
 Decision: The location's manager, the Super Admins and everyone who may close that day are told once, at a time the company sets (Settings, Orders; 7:00 the next morning unless changed; only the Owner changes it). A day with nothing to close raises no alert; a day with only bills does. Closing by the clock (DL-2520) stays off.
 Decided by: Builder (finish plan of 26 Dec 2026)
 Tier: C (money) · Card: TC-P22M3-04 · Affects: notifications, Settings, Orders · Supersedes: none
+
+## DL-5730 · 26 Dec 2026
+
+Question: Where do photos of the bill belong, and how many?
+Decision: On the order, up to 5 photos or PDF files of 5 MB each, in private storage. In a product delivery workspace the office adds them; in a service workspace also the person who enters the bill. Whoever may see the order's money sees them; nobody else.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money, customer papers) · Card: TC-P22M3-05 · Affects: order page, field order page, storage · Supersedes: none
+
+## DL-5731 · 26 Dec 2026
+
+Question: May a photo of a bill be removed?
+Decision: Until the order is completed by the person who added it, and by office staff at any time, except on a cancelled order. The photo is marked removed with the reason and stays on record outside the recycle bin, so it is neither wiped nor put back.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money, customer papers) · Card: TC-P22M3-05 · Affects: order page · Supersedes: none
+
+## DL-5734 · 26 Dec 2026
+
+Question: What happens when the photo check says the amounts differ?
+Decision: Nothing is stopped. The order goes on a "Bills to check" list on the Balance due page until someone of the office says they have looked. Each answer is a line that cannot be changed.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-05 · Affects: Balance due page · Supersedes: none
+
+## DL-5735 · 26 Dec 2026
+
+Question: Who sees the photo check now?
+Decision: Nobody. Its switch (is_bill_photo_check_on) is off for every company and appears on no screen until a trial with a real phone and printed bills has passed. While it is off, nothing is read, and the server refuses an answer.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-05 · Affects: tenant settings · Supersedes: none
+
+## DL-5740 · 26 Dec 2026
+
+Question: Can HomeDesk notice that the amount typed differs from the bill photo, without paying for a reading service or sending bills to anyone?
+Decision: Yes, with an open-source reader (Tesseract) that runs in the person's own browser; its files are served from HomeDesk's own address and load only when a photo is checked. The trial's pass mark was 27 of 30 totals right, no false match and under 10 seconds: it reached 30 of 30 on made-up photos it had never seen, none of 16,552 wrong amounts was called a match over 270 photos, and the slowest took 9.5 seconds at a quarter of the test computer's speed (first download not counted). It answers matches, differs or could not read; anything it cannot prove from the bill itself is "could not read". It stops after 12 seconds and saving never waits for it. The answer is a hint: it never refuses, pays or closes anything. The bill number is only a help, because it was found on 26 of the 30. Real paper, a real phone and handwriting are not proven, so no screen uses it until a trial with a real phone has passed.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: B · Card: none · Affects: src/modules/money/bill-photo, public/bill-reader, package.json (tesseract.js 7.0.0) · Supersedes: none
 
 ## DL-5600 · 26 Dec 2026
 
@@ -7779,12 +7849,47 @@ Decision: None by accident. (1) A term put right to a day that has passed no lon
 Decided by: Builder, to the owner on the milestone card
 Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term page · Supersedes: DL-5610 only where a shortened term took the older date along
 
+## DL-5613 · 26 Dec 2026
+
+Question: A company now starts with a first location (DL-3342). How does the console's "Create a company" page ask for it, and in which country is it?
+Decision: The page asks for the location's name, address, phone and email under the Super Admin's details, checks the address by the one address rule before anything is saved, and says which part is wrong. The location is in the company's country. One phone code can belong to two countries (+1), so both pages now send the country chosen and the company gets that one, with its own formats; before, the first country with the code was taken. Without a country sent, that older rule stays.
+Decided by: Builder
+Tier: C (TC-P9M613-03) · Affects: the console's new-company page, /platform onboarding, platform_onboard_tenant, console_read lists · Supersedes: none
+
 ## DL-5410 · 26 Dec 2026
 
 Question: Orders, the board, New entry, leads, Today and the field pages printed dates and times by hand, each in its own way, and a length of time could read "335 h 21 min". What is the one way?
 Decision: These screens print through the shared company formats (DL-5380). A length of time shows its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". A time of day without a date follows the company's clock. A page about one order or one lead, and the daily job sheet, print in the formats of the record's own branch where that branch has its own. Seconds stay only on the running clocks and on "updated at" of Today. Working out a calendar day in a time zone has one home, src/core/regional/days.ts. The live timers keep their own form, because they tick.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none
+
+## DL-6000 · 26 Dec 2026
+
+Question: How are the bills of the billing software matched with the bills on orders (Phase 2 section 11.4)?
+Decision: One location and up to a year of bill dates at a time. Numbers are compared without spaces and without looking at capital letters, and shown as they were typed; nothing else is tidied, so 0012 and 12 are two numbers (the page says when HomeDesk has the other one). Amounts are compared to the last decimal, after the corrections of a bill. One number on several orders is compared by the sum, and every order is listed. A number that is on more than one line of the file is never guessed: it is a result of its own, "Repeated in the file". A line whose number, amount or date cannot be read is shown as that, never skipped. Lines dated outside the chosen dates are left out and counted. A bill corrected to zero in HomeDesk that the file does not have either is left out and counted. Cancelled orders take part, marked as cancelled. A number that HomeDesk has on another day, or in another location the person may match for, is said beside the line, and is still not a match. Matching writes its own result and changes nothing else: a test compares every table before and after. Tested in 99_m6_matching.test.sql; 20,000 lines in 99_m6_matching_speed.test.sql.
+Decided by: Phase 2 section 11.4 and finish plan M6; mechanics from the builder
+Tier: C (database, money figures) · Card: TC-P22M6-01 · Affects: reconciliation_uploads, reconciliation_rows, Money menu · Supersedes: none
+
+## DL-6001 · 26 Dec 2026
+
+Question: What is kept of the billing file, and who sees a result?
+Decision: The file is read in the person's browser and never leaves it, so there is no copy to protect or to delete. The server gets the line number, bill number, amount and date of each line, and keeps those with the file's name, the dates, the location, the time and who did it. A saved result never changes; it shows the orders as they were then. It belongs to the location: who holds "Upload bills for matching" there sees it, and who loses the right or the location no longer does, also not the results they made (the first rule on the table let the maker keep them). Such a person sees the bill amounts of that location for the chosen dates, which matching cannot do without, even when their role may not open money reports.
+Decided by: Finish plan M6 (shortest keeping); mechanics from the builder
+Tier: C (privacy, permissions) · Card: TC-P22M6-01 · Affects: reconciliation read rules · Supersedes: DL-203 for the maker's own results
+
+## DL-6002 · 26 Dec 2026
+
+Question: Files from billing software differ. How are they read without a wrong guess?
+Decision: The person sees the first lines the way HomeDesk reads them, and the total to compare with the billing software's own total, before anything is matched. The columns are found by the names used last time in that location (else the last in the company), then by usual names, and can be changed; so can the line with the column names and the sheet. Read: Excel .xlsx (also days, numbers shown with zeros in front, formulas by their saved answer), CSV with comma, semicolon, tab or bar, in UTF-8, UTF-16 or the old Windows letters. Amounts follow the location's number format and dates its day and month order. The file's own way wins only when nothing in the file speaks for the location's and at least half of the values that could show it are clear; the page then says so. When a file speaks against itself, every value that could mean two things is left unread, never guessed. Cr or Dr is accepted only when every amount in the file has the same one; beside a few it most likely marks a bill given back, so those lines are left unread. A quote mark in the wrong place is read as a letter and said on the page, so it takes no line with it. Refused with a reason and the way out: old .xls or locked files, web pages with an Excel name, damaged files, files over 10 MB, over 20,000 lines, or with more text than one request can carry (20,000 usual bills fit). A fresh review of this change found the first form guessed in some of these cases; each now has a test. A second fresh review tightened this: Cr or Dr on nearly every amount (ten to one, or all but the last line) is accepted and the few without it are left unread; three digits after a single decimal sign, with nothing in the file to say what they are, are left unread; so are lines with more cells than the heading has columns, days outside 1990 to 2100, and days Excel itself turned round. Each such line is counted and named on the page.
+Decided by: Builder
+Tier: B · Card: TC-P22M6-01 · Affects: src/core/files, src/modules/matching · Supersedes: none
+
+## DL-6004 · 26 Dec 2026
+
+Question: The largest file (20,000 lines) took 2 seconds on one computer and 46 on another. How is it always fast?
+Decision: The database plans a search by what it last counted in its tables. When many bills came in since then, it chose to walk all bills, or all orders, again for every line. The comparison now reads every table once and joins whole lists; the other way of joining is switched off for this one function. The result lines no longer carry the single order link of Phase 2 (reconciliation_rows.job_id), which nothing read and which was checked once per line: the orders behind a number are in orders. Tested with wrong counts on purpose: more than 60 seconds before, 2 to 3 seconds after. The limit in the test stays 4 seconds.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M6-01 · Affects: app.reconciliation_compare, reconciliation_rows · Supersedes: none
 
 ## DL-5411 · 26 Dec 2026
 

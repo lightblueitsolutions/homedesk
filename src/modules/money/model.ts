@@ -90,6 +90,9 @@ export const ERROR_KEYS = [
   "below_paid",
   "office_refunds",
   "pay_later_refund_first",
+  "file_type_invalid",
+  "file_too_big",
+  "photo_limit",
   "invoice_exists",
   "free_delivery_active",
   "failed",
@@ -237,6 +240,12 @@ export interface JobPanel {
   pay_later?: PanelPayLater | null;
 }
 
+/** The one bill of this order a photo can be compared with, corrections included; null when none or several. */
+export function oneBillOf(panel: JobPanel): { amount: number; number: string } | null {
+  const bills = liveBills(panel).filter((b) => b.job_id === panel.job_id);
+  return bills.length === 1 ? { amount: bills[0]!.amount, number: bills[0]!.number } : null;
+}
+
 /** The bills that count now, each with its corrections; those of cancelled orders are left out. */
 export function liveBills(
   panel: Pick<JobPanel, "jobs" | "invoice_rows">,
@@ -254,6 +263,48 @@ export function liveBills(
           .reduce((sum, r) => sum + toPaise(r.amount), 0) / 100,
     }));
 }
+
+/** One photo or PDF of the order's bill (DL-5730). */
+export interface BillPhoto {
+  id: string;
+  file_name: string | null;
+  mime_type: string;
+  storage_path: string;
+  at: string;
+  by: string | null;
+  is_stored: boolean;
+  can_remove: boolean;
+  /** The last answer of the photo check, when the company uses it. */
+  check: { answer: string; read_amount: number | null; bill_amount: number } | null;
+}
+
+export interface BillPhotos {
+  photos: BillPhoto[];
+  max_photos: number;
+  can_change: boolean;
+  can_add: boolean;
+  /** The company's switch for the automatic check: off for all until its trial has passed (DL-5735). */
+  is_check_on: boolean;
+}
+
+/** A photo that shows another amount than the bill (DL-5734). */
+export interface BillToCheck {
+  attachment_id: string;
+  job_id: string;
+  job_number: string;
+  bill_amount: number;
+  read_amount: number;
+  at: string;
+}
+
+export const BILL_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const BILL_PHOTO_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/heic": "heic",
+  "application/pdf": "pdf",
+};
 
 export interface PanelPayLater {
   balance: number;

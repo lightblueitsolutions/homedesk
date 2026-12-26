@@ -1,9 +1,9 @@
 # Tier C review cards: bills, tips and the day-end close (P22-M3)
 
-Rules asked for by Ibrahim on 26 Dec 2026, in plain words in docs/bills-and-day-close.md. Decisions DL-5701 to DL-5726.
-Migrations 20261230000100_m3_bills.sql and 20261230000200_m3_day_close.sql. They add tables
+Rules asked for by Ibrahim on 26 Dec 2026, in plain words in docs/bills-and-day-close.md. Decisions DL-5701 to DL-5735.
+Migrations 20261230000100_m3_bills.sql, 20261230000200_m3_day_close.sql, 20261230900100_m3_bill_photos.sql, 20261230900200_m3_settlement_lock.sql. They add tables
 and columns and rewrite functions; no existing row is changed or removed.
-Tests: 99_m3_bills (416), 99_m3_day_close (72), tests/acceptance/bills-and-close.spec.ts.
+Tests: 99_m3_bills (419), 99_m3_day_close (72), 99_m3_bill_photos (56), tests/acceptance/bills-and-close.spec.ts.
 
 ```
 TC-P22M3-01  ·  Who enters the bill
@@ -111,6 +111,30 @@ Approve.
 ```
 
 ```
+TC-P22M3-05  ·  Photos of the bill
+Area: storage, order page (DL-5730 to DL-5735)
+
+What changes
+Up to 5 photos or PDF files of the bill on an order. A check that compares the
+photo with the typed amount is built but switched off for every company and
+shown on no screen.
+
+What could go wrong
+- Someone who may not see the order's money opens a bill photo.
+- A wrong answer of the check stops an order.
+How we guard against it
+- The storage rule asks for the order's money permission (tested for each
+  role and for the other company).
+- The check never stops, pays or closes anything.
+
+Can it be undone?
+Yes. Photos stay on record; the switch keeps the check off.
+
+Recommendation
+Approve.
+```
+
+```
 TC-P22M3-06  ·  Pay Later is followed order by order
 Area: cancelling, payment corrections, refunds (DL-5708, DL-5709)
 
@@ -131,6 +155,27 @@ How we guard against it
 
 Can it be undone?
 Yes. The older rule can be put back; entries already made stay.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-07  ·  Two corrections of one Pay Later payment at once
+Area: payment corrections (DL-5710)
+
+What changes
+When two people correct the same received Pay Later payment in the same moment,
+the second waits for the first. If too little is left, the second is refused.
+
+What could go wrong
+- The second person sees a refusal they did not expect.
+How we guard against it
+- The message says that more is taken back than is left of this payment.
+- A test with two connections failed before the change and passes after it.
+
+Can it be undone?
+Yes. Only the order inside one function changes.
 
 Recommendation
 Approve.

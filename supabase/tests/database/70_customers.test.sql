@@ -267,7 +267,7 @@ select is(pg_temp.try_as(:a_owner, $$select public.anonymise_customer('d1d00000-
   '23514', 'anonymise needs the word REMOVE typed exactly');
 create temp table before_anon as select app.customer_reference_counts(:tenant_a, :c1) as counts;
 select is(pg_temp.value_as(:a_owner, $$select jsonb_array_length(public.anonymise_customer('d1d00000-0000-4000-8000-000000000001', 'Asked to be forgotten', 'REMOVE') -> 'storage_paths')::text$$),
-  '2', 'the Owner anonymises; both stored photos are handed back for removal from the bucket');
+  '3', 'the Owner anonymises; all three stored photos, the one of a bill too, are handed back for removal from the bucket');
 select is((select name || '/' || coalesce(mobile, '-') || '/' || coalesce(alternate_phone, '-') || '/' || status
            from public.customers where id = :c1), 'Removed Patient/-/-/anonymised',
   'name becomes "Removed <customer label>" and the numbers are gone');

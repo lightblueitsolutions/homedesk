@@ -1,6 +1,6 @@
 # P22-M4 Tier C review card: switching mobile sign-in on
 
-Decision: DL-5256. Migration: 20261230900050_mobile_sign_in_switch.sql (two new internal functions and one new rule on the company settings, two functions changed; no row changes).
+Decision: DL-5256. Migration: 20261230950100_mobile_sign_in_switch.sql (two new internal functions and one new rule on the company settings, two functions changed; no row changes).
 Tests: 99_mobile_sign_in_switch.test.sql, race 37 in scripts/db-race-test.mjs, mobile-sign-in-toggle.test.tsx.
 
 ```

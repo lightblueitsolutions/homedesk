@@ -229,7 +229,8 @@ select throws_ok($$ truncate public.subscription_terms cascade $$, '42501', null
 -- A new company gets its first term on the day it is created.
 create temp table o as select public.platform_onboard_tenant(pg_temp.sid(), '1.2.3.4', jsonb_build_object('request_key', gen_random_uuid(),
   'legal_name', 'Brand New Ltd', 'currency_code', 'INR', 'time_zone', 'Asia/Kolkata', 'phone_country_code', '+91', 'plan_key', 'growth',
-  'allowed_branches', 2, 'paid_until', '2028-01-31', 'owner_name', 'First Owner', 'owner_mobile', '9876500011', 'owner_email', 'first.owner@test.invalid')) as r;
+  'allowed_branches', 2, 'paid_until', '2028-01-31', 'owner_name', 'First Owner', 'owner_mobile', '9876500011', 'owner_email', 'first.owner@test.invalid',
+  'location_address_line1', '1 Test Road', 'location_city', 'Kochi', 'location_state', 'IN-KL', 'location_postal_code', '682016')) as r;
 select is((select r ->> 'outcome' from o), 'ok', 'a company is created');
 select is((select term_start = app.tenant_today(tenant_id) and term_end = '2028-01-31' and plan_name = 'Growth' from public.subscription_terms
            where tenant_id = (select (r ->> 'tenant_id')::uuid from o)), true, 'its first term runs from today to the date given');
