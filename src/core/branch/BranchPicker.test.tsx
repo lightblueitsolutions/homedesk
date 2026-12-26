@@ -92,7 +92,7 @@ describe("the top-bar location picker (DL-3460)", () => {
   it("does not pull back a person who moved on while the pick was being saved", async () => {
     nav.path = "/dashboard";
     nav.query = "b=all";
-    let done = (_: boolean) => {};
+    let done: (ok: boolean) => void = () => {};
     const save = () => new Promise<boolean>((r) => (done = r));
     const { rerender } = render(<BranchPicker branches={branches} active={null} save={save} />);
     pick("b");
@@ -126,7 +126,7 @@ describe("the top-bar location picker (DL-3460)", () => {
   it("keeps a filter that was changed on the page while the pick was being saved", async () => {
     nav.path = "/dashboard";
     nav.query = "b=a";
-    let done = (_: boolean) => {};
+    let done: (ok: boolean) => void = () => {};
     const save = () => new Promise<boolean>((r) => (done = r));
     const { rerender } = render(<BranchPicker branches={branches} active="a" save={save} />);
     pick("b");
