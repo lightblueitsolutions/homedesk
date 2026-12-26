@@ -10,7 +10,10 @@ import { deliverDuePushes } from "@/modules/messaging/server/push";
 // with CRON_SECRET may run it.
 export async function GET(request: Request) {
   if (!isScheduler(request)) return reply({ error: "forbidden" }, 403);
-  // The admin console's waiting emails go first: one that fails never holds up the pushes.
-  const emails = await sendWaitingEmails(siteOrigin(request)).catch(() => 0);
-  return reply({ sent: await deliverDuePushes(null), emails });
+  // Both at once: the admin console's waiting emails never hold up the pushes, slow or failing.
+  const [sent, emails] = await Promise.all([
+    deliverDuePushes(null),
+    sendWaitingEmails(siteOrigin(request)).catch(() => 0),
+  ]);
+  return reply({ sent, emails });
 }

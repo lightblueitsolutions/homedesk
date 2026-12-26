@@ -28,9 +28,16 @@ export function emailsAfter(request: NextRequest) {
 export async function typedIn(request: NextRequest): Promise<Typed> {
   const body = await request.formData();
   const typed: Typed = {};
-  for (const [k, v] of body) if (typeof v === "string") typed[k] = v.slice(0, 2000);
+  for (const [k, v] of body) if (typeof v === "string") typed[k] = cut(v, 2000);
   return typed;
 }
+
+/** At most `n` letters, without what the database cannot keep: a zero character or half a letter. */
+export const cut = (typed: string, n: number): string =>
+  typed
+    .replaceAll("\u0000", "")
+    .slice(0, n)
+    .replace(/[\uD800-\uDBFF]$/, "");
 
 // One brake per server for every console sign-in step, in front of the database's own lock.
 export const attempts = new AttemptWindow(30);

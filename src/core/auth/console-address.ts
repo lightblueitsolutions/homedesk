@@ -12,8 +12,11 @@ export function isConsoleHost(host: string | null): boolean {
   return (host ?? "").trim().toLowerCase().startsWith(CONSOLE_PREFIX);
 }
 
-export const isConsolePath = (path: string): boolean =>
-  path === CONSOLE_PATH || path.startsWith(`${CONSOLE_PATH}/`);
+/** Also when letters of the path are written as %XX: the app reads them as the same page. */
+export function isConsolePath(path: string): boolean {
+  const plain = path.replace(/%[2-7][0-9a-f]/gi, (c) => decodeURIComponent(c)).toLowerCase();
+  return plain === CONSOLE_PATH || plain.startsWith(`${CONSOLE_PATH}/`);
+}
 
 /** On every console answer (§24.1, §24.9). Pages add their own Content-Security-Policy. */
 export const CONSOLE_HEADERS = {
@@ -28,6 +31,11 @@ export const CONSOLE_HEADERS = {
   "Cross-Origin-Resource-Policy": "same-origin",
   "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
 };
+
+/** On whatever the server answers by itself on that address, before a page is asked (next.config.ts). */
+export const CONSOLE_SERVER_HEADERS = Object.entries(CONSOLE_HEADERS)
+  .filter(([key]) => key !== "Content-Security-Policy")
+  .map(([key, value]) => ({ key, value }));
 
 export const consoleText = (text: string, status: number): Response =>
   new Response(text, {

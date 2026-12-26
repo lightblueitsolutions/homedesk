@@ -55,7 +55,7 @@
   },
   "setUp": {
     "title": "Set up your sign-in",
-    "intro": "Choose a password, connect your authenticator app and save your backup codes. This does not sign you in.",
+    "intro": "Choose a password, connect your authenticator app and save your backup codes. This does not sign you in. Press Start on the computer and in the browser where you will finish: it works once.",
     "noScript": "This page needs JavaScript to read the link. Switch it on and open the link again.",
     "start": "Start",
     "dead": "This link does not work. It may have been used, replaced or be older than 24 hours.",
@@ -376,6 +376,8 @@
     "codes": "Your backup codes",
     "codesLeft": "Codes left: {n}. Making new ones ends the old ones.",
     "newCodes": "Make 10 new codes",
+    "codesWaiting": "Your new backup codes are waiting",
+    "codesWaitingHint": "They work only after you confirm that you saved them. Until then the old ones work. If you did not save them, make new codes below.",
     "reset": "Start a new set-up for someone",
     "resetHint": "For a Product Admin who lost their phone and codes. Their password, authenticator and open sessions end at once, and they get a set-up email.",
     "who": "Product Admin"
@@ -402,6 +404,7 @@
     "backupCodeUsed": "Backup code used",
     "backupCodesReplaced": "New backup codes made",
     "setupSent": "Set-up link sent",
+    "setupStarted": "Set-up link opened",
     "setupFinished": "Sign-in set up",
     "adminAdded": "Product Admin added",
     "adminReset": "New set-up started",
@@ -440,6 +443,8 @@
   },
   "details": {
     "step": "Step",
+    "duringLock": "During a lock",
+    "tries": "Tries",
     "reason": "Reason",
     "scope": "Locked",
     "planKey": "Plan",
@@ -470,7 +475,11 @@
     "emailCode": "Email code"
   },
   "scopes": { "account": "The account", "ip": "The IP address" },
-  "endReasons": { "idle": "30 minutes without activity", "tooLong": "8 hours are over" },
+  "endReasons": {
+    "idle": "30 minutes without activity",
+    "tooLong": "8 hours are over",
+    "wrongCodes": "5 wrong codes"
+  },
   "errors": {
     "details": "Sign-in details incorrect",
     "secondStep": "Type a code from your authenticator app to save this.",

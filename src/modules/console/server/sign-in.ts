@@ -3,12 +3,12 @@ import type { NextRequest } from "next/server";
 import { seal, sealSecret, unseal } from "@/core/auth/seal";
 import { groupKey, newTotpSecret, otpauthUri, verifyTotp } from "@/core/auth/totp";
 import { passwordChecks } from "@/core/auth/throttle";
-import { t } from "@/core/i18n";
 import { qrPath } from "@/modules/jobs/lib/qr";
 import type { Field } from "../forms";
 import { html, raw, type Html } from "../html";
 import { newBackupCodes, normaliseCode } from "../model";
 import { errorText, field, page, say } from "../view";
+import { t } from "../words";
 import {
   auth,
   DoorClosed,
@@ -20,7 +20,7 @@ import {
   type Visitor,
 } from "./door";
 import { sendSignInCode } from "./emails";
-import { attempts, dropCookie, emailsAfter, go, setCookie, typedIn } from "./http";
+import { attempts, cut, dropCookie, emailsAfter, go, setCookie, typedIn } from "./http";
 import { codesOnce } from "./pages";
 
 // Signing in to the console (standard 8.1 §24.4): email + Product ID + password, then the
@@ -101,9 +101,16 @@ async function codeArgs(v: Visitor, typed: string): Promise<Record<string, unkno
   };
 }
 
+/** The brake in front of the database. A try it stops is still counted for Console activity. */
+async function mayTry(v: Visitor, step: string): Promise<boolean> {
+  if (attempts.allow(v.ip)) return true;
+  await auth(v, "refused", { step }).catch(() => null);
+  return false;
+}
+
 /** A fresh second step on an open session, for the next 5 minutes of changes. */
 export async function secondStep(v: Visitor, typed: string): Promise<boolean> {
-  if (!attempts.allow(v.ip)) return false;
+  if (!(await mayTry(v, "second_step"))) return false;
   const args = await codeArgs(v, typed);
   return args !== null && (await auth(v, "second_step", args)).outcome === "ok";
 }
@@ -111,9 +118,9 @@ export async function secondStep(v: Visitor, typed: string): Promise<boolean> {
 const signIn: Run = async (request) => {
   const visitor = visitorOf(request);
   const typed = await typedIn(request);
-  const email = (typed.email ?? "").slice(0, 254);
+  const email = cut(typed.email ?? "", 254);
   const refuse = () => firstPage({ say: wrong(), email, status: 401 });
-  if (!attempts.allow(visitor.ip)) return refuse();
+  if (!(await mayTry(visitor, "first"))) return refuse();
   const token = newToken();
   const out = await passwordChecks.run(() =>
     auth({ ...visitor, token: null }, "sign_in", {
@@ -124,6 +131,8 @@ const signIn: Run = async (request) => {
       new_hash: hash(token),
     }),
   );
+  // Too many checks were waiting already, so the database never saw this one.
+  if (!out) await auth(visitor, "refused", { step: "first" });
   if (out?.outcome === "ok") return go("/sign-in/app", setCookie(SESSION_COOKIE, token));
   emailsAfter(request);
   return refuse();
@@ -133,7 +142,7 @@ const appCode: Run = async (request) => {
   const visitor = visitorOf(request);
   const typed = await typedIn(request);
   if ((await placeOf(visitor)) !== PLACE.app) return go("/sign-in");
-  if (!attempts.allow(visitor.ip)) return codePage("app", wrong(), 401);
+  if (!(await mayTry(visitor, "authenticator"))) return codePage("app", wrong(), 401);
   const args = await codeArgs(visitor, typed.code ?? "");
   const token = newToken();
   const out = args ? await auth(visitor, "second_step", { ...args, new_hash: hash(token) }) : null;
@@ -150,7 +159,7 @@ const emailCode: Run = async (request) => {
   const visitor = visitorOf(request);
   const typed = await typedIn(request);
   if ((await placeOf(visitor)) !== PLACE.email) return go("/sign-in");
-  if (!attempts.allow(visitor.ip)) return codePage("email", wrong(), 401);
+  if (!(await mayTry(visitor, "email_code"))) return codePage("email", wrong(), 401);
   const token = newToken();
   const out = await auth(visitor, "email_code", {
     code: normaliseCode(typed.code ?? ""),
@@ -189,7 +198,7 @@ async function setUpPage(request: NextRequest, message: string | null): Promise<
   const key = sealSecret();
   if (!key) throw new DoorClosed();
   if (!visitor.token) return deadLink();
-  const out = await auth(visitor, "setup_open", { secret_enc: seal(newTotpSecret(), key) });
+  const out = await auth(visitor, "setup_open");
   const secret = out.outcome === "ok" ? unseal(String(out.secret_enc), key) : null;
   if (!secret) return deadLink();
   const qr = qrPath(otpauthUri(secret, U("account"), U("issuer")));
@@ -240,7 +249,7 @@ const setUpSave: Run = async (request) => {
   if (!key) throw new DoorClosed();
   if (!visitor.token) return deadLink();
   if (!attempts.allow(visitor.ip)) return setUpPage(request, errorText("code"));
-  const open = await auth(visitor, "setup_open", { secret_enc: null });
+  const open = await auth(visitor, "setup_open");
   const secret = open.outcome === "ok" ? unseal(String(open.secret_enc), key) : null;
   if (!secret) return deadLink();
   const codes = newBackupCodes();
@@ -324,8 +333,16 @@ export const SIGN_IN_PAGES: Record<string, { get: Run; post: Run }> = {
           )}`,
       }),
     post: async (request) => {
-      const token = (await typedIn(request)).token ?? "";
-      return /^[A-Za-z0-9_-]{43}$/.test(token)
+      // Start uses the link up. From here on only this browser goes on, with a token of its own.
+      const link = (await typedIn(request)).token ?? "";
+      const key = sealSecret();
+      if (!key) throw new DoorClosed();
+      const token = newToken();
+      const out = await auth({ ...visitorOf(request), token: link }, "setup_start", {
+        new_hash: hash(token),
+        secret_enc: seal(newTotpSecret(), key),
+      });
+      return out.outcome === "ok"
         ? go("/set-up/details", setCookie(SETUP_COOKIE, token))
         : deadLink();
     },

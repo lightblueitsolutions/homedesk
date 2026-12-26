@@ -1,6 +1,5 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { t } from "@/core/i18n";
 import { SMS_EVENTS } from "@/modules/sms/model";
 import { MODULE_KEYS } from "@/modules/platform/model";
 import { toE164 } from "@/core/phone/phone";
@@ -8,7 +7,9 @@ import type { Field, FormSpec, Option } from "../forms";
 import { html, type Html } from "../html";
 import { dayText, daysLeft, money, newBackupCodes, normaliseCode, termLength } from "../model";
 import { camel, copy, facts, moment, orNotSet, say, table, word } from "../view";
+import { t } from "../words";
 import { auth, hash, read, type Out, type Visitor } from "./door";
+import { cut } from "./http";
 
 // The console's signed-in pages (standard 8.1 §24.6, §24.8). Each loads what it shows through the
 // one reading door and lists its forms; answer.ts checks, saves and shows the result.
@@ -116,7 +117,7 @@ const linkOnce = (href: string, expires: unknown, extra?: Html): Html =>
 // ---------------------------------------------------------------------------
 const home: Loader = async ({ visitor, query }) => {
   const asked = Object.fromEntries(
-    ["q", "status", "plan", "ending", "page"].map((k) => [k, (query.get(k) ?? "").slice(0, 100)]),
+    ["q", "status", "plan", "ending", "page"].map((k) => [k, cut(query.get(k) ?? "", 100)]),
   );
   const d = await read(visitor, "home", asked);
   if (d.status !== "open") return { title: "", data: d };
@@ -1237,17 +1238,19 @@ function details(d: Row): string {
             ? word("modules", s)
             : k === "status"
               ? word("status", s)
-              : k === "step"
-                ? word("steps", s)
-                : k === "scope"
-                  ? word("scopes", s)
-                  : k === "state"
-                    ? word("override", s)
-                    : /^\d{4}-\d{2}-\d{2}$/.test(s)
-                      ? dayText(s)
-                      : k === "reason"
-                        ? word("endReasons", s)
-                        : s;
+              : s === "true" || s === "false"
+                ? t(s === "true" ? "console.yes" : "console.no")
+                : k === "step"
+                  ? word("steps", s)
+                  : k === "scope"
+                    ? word("scopes", s)
+                    : k === "state"
+                      ? word("override", s)
+                      : /^\d{4}-\d{2}-\d{2}$/.test(s)
+                        ? dayText(s)
+                        : k === "reason"
+                          ? word("endReasons", s)
+                          : s;
       return `${word("details", k)}: ${value}`;
     })
     .join(". ");
@@ -1307,6 +1310,18 @@ const admins: Loader = async ({ visitor }) => {
       result: (o) => codesOnce(o.codes as string[], "/admins/codes-saved"),
     },
   ];
+  if (d.codes_waiting)
+    // Made, but not switched on within 5 minutes of the last second step.
+    forms.unshift({
+      id: "codes_saved",
+      action: "codes_saved",
+      org: null,
+      title: M("codesWaiting"),
+      intro: M("codesWaitingHint"),
+      submit: t("console.codes.saved"),
+      fields: [],
+      run: () => auth(visitor, "codes_saved"),
+    });
   if (others.length)
     forms.push({
       id: "reset_admin",

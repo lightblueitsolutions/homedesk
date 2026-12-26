@@ -4,8 +4,10 @@ import type { NextRequest } from "next/server";
 import { deviceLabel, visitorIp } from "@/core/auth/request";
 import { serverKeyClient } from "@/core/auth/supabase";
 
-// The console's four database doors. Tokens, codes and the Product ID go to the database only as
-// SHA-256 values, so none of them can end up in a statement log.
+// The console's four database doors. Tokens, links, backup codes and the Product ID go to the
+// database only as SHA-256 values. The password and the emailed code go as typed, because the
+// database compares them with their slow (bcrypt) values; like every sign-in of HomeDesk they are
+// passed as values of a call, never written into the statement.
 
 export type Out = Record<string, unknown> & { outcome?: string; status?: string };
 

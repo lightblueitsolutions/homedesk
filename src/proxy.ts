@@ -100,6 +100,7 @@ export async function proxy(request: NextRequest) {
   // Before anything else (standard 8.1 §24.1): every path on the console's address goes to the
   // console alone, and the console's own pages do not exist on any other address.
   if (isConsoleHost(request.headers.get("host"))) {
+    if (!["GET", "HEAD", "POST"].includes(request.method)) return consoleNotFound();
     const inside = request.nextUrl.clone();
     inside.pathname = path === "/" ? CONSOLE_PATH : `${CONSOLE_PATH}${path}`;
     return NextResponse.rewrite(inside);

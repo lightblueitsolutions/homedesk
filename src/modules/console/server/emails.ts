@@ -1,7 +1,7 @@
 import "server-only";
 import { sendEmail } from "@/core/auth/email";
-import { t } from "@/core/i18n";
 import { consoleOrigin, momentText } from "../model";
+import { t } from "../words";
 import { hash, newToken, outbox } from "./door";
 
 // The console's emails, all through the one shared sender. Only the set-up email carries a link.
@@ -10,7 +10,7 @@ interface Waiting {
   id: string;
   kind: "setup" | "lock" | "backup_code";
   details: { ip?: string | null; at?: string } | null;
-  to: string[];
+  to: string;
 }
 
 export async function sendSignInCode(to: string, code: string): Promise<boolean> {
@@ -25,17 +25,16 @@ export async function sendSignInCode(to: string, code: string): Promise<boolean>
 /** Sends every console email that is waiting. `site` is any address of this HomeDesk site. */
 export async function sendWaitingEmails(site: string): Promise<number> {
   const waiting = (await outbox("take")) as unknown as Waiting[];
-  let sent = 0;
-  for (const w of Array.isArray(waiting) ? waiting : []) {
-    const message = await messageFor(w, site);
-    const results = message
-      ? await Promise.all(w.to.map((to) => sendEmail({ to, ...message })))
-      : [];
-    const ok = message !== null && results.every((r) => r.sent);
-    await outbox(ok ? "sent" : "failed", w.id);
-    if (ok) sent += 1;
-  }
-  return sent;
+  // All together, each on its own: a slow or failing address holds up nobody else's email.
+  const results = await Promise.all(
+    (Array.isArray(waiting) ? waiting : []).map(async (w) => {
+      const message = await messageFor(w, site);
+      const ok = message !== null && (await sendEmail({ to: w.to, ...message })).sent;
+      await outbox(ok ? "sent" : "failed", w.id);
+      return ok;
+    }),
+  );
+  return results.filter(Boolean).length;
 }
 
 async function messageFor(w: Waiting, site: string) {

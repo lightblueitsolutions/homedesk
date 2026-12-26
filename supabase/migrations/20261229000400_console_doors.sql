@@ -214,7 +214,7 @@ as $$
                   where t.id = coalesce(l.about_tenant_id, case when l.record_type in ('tenants', 'tenant_subscriptions') then l.record_id end)),
       'details', coalesce((select jsonb_object_agg(d.key, d.value) from jsonb_each(coalesce(l.new_values, '{}')) d
         where d.key in ('step', 'reason', 'scope', 'plan_key', 'from', 'allowed_branches', 'on', 'paid_until', 'status', 'module_key', 'state', 'amount', 'price', 'period_to',
-                        'term_start', 'term_end', 'credits', 'do', 'user_number', 'left', 'by', 'direction', 'reference') and jsonb_typeof(d.value) <> 'null'), '{}')) as e
+                        'term_start', 'term_end', 'credits', 'do', 'user_number', 'left', 'by', 'direction', 'reference', 'during_lock', 'tries') and jsonb_typeof(d.value) <> 'null'), '{}')) as e
     from public.platform_activity_log l
     order by l.created_at desc, l.id desc offset (p_page - 1) * 50 limit 50) z
 $$;
@@ -255,7 +255,7 @@ begin
     when 'activity' then app.console_activity(v_page)
     when 'admins' then jsonb_build_object('admins', (select coalesce(jsonb_agg(jsonb_build_object('id', a.user_id, 'name', pa.full_name) order by pa.full_name), '[]')
                   from app_auth.console_accounts a join public.platform_admins pa on pa.user_id = a.user_id and pa.is_active where a.user_id <> v_s.user_id),
-                  'codes_left', (select count(*) from app_auth.console_backup_codes b where b.user_id = v_s.user_id and b.used_at is null))
+                  'codes_waiting', v_s.staged_codes is not null, 'codes_left', (select count(*) from app_auth.console_backup_codes b where b.user_id = v_s.user_id and b.used_at is null))
     when 'lists' then jsonb_build_object(
       'countries', (select jsonb_agg(jsonb_build_object('code', c.code, 'phone_code', c.phone_code, 'time_zone', c.time_zone, 'currency_code', c.currency_code) order by c.sort_order, c.code) from public.region_countries c),
       'time_zones', (select jsonb_agg(z.name order by z.name) from pg_catalog.pg_timezone_names z where z.name ~ '^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific)/' or z.name = 'UTC'),

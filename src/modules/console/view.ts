@@ -1,10 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { CONSOLE_HEADERS } from "@/core/auth/console-address";
-import { t } from "@/core/i18n";
-import words from "@/locales/en/console.json";
 import { html, raw, type Html } from "./html";
 import { momentText } from "./model";
 import type { Field, FormSpec, Option } from "./forms";
+import { t, words } from "./words";
 
 // How every console page looks (standard 8.1 §24.9): system font, black on white, the browser's own
 // links and buttons, plain tables. One small script of our own, no outside file of any kind.

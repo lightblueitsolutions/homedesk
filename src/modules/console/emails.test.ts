@@ -30,7 +30,7 @@ beforeEach(() => {
 
 describe("waiting console emails", () => {
   it("a set-up email carries a fresh link; the database gets only its hash", async () => {
-    waiting({ id: "1", kind: "setup", details: null, to: ["one@example.test"] });
+    waiting({ id: "1", kind: "setup", details: null, to: "one@example.test" });
     expect(await sendWaitingEmails(SITE)).toBe(1);
     const text = send.mock.calls[0]![0].text as string;
     expect(text).toContain("https://product.admin.console.example.test/set-up#made-up-token");
@@ -41,18 +41,21 @@ describe("waiting console emails", () => {
     ]);
   });
 
-  it("a lock email goes to every Product Admin, and one that fails stays waiting", async () => {
-    waiting({
-      id: "2",
-      kind: "lock",
-      details: { ip: "198.18.0.1", at: "2026-12-26T01:02:03Z" },
-      to: ["one@example.test", "two@example.test"],
-    });
+  it("a lock email goes to every Product Admin, and only the one that fails stays waiting", async () => {
+    const lock = { kind: "lock", details: { ip: "198.18.0.1", at: "2026-12-26T01:02:03Z" } };
+    waiting(
+      { id: "2", ...lock, to: "one@example.test" },
+      { id: "3", ...lock, to: "two@example.test" },
+    );
     send.mockResolvedValueOnce({ sent: true }).mockResolvedValueOnce({ sent: false });
-    expect(await sendWaitingEmails(SITE)).toBe(0);
+    expect(await sendWaitingEmails(SITE)).toBe(1);
     expect(send.mock.calls.map((c) => c[0].to)).toEqual(["one@example.test", "two@example.test"]);
     expect(send.mock.calls[0]![0].text).toContain("26 Dec 2026, 01:02 UTC");
-    expect(outbox).toHaveBeenLastCalledWith("failed", "2");
+    const [ended] = [outbox.mock.calls.filter(([what]) => what !== "take")];
+    expect(ended).toEqual([
+      ["sent", "2"],
+      ["failed", "3"],
+    ]);
   });
 });
 
@@ -61,7 +64,7 @@ describe("the every-minute job", () => {
     GET(new Request(`${SITE}/api/cron/push`, { headers: { authorization: `Bearer ${secret}` } }));
 
   it("sends the emails and the phone alerts", async () => {
-    waiting({ id: "3", kind: "backup_code", details: null, to: ["one@example.test"] });
+    waiting({ id: "3", kind: "backup_code", details: null, to: "one@example.test" });
     const res = await run("a-made-up-secret-for-this-test");
     expect(await res.json()).toEqual({ sent: 3, emails: 1 });
   });
@@ -70,6 +73,16 @@ describe("the every-minute job", () => {
     outbox.mockRejectedValue(new Error("database away"));
     const res = await run("a-made-up-secret-for-this-test");
     expect(await res.json()).toEqual({ sent: 3, emails: 0 });
+  });
+
+  it("the phone alerts never wait for the emails", async () => {
+    waiting({ id: "4", kind: "backup_code", details: null, to: "one@example.test" });
+    let sendNow: (v: object) => void = () => undefined;
+    send.mockReturnValue(new Promise((done) => (sendNow = done)));
+    const answer = run("a-made-up-secret-for-this-test");
+    await vi.waitFor(() => expect(pushes).toHaveBeenCalled());
+    sendNow({ sent: true });
+    expect(await (await answer).json()).toEqual({ sent: 3, emails: 1 });
   });
 
   it("nobody without the job's secret starts it", async () => {

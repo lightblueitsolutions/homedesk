@@ -2,11 +2,11 @@ import "server-only";
 import type { NextRequest } from "next/server";
 import { consoleNotFound, consoleText, isConsoleHost } from "@/core/auth/console-address";
 import { siteOrigin } from "@/core/auth/request";
-import { t } from "@/core/i18n";
 import type { FormSpec, Typed } from "../forms";
 import { html, type Html } from "../html";
 import { companyOrigin } from "../model";
 import { errorText, form, page, say } from "../view";
+import { t } from "../words";
 import { act, visitorOf, type Out, type Visitor } from "./door";
 import { emailsAfter, go, typedIn } from "./http";
 import { findPage, type Ask, type Loaded } from "./pages";
@@ -41,8 +41,10 @@ export async function answerConsole(request: NextRequest, path: string[]): Promi
   try {
     if (run) return await run(request);
     return await signedInPage(request, found!, `/${key}`);
-  } catch {
-    // Nothing of the fault is shown or logged here: it could hold what was typed.
+  } catch (e) {
+    // Only the kind of fault is written down: its words could hold what was typed.
+    const kind = e instanceof Error ? e.constructor.name : typeof e;
+    console.error(JSON.stringify({ event: "console.page.failed", kind }));
     return page({
       title: t("console.fault.title"),
       status: 503,
@@ -66,7 +68,7 @@ async function signedInPage(
   const loaded = await found.load(ask, found.part);
   if (!loaded) return consoleNotFound();
   if (loaded.data.status !== "open") return go("/sign-in/ended");
-  if (request.method === "GET") return show(loaded, { done: ask.query.get("done") });
+  if (request.method !== "POST") return show(loaded, { done: ask.query.get("done") });
 
   const typed = await typedIn(request);
   const spec = loaded.forms?.find((f) => f.id === typed.form);

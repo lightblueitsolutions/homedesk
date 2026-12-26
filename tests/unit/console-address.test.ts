@@ -6,6 +6,30 @@ vi.mock("server-only", () => ({}));
 // Without a database address the gatekeeper answers by itself, on any machine.
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
 
+// The database's answers for the signed-in pages below.
+const asked: string[] = [];
+let fault: Error | null = null;
+vi.mock("@/core/auth/supabase", () => ({
+  serverKeyClient: () => ({
+    rpc: async (door: string) => {
+      asked.push(door);
+      if (fault) throw fault;
+      return {
+        data: {
+          status: "open",
+          fresh: false,
+          product_id: "-",
+          entries: [],
+          page: 1,
+          page_size: 50,
+          total: 0,
+        },
+        error: null,
+      };
+    },
+  }),
+}));
+
 const { proxy, config } = await import("@/proxy");
 const { GET, POST } = await import("@/app/product-console/[[...path]]/route");
 
@@ -31,6 +55,8 @@ async function plain404(res: Response) {
 }
 
 afterEach(() => {
+  asked.length = 0;
+  fault = null;
   vi.unstubAllEnvs();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
 });
@@ -112,6 +138,65 @@ describe("the Product Admin Console address", () => {
     expect(runs(CONSOLE)).toBe(true);
     expect(runs(`${CONSOLE.toUpperCase()}`)).toBe(true);
     expect(runs("www.homedesk.in")).toBe(path === "/" || path === "/sign-in");
+  });
+
+  it.each(["PUT", "DELETE", "PATCH", "OPTIONS"])(
+    "every other way of asking is a plain 404 on it: %s",
+    async (method) => {
+      await plain404((await visit(CONSOLE, "/sign-in", method)) as Response);
+      await plain404((await visit(CONSOLE, "/", method)) as Response);
+    },
+  );
+
+  it.each(["/%70roduct-console", "/%70roduct%2Dconsole/sign-in", "/product-console/%zz"])(
+    "the console's own pages written in another way are a plain 404 on the company address: %s",
+    async (path) => {
+      await plain404((await visit("www.homedesk.in", path)) as Response);
+    },
+  );
+
+  it("answers a HEAD request as it answers a page, and saves nothing", async () => {
+    const res = await GET(
+      new NextRequest(`https://${CONSOLE}/product-console/activity`, {
+        method: "HEAD",
+        headers: { host: CONSOLE, cookie: "__Host-console=made-up" },
+      }),
+      { params: Promise.resolve({ path: ["activity"] }) },
+    );
+    expect(res.status).toBe(200);
+    expect(asked).toEqual(["console_read"]);
+  });
+
+  it("puts the console's headers on whatever the server answers by itself there", async () => {
+    const { default: next } = await import("../../next.config");
+    const all = await next.headers!();
+    const own = all.find((h) => h.has?.some((c) => c.type === "host"))!;
+    expect(own.source).toBe("/:path*");
+    const set = Object.fromEntries(own.headers.map((h) => [h.key, h.value]));
+    expect(set).toMatchObject({
+      "X-Robots-Tag": "noindex, nofollow",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+      "X-Frame-Options": "DENY",
+    });
+    // Two different policies on one page would block the page's own style: the pages send theirs.
+    expect(set).not.toHaveProperty("Content-Security-Policy");
+  });
+
+  it("writes down only the kind of a fault, never its words", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    fault = new TypeError("what was typed");
+    const res = await GET(
+      new NextRequest(`https://${CONSOLE}/product-console/activity`, {
+        headers: { host: CONSOLE, cookie: "__Host-console=made-up" },
+      }),
+      { params: Promise.resolve({ path: ["activity"] }) },
+    );
+    expect(res.status).toBe(503);
+    expect(log.mock.calls).toEqual([
+      [JSON.stringify({ event: "console.page.failed", kind: "TypeError" })],
+    ]);
+    log.mockRestore();
   });
 
   it("leaves the nightly backup to its own route on the company address", async () => {
