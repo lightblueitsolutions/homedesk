@@ -14,6 +14,10 @@
 - Booking page: a branch can let customers add up to 3 photos to a request. Off at first; the page says who sees them, and they are deleted when the request is cancelled before any work on it (DL-6420, DL-6424).
 - New complaint: photos can be added on the form, before it is saved (DL-6421).
 
+## Switching mobile sign-in on (26 Dec 2026)
+
+- A company can switch sign-in with a mobile number on only when each of its people has a number of their own that nobody uses for sign-in elsewhere. Until then the switch stays off and Sign-in Rules lists the company's own people who need another number (DL-5256).
+
 ## New companies start with their first location (26 Dec 2026)
 
 - Creating a company also asks for its first location: address, and if wanted a name, phone and email. Both are made in one step, in the country that was chosen (DL-3342, DL-5613).

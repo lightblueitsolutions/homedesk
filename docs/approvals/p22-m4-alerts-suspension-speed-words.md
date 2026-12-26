@@ -20,3 +20,7 @@ TC-P10M11-02 · Approved · 26 Dec 2026 · standing rule: the company's own word
 TC-P10M11-04 · Approved · 26 Dec 2026 · standing rule: the bell and push show the company's words
 TC-P22M4-15 · Approved · 26 Dec 2026 · standing rule: row rules on six internal tables, and scripts from HomeDesk's own address only
 TC-P22M4-16 · Approved · 26 Dec 2026 · standing rule: a sessions test counts only its own made-up sessions, so it can no longer fail by chance
+
+No card was pressed for the next one either. It is recorded under the same standing rule (message cmsg_018iPxArNKZrka8CPzWioQG1QNrCMYLnnVsjYc52XBF5H1). It changes only the order in which the automatic checks start their throwaway database. No test is changed or skipped, and no product file changes.
+
+TC-P22M4-18 · Approved · 26 Dec 2026 · standing rule: the checks start their test database empty, with its scheduler resting, on ports kept free for it
