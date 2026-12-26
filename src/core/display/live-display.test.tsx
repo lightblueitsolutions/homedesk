@@ -68,8 +68,16 @@ describe("an open screen", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it("never interrupts typing, and follows at the next check", async () => {
+  it("follows although a field was left focused, such as the search box or a picker", async () => {
     answer({ words, display: hidden });
+    const { getByLabelText } = open();
+    act(() => getByLabelText("Search").focus());
+    await halfMinute();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("new company words wait until the person has left the field: they draw every text again", async () => {
+    answer({ words: { ...words, branch: "Clinic" }, display: shown });
     const { getByLabelText } = open();
     act(() => getByLabelText("Search").focus());
     await halfMinute();

@@ -7404,7 +7404,7 @@ Tier: C (TC-P10M126-01) · Affects: order page · Supersedes: none
 ## DL-5249 · 26 Dec 2026
 
 Question: The Owner switches "Hide phone numbers on screen" on while colleagues have HomeDesk open. When do their screens follow?
-Decision: Within half a minute, without a reload. Open screens already ask every half minute whether the Owner changed the company's words; the same question now carries the two display switches (the clock's date and hidden numbers), and a screen that differs reads its page again. A person who is typing is not interrupted; their screen follows at the next check after they stop. If the company's settings cannot be read, numbers are hidden, never shown.
+Decision: Within half a minute, without a reload. Open screens already ask every half minute whether the Owner changed the company's words; the same question now carries the two display switches (the clock's date and hidden numbers), and a screen that differs reads its page again. This reading keeps what a person has typed, so it does not wait for them to leave a field (new company words still do, because they draw every text again). A page drawn while the company's settings cannot be read hides numbers; a screen that is already open stays as it is until the next check that can read them.
 Decided by: Builder (independent review 26 Dec 2026)
 Tier: C (TC-P10M126-01) · Affects: every staff screen · Supersedes: none
 

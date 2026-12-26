@@ -10,7 +10,7 @@ export const WORDS_POLL_MS = 30_000;
 const same = (a: CompanyWords, b: CompanyWords) =>
   a.branch === b.branch && a.branches === b.branches && a.head === b.head;
 
-// True while the person is typing, so a refresh never interrupts them; checked again next time.
+// True while the person is in a field: new words draw every text again, which would empty it.
 const isTyping = () => {
   const el = document.activeElement;
   return (
@@ -25,7 +25,8 @@ const isTyping = () => {
  * Gives every client component under it the company's words (standard 3.2), and keeps them live:
  * when the Owner changes them, other open screens refresh within half a minute (DL-2770). The
  * children are keyed by the words, so every text is drawn again with the new word. The company's
- * screen display switches (the clock's date, hidden phone numbers) are kept live the same way.
+ * screen display switches (the clock's date, hidden phone numbers) are kept live the same way; they
+ * keep every field as it is, so they never wait for the person to leave one (DL-5249).
  */
 export function CompanyWordsProvider({
   words,
@@ -43,15 +44,16 @@ export function CompanyWordsProvider({
   useEffect(() => {
     let stopped = false;
     async function check() {
-      if (document.visibilityState !== "visible" || isTyping()) return;
+      if (document.visibilityState !== "visible") return;
       try {
         const res = await fetch("/api/me/words", { cache: "no-store" });
         if (!res.ok) return;
         const body = (await res.json()) as { words?: CompanyWords; display?: string };
-        const changed =
-          (body.words && !same(body.words, words)) ||
-          (display !== undefined && body.display !== undefined && body.display !== display);
-        if (!stopped && changed) router.refresh();
+        const newWords = body.words !== undefined && !same(body.words, words);
+        const newDisplay =
+          display !== undefined && body.display !== undefined && body.display !== display;
+        if (newWords && isTyping()) return; // asked again next time
+        if (!stopped && (newWords || newDisplay)) router.refresh();
       } catch {
         // Offline or a brief network drop: try again at the next check.
       }

@@ -30,8 +30,7 @@ How we guard against it
 - Masking is only applied where a number is shown; boxes and anything
   sent to the server keep the full number. Stored numbers are checked
   unchanged in the database test.
-- Screens that are already open follow within half a minute, or when the
-  person stops typing.
+- Screens that are already open follow within half a minute.
 - Owner only, checked by the database as the person; audited.
 
 Tested
