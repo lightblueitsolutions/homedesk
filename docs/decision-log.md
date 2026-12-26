@@ -7772,4 +7772,3 @@ Question: Resend took a one-time key, so a second try could never send an email 
 Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho's side; never after a refusal). If the first try did arrive after all, the person gets the same email twice, with the same code or link, which does no harm; without the second try they could not sign in. Open and click tracking are off in every request, because tracking rewrites links and HomeDesk's links carry one-time codes. The failure line in the log now also holds Zoho's error codes, and still never an address, a subject or a text. A sender address that is saved but cannot be read fails every send instead of counting as "email not set up", because that would let people whose only second step is an email code in without it (DL-3125).
 Decided by: Builder
 Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852
-
