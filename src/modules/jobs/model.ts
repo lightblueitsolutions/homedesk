@@ -163,6 +163,8 @@ export interface Sheet {
     is_number_pending: boolean;
     is_deferred: boolean;
     defer_reason: string | null;
+    defer_reason_text?: string | null;
+    defer_offer?: string | null;
     call_back_on: string | null;
     trip_id: string | null;
     order_source: string;
@@ -299,6 +301,9 @@ export const ERROR_KEYS = [
   "team_not_allowed",
   "too_old",
   "transport_required",
+  // Another order of the trip holds it up (DL-5910).
+  "trip_other_order",
+  "verified_waits",
   "use_cancel",
   "value_invalid",
   "vehicle_clash",
@@ -331,6 +336,12 @@ export const ERROR_KEYS = [
   "category_name_invalid",
   "category_name_taken",
   "category_last_active",
+  // The order page's own actions and "Other" when keeping for later (DL-5901..5906).
+  "note_required",
+  "note_too_long",
+  "photo_in_use",
+  "photo_last_needed",
+  "defer_words_required",
   "failed",
 ] as const;
 export type JobsErrorKey = (typeof ERROR_KEYS)[number];
@@ -342,7 +353,14 @@ export interface DuplicateJob {
 }
 
 export type JobsResult<T = undefined> =
-  { ok: true; data: T } | { ok: false; errors: JobsErrorKey[]; duplicates?: DuplicateJob[] };
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      errors: JobsErrorKey[];
+      duplicates?: DuplicateJob[];
+      /** Another order of the same trip that may not go yet (DL-5910). */
+      heldUpBy?: { id: string; number: string };
+    };
 
 /**
  * The open jobs a duplicate warning names (the database lists them in the error detail as JSON).

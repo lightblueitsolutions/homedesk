@@ -6,6 +6,7 @@ import type {
   CustomerCard,
   CustomerDetail,
   CustomerEdit,
+  CustomerHistory,
   CustomerListRow,
   CustomerListExtras,
   FileRemoval,
@@ -29,6 +30,8 @@ export interface CustomersRepository {
   listExtras(ids: string[]): Promise<CustomerListExtras>;
   byMobile(mobile: string): Promise<CustomerCard | null>;
   get(id: string): Promise<CustomerDetail | null>;
+  /** Orders, payments, ratings and changes of one customer, each list at most `limit` long. */
+  history(id: string, limit: number): Promise<CustomerHistory | null>;
   create(input: NewCustomer): Promise<{ id: string; isExisting: boolean }>;
   update(id: string, patch: CustomerEdit): Promise<void>;
 
