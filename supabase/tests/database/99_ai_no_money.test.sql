@@ -148,6 +148,7 @@ from money_tables m order by m.name;
 -- reason. A table that holds money under another name has to be added by hand.
 --  * rules and price lists: nobody signed in writes them directly, only the server's own functions do;
 --  * tenant_settings, workspaces: company settings, which a role may give (DL-3904);
+--    workspace_team_rule_changes keeps the old ones, written by a trigger only;
 --  * plans, subscription and SMS prices: the product's own; recurring_plans holds what is expected.
 select is((
   select string_agg(distinct c.table_name::text, ', ' order by c.table_name::text)
@@ -160,7 +161,7 @@ select is((
       'compensation_settings', 'incentive_rules', 'incentive_rule_tiers', 'loyalty_settings', 'membership_packages',
       'payment_profile_rules', 'tenant_settings', 'vip_settings', 'recurring_plans',
       'scorecard_settings', 'workspaces', 'sms_credit_entries', 'sms_log', 'sms_price', 'sms_price_defaults',
-      'sms_settings', 'subscription_payments', 'plans')), null,
+      'sms_settings', 'subscription_payments', 'plans', 'workspace_team_rule_changes')), null,
   'no other table holds amounts');
 
 -- An update and a removal are refused as well.
