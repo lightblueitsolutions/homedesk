@@ -266,6 +266,9 @@ export interface Viewer {
   countryCode: string;
 }
 
+/** The code of a change that met no record: gone, another company's, or not the person's to change. */
+export const NOT_FOUND = "not_found";
+
 /** A database refusal with its code, so screens can react (23505 = mobile belongs to another). */
 export class CustomersError extends Error {
   constructor(

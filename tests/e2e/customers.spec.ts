@@ -40,6 +40,40 @@ test("each company sees only its own customers through the route", async ({ base
   await other.dispose();
 });
 
+test("a change that meets no record of the company answers 'not found', never 'saved' (DL-5260)", async ({
+  baseURL,
+}) => {
+  const owner = await signIn(baseURL!, "demo.owner");
+  const nobody = randomUUID();
+  const before = sql(`select name from public.customers where id = '${B_CUSTOMER}'`);
+  for (const id of [nobody, B_CUSTOMER]) {
+    for (const body of [
+      { op: "update", id, patch: { name: "Changed" } },
+      { op: "updateAddress", id, patch: { landmark: "Changed" } },
+      { op: "deleteAddress", id, reason: "Not needed" },
+      { op: "saveFlagType", input: { id, name: "Changed" } },
+    ])
+      expect(await call(owner, body), `${body.op} ${id}`).toEqual({
+        status: 404,
+        body: { error: "not_found" },
+      });
+  }
+  expect(sql(`select name from public.customers where id = '${B_CUSTOMER}'`)).toBe(before);
+
+  // A real one is still changed and removed.
+  const added = await call(owner, {
+    op: "addAddress",
+    customerId: ANITA,
+    input: { label: "other", label_text: "Gate", address_text: "2 Road", pin_code: "682016" },
+  });
+  expect(added.status).toBe(200);
+  const id = (added.body.address as { id: string }).id;
+  const ok = { status: 200, body: { ok: true } };
+  expect(await call(owner, { op: "updateAddress", id, patch: { landmark: "Park" } })).toEqual(ok);
+  expect(await call(owner, { op: "deleteAddress", id, reason: "Not needed" })).toEqual(ok);
+  await owner.dispose();
+});
+
 test("field staff without own jobs see no customers; a receptionist cannot merge or remove", async ({
   baseURL,
 }) => {

@@ -1,5 +1,9 @@
 # Change log
 
+## A change that met no record says so (26 Dec 2026)
+
+- Changing or removing a customer, address, note, photo, flag or flag type that is no longer there now says "Not found" instead of "Saved" (DL-5260).
+
 ## Location IDs (26 Dec 2026)
 
 - A location ID can be 1 to 15 capital letters, digits, hyphens and dots, for example KOCHI-01. An ID left empty fills itself. "Change format", which gave every location a new ID, is gone (DL-3350, DL-5259).

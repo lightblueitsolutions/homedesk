@@ -1,6 +1,6 @@
 import { t } from "@/core/i18n";
 import type { CustomersRepository } from "./repository";
-import { CustomersError } from "../types";
+import { CustomersError, NOT_FOUND } from "../types";
 import { omit } from "../lib/omit";
 import { takeKey } from "@/core/idempotency/keyed";
 import { needsRequestKey } from "../server/handler";
@@ -35,6 +35,7 @@ export function createHttpCustomersRepository(): CustomersRepository {
       window.location.reload();
       throw new CustomersError(t("customers.errors.signedOut"), "401");
     }
+    if (data.error === NOT_FOUND) throw new CustomersError(t("customers.errors.gone"), NOT_FOUND);
     if (data.error === "forbidden")
       throw new CustomersError(data.message ?? t("customers.errors.notAllowed"), "42501");
     if (data.error === "duplicate")

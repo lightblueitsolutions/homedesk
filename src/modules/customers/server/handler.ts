@@ -3,7 +3,7 @@
 // session), so row level security and the database rules check everything again (Playbook 10.2).
 // Framework-free so it can be tested without a browser.
 import type { CustomersServer } from "../data/supabase";
-import { CustomersError, LAST_JOB_FILTERS, SORTS } from "../types";
+import { CustomersError, LAST_JOB_FILTERS, NOT_FOUND, SORTS } from "../types";
 import { MAX_IMPORT_ROWS, type ImportRow } from "../lib/csv";
 import { maySetting } from "@/core/permissions/settings-access";
 
@@ -71,6 +71,7 @@ function allowed(who: Who, key: string, full = false): boolean {
 /** A person-readable reason. Raw database wording is replaced by a plain message. */
 export function failure(e: unknown): Outcome {
   if (!(e instanceof CustomersError)) return out(400, { error: "invalid" });
+  if (e.code === NOT_FOUND) return out(404, { error: NOT_FOUND });
   if (e.code === "42501") return out(403, { error: "forbidden", message: e.message });
   if (e.code === "23505")
     return out(409, { error: "duplicate", message: e.message, existingId: e.hint ?? null });
