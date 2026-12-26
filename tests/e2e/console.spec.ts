@@ -478,7 +478,9 @@ test("the main table: every company, the columns of 24.6 and nothing about its p
   await page.goto(`/company/${org}/term`);
   await page.getByRole("link", { name: "Change" }).click();
   await send("Cancel this term", { Reason: "A shorter one for this test" });
-  await expect(page.locator("main")).toContainText("No term yet.");
+  // It stays on record, marked, with nothing left to change.
+  await expect(page.locator("tbody tr")).toContainText("Cancelled");
+  await expect(page.getByRole("link", { name: "Change" })).toHaveCount(0);
   await send("Add a term", {
     "First day": day(-20),
     "Last day": day(10),
