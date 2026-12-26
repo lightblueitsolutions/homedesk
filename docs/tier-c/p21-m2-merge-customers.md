@@ -4,7 +4,7 @@ Decision DL-5422. No stored record is changed. It is undone by a new migration t
 
 ```
 TC-P21M2-11  ·  Merge two customers when one has a map point
-Area: customers, app.stays_on_merge (migration 20261228000800, DL-5422)
+Area: customers, app.stays_on_merge (migration 20261228900200, DL-5422)
 
 What changes
 Two records of the same customer can be merged also when an address

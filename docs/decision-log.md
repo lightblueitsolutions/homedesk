@@ -7449,3 +7449,45 @@ Question: The one-time-key list of functions (standard 1.3) is a fixed list that
 Decision: The migration reads the list that is live and appends the new name, so it keeps whatever is there whatever order migrations land in. Any later rewrite of app.request_key_rpc_functions must keep set_company_display.
 Decided by: Builder
 Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
+
+## DL-3470 · 12 Dec 2026
+
+Question: Standard 6.1 section 12.6 masks phone numbers on screen (last 4 digits) unless a role has "see full numbers". Ibrahim's answer 8: build it as a company setting instead, each company choosing, and tap-to-call still dials the full number. How?
+Decision: tenant_settings.mask_phones, off for every company. The Owner switches "Hide phone numbers on screen" in the Screen display panel (same door as the clock date, set_company_display, Owner only, audited). When on, every staff screen that SHOWS a customer, lead or promoter number shows "•••• 2345"; the tel: link keeps the full number, so a tap still dials it. One helper, displayPhone() in src/core/phone/mask.ts, set for the whole staff app by PhoneMaskProvider in the staff layout.
+Decided by: Builder (Ibrahim's answer 8; standard 6.1 section 12.6)
+Tier: C (TC-P10M126-01) · Affects: Company settings, customer, lead, job, Pay Later, referral and complaint screens · Supersedes: none
+
+## DL-3471 · 12 Dec 2026
+
+Question: Which places keep the full number when masking is on?
+Decision: Boxes where a number is typed or changed (the value must stay real), the call and WhatsApp links, the printed delivery slip (paper cannot tap to call; it already follows the company's "share contact" rule), the company's own support number and the Owner's full company export (a backup the Owner is permitted to take). Staff records are not masked: the rule covers customer contact data.
+Decided by: Builder
+Tier: C (TC-P10M126-01) · Affects: as above · Supersedes: none
+
+## DL-5247 · 26 Dec 2026
+
+Question: Does "Hide phone numbers on screen" also hold for the AI Assistant, the message list of the SMS page, and number boxes nobody can type in?
+Decision: Yes. In the AI Assistant's answers every phone number field carries only the last four digits while the switch is on, and if the switch cannot be read the numbers stay hidden. A number somebody typed inside a note is text and is not changed. A number box that cannot be typed in (the mobile on a customer's page; the alternate phone for people who may not edit) shows the last four digits as text. The SMS page's message list, which always hid the middle of a number, shows the last four digits only. A lead with no name is called "No name given" when it is converted, never by its number.
+Decided by: Builder (standard 6.1 section 12.6; independent review 26 Dec 2026)
+Tier: C (TC-P10M126-01) · Affects: AI Assistant, customer page, SMS page, lead conversion · Supersedes: none
+
+## DL-5248 · 26 Dec 2026
+
+Question: With numbers hidden on screen, can everyone who needs a customer's number for the work still reach the customer?
+Decision: Yes, by pressing it. The driver's order page has Call and WhatsApp buttons made from the full number. The lead card, the follow-up pages and the customer page have a call link with the full number behind it. The order page showed the number as plain text, so the desk could not have called from there; it is now a call link too. The delivery slip keeps the full number. A person at a computer without a calling app can read the number only on the slip, and only where the company prints contacts on it; a company that works that way leaves the switch off.
+Decided by: Builder (standard 6.1 section 12.6)
+Tier: C (TC-P10M126-01) · Affects: order page · Supersedes: none
+
+## DL-5249 · 26 Dec 2026
+
+Question: The Owner switches "Hide phone numbers on screen" on while colleagues have HomeDesk open. When do their screens follow?
+Decision: Within half a minute, without a reload. Open screens already ask every half minute whether the Owner changed the company's words; the same question now carries the two display switches (the clock's date and hidden numbers), and a screen that differs reads its page again. This reading keeps what a person has typed, so it does not wait for them to leave a field (new company words still do, because they draw every text again). A page drawn while the company's settings cannot be read hides numbers; a screen that is already open stays as it is until the next check that can read them.
+Decided by: Builder (independent review 26 Dec 2026)
+Tier: C (TC-P10M126-01) · Affects: every staff screen · Supersedes: none
+
+## DL-3472 · 12 Dec 2026
+
+Question: Section 12.6 also says exports carry personal data only when needed and permitted, else masked. What does HomeDesk export?
+Decision: The report downloads carry no phone numbers. The only export with phone numbers is the Owner's full company export, which is needed (backup and moving away) and permitted (Owner only). No masking variant is needed; recorded for the re-audit.
+Decided by: Builder
+Tier: B · Affects: Exports · Supersedes: none
