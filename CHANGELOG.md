@@ -1,5 +1,13 @@
 # Change log
 
+## A long route comes in parts (26 Dec 2026)
+
+- A phone's map takes 4 stops in one link. A longer route is now offered in parts, so no stop is lost, and an order without an address says that it is not on the route (DL-6219).
+
+## The tracking map shows an area as an area (26 Dec 2026)
+
+- When only the PIN code of an address is known, the customer's map and the dispatch page draw the area and say so, instead of a pin that looks like the address (DL-6218).
+
 ## Only photos that arrived count (26 Dec 2026)
 
 - An order is finished, and a verification approved, only with a picture that is really there (DL-6217).

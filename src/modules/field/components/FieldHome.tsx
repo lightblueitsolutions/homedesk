@@ -6,18 +6,20 @@ import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Badge, Tabs } from "@/core/ui";
 import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
-import { routeUrl, type FieldHomeData } from "../model";
+import { routeOf, type FieldHomeData, type RoutePart } from "../model";
 import "./field.css";
 
 /**
  * Field staff home (Phase 1 section 8.1; Playbook 12.4): three tabs only. Upcoming lists the job in
  * progress first, then the rest in order, each with its two live timers (Ibrahim's requirement 4).
- * The one main action at the bottom opens the whole route in the phone's maps app.
+ * The one main action at the bottom opens the route in the phone's maps app; a route too long for
+ * one map comes in parts, and then each card says which stop it is.
  */
 export function FieldHome({ data }: { data: FieldHomeData }) {
   const formats = useFormats();
   const [tab, setTab] = useState("upcoming");
-  const route = routeUrl(data.upcoming);
+  const { parts, stopNumber } = routeOf(data.upcoming);
+  const [first, ...later] = parts;
   return (
     <ServerClock serverTime={data.server_time}>
       <div className="field-home">
@@ -59,6 +61,15 @@ export function FieldHome({ data }: { data: FieldHomeData }) {
                       </Badge>
                     </span>
                     <span className="field-card__name">{c.customer_name}</span>
+                    {!stopNumber[c.id] ? (
+                      <span className="field-card__line field-card__muted">
+                        {t("field.home.noStop")}
+                      </span>
+                    ) : later.length > 0 ? (
+                      <span className="field-card__line field-card__muted">
+                        {t("field.home.stop", { n: stopNumber[c.id]! })}
+                      </span>
+                    ) : null}
                     {c.address_text ? (
                       <span className="field-card__line">
                         {[c.address_text, c.landmark].filter(Boolean).join(", ")}
@@ -118,15 +129,40 @@ export function FieldHome({ data }: { data: FieldHomeData }) {
             </div>
           </>
         ) : null}
-        {tab === "upcoming" && route ? (
+        {tab === "upcoming" && first ? (
           <div className="field-actionbar">
-            <a className="field-main" href={route} target="_blank" rel="noopener noreferrer">
-              {t("field.home.route")}
+            <a className="field-main" href={first.url} target="_blank" rel="noopener noreferrer">
+              {later.length > 0
+                ? t("field.home.routePart", { stops: stopsLabel(first) })
+                : t("field.home.route")}
             </a>
-            <p className="field-hint">{t("field.home.routeHint")}</p>
+            {later.length > 0 ? (
+              <div className="field-buttons">
+                {later.map((p) => (
+                  <a
+                    key={p.from}
+                    className="field-button"
+                    href={p.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {stopsLabel(p)}
+                  </a>
+                ))}
+              </div>
+            ) : null}
+            <p className="field-hint">
+              {t(later.length > 0 ? "field.home.routePartsHint" : "field.home.routeHint")}
+            </p>
           </div>
         ) : null}
       </div>
     </ServerClock>
   );
+}
+
+function stopsLabel(p: RoutePart): string {
+  return p.from === p.to
+    ? t("field.home.stop", { n: p.from })
+    : t("field.home.stops", { from: p.from, to: p.to });
 }

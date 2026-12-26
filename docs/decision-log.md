@@ -8977,3 +8977,17 @@ Decision: Only when the picture is there, whole. A record without it, or with a 
 On the phone without a connection: a photo waiting there goes first and the finish step of that order after it; what does not depend on the photo, such as a payment, goes on. When the line drops in the middle of a photo, the photo stays on the phone and is sent again under the same record, so it never makes two. Only when the server answers five times, over at least a quarter of an hour, that it could not take it, or refuses it by a rule, or the phone can no longer read it, is it given up, and the person reads what to do. A sign-in that ended never costs the photo. The finish step waits only for the person's own photo, and only where the order cannot be finished without one: not when another photo has arrived, or when a note is enough. The phone asks for the photo (or the note, where a note is enough) before it takes Completed, while the person is still at the door.
 Decided by: Builder, at the lead's request
 Tier: B (order rule; no money, sign-in or permission) · Affects: app.job_completion_blockers, public.decide_verification, app.remove_job_file, public.field_job, public.job_extras, order page, order on the phone, offline mode · Supersedes: none
+
+## DL-6218 · 26 Dec 2026
+
+Question: What do the customer's tracking map and the map on the dispatch page show when only the pin code of an address is known?
+Decision: A circle around the middle of that area, with a radius of about 2.5 km, and one line saying that it is the area and not the exact address. No pin. The map shows the whole circle and the driver. As soon as somebody marks the place, or a map link is saved, the pin is there again. The distance shown on the dispatch page and the driver's pay by distance keep using the middle of the area, as decided earlier.
+Decided by: Builder, at the lead's request
+Tier: B · Affects: app.p4_tracking_page_inner, public.field_dispatch_options, tracking page, dispatch page · Supersedes: none
+
+## DL-6219 · 26 Dec 2026
+
+Question: What does "Open route in maps" do when a person has more stops than one map link takes?
+Decision: The route comes in parts of up to 4 stops: "Stops 1 to 4", "Stops 5 to 8". Google's own page for map links allows three places on the way plus the last one in a phone's browser, and 2,048 characters. More stops were dropped without a word before. The first part is the main button, each order card says which stop it is, and the parts start again from what is left as orders are completed. With up to 4 stops nothing changes. An order that has no address to drive to says that it is not on the route.
+Decided by: Builder, at the lead's request
+Tier: B · Affects: field home page, src/modules/field/model.ts · Supersedes: none

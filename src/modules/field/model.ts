@@ -130,7 +130,14 @@ export interface DispatchOptions {
   distance_km: number | null;
   link: { allowed: boolean; live: boolean };
   location: { latitude: number; longitude: number; recorded_at: string } | null;
-  destination: { latitude: number; longitude: number } | null;
+  destination: Destination | null;
+}
+
+/** Where an order goes. `is_area`: only the pin code is known, this is the middle of its area. */
+export interface Destination {
+  latitude: number;
+  longitude: number;
+  is_area?: boolean;
 }
 
 export interface TrackingData {
@@ -138,7 +145,7 @@ export interface TrackingData {
   branch?: string;
   job_number?: string;
   address?: string | null;
-  destination?: { latitude: number; longitude: number } | null;
+  destination?: Destination | null;
   point?: {
     latitude: number;
     longitude: number;
@@ -256,8 +263,10 @@ const hasCoords = (lat: unknown, lng: unknown) =>
 const num = (v: unknown): number | null =>
   v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null;
 
-/** The longest link Google Maps takes. */
+// Google's own limits for map links (developers.google.com/maps/documentation/urls/get-started, read
+// on 26 Dec 2026): 2,048 characters, and on a phone's browser three places on the way and the last one.
 const MAPS_URL_MAX = 2048;
+const MAPS_STOPS_MAX = 4;
 
 interface Stop {
   latitude: unknown;
@@ -299,23 +308,51 @@ export function jobMapsUrl(a: FieldAddress | null, link: string | null | undefin
   return link || mapsUrl(a);
 }
 
+export interface RoutePart {
+  /** The first and the last stop of this part, counted from 1. */
+  from: number;
+  to: number;
+  url: string;
+}
+
 /**
  * The route on the phone (Ibrahim): directions from where the phone is now through every open job
- * in the order shown, in Google Maps. Up to 10 stops (the last is the destination), fewer when long
- * addresses would make the link longer than Google Maps takes. Jobs without an address are skipped.
+ * in the order shown, in Google Maps. A phone takes only a few stops in one link and drops the rest
+ * without a word, so a longer route comes in parts (DL-6219). A job without an address is no stop:
+ * it has no number in `stopNumber`, and the page says so.
  */
-export function routeUrl(cards: FieldCard[]): string | null {
-  const stops = cards
-    .map(stopText)
-    .filter((s): s is string => Boolean(s))
-    .slice(0, 10);
-  if (stops.length === 0) return null;
-  let url = directionsUrl(stops);
-  while (url.length > MAPS_URL_MAX && stops.length > 1) {
-    stops.pop();
-    url = directionsUrl(stops);
+export function routeOf(cards: FieldCard[]): {
+  parts: RoutePart[];
+  stopNumber: Record<string, number>;
+} {
+  const parts: RoutePart[] = [];
+  const stopNumber: Record<string, number> = {};
+  let stops: string[] = [];
+  let count = 0;
+  for (const c of cards) {
+    const text = stopText(c);
+    if (!text) continue;
+    count += 1;
+    stopNumber[c.id] = count;
+    const stop = fitted(text);
+    const longer = [...stops, stop];
+    const url = directionsUrl(longer);
+    if (stops.length > 0 && (longer.length > MAPS_STOPS_MAX || url.length > MAPS_URL_MAX)) {
+      stops = [stop];
+      parts.push({ from: count, to: count, url: directionsUrl(stops) });
+    } else {
+      stops = longer;
+      parts[Math.max(parts.length - 1, 0)] = { from: count - stops.length + 1, to: count, url };
+    }
   }
-  return url;
+  return { parts, stopNumber };
+}
+
+/** An address too long for one link loses words from its start: its end names the place. */
+function fitted(stop: string): string {
+  const words = stop.split(" ");
+  while (words.length > 1 && directionsUrl([words.join(" ")]).length > MAPS_URL_MAX) words.shift();
+  return words.join(" ");
 }
 
 function directionsUrl(stops: string[]): string {
