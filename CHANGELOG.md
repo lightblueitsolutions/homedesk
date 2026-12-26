@@ -2,7 +2,8 @@
 
 ## A change that met no record says so (26 Dec 2026)
 
-- Changing or removing a customer, address, note, photo, flag or flag type that is no longer there now says "Not found" instead of "Saved" (DL-5260).
+- Changing a customer, address, note, photo, flag or flag type that does not exist, or that you may not see, now says "Not found" instead of "Saved". One that a colleague has already removed is refused as before (DL-5260).
+- On a customer's page and in Flag types a button no longer reads "Saved" when the change was refused.
 
 ## Location IDs (26 Dec 2026)
 

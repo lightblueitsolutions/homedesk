@@ -10,6 +10,7 @@ test.describe.configure({ mode: "serial" });
 
 const ANITA = "d1d00000-0000-4000-8000-000000000001";
 const B_CUSTOMER = "e2d00000-0000-4000-8000-000000000001";
+const B_ADDRESS = "e2d10000-0000-4000-8000-000000000001";
 
 function sql(query: string): string {
   const url = process.env.DATABASE_URL;
@@ -45,20 +46,29 @@ test("a change that meets no record of the company answers 'not found', never 's
 }) => {
   const owner = await signIn(baseURL!, "demo.owner");
   const nobody = randomUUID();
-  const before = sql(`select name from public.customers where id = '${B_CUSTOMER}'`);
-  for (const id of [nobody, B_CUSTOMER]) {
+  const theirs = () =>
+    sql(
+      `select row(c.name, a.landmark, a.deleted_at)::text from public.customers c, public.customer_addresses a
+        where c.id = '${B_CUSTOMER}' and a.id = '${B_ADDRESS}'`,
+    );
+  const before = theirs();
+  expect(before).toBeTruthy();
+  // Nobody's record, then a record of another company: the answer is the same.
+  for (const [customer, address] of [
+    [nobody, nobody],
+    [B_CUSTOMER, B_ADDRESS],
+  ])
     for (const body of [
-      { op: "update", id, patch: { name: "Changed" } },
-      { op: "updateAddress", id, patch: { landmark: "Changed" } },
-      { op: "deleteAddress", id, reason: "Not needed" },
-      { op: "saveFlagType", input: { id, name: "Changed" } },
+      { op: "update", id: customer, patch: { name: "Changed" } },
+      { op: "updateAddress", id: address, patch: { landmark: "Changed" } },
+      { op: "deleteAddress", id: address, reason: "Not needed" },
+      { op: "saveFlagType", input: { id: customer, name: "Changed" } },
     ])
-      expect(await call(owner, body), `${body.op} ${id}`).toEqual({
+      expect(await call(owner, body), `${body.op} ${address}`).toEqual({
         status: 404,
         body: { error: "not_found" },
       });
-  }
-  expect(sql(`select name from public.customers where id = '${B_CUSTOMER}'`)).toBe(before);
+  expect(theirs()).toBe(before);
 
   // A real one is still changed and removed.
   const added = await call(owner, {

@@ -593,7 +593,7 @@ function AddressesCard({
             <Button variant="ghost" onClick={() => setEditing(null)}>
               {t("customers.common.cancel")}
             </Button>
-            <ActionButton variant="primary" onAction={save}>
+            <ActionButton variant="primary" doneLabel={false} onAction={save}>
               {t("customers.common.save")}
             </ActionButton>
           </div>
@@ -705,11 +705,7 @@ function NotesCard({
             <ActionButton
               variant="secondary"
               disabled={!body.trim()}
-              onAction={() =>
-                onAdd(body.trim())
-                  .then(() => setBody(""))
-                  .catch(() => undefined)
-              }
+              onAction={() => onAdd(body.trim()).then(() => setBody(""))}
             >
               {t("customers.notes.add")}
             </ActionButton>
@@ -747,6 +743,7 @@ function NotesCard({
                     <ActionButton
                       variant="secondary"
                       size="sm"
+                      doneLabel={false}
                       disabled={!editing.body.trim()}
                       onAction={() =>
                         onEdit(n.id, editing.body.trim())
