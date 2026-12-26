@@ -411,7 +411,9 @@ export function errorFrom(e: { hint?: string | null; code?: string | null } | nu
 }
 /** The words for a refusal, or for why a file failed. */
 export const errorText = (e: string | null | undefined): string =>
-  t(`reports.errors.${(ERROR_KEYS as readonly string[]).includes(e ?? "") ? e : "failed"}`);
+  t(
+    `reports.errors.${e === "no_connection" || (ERROR_KEYS as readonly string[]).includes(e ?? "") ? e : "failed"}`,
+  );
 
 /** The location choices: every location of a type together only for people who may compare them. */
 export function placeChoices(

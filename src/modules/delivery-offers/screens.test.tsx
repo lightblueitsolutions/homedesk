@@ -187,7 +187,7 @@ describe("job sheet card", () => {
     );
     fireEvent.click(screen.getByRole("switch", { name: "Urgent" }));
     expect(a.setUrgent).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText(/Reason for taking off/), {
+    fireEvent.change(screen.getByRole("textbox", { name: /Reason for taking off/ }), {
       target: { value: "Customer can wait" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));

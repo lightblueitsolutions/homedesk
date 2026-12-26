@@ -548,7 +548,10 @@ export function FieldJobView({
                   attention={needed.includes(f.id)}
                   onSave={(value, reason) =>
                     saveDetail(() =>
-                      keyed(details!.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
+                      keyed(
+                        details!.setValue,
+                        "FieldJobView.setValue",
+                      )({ jobId: job.id, fieldId: f.id, value, reason }),
                     )
                   }
                   photos={photos

@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -20,7 +20,10 @@ function TypeRow({ type, save }: { type: DocumentType; save: WithKey<Save> }) {
   const [busy, setBusy] = useState(false);
   const send = async (next: { label: string; isActive: boolean }) => {
     setBusy(true);
-    const r = await keyed(save)({ id: type.id, sortOrder: type.sort_order, ...next });
+    const r = await keyedAnswer(
+      save,
+      "TypeRow.save",
+    )({ id: type.id, sortOrder: type.sort_order, ...next });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
@@ -69,7 +72,10 @@ export function DocumentTypesScreen({
   const add = async () => {
     setBusy(true);
     const next = types.reduce((m, x) => Math.max(m, x.sort_order), 0) + 1;
-    const r = await keyed(save)({ label, isActive: true, sortOrder: Math.min(next, 999) });
+    const r = await keyedAnswer(
+      save,
+      "DocumentTypesScreen.save",
+    )({ label, isActive: true, sortOrder: Math.min(next, 999) });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);

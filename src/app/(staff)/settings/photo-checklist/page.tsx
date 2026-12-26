@@ -1,3 +1,5 @@
+import { MayChange } from "@/core/ui/may-change";
+import { maySetting } from "@/core/permissions/settings-access";
 import type { Metadata } from "next";
 import { requireScreen } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
@@ -13,7 +15,11 @@ export const metadata: Metadata = {
 
 /** The photo checklist (Phase 3 section 12, DL-956 to DL-965): photos a job must have before a stage. */
 export default async function PhotoChecklistPage() {
-  await requireScreen("photo_checklist", "/settings/photo-checklist");
+  const me = await requireScreen("photo_checklist", "/settings/photo-checklist");
   const { workspaces, items } = await loadChecklistSettings(await userClient());
-  return <ChecklistSettingsScreen workspaces={workspaces} items={items} save={saveChecklistItem} />;
+  return (
+    <MayChange ok={maySetting(me, "photo_checklist", "manage")} still>
+      <ChecklistSettingsScreen workspaces={workspaces} items={items} save={saveChecklistItem} />
+    </MayChange>
+  );
 }

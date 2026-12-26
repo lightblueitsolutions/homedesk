@@ -25,7 +25,10 @@ export function CalculatorSwitch({
   const change = async (next: boolean) => {
     setBusy(true);
     setNote(null);
-    const r = await keyed(save)(next).catch(() => ({
+    const r = await keyed(
+      save,
+      "CalculatorSwitch.save",
+    )(next).catch(() => ({
       ok: false as const,
       errors: ["failed" as const],
     }));

@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -180,7 +180,9 @@ export function LeadCallScreen({
         <OutcomePanel
           convertHref={`/leads/${lead.id}/convert`}
           timeZone={timeZone}
-          save={(input) => keyed(saveCall)({ ...input, leadId: lead.id })}
+          save={(input) =>
+            keyedAnswer(saveCall, "LeadCallScreen.saveCall")({ ...input, leadId: lead.id })
+          }
           onSaved={saved}
         />
       ) : null}
@@ -274,7 +276,7 @@ function EditLead({
       input.ownerId = f.ownerId;
       input.branchId = f.branchId;
     }
-    const r = await keyed(save)(input);
+    const r = await keyedAnswer(save, "EditLead.save")(input);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     onDone(true);

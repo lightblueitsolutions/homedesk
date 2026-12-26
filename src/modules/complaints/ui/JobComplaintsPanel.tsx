@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -40,7 +40,7 @@ export function JobComplaintsPanel({
   const save = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await keyed(createRedo)(data.job_id, reason);
+    const r = await keyedAnswer(createRedo, "JobComplaintsPanel.createRedo")(data.job_id, reason);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     router.push(`/jobs/${r.data.id}`);

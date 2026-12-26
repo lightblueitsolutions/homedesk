@@ -84,7 +84,7 @@ export function StaffAccessActions({
         : `/api/access/staff/${staff.id}/${a}`,
       { ...values, requestKey: one.key },
     );
-    if (res.status !== 0) one.answered();
+    one.answered({ status: res.status, error: res.data.error });
     setBusy(false);
     if (!res.ok) {
       setError(t(`access.actions.errors.${errorKey(res.data)}`));

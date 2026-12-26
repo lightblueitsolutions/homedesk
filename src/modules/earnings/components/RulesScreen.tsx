@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { Formats } from "@/core/regional/bound";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import type { WithKey } from "@/core/idempotency/keyed";
@@ -202,7 +202,12 @@ export function RulesScreen({
                 disabled={busy}
                 ariaLabel={t("earnings.rules.toggleLabel", { name: r.rule_name })}
                 onChange={(next) =>
-                  void run(() => keyed(actions.setActive)({ ruleId: r.id, isActive: next }))
+                  void run(() =>
+                    keyedAnswer(
+                      actions.setActive,
+                      "RulesScreen.setActive",
+                    )({ ruleId: r.id, isActive: next }),
+                  )
                 }
               />
             </li>

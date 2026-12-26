@@ -1,5 +1,6 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { sayNoConnection } from "@/core/ui/no-connection";
+import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -59,7 +60,7 @@ export function ComplaintPhotosPanel({
     setBusy(true);
     setErrors([]);
     setRefused(null);
-    const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+    const r = await answered(fn);
     setBusy(false);
     if (!r.ok) {
       setErrors(r.errors);
@@ -90,7 +91,7 @@ export function ComplaintPhotosPanel({
   const view = (path: string) =>
     void actions.link(path).then((url) => {
       if (url) window.open(url, "_blank", "noopener,noreferrer");
-    });
+    }, sayNoConnection);
 
   // Nothing to show to someone who cannot add and has nothing to look at.
   if (!data.photos.length && !data.can_add && !closed) return null;
@@ -182,9 +183,12 @@ export function ComplaintPhotosPanel({
               variant="danger"
               disabled={busy || !reason.trim()}
               onClick={() =>
-                void run(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
-                  (ok) => ok && setRemoving(null),
-                )
+                void run(() =>
+                  keyedAnswer(
+                    actions.remove,
+                    "ComplaintPhotosPanel.remove",
+                  )({ attachmentId: removing!, reason }),
+                ).then((ok) => ok && setRemoving(null))
               }
             >
               {t("complaints.photos.remove")}

@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -39,7 +39,7 @@ export function SetupWizard({
   async function act(step: string | null, action: "skip" | "finish") {
     setBusy(true);
     setError(null);
-    const res = await keyed(mark)(step, action);
+    const res = await keyedAnswer(mark, "SetupWizard.mark")(step, action);
     setBusy(false);
     if (!res.ok) return setError(t(`setup.errors.${res.error ?? "unavailable"}`));
     if (action === "finish") startFresh();

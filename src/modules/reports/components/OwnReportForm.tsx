@@ -111,7 +111,10 @@ export function OwnReportForm({
     setError(null);
     if (name.trim().length < 2) return setError(errorText("name_invalid"));
     if (columns.length === 0) return setError(t("reports.own.previewEmpty"));
-    const r = await keyed(saveOwnReport)({
+    const r = await keyed(
+      saveOwnReport,
+      "OwnReportForm.saveOwnReport",
+    )({
       id: report?.id,
       base,
       name,
@@ -125,9 +128,10 @@ export function OwnReportForm({
   };
   const remove = async () => {
     if (!report) return;
-    const r = await keyed(removeOwnReport)(report.id).catch(
-      () => ({ ok: false, error: "failed" }) as const,
-    );
+    const r = await keyed(
+      removeOwnReport,
+      "OwnReportForm.removeOwnReport",
+    )(report.id).catch(() => ({ ok: false, error: "failed" }) as const);
     setRemoving(false);
     if (!r.ok) return setError(errorText(r.error));
     router.push("/reports");

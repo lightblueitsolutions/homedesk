@@ -1,4 +1,5 @@
 "use client";
+import { useOnce } from "@/core/idempotency/use-once";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -50,7 +51,7 @@ export function OutcomePanel({
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<LeadsErrorKey[]>([]);
   // One key per call being recorded, so a double tap or a retry saves it once.
-  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const once = useOnce();
 
   const pick = (o: CallOutcome) => {
     setOutcome(o);
@@ -71,16 +72,14 @@ export function OutcomePanel({
     if (needs.reason && !reason.trim()) return setErrors(["reason_required"]);
     setBusy(true);
     setErrors([]);
-    const r = await save({
+    const r = await once(save, {
       outcome,
       nextCallAt: iso,
       reason: needs.reason ? reason.trim() : null,
       note: note.trim() || null,
-      requestKey,
     });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
-    setRequestKey(crypto.randomUUID());
     setOutcome(null);
     setReason("");
     setNote("");

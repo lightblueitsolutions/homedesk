@@ -116,7 +116,10 @@ export async function saveExtras(
         const stored = f.type === "number" || f.type === "money" ? Number(value) : value;
         return [
           () =>
-            keyed(actions.setValue)({
+            keyed(
+              actions.setValue,
+              "EntryExtras.saveExtras.setValue",
+            )({
               jobId: job.id,
               fieldId: f.id,
               value: stored,
@@ -154,7 +157,9 @@ export async function saveExtras(
       const startsAt = ws ? extras.slots[ws.id] : undefined;
       // The slot first: somebody else may be after the same one.
       const slot = startsAt
-        ? await settled([() => keyed(actions.bookSlot)(job.id, startsAt)])
+        ? await settled([
+            () => keyed(actions.bookSlot, "EntryExtras.saveExtras.bookSlot")(job.id, startsAt),
+          ])
         : true;
       const details = await settled([...values, ...photoDetails]);
       const pictures = await settled(photos);

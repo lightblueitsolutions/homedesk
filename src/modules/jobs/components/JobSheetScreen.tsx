@@ -1,5 +1,6 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { sayNoConnection } from "@/core/ui/no-connection";
+import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -231,16 +232,16 @@ export function JobSheetScreen({
     setBusy(true);
     setErrors([]);
     setHeldUp(null);
-    const r = await fn().catch((): Done => ({ ok: false, errors: ["failed"] }));
+    const r = await answered(fn);
     if (!r.ok) {
       setBusy(false);
       // In a dialog the refusal stays beside its button; on the page it floats over it, so the
       // stages never jump down (section 25.2).
       if (dialog) setErrors(r.errors);
-      // Somebody else was first: behind the window the page already shows what they changed.
-      if (r.errors.includes("request_changed")) void refreshAndWait();
-      else if (missing.length && !r.heldUpBy && r.errors.includes("fields_missing"))
-        askFor(missing);
+      // Somebody else was first: the page, also behind a window, shows what they changed.
+      if (r.errors.some((e) => MOVED_ON.has(e))) void refreshAndWait();
+      if (r.errors.includes("request_changed")) return false;
+      if (missing.length && !r.heldUpBy && r.errors.includes("fields_missing")) askFor(missing);
       else {
         const why = r.errors.map((e) => t(`jobs.errors.${e}`)).join(" ");
         // Another order of the trip stays on the page with a button to open it (DL-5910).
@@ -258,7 +259,7 @@ export function JobSheetScreen({
   const openFile = (path: string) =>
     void actions.fileLink(path).then((url) => {
       if (url) window.open(url, "_blank", "noopener,noreferrer");
-    });
+    }, sayNoConnection);
   // A photo whose sending broke off keeps no place among the order's five (DL-6216).
   const isBroken = (file: { id: string }) => extras?.broken_files?.includes(file.id) ?? false;
   const isArriving = (file: { id: string }) => extras?.arriving_files?.includes(file.id) ?? false;
@@ -293,7 +294,14 @@ export function JobSheetScreen({
       // Someone else may have filled it since this page opened: the next tap then goes through.
       return void refreshAndWait();
     }
-    return run(() => keyed(actions.move)({ jobId: job.id, stageId: s.id, reason: null }), missing);
+    return run(
+      () =>
+        keyedAnswer(
+          actions.move,
+          "JobSheetScreen.move",
+        )({ jobId: job.id, stageId: s.id, reason: null }),
+      missing,
+    );
   };
   // One "Open map": the link given at first entry has its own place below (DL-321). Else the address
   // opens by its exact place, its link or its words; the middle of a PIN code area is no place (DL-5938).
@@ -435,7 +443,9 @@ export function JobSheetScreen({
                   variant="primary"
                   disabled={busy}
                   icon={<Icon name="check" size={16} />}
-                  onAction={() => run(() => keyed(actions.confirm)(job.id))}
+                  onAction={() =>
+                    run(() => keyedAnswer(actions.confirm, "JobSheetScreen.confirm")(job.id))
+                  }
                   doneLabel={false}
                 >
                   {t("jobs.home.confirm")}
@@ -474,7 +484,10 @@ export function JobSheetScreen({
                 busy={busy}
                 onApprove={(note) =>
                   run(() =>
-                    keyed(actions.decideVerification)({
+                    keyedAnswer(
+                      actions.decideVerification,
+                      "JobSheetScreen.decideVerification",
+                    )({
                       jobId: job.id,
                       approve: true,
                       note,
@@ -527,7 +540,10 @@ export function JobSheetScreen({
                     disabled={busy}
                     onAction={() =>
                       run(() =>
-                        keyed(actions.move)({
+                        keyedAnswer(
+                          actions.move,
+                          "JobSheetScreen.move",
+                        )({
                           jobId: job.id,
                           stageId: moves.back!.id,
                           reason: null,
@@ -594,7 +610,12 @@ export function JobSheetScreen({
                     busy={busy}
                     countryCode={countryCode}
                     onSave={(mobile) =>
-                      run(() => keyed(actions.setMobile)({ jobId: job.id, mobile }))
+                      run(() =>
+                        keyedAnswer(
+                          actions.setMobile,
+                          "JobSheetScreen.setMobile",
+                        )({ jobId: job.id, mobile }),
+                      )
                     }
                   />
                 ) : (
@@ -734,7 +755,10 @@ export function JobSheetScreen({
                         f.type === "photo" && sheet.files.find((file) => file.id === value);
                       if (photo && !(await actions.fileLink(photo.storage_path)))
                         return { ok: false, errors: ["photo_not_stored"] };
-                      return keyed(actions.setValue)({
+                      return keyedAnswer(
+                        actions.setValue,
+                        "JobSheetScreen.setValue",
+                      )({
                         jobId: job.id,
                         fieldId: f.id,
                         value,
@@ -843,7 +867,7 @@ export function JobSheetScreen({
               void refreshAndWait();
             }}
             cancel={async (input) => {
-              const r = await keyed(actions.cancel)(input);
+              const r = await keyedAnswer(actions.cancel, "JobSheetScreen.cancel")(input);
               return r.ok ? { ok: true as const, data: "cancelled" as const } : r;
             }}
           />
@@ -857,7 +881,12 @@ export function JobSheetScreen({
             errors={errors}
             onClose={() => setDialog(null)}
             onRemove={(reason) =>
-              run(() => keyed(actions.removeFile!)({ attachmentId: fileToRemove, reason }))
+              run(() =>
+                keyedAnswer(
+                  actions.removeFile!,
+                  "JobSheetScreen.removeFile",
+                )({ attachmentId: fileToRemove, reason }),
+              )
             }
           />
         ) : null}
@@ -868,7 +897,12 @@ export function JobSheetScreen({
             errors={errors}
             onClose={() => setDialog(null)}
             onSave={(reason) =>
-              run(() => keyed(actions.move)({ jobId: job.id, stageId: moves.onHold!.id, reason }))
+              run(() =>
+                keyedAnswer(
+                  actions.move,
+                  "JobSheetScreen.move",
+                )({ jobId: job.id, stageId: moves.onHold!.id, reason }),
+              )
             }
           />
         ) : null}
@@ -879,7 +913,15 @@ export function JobSheetScreen({
             onClose={() => setDialog(null)}
             onSave={(note, outcome) =>
               run(() =>
-                keyed(actions.decideVerification)({ jobId: job.id, approve: false, note, outcome }),
+                keyedAnswer(
+                  actions.decideVerification,
+                  "JobSheetScreen.decideVerification",
+                )({
+                  jobId: job.id,
+                  approve: false,
+                  note,
+                  outcome,
+                }),
               )
             }
           />
@@ -901,7 +943,12 @@ export function JobSheetScreen({
             errors={errors}
             onClose={() => setDialog(null)}
             onSave={(patch, seen) =>
-              run(() => keyed(request.save)({ jobId: job.id, seen, ...patch }))
+              run(() =>
+                keyedAnswer(
+                  request.save,
+                  "JobSheetScreen.request.save",
+                )({ jobId: job.id, seen, ...patch }),
+              )
             }
           />
         ) : null}
@@ -912,7 +959,12 @@ export function JobSheetScreen({
             errors={errors}
             onClose={() => setDialog(null)}
             onDecide={(approve, note) =>
-              run(() => keyed(actions.decideCancel)({ jobId: job.id, approve, note }))
+              run(() =>
+                keyedAnswer(
+                  actions.decideCancel,
+                  "JobSheetScreen.decideCancel",
+                )({ jobId: job.id, approve, note }),
+              )
             }
           />
         ) : null}
@@ -920,6 +972,9 @@ export function JobSheetScreen({
     </ServerClock>
   );
 }
+
+/** Refusals that mean the order is no longer what this page shows. */
+const MOVED_ON = new Set(["request_changed", "stage_invalid", "job_ended", "cancel_pending"]);
 
 function stageState(
   s: SheetStage,

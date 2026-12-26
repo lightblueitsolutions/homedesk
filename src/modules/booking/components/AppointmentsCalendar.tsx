@@ -1,4 +1,5 @@
 "use client";
+import { readOrSay } from "@/core/ui/no-connection";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -41,8 +42,8 @@ export function AppointmentsCalendar({
     const [branchId, workspaceId] = place.split("|");
     if (!branchId || !workspaceId) return;
     let live = true;
-    void loadCalendar(branchId, workspaceId, from, DAYS).then(
-      (d) => live && setAnswer({ q: `${place}|${from}`, days: d }),
+    void readOrSay(loadCalendar(branchId, workspaceId, from, DAYS)).then(
+      (d) => live && d && setAnswer({ q: `${place}|${from}`, days: d }),
     );
     return () => {
       live = false;

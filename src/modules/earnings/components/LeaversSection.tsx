@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -135,7 +135,10 @@ function ContinueDialog({
             doneLabel={false}
             onAction={async () => {
               const done = await run(() =>
-                keyed(action)({ planId: leaver.plan_id, payTo, endsOn, reason }),
+                keyedAnswer(
+                  action,
+                  "ContinueDialog.action",
+                )({ planId: leaver.plan_id, payTo, endsOn, reason }),
               );
               if (done) onClose();
             }}

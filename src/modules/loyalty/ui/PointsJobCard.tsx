@@ -1,12 +1,13 @@
 "use client";
 
+import { useOnce } from "@/core/idempotency/use-once";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { parsePoints, type PointsErrorKey, type PointsForJob, type PointsResult } from "../model";
-import { PointsErrors, newKey } from "./Feedback";
+import { PointsErrors } from "./Feedback";
 import "./loyalty.css";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
@@ -32,7 +33,7 @@ function GiveBack({
   const [open, setOpen] = useState(false);
   const [points, setPoints] = useState(String(line.left));
   const [reason, setReason] = useState("");
-  const [key, setKey] = useState(newKey);
+  const once = useOnce();
   const [errors, setErrors] = useState<PointsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   if (line.left <= 0) return null;
@@ -48,10 +49,9 @@ function GiveBack({
     if (!reason.trim()) local.push("reason_required");
     if (local.length) return setErrors(local);
     setBusy(true);
-    const r = await giveBack({ paymentId: line.id, points, reason, requestKey: key });
+    const r = await once(giveBack, { paymentId: line.id, points, reason });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
-    setKey(newKey());
     setOpen(false);
     router.refresh();
   };
@@ -101,7 +101,7 @@ function AdvanceToPoints({
   const [open, setOpen] = useState(false);
   const [points, setPoints] = useState(String(above));
   const [reason, setReason] = useState("");
-  const [key, setKey] = useState(newKey);
+  const once = useOnce();
   const [errors, setErrors] = useState<PointsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   if (!open)
@@ -125,13 +125,9 @@ function AdvanceToPoints({
     if (!reason.trim()) local.push("reason_required");
     if (local.length) return setErrors(local);
     setBusy(true);
-    const r = await advance({ jobId, points: p, reason, requestKey: key });
+    const r = await once(advance, { jobId, points: p, reason });
     setBusy(false);
-    if (!r.ok) {
-      setKey(newKey());
-      return setErrors(r.errors);
-    }
-    setKey(newKey());
+    if (!r.ok) return setErrors(r.errors);
     setOpen(false);
     router.refresh();
   };
@@ -190,8 +186,7 @@ export function PointsJobCard({
   const [points, setPoints] = useState(max > 0 ? String(max) : "");
   const [otpId, setOtpId] = useState<string | null>(null);
   const [code, setCode] = useState("");
-  const [sendKey, setSendKey] = useState(newKey);
-  const [useKey, setUseKey] = useState(newKey);
+  const once = useOnce();
   const [errors, setErrors] = useState<PointsErrorKey[]>([]);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -204,9 +199,8 @@ export function PointsJobCard({
   const send = async () => {
     setDone(null);
     setBusy(true);
-    const r = await actions.sendCode({ jobId, requestKey: sendKey });
+    const r = await once(actions.sendCode, { jobId });
     setBusy(false);
-    setSendKey(newKey());
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
     setOtpId(r.data.otpId);
@@ -223,25 +217,24 @@ export function PointsJobCard({
     if (otpId && !/^[0-9]{6}$/.test(code.trim())) local.push("points_code_invalid");
     if (local.length) return setErrors(local);
     setBusy(true);
-    const r = await actions.redeem({
+    const r = await once(actions.redeem, {
       jobId,
       points: p,
-      requestKey: useKey,
       ...(otpId ? { otpId, code: code.trim() } : {}),
     });
     setBusy(false);
     if (!r.ok) {
-      // A wrong code may be typed again; anything else needs a fresh tap.
-      if (!r.errors.includes("points_code_wrong")) setUseKey(newKey());
+      // A wrong code may be typed again; anything else needs a new code.
       if (r.errors.some((e) => e.startsWith("points_code_") && e !== "points_code_wrong"))
         setOtpId(null);
+      // The code was used: the page behind may know more than this card.
+      if (r.errors.includes("points_code_used")) router.refresh();
       return setErrors(r.errors);
     }
     setErrors([]);
     setOtpId(null);
     setCode("");
-    setUseKey(newKey());
-    setDone(t("loyalty.job.used", { points: formats.points(r.data.points) }));
+    setDone(t("loyalty.job.used", { points: formats.points(r.data.points ?? Number(p)) }));
     router.refresh();
   };
 

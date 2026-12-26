@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -48,7 +48,10 @@ function CategoryItem({
     setBusy(true);
     setSaved(false);
     setErrors([]);
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "CategoryItem.save",
+    )({
       id: row?.id ?? null,
       label,
       isActive: active,
@@ -128,7 +131,7 @@ export function ComplaintSettingsScreen({
     if (problems.length) return setErrors(problems);
     setBusy(true);
     setErrors([]);
-    const r = await keyed(actions.saveSettings)(next);
+    const r = await keyedAnswer(actions.saveSettings, "ComplaintSettingsScreen.saveSettings")(next);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setSaved(true);

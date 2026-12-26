@@ -15,6 +15,10 @@ body {
   line-height: 20px;
   -webkit-font-smoothing: antialiased;
 }
+/* Browsers give buttons and boxes a letter type of their own: they take the page's (DL-6223). */
+:where(button, input, select, textarea, optgroup) {
+  font-family: inherit;
+}
 img,
 svg,
 video {

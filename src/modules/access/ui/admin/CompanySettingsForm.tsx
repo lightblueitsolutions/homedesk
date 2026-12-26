@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useMemo, useState, type FormEvent } from "react";
@@ -228,7 +228,10 @@ export function CompanySettingsForm({
     if (id !== "address") for (const k of SECTION_FIELDS[id]) Object.assign(next, { [k]: v[k] });
     const sendAddr = id === "address" ? addr : baseAddr;
     setOne(id, { busy: true });
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "CompanySettingsForm.save",
+    )({
       ...next,
       cashOverdueAfterHours: Number.parseInt(next.cashOverdueAfterHours, 10),
       // Nothing typed and none saved yet: no registered address is sent.

@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -82,7 +82,10 @@ export function ReferralSettingsScreen({
   const submit = async () => {
     setSaved(false);
     const r = await save.run(() =>
-      keyed(actions.save)({
+      keyedAnswer(
+        actions.save,
+        "ReferralSettingsScreen.save",
+      )({
         isOn,
         referrerPoints: points,
         newCustomerReward: reward,
@@ -227,7 +230,7 @@ function PromotersCard({
   const change = useAction();
 
   const addOutside = async () => {
-    const r = await add.run(() => keyed(save)({ name, mobile }));
+    const r = await add.run(() => keyedAnswer(save, "PromotersCard.save")({ name, mobile }));
     if (r) {
       setName("");
       setMobile("");
@@ -235,12 +238,15 @@ function PromotersCard({
   };
   const addStaff = async () => {
     if (!staffId) return;
-    const r = await add.run(() => keyed(save)({ staffId }));
+    const r = await add.run(() => keyedAnswer(save, "PromotersCard.save")({ staffId }));
     if (r) setStaffId("");
   };
   const setActive = (p: Promoter, on: boolean) =>
     change.run(() =>
-      keyed(save)(
+      keyedAnswer(
+        save,
+        "PromotersCard.save",
+      )(
         p.is_staff
           ? { id: p.id, staffId: p.staff_id, isActive: on }
           : { id: p.id, name: p.name, mobile: p.mobile, isActive: on },

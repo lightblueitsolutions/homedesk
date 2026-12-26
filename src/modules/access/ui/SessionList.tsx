@@ -1,4 +1,5 @@
 "use client";
+import { answered } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -49,7 +50,9 @@ export function SessionList({
   async function run() {
     if (!confirm) return;
     setBusy(true);
-    const res = confirm === "others" ? await endOthers?.() : await endOne(confirm.sessionId);
+    const res = await answered(async () =>
+      confirm === "others" ? ((await endOthers?.()) ?? { ok: false }) : endOne(confirm.sessionId),
+    );
     setBusy(false);
     setConfirm(null);
     setMessage(res?.ok ? t("access.sessions.done") : t("access.sessions.failed"));

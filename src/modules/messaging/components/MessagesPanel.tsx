@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -59,7 +59,7 @@ export function MessagesPanel({
   const run = async (work: () => Promise<MessagingResult<PreparedMessage>>) => {
     setBusy(true);
     setErrors([]);
-    const r = await work();
+    const r = await answered(work);
     setBusy(false);
     if (!r.ok) {
       setErrors(r.errors);
@@ -146,7 +146,10 @@ export function MessagesPanel({
                 disabled={busy}
                 onClick={() =>
                   send(replacesOf(tpl.when_used), () =>
-                    keyed(actions.openTemplate)({ jobId, templateId: tpl.id }),
+                    keyedAnswer(
+                      actions.openTemplate,
+                      "MessagesPanel.openTemplate",
+                    )({ jobId, templateId: tpl.id }),
                   )
                 }
               >
@@ -165,7 +168,11 @@ export function MessagesPanel({
           <Button
             variant="primary"
             disabled={busy}
-            onClick={() => send("rating", () => keyed(actions.sendRatingLink)({ jobId }))}
+            onClick={() =>
+              send("rating", () =>
+                keyedAnswer(actions.sendRatingLink, "MessagesPanel.sendRatingLink")({ jobId }),
+              )
+            }
           >
             {t("messaging.panel.sendRating")}
           </Button>
@@ -217,7 +224,14 @@ export function MessagesPanel({
               <Button
                 variant="primary"
                 disabled={busy}
-                onClick={() => void run(() => keyed(actions.openGoogleReview)({ jobId }))}
+                onClick={() =>
+                  void run(() =>
+                    keyedAnswer(
+                      actions.openGoogleReview,
+                      "MessagesPanel.openGoogleReview",
+                    )({ jobId }),
+                  )
+                }
               >
                 {t("messaging.panel.googleButton")}
               </Button>

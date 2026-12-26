@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -31,7 +31,7 @@ export function RecycleBinScreen({
   const [busy, setBusy] = useState<string | null>(null);
   const run = async (id: string) => {
     setBusy(id);
-    const r = await keyed(restore)(id);
+    const r = await keyedAnswer(restore, "RecycleBinScreen.restore")(id);
     // The button keeps turning until the list has re-read, so the row never flickers back.
     if (r.ok) await refreshAndWait();
     else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));

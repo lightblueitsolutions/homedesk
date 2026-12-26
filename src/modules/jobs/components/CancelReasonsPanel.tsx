@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -71,7 +71,10 @@ function ReasonRow({
   const submit = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "ReasonRow.save",
+    )({
       id: c?.id ?? null,
       name: name.trim(),
       isTextRequired: textRequired,

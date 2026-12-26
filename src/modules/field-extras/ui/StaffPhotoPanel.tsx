@@ -108,7 +108,10 @@ export function StaffPhotoPanel({
       setBusy(false);
       return setProblem(t("fieldExtras.photo.tooBig"));
     }
-    const r = await keyed(save)({ staffId, ...pic }).catch(() => ({
+    const r = await keyed(
+      save,
+      "StaffPhotoPanel.save",
+    )({ staffId, ...pic }).catch(() => ({
       ok: false as const,
       errors: ["failed" as const],
     }));
@@ -124,7 +127,10 @@ export function StaffPhotoPanel({
     setBusy(true);
     setErrors([]);
     setNote(null);
-    const r = await keyed(remove)({ staffId }).catch(() => ({
+    const r = await keyed(
+      remove,
+      "StaffPhotoPanel.remove",
+    )({ staffId }).catch(() => ({
       ok: false as const,
       errors: ["failed" as const],
     }));

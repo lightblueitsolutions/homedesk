@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyed, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -430,7 +430,7 @@ function EntryForm({
     setTripWarning(false);
     setBusy(true);
     setErrors([]);
-    const r = await keyed(submit)({ ...payload(), duplicateReason });
+    const r = await keyedAnswer(submit, "EntryForm.submit")({ ...payload(), duplicateReason });
     // On success the button stays busy until the next page shows (section 25.4).
     if (!r.ok) {
       setBusy(false);
@@ -442,7 +442,10 @@ function EntryForm({
     setDuplicates(null);
     if (areaReason.current && logOutsideArea && r.data.jobs.length) {
       // The reason is kept in each new order's history; a failure here never undoes the orders.
-      await keyed(logOutsideArea)({
+      await keyed(
+        logOutsideArea,
+        "EntryForm.logOutsideArea",
+      )({
         jobIds: r.data.jobs.map((j) => j.id),
         pinCode: areaReason.current.pin,
         reason: areaReason.current.reason,
@@ -499,7 +502,10 @@ function EntryForm({
     // undo the order: the job sheet says so and offers to add it there.
     let referralSaved = true;
     if (referral && referred && referrer && first) {
-      const saved = await keyed(referral.record)({
+      const saved = await keyed(
+        referral.record,
+        "EntryForm.referral.record",
+      )({
         jobId: first.id,
         kind: referrer.kind,
         referrerId: referrer.id,

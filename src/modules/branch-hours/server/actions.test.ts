@@ -30,7 +30,7 @@ beforeEach(() => {
 
 describe("branch hours server actions", () => {
   it("sends one door call with the week, closed days without times", async () => {
-    expect(await keyed(saveWeek)({ branchId: BRANCH, days })).toEqual({
+    expect(await keyed(saveWeek, "test")({ branchId: BRANCH, days })).toEqual({
       ok: true,
       data: { changed_days: 1 },
     });
@@ -46,26 +46,37 @@ describe("branch hours server actions", () => {
   });
 
   it("refuses malformed input before calling the database", async () => {
-    expect((await keyed(saveWeek)({ branchId: "nope", days })).ok).toBe(false);
-    expect((await keyed(saveWeek)({ branchId: BRANCH, days: days.slice(0, 6) })).ok).toBe(false);
+    expect((await keyed(saveWeek, "test")({ branchId: "nope", days })).ok).toBe(false);
+    expect((await keyed(saveWeek, "test")({ branchId: BRANCH, days: days.slice(0, 6) })).ok).toBe(
+      false,
+    );
     expect(
-      await keyed(saveWeek)({ branchId: BRANCH, days: days.map((d) => ({ ...d, opensAt: "9" })) }),
+      await keyed(
+        saveWeek,
+        "test",
+      )({ branchId: BRANCH, days: days.map((d) => ({ ...d, opensAt: "9" })) }),
     ).toEqual({ ok: false, errors: ["time_invalid"] });
-    expect(await keyed(addHoliday)({ branchId: BRANCH, on: "2031-02-30", name: "x" })).toEqual({
+    expect(
+      await keyed(addHoliday, "test")({ branchId: BRANCH, on: "2031-02-30", name: "x" }),
+    ).toEqual({
       ok: false,
       errors: ["date_invalid"],
     });
-    expect(await keyed(addHoliday)({ branchId: BRANCH, on: "2031-02-03", name: "  " })).toEqual({
+    expect(
+      await keyed(addHoliday, "test")({ branchId: BRANCH, on: "2031-02-03", name: "  " }),
+    ).toEqual({
       ok: false,
       errors: ["holiday_name_invalid"],
     });
-    expect((await keyed(removeHoliday)({ branchId: BRANCH, holidayId: "x" })).ok).toBe(false);
+    expect((await keyed(removeHoliday, "test")({ branchId: BRANCH, holidayId: "x" })).ok).toBe(
+      false,
+    );
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it("refuses when nobody is signed in", async () => {
     signedIn = false;
-    expect(await keyed(removeHoliday)({ branchId: BRANCH, holidayId: BRANCH })).toEqual({
+    expect(await keyed(removeHoliday, "test")({ branchId: BRANCH, holidayId: BRANCH })).toEqual({
       ok: false,
       errors: ["not_signed_in"],
     });
@@ -78,7 +89,7 @@ describe("branch hours server actions", () => {
       error: { hint: "holiday_exists", code: "23514" },
     } as never);
     expect(
-      await keyed(addHoliday)({ branchId: BRANCH, on: "2031-02-03", name: "Festival" }),
+      await keyed(addHoliday, "test")({ branchId: BRANCH, on: "2031-02-03", name: "Festival" }),
     ).toEqual({
       ok: false,
       errors: ["holiday_exists"],

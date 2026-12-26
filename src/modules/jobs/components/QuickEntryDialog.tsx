@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { ActionButton, Button, Dialog, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
@@ -60,7 +60,10 @@ export function QuickEntryDialog({
     }
     setBusy(true);
     setErrors([]);
-    const r = await keyed(submit)({
+    const r = await keyedAnswer(
+      submit,
+      "QuickEntryDialog.submit",
+    )({
       buttonId: button.id,
       branchId: branch,
       mobile: numberPending ? null : mobile.replace(/[^\d+]/g, ""),

@@ -23,7 +23,7 @@ export function NewOrderAlertToggle({
   async function change(next: boolean) {
     setBusy(true);
     setError(null);
-    const res = await keyed(save)(next).catch(() => null);
+    const res = await keyed(save, "NewOrderAlertToggle.save")(next).catch(() => null);
     setBusy(false);
     if (res?.ok) setOn(res.data.on);
     else setError(t(`access.admin.errors.${res?.errors[0] ?? "failed"}`));

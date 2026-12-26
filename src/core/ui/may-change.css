@@ -1,0 +1,11 @@
+/* A settings screen that a person may look at and not change (DL-6226). */
+.look-only {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.look-only__note {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-muted, inherit);
+}

@@ -13,5 +13,3 @@ export function PointsErrors({ errors }: { errors: PointsErrorKey[] }) {
     </div>
   );
 }
-
-export const newKey = () => crypto.randomUUID();

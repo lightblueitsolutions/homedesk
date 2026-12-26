@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe("retention actions", () => {
   it("saves with one door call carrying the session, the verified address and the limits", async () => {
-    expect(await keyed(saveRetention)(patch)).toEqual({
+    expect(await keyed(saveRetention, "test")(patch)).toEqual({
       ok: true,
       counts: { photos: 4, locationRows: 9 },
     });
@@ -58,34 +58,48 @@ describe("retention actions", () => {
 
   it("refuses anyone but the Owner before calling the database", async () => {
     access = { kind: "staff", isOwner: false, permissions: { "access.manage_settings": "all" } };
-    expect(await keyed(saveRetention)(patch)).toEqual({ ok: false, errors: ["not_allowed"] });
+    expect(await keyed(saveRetention, "test")(patch)).toEqual({
+      ok: false,
+      errors: ["not_allowed"],
+    });
     access = null;
-    expect(await keyed(saveRetention)(patch)).toEqual({ ok: false, errors: ["not_signed_in"] });
+    expect(await keyed(saveRetention, "test")(patch)).toEqual({
+      ok: false,
+      errors: ["not_signed_in"],
+    });
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it("checks the ranges before calling the database", async () => {
-    expect(await keyed(saveRetention)({ photoMonths: 2, locationHistoryDays: 31 })).toEqual({
-      ok: false,
-      errors: ["photo_months_invalid", "location_days_invalid"],
-    });
+    expect(await keyed(saveRetention, "test")({ photoMonths: 2, locationHistoryDays: 31 })).toEqual(
+      {
+        ok: false,
+        errors: ["photo_months_invalid", "location_days_invalid"],
+      },
+    );
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it("needs a live session", async () => {
     session = null;
-    expect(await keyed(saveRetention)(patch)).toEqual({ ok: false, errors: ["not_signed_in"] });
+    expect(await keyed(saveRetention, "test")(patch)).toEqual({
+      ok: false,
+      errors: ["not_signed_in"],
+    });
   });
 
   it("turns a database refusal into its rule key", async () => {
     result = { data: null, error: { hint: "location_days_invalid", code: "23514" } };
-    expect(await keyed(saveRetention)(patch)).toEqual({
+    expect(await keyed(saveRetention, "test")(patch)).toEqual({
       ok: false,
       errors: ["location_days_invalid"],
     });
     result = { data: null, error: { code: "42501" } };
-    expect(await keyed(saveRetention)(patch)).toEqual({ ok: false, errors: ["not_allowed"] });
+    expect(await keyed(saveRetention, "test")(patch)).toEqual({
+      ok: false,
+      errors: ["not_allowed"],
+    });
     result = { data: null, error: { code: "XX000" } };
-    expect(await keyed(saveRetention)(patch)).toEqual({ ok: false, errors: ["failed"] });
+    expect(await keyed(saveRetention, "test")(patch)).toEqual({ ok: false, errors: ["failed"] });
   });
 });

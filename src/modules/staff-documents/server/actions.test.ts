@@ -29,7 +29,7 @@ describe("opening a staff document", () => {
 
   it("asks the door first, then makes a 60-second link for the path it returned", async () => {
     door.mockResolvedValue({ ok: true, data: { storage_path: "t/staff/s/f.jpg" } });
-    const r = await keyed(openStaffDocument)(ID);
+    const r = await keyed(openStaffDocument, "test")(ID);
     expect(door).toHaveBeenCalledWith("open", { document_id: ID }, expect.any(String));
     expect(createSignedUrl).toHaveBeenCalledWith("t/staff/s/f.jpg", 60);
     expect(r).toEqual({ ok: true, data: { url: "https://x.test/sign?token=t" } });
@@ -37,13 +37,13 @@ describe("opening a staff document", () => {
 
   it("makes no link when the door refuses", async () => {
     door.mockResolvedValue({ ok: false, errors: ["not_found"] });
-    const r = await keyed(openStaffDocument)(ID);
+    const r = await keyed(openStaffDocument, "test")(ID);
     expect(createSignedUrl).not.toHaveBeenCalled();
     expect(r).toEqual({ ok: false, errors: ["not_found"] });
   });
 
   it("refuses a malformed id without calling anything", async () => {
-    const r = await keyed(openStaffDocument)("x");
+    const r = await keyed(openStaffDocument, "test")("x");
     expect(door).not.toHaveBeenCalled();
     expect(r.ok).toBe(false);
   });

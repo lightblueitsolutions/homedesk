@@ -8,7 +8,9 @@ const KEYED_OPS = ["reorder", "payment_default_all", "insert", "update"];
 export function createHttpSettingsRepository(): SettingsRepository {
   async function call(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
     // A change carries a one-time key, kept until an answer arrives (standard 1.3, DL-2402).
-    const one = KEYED_OPS.includes(payload.op as string) ? takeKey("settings", payload) : null;
+    const one = KEYED_OPS.includes(payload.op as string)
+      ? takeKey(`settings:${String(payload.op)}`, payload)
+      : null;
     let res: Response;
     try {
       res = await fetch("/api/settings", {
@@ -20,8 +22,8 @@ export function createHttpSettingsRepository(): SettingsRepository {
       // No answer at all (connection dropped): say so instead of blaming the details (DL-5102).
       throw new Error(t("settings.errors.offline"));
     }
-    one?.answered();
     const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+    one?.answered({ status: res.status, error: data.error });
     if (res.ok) return data as Record<string, unknown>;
     if (res.status === 401) {
       window.location.reload();

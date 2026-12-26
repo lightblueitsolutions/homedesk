@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -63,7 +63,10 @@ export function TeamFixDialog({
             doneLabel={false}
             onAction={async () => {
               const done = await run(() =>
-                keyed(correct)({
+                keyedAnswer(
+                  correct,
+                  "TeamFixDialog.correct",
+                )({
                   jobId,
                   assigned: assigned || null,
                   accompanying: team,

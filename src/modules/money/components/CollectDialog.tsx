@@ -5,6 +5,8 @@ import { useMemo, useRef, useState } from "react";
 import { ActionButton, Button, Dialog, Icon, Input, Select, Toggle } from "@/core/ui";
 import { Field } from "@/modules/customers/components/Field";
 import { t } from "@/core/i18n";
+import { HeldFields } from "@/core/ui/held-fields";
+import { refreshWhenReached } from "@/core/ui/refresh-when-reached";
 import {
   collectCheck,
   liveBills,
@@ -92,7 +94,7 @@ export function CollectDialog({
   const [isShort, setIsShort] = useState(false);
   const [shortReason, setShortReason] = useState("");
   const [requestKey] = useState(newKey);
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
 
   // Who has the money (review B2), as on the final-payment form: the person saving, someone else
   // on the job, or the external driver. It starts on whoever did the job, so a driver's cash goes
@@ -187,7 +189,7 @@ export function CollectDialog({
   // Closing without a save shows the newest bill: the office may have entered it meanwhile.
   const leave = () => {
     onClose();
-    router.refresh();
+    refreshWhenReached(router.refresh);
   };
   const save = async () => {
     const done = await run(async () => {
@@ -248,207 +250,212 @@ export function CollectDialog({
       }
     >
       <div ref={body} className="money-collect">
-        <div className="money-collect__due" aria-live="polite">
-          <span className="money-collect__due-label">{t("money.collect.toCollect")}</span>
-          <span className="money-collect__due-value">{money(Math.max(0, check.due))}</span>
-          {Number(payment.paid) > 0 ? (
-            <span className="money-muted">
-              {t("money.collect.alreadyPaid", { amount: money(payment.paid) })}
-            </span>
+        <HeldFields held={held}>
+          <div className="money-collect__due" aria-live="polite">
+            <span className="money-collect__due-label">{t("money.collect.toCollect")}</span>
+            <span className="money-collect__due-value">{money(Math.max(0, check.due))}</span>
+            {Number(payment.paid) > 0 ? (
+              <span className="money-muted">
+                {t("money.collect.alreadyPaid", { amount: money(payment.paid) })}
+              </span>
+            ) : null}
+            {check.due < 0 && !waitsForOffice && (!askInvoice || invoiceOk) ? (
+              <span className="money-strong">
+                {t("money.collect.goesBack", { amount: money(-check.due) })}
+              </span>
+            ) : null}
+          </div>
+
+          {waitsForOffice ? (
+            <p className="money-errors" role="alert">
+              {t("money.collect.waitsForOffice")}
+            </p>
           ) : null}
-          {check.due < 0 && !waitsForOffice && (!askInvoice || invoiceOk) ? (
-            <span className="money-strong">
-              {t("money.collect.goesBack", { amount: money(-check.due) })}
-            </span>
+          {bills.length ? (
+            <ul className="money-list" aria-label={t("money.collect.billTitle")}>
+              {bills.map((b) => (
+                <li key={b.id} className="money-item">
+                  <div className="money-item__main">
+                    <span className="money-muted">{t("money.collect.billTitle")}</span>
+                    <span className="money-strong">{b.number}</span>
+                    <span className="money-amount">{money(b.amount)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : null}
-        </div>
 
-        {waitsForOffice ? (
-          <p className="money-errors" role="alert">
-            {t("money.collect.waitsForOffice")}
-          </p>
-        ) : null}
-        {bills.length ? (
-          <ul className="money-list" aria-label={t("money.collect.billTitle")}>
-            {bills.map((b) => (
-              <li key={b.id} className="money-item">
-                <div className="money-item__main">
-                  <span className="money-muted">{t("money.collect.billTitle")}</span>
-                  <span className="money-strong">{b.number}</span>
-                  <span className="money-amount">{money(b.amount)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {askInvoice ? (
-          <fieldset className="money-collect__group">
-            <legend className="money-collect__legend">{t("money.collect.invoiceTitle")}</legend>
-            <p className="money-muted">{t("money.collect.invoiceHint")}</p>
-            <Field label={t("money.panel.invoiceNumber")} required>
-              <Input
-                value={invoiceNumber}
-                maxLength={60}
-                autoComplete="off"
-                onChange={(e) => setInvoiceNumber(e.target.value)}
-              />
-            </Field>
-            <AmountField
-              label={t("money.collect.invoiceAmount")}
-              value={invoiceAmount}
-              onChange={syncSingle}
-            />
-          </fieldset>
-        ) : null}
-
-        {check.due > 0 || lines.length ? (
-          <fieldset className="money-collect__group">
-            <legend className="money-collect__legend">{t("money.collect.paymentsTitle")}</legend>
-            {lines.map((l, i) => {
-              const mode = modes.find((m) => m.id === l.modeId);
-              return (
-                <div key={l.key} className="money-collect__line">
-                  <div className="money-collect__line-head">
-                    <span className="money-collect__line-title">
-                      {t("money.collect.line", { n: i + 1 })}
-                    </span>
-                    {lines.length > 1 ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={<Icon name="x" size={16} />}
-                        onClick={() => removeLine(l.key)}
-                      >
-                        {t("money.collect.removeLine")}
-                      </Button>
-                    ) : null}
-                  </div>
-                  <div
-                    className="money-collect__modes"
-                    role="radiogroup"
-                    aria-label={t("money.collect.modeOf", { n: i + 1 })}
-                  >
-                    {modes.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={l.modeId === m.id}
-                        disabled={l.modeId !== m.id && usedModes.has(m.id)}
-                        className={`money-choice__option${l.modeId === m.id ? " is-on" : ""}`}
-                        onClick={() => update(l.key, { modeId: m.id })}
-                      >
-                        {m.name}
-                      </button>
-                    ))}
-                  </div>
-                  <AmountField value={l.amount} onChange={(v) => update(l.key, { amount: v })} />
-                  {mode && !mode.is_cash_like && mode.base_key !== "pay_later" ? (
-                    <Field
-                      label={t("money.collect.reference")}
-                      hint={t("money.collect.referenceHint")}
-                    >
-                      <Input
-                        value={l.reference}
-                        maxLength={80}
-                        autoComplete="off"
-                        onChange={(e) => update(l.key, { reference: e.target.value })}
-                      />
-                    </Field>
-                  ) : null}
-                </div>
-              );
-            })}
-            {lines.length < MAX_LINES && freeMode ? (
-              <Button variant="secondary" icon={<Icon name="plus" size={16} />} onClick={addLine}>
-                {lines.length ? t("money.collect.addLine") : t("money.collect.addPayment")}
-              </Button>
-            ) : null}
-            {lines.length === 1 ? (
-              <Button variant="ghost" onClick={nothingNow}>
-                {t("money.collect.nothingNow")}
-              </Button>
-            ) : null}
-            <div
-              className={`money-collect__left${check.left === 0 ? " is-done" : ""}`}
-              aria-live="polite"
-            >
-              {check.left === 0
-                ? t("money.collect.allCovered")
-                : check.left > 0
-                  ? t("money.collect.left", { amount: money(check.left) })
-                  : t("money.collect.tooMuch", { amount: money(-check.left) })}
-            </div>
-            {canBeShort ? (
-              <>
-                <Toggle
-                  checked={isShort}
-                  onChange={setIsShort}
-                  label={t("money.collect.paidLess")}
-                  hint={t("money.collect.paidLessHint")}
-                />
-                {isShort ? (
-                  <>
-                    <div data-reason>
-                      {" "}
-                      <Field label={t("money.common.reason")} required>
-                        <Input
-                          value={shortReason}
-                          maxLength={300}
-                          onChange={(e) => setShortReason(e.target.value)}
-                        />
-                      </Field>
-                    </div>
-                    <p className="money-muted">
-                      {t("money.collect.staysDue", { amount: money(check.left) })}
-                    </p>
-                  </>
-                ) : null}
-              </>
-            ) : null}
-            {collectors.length > 1 && lines.length ? (
-              <Field
-                label={t("money.collect.whoHasMoney")}
-                hint={t("money.collect.whoHasMoneyHint")}
-              >
-                <Select
-                  value={collector}
-                  onChange={(e) => setCollector(e.target.value)}
-                  options={collectors}
+          {askInvoice ? (
+            <fieldset className="money-collect__group">
+              <legend className="money-collect__legend">{t("money.collect.invoiceTitle")}</legend>
+              <p className="money-muted">{t("money.collect.invoiceHint")}</p>
+              <Field label={t("money.panel.invoiceNumber")} required>
+                <Input
+                  value={invoiceNumber}
+                  maxLength={60}
+                  autoComplete="off"
+                  onChange={(e) => setInvoiceNumber(e.target.value)}
                 />
               </Field>
-            ) : null}
-          </fieldset>
-        ) : null}
+              <AmountField
+                label={t("money.collect.invoiceAmount")}
+                value={invoiceAmount}
+                onChange={syncSingle}
+              />
+            </fieldset>
+          ) : null}
 
-        {payLaterLine && payLaterState === "override" ? (
-          <Field label={t("money.payLater.overrideReason")} required>
-            <Input value={override} maxLength={300} onChange={(e) => setOverride(e.target.value)} />
-          </Field>
-        ) : null}
-        {payLaterLine && (payLaterState === "over_limit" || payLaterState === "off") ? (
-          <p className="money-errors" role="alert">
-            {t(
-              payLaterState === "off"
-                ? "money.errors.pay_later_off"
-                : "money.errors.pay_later_over_limit",
-            )}
-          </p>
-        ) : null}
+          {check.due > 0 || lines.length ? (
+            <fieldset className="money-collect__group">
+              <legend className="money-collect__legend">{t("money.collect.paymentsTitle")}</legend>
+              {lines.map((l, i) => {
+                const mode = modes.find((m) => m.id === l.modeId);
+                return (
+                  <div key={l.key} className="money-collect__line">
+                    <div className="money-collect__line-head">
+                      <span className="money-collect__line-title">
+                        {t("money.collect.line", { n: i + 1 })}
+                      </span>
+                      {lines.length > 1 ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={<Icon name="x" size={16} />}
+                          onClick={() => removeLine(l.key)}
+                        >
+                          {t("money.collect.removeLine")}
+                        </Button>
+                      ) : null}
+                    </div>
+                    <div
+                      className="money-collect__modes"
+                      role="radiogroup"
+                      aria-label={t("money.collect.modeOf", { n: i + 1 })}
+                    >
+                      {modes.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={l.modeId === m.id}
+                          disabled={l.modeId !== m.id && usedModes.has(m.id)}
+                          className={`money-choice__option${l.modeId === m.id ? " is-on" : ""}`}
+                          onClick={() => update(l.key, { modeId: m.id })}
+                        >
+                          {m.name}
+                        </button>
+                      ))}
+                    </div>
+                    <AmountField value={l.amount} onChange={(v) => update(l.key, { amount: v })} />
+                    {mode && !mode.is_cash_like && mode.base_key !== "pay_later" ? (
+                      <Field
+                        label={t("money.collect.reference")}
+                        hint={t("money.collect.referenceHint")}
+                      >
+                        <Input
+                          value={l.reference}
+                          maxLength={80}
+                          autoComplete="off"
+                          onChange={(e) => update(l.key, { reference: e.target.value })}
+                        />
+                      </Field>
+                    ) : null}
+                  </div>
+                );
+              })}
+              {lines.length < MAX_LINES && freeMode ? (
+                <Button variant="secondary" icon={<Icon name="plus" size={16} />} onClick={addLine}>
+                  {lines.length ? t("money.collect.addLine") : t("money.collect.addPayment")}
+                </Button>
+              ) : null}
+              {lines.length === 1 ? (
+                <Button variant="ghost" onClick={nothingNow}>
+                  {t("money.collect.nothingNow")}
+                </Button>
+              ) : null}
+              <div
+                className={`money-collect__left${check.left === 0 ? " is-done" : ""}`}
+                aria-live="polite"
+              >
+                {check.left === 0
+                  ? t("money.collect.allCovered")
+                  : check.left > 0
+                    ? t("money.collect.left", { amount: money(check.left) })
+                    : t("money.collect.tooMuch", { amount: money(-check.left) })}
+              </div>
+              {canBeShort ? (
+                <>
+                  <Toggle
+                    checked={isShort}
+                    onChange={setIsShort}
+                    label={t("money.collect.paidLess")}
+                    hint={t("money.collect.paidLessHint")}
+                  />
+                  {isShort ? (
+                    <>
+                      <div data-reason>
+                        {" "}
+                        <Field label={t("money.common.reason")} required>
+                          <Input
+                            value={shortReason}
+                            maxLength={300}
+                            onChange={(e) => setShortReason(e.target.value)}
+                          />
+                        </Field>
+                      </div>
+                      <p className="money-muted">
+                        {t("money.collect.staysDue", { amount: money(check.left) })}
+                      </p>
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+              {collectors.length > 1 && lines.length ? (
+                <Field
+                  label={t("money.collect.whoHasMoney")}
+                  hint={t("money.collect.whoHasMoneyHint")}
+                >
+                  <Select
+                    value={collector}
+                    onChange={(e) => setCollector(e.target.value)}
+                    options={collectors}
+                  />
+                </Field>
+              ) : null}
+            </fieldset>
+          ) : null}
 
-        {withNote ? (
-          <Field label={t("money.collect.note")} hint={t("money.collect.noteHint")}>
-            <textarea
-              className="money-textarea"
-              rows={2}
-              maxLength={1000}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </Field>
-        ) : null}
+          {payLaterLine && payLaterState === "override" ? (
+            <Field label={t("money.payLater.overrideReason")} required>
+              <Input
+                value={override}
+                maxLength={300}
+                onChange={(e) => setOverride(e.target.value)}
+              />
+            </Field>
+          ) : null}
+          {payLaterLine && (payLaterState === "over_limit" || payLaterState === "off") ? (
+            <p className="money-errors" role="alert">
+              {t(
+                payLaterState === "off"
+                  ? "money.errors.pay_later_off"
+                  : "money.errors.pay_later_over_limit",
+              )}
+            </p>
+          ) : null}
 
+          {withNote ? (
+            <Field label={t("money.collect.note")} hint={t("money.collect.noteHint")}>
+              <textarea
+                className="money-textarea"
+                rows={2}
+                maxLength={1000}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </Field>
+          ) : null}
+        </HeldFields>
         <MoneyErrors errors={errors} />
       </div>
     </Dialog>

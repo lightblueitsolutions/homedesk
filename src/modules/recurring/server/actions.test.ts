@@ -45,11 +45,11 @@ describe("the recurring order actions", () => {
   it("do nothing for somebody who is not signed in as staff", async () => {
     who = null;
     const all = await Promise.all([
-      keyed(a.createPlan)(person.customer, input()),
-      keyed(a.setPlanState)(PLAN_ID, "pause", "On holiday"),
-      keyed(a.finishItem)(ITEM_ID),
-      keyed(a.prepareApproval)(file as never),
-      keyed(a.saveMaxMonths)(6),
+      keyed(a.createPlan, "test")(person.customer, input()),
+      keyed(a.setPlanState, "test")(PLAN_ID, "pause", "On holiday"),
+      keyed(a.finishItem, "test")(ITEM_ID),
+      keyed(a.prepareApproval, "test")(file as never),
+      keyed(a.saveMaxMonths, "test")(6),
     ]);
     expect(all.every((r) => !r.ok && r.errors[0] === "not_signed_in")).toBe(true);
     expect(await a.approvalLink("t1/customers/x.pdf")).toBeNull();
@@ -58,7 +58,7 @@ describe("the recurring order actions", () => {
   });
 
   it("send the form as typed, with nothing the form does not have", async () => {
-    await keyed(a.createPlan)(person.customer, { ...input(), tenant_id: "other" } as never);
+    await keyed(a.createPlan, "test")(person.customer, { ...input(), tenant_id: "other" } as never);
     expect(sent().action).toBe("create");
     expect(sent().args).toMatchObject({
       customer_id: person.customer,
@@ -71,13 +71,13 @@ describe("the recurring order actions", () => {
 
   it("refuse a shape the screens never send before the database is asked", async () => {
     const bad = await Promise.all([
-      keyed(a.createPlan)("nobody", input()),
-      keyed(a.createPlan)(person.customer, { ...input(), needs_text: 5 } as never),
-      keyed(a.setPlanState)(PLAN_ID, "delete" as never, "x"),
-      keyed(a.changeDate)(PLAN_ID, "2027-02-30", null, "x"),
-      keyed(a.recordCall)({ itemId: null, planId: null } as never),
-      keyed(a.openMessage)({ planId: PLAN_ID }, "cancelled" as never),
-      keyed(a.saveMaxMonths)(2.5),
+      keyed(a.createPlan, "test")("nobody", input()),
+      keyed(a.createPlan, "test")(person.customer, { ...input(), needs_text: 5 } as never),
+      keyed(a.setPlanState, "test")(PLAN_ID, "delete" as never, "x"),
+      keyed(a.changeDate, "test")(PLAN_ID, "2027-02-30", null, "x"),
+      keyed(a.recordCall, "test")({ itemId: null, planId: null } as never),
+      keyed(a.openMessage, "test")({ planId: PLAN_ID }, "cancelled" as never),
+      keyed(a.saveMaxMonths, "test")(2.5),
     ]);
     expect(bad.every((r) => !r.ok)).toBe(true);
     expect(rpc).not.toHaveBeenCalled();
@@ -85,7 +85,10 @@ describe("the recurring order actions", () => {
 
   it("keep a reason only for a no", async () => {
     const base = { itemId: ITEM_ID, planId: null, nextCallAt: null, callBackOn: "2027-06-01" };
-    await keyed(a.recordCall)({
+    await keyed(
+      a.recordCall,
+      "test",
+    )({
       ...base,
       outcome: "confirmed",
       declinedReason: "price",
@@ -98,7 +101,10 @@ describe("the recurring order actions", () => {
       reason: null,
       call_back_on: null,
     });
-    await keyed(a.recordCall)({
+    await keyed(
+      a.recordCall,
+      "test",
+    )({
       ...base,
       outcome: "declined",
       declinedReason: "price",
@@ -108,7 +114,7 @@ describe("the recurring order actions", () => {
   });
 
   it("record the file before storage gives a place for it, inside this company and customer", async () => {
-    const r = await keyed(a.prepareApproval)(file as never);
+    const r = await keyed(a.prepareApproval, "test")(file as never);
     expect(r.ok).toBe(true);
     expect(sent().action).toBe("file_add");
     const path = String(sent().args.storage_path);
@@ -117,9 +123,12 @@ describe("the recurring order actions", () => {
     );
     expect(upload).toHaveBeenCalledWith(path);
     plan = null;
-    const none = await keyed(a.prepareApproval)(file as never);
+    const none = await keyed(a.prepareApproval, "test")(file as never);
     expect(none).toEqual({ ok: false, errors: ["plan_not_found"] });
-    const wrong = await keyed(a.prepareApproval)({ ...file, mimeType: "text/html" } as never);
+    const wrong = await keyed(
+      a.prepareApproval,
+      "test",
+    )({ ...file, mimeType: "text/html" } as never);
     expect(wrong).toEqual({ ok: false, errors: ["file_type_invalid"] });
     expect(upload).toHaveBeenCalledTimes(1);
   });
@@ -132,7 +141,7 @@ describe("the recurring order actions", () => {
 
   it("give back the refusal of the database as a key the screen has words for", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { hint: "date_closed", code: "P0001" } });
-    const r = await keyed(a.changeDate)(PLAN_ID, "2027-02-05", "2027-02-07", "On holiday");
+    const r = await keyed(a.changeDate, "test")(PLAN_ID, "2027-02-05", "2027-02-07", "On holiday");
     expect(r).toEqual({ ok: false, errors: ["date_closed"] });
   });
 });

@@ -215,6 +215,7 @@ export const FIELD_ERROR_KEYS = [
   "verified_waits",
   "verification_not_approved",
   "verification_required",
+  "request_key_used",
 ] as const;
 export type FieldErrorKey =
   (typeof FIELD_ERROR_KEYS)[number] | "failed" | "offline" | "photo_waiting";

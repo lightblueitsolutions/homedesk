@@ -1,6 +1,7 @@
 "use client";
 import type { WithKey } from "@/core/idempotency/keyed";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
+import { useOnce } from "@/core/idempotency/use-once";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -99,6 +100,7 @@ export function WorkspaceHome({
   actions: WorkspaceHomeActions;
 }) {
   const [switching, go_] = useSoftNavigate();
+  const once = useOnce();
   const [board, setBoard] = useState(initialBoard);
   const [refreshing, setRefreshing] = useState(false);
   const [newLeads, setNewLeads] = useState(0);
@@ -158,7 +160,7 @@ export function WorkspaceHome({
     toast.error(errs.map((e) => t(`jobs.errors.${e}`)).join(" "));
 
   const confirm = async (job: BoardJob) => {
-    const r = await keyed(actions.confirm)(job.id);
+    const r = await keyedAnswer(actions.confirm, "WorkspaceHome.confirm")(job.id);
     if (!r.ok) showErrors(r.errors);
     else toast.success(t("jobs.home.confirmed", { number: job.job_number }));
     await refresh();
@@ -294,7 +296,11 @@ export function WorkspaceHome({
           pendingStrip={pendingStrip}
           onSwitchDelivered={async (on) => {
             if (!actions.setDeliveredColumn) return;
-            const r = await keyed(actions.setDeliveredColumn)({ workspaceId, on });
+            const save = actions.setDeliveredColumn;
+            const r = await once(({ requestKey, ...choice }) => save(choice, requestKey), {
+              workspaceId,
+              on,
+            });
             if (!r.ok) showErrors(r.errors);
             await refresh();
           }}

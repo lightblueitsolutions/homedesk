@@ -1,14 +1,14 @@
 "use client";
 
+import { useOnce } from "@/core/idempotency/use-once";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ActionButton, Button, Card, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
   NOTE_REQUIRED,
-  newKey,
   nextStatuses,
   type ComplaintDetail,
   type ComplaintErrorKey,
@@ -77,7 +77,10 @@ export function ComplaintDetailScreen({
   const router = useRouter();
   const formats = useFormats();
   const c = detail.complaint;
-  const key = useRef(newKey());
+  // A note, a step and a hand-over are separate things: one that is saved says nothing of another.
+  const once = useOnce();
+  const onceNote = useOnce();
+  const onceAssign = useOnce();
   const [move, setMove] = useState<ComplaintStatus | null>(null);
   const [moveNote, setMoveNote] = useState("");
   const [note, setNote] = useState("");
@@ -86,13 +89,17 @@ export function ComplaintDetailScreen({
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<ComplaintErrorKey[]>([]);
 
-  const run = async (go: () => Promise<ComplaintsResult<unknown>>, after: () => void) => {
+  const run = async (
+    what: object,
+    go: (key: string) => Promise<ComplaintsResult<unknown>>,
+    after: () => void,
+    send = once,
+  ) => {
     setBusy(true);
     setErrors([]);
-    const r = await go();
+    const r = await send((i) => go(i.requestKey), what);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
-    key.current = newKey();
     after();
     router.refresh();
   };
@@ -199,7 +206,8 @@ export function ComplaintDetailScreen({
                       return;
                     }
                     void run(
-                      () => actions.setStatus(c.id, s, "", key.current),
+                      { to: s },
+                      (key) => actions.setStatus(c.id, s, "", key),
                       () => setMove(null),
                     );
                   }}
@@ -234,7 +242,8 @@ export function ComplaintDetailScreen({
                     disabled={busy}
                     onAction={() =>
                       run(
-                        () => actions.setStatus(c.id, move, moveNote, key.current),
+                        { to: move, moveNote },
+                        (key) => actions.setStatus(c.id, move, moveNote, key),
                         () => {
                           setMove(null);
                           setMoveNote("");
@@ -267,8 +276,10 @@ export function ComplaintDetailScreen({
                 disabled={busy || !note.trim()}
                 onAction={() =>
                   run(
-                    () => actions.addNote(c.id, note, key.current),
+                    { note },
+                    (key) => actions.addNote(c.id, note, key),
                     () => setNote(""),
+                    onceNote,
                   )
                 }
               >
@@ -303,11 +314,13 @@ export function ComplaintDetailScreen({
                   disabled={busy || !assignTo}
                   onAction={() =>
                     run(
-                      () => actions.assign(c.id, assignTo, assignNote, key.current),
+                      { assignTo, assignNote },
+                      (key) => actions.assign(c.id, assignTo, assignNote, key),
                       () => {
                         setAssignTo("");
                         setAssignNote("");
                       },
+                      onceAssign,
                     )
                   }
                 >

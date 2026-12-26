@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { ActionButton, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -35,7 +35,7 @@ export function AutoClosePanel({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await keyed(save)({ isOn: on, at: time });
+    const r = await keyedAnswer(save, "AutoClosePanel.save")({ isOn: on, at: time });
     setBusy(false);
     if (!r.ok) setErrors(r.errors);
     else {

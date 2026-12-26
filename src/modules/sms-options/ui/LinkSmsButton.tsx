@@ -1,5 +1,6 @@
 "use client";
 
+import { answered, isUnanswered } from "@/core/idempotency/keyed";
 import { useRef, useState } from "react";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -32,8 +33,9 @@ export function LinkSmsButton({
     setBusy(true);
     setErrors([]);
     setSent(false);
-    const r = await send({ jobId, requestKey: key.current });
-    key.current = null;
+    const requestKey = key.current;
+    const r = await answered(() => send({ jobId, requestKey }));
+    if (!isUnanswered(r)) key.current = null;
     setBusy(false);
     if (r.ok) {
       setSent(true);

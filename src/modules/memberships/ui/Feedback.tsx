@@ -14,5 +14,3 @@ export function MembershipErrors({ errors }: { errors: MembershipErrorKey[] }) {
     </div>
   );
 }
-
-export const newKey = () => crypto.randomUUID();

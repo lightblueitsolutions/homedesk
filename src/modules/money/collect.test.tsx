@@ -295,8 +295,14 @@ describe("CollectDialog: who enters the bill and what if the customer pays less 
       payment: { ...due, needs_invoice: true, balance_due: 0 },
       panel: { ...billed, invoice_rows: [] } as unknown as JobPanel,
     });
+    // It asks first whether the server can be reached: without a connection a refresh leaves the page.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}")),
+    );
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
-    expect(router.refresh).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
+    vi.unstubAllGlobals();
     cleanup();
     router.refresh.mockClear();
     show({ action: vi.fn().mockResolvedValue({ ok: false, errors: ["due_changed"] }) });

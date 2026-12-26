@@ -19,8 +19,8 @@ export async function postLocate<T = Record<string, unknown>>(
       body: JSON.stringify(one ? { ...body, requestKey: one.key } : body),
       cache: "no-store",
     });
-    one?.answered();
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    one?.answered({ status: res.status, error: json.error });
     if (!res.ok) return { ok: false, error: locateErrorKey(json.error as string) };
     return { ok: true, data: json as T };
   } catch {

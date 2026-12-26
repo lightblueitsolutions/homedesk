@@ -1,5 +1,7 @@
 "use client";
+import { useOnce } from "@/core/idempotency/use-once";
 
+import { readOrSay, sayNoConnection } from "@/core/ui/no-connection";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Card, Input, PageHeader, Select } from "@/core/ui";
@@ -8,7 +10,6 @@ import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import {
   PRIORITIES,
-  newKey,
   type ComplaintErrorKey,
   type ComplaintOptions,
   type ComplaintsResult,
@@ -67,7 +68,7 @@ export function NewComplaintScreen({
 }) {
   const router = useRouter();
   const formats = useFormats();
-  const key = useRef(newKey());
+  const once = useOnce();
   const [customer, setCustomer] = useState<CustomerPick | null>(context.customer);
   const [query, setQuery] = useState("");
   const [picks, setPicks] = useState<CustomerPick[]>([]);
@@ -106,23 +107,29 @@ export function NewComplaintScreen({
   }, [fromJob, customerId, customerOrders]);
 
   // A different branch has its own people to give the complaint to.
-  const loaded = useRef(initialBranchId);
+  const loaded = useRef(initialOptions ? initialBranchId : "");
+  const latest = useRef(0);
+  const [asking, setAsking] = useState(false);
+  const [askAgain, setAskAgain] = useState(0);
   useEffect(() => {
     if (fromJob || !where || where === loaded.current) return;
     loaded.current = where;
-    let live = true;
-    void optionsFor(where).then((o) => {
-      if (!live) return;
+    const turn = ++latest.current;
+    void (async () => {
+      setAsking(true);
+      const o = await readOrSay(optionsFor(where));
+      // Only the latest question counts; it alone frees the button.
+      if (turn !== latest.current) return;
+      setAsking(false);
       setOptions(o);
+      // Nothing came: the button below asks for this location's lists once more.
+      if (!o) loaded.current = "";
       setStaffId(o?.default_staff_id ?? "");
       setCategoryId((c) =>
         o?.categories.some((x) => x.id === c) ? c : (o?.categories[0]?.id ?? ""),
       );
-    });
-    return () => {
-      live = false;
-    };
-  }, [where, fromJob, optionsFor]);
+    })();
+  }, [where, fromJob, optionsFor, askAgain]);
 
   // Search for the customer after a pause in typing.
   useEffect(() => {
@@ -131,7 +138,7 @@ export function NewComplaintScreen({
     const id = setTimeout(() => {
       void searchCustomers(query).then((r) => {
         if (live) setPicks(r);
-      });
+      }, sayNoConnection);
     }, 250);
     return () => {
       live = false;
@@ -145,8 +152,7 @@ export function NewComplaintScreen({
     if (!description.trim()) return setErrors(["description_required"]);
     setBusy(true);
     setErrors([]);
-    const r = await submit({
-      requestKey: key.current,
+    const r = await once(submit, {
       customerId: customer.id,
       branchId: fromJob || order ? null : branchId,
       jobId: context.job?.id ?? order?.id ?? null,
@@ -346,6 +352,18 @@ export function NewComplaintScreen({
           </div>
         </div>
         <ComplaintsErrors errors={errors} />
+        {!options && !fromJob ? (
+          <div className="cmp-row">
+            <p className="cmp-notice">{t("complaints.new.listsMissing")}</p>
+            <Button
+              variant="secondary"
+              disabled={asking || !where}
+              onClick={() => setAskAgain((n) => n + 1)}
+            >
+              {t("complaints.new.listsAgain")}
+            </Button>
+          </div>
+        ) : null}
         <div className="cmp-actions">
           <Button variant="ghost" onClick={() => router.back()}>
             {t("complaints.common.cancel")}

@@ -77,6 +77,19 @@ describe("Terminology screen", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/Only the Super Admin/);
   });
 
+  it("says so when no answer comes, and can be pressed again (DL-6225)", async () => {
+    const save = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    save.mockResolvedValueOnce({ ok: true });
+    render(<TerminologyScreen initial={words} canEdit save={save} />);
+    fireEvent.change(screen.getByLabelText("Customer: One"), { target: { value: "Member" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save words" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/connection/i);
+    fireEvent.click(screen.getByRole("button", { name: "Save words" }));
+    expect(await screen.findByRole("button", { name: "Saved" })).toBeTruthy();
+    // The same key, so the words cannot be saved twice.
+    expect(save.mock.calls[1]![1]).toBe(save.mock.calls[0]![1]);
+  });
+
   it("is read only for everyone but the Super Admin", () => {
     render(<TerminologyScreen initial={words} canEdit={false} save={vi.fn()} />);
     expect((screen.getByLabelText("Location: One") as HTMLInputElement).disabled).toBe(true);

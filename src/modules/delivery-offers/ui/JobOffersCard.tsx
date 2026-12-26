@@ -1,5 +1,6 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
+import { useOnce } from "@/core/idempotency/use-once";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -8,7 +9,7 @@ import { Badge, Button, Dialog, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { type JobOffers, type OffersResult } from "../model";
-import { OffersErrors, newKey, useOffersAction } from "./shared";
+import { OffersErrors, useOffersAction } from "./shared";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface JobOffersActions {
@@ -49,7 +50,8 @@ export function JobOffersCard({
   const money = (n: number) => formats.money(n, currency);
   const urgent = useOffersAction();
   const decide = useOffersAction();
-  const [key, setKey] = useState(newKey);
+  // Each choice has its own key: "off" after an unanswered "on" is never answered as the "on".
+  const once = useOnce();
   const [askReason, setAskReason] = useState(false);
   const [reason, setReason] = useState("");
   const [declining, setDeclining] = useState(false);
@@ -58,10 +60,9 @@ export function JobOffersCard({
 
   const setUrgent = async (on: boolean, why: string | null) => {
     const ok = await urgent.run(() =>
-      actions.setUrgent({ jobIds: [data.job_id], isUrgent: on, reason: why, requestKey: key }),
+      once(actions.setUrgent, { jobIds: [data.job_id], isUrgent: on, reason: why }),
     );
     if (ok) {
-      setKey(newKey());
       setAskReason(false);
       setReason("");
       router.refresh();
@@ -162,7 +163,10 @@ export function JobOffersCard({
                 onClick={() =>
                   void decide
                     .run(() =>
-                      keyed(actions.decideCompensation)({
+                      keyedAnswer(
+                        actions.decideCompensation,
+                        "JobOffersCard.decideCompensation",
+                      )({
                         compensationId: comp.id,
                         approve: true,
                         reason: null,
@@ -224,7 +228,10 @@ export function JobOffersCard({
                 onClick={() =>
                   void decide
                     .run(() =>
-                      keyed(actions.decideCompensation)({
+                      keyedAnswer(
+                        actions.decideCompensation,
+                        "JobOffersCard.decideCompensation",
+                      )({
                         compensationId: comp.id,
                         approve: false,
                         reason: declineReason,

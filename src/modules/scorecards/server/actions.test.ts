@@ -32,7 +32,7 @@ const sent = () => (rpc.mock.calls[0] as unknown as [string, Record<string, unkn
 
 describe("saving the scorecards", () => {
   it("sends one call with the session, the verified address and a one-time key", async () => {
-    expect(await keyed(saveScorecards)({ deliveryWeight: 70, leaderboard: true })).toEqual({
+    expect(await keyed(saveScorecards, "test")({ deliveryWeight: 70, leaderboard: true })).toEqual({
       ok: true,
     });
     expect(rpc).toHaveBeenCalledOnce();
@@ -46,17 +46,19 @@ describe("saving the scorecards", () => {
   });
 
   it("refuses everyone but the Owner, and wrong weights, before the database", async () => {
-    expect(await keyed(saveScorecards)({ deliveryWeight: 101, leaderboard: true })).toEqual({
-      ok: false,
-      errors: ["weight_invalid"],
-    });
+    expect(await keyed(saveScorecards, "test")({ deliveryWeight: 101, leaderboard: true })).toEqual(
+      {
+        ok: false,
+        errors: ["weight_invalid"],
+      },
+    );
     access = { kind: "staff", isOwner: false, permissions: { "access.manage_settings": "all" } };
-    expect(await keyed(saveScorecards)({ deliveryWeight: 50, leaderboard: true })).toEqual({
+    expect(await keyed(saveScorecards, "test")({ deliveryWeight: 50, leaderboard: true })).toEqual({
       ok: false,
       errors: ["not_allowed"],
     });
     access = null;
-    expect(await keyed(saveScorecards)({ deliveryWeight: 50, leaderboard: true })).toEqual({
+    expect(await keyed(saveScorecards, "test")({ deliveryWeight: 50, leaderboard: true })).toEqual({
       ok: false,
       errors: ["not_signed_in"],
     });
@@ -65,26 +67,28 @@ describe("saving the scorecards", () => {
 
   it("puts a refusal of the database in words", async () => {
     result = { data: null, error: { hint: "weight_invalid", code: "P0001" } };
-    expect(await keyed(saveScorecards)({ deliveryWeight: 50, leaderboard: false })).toEqual({
-      ok: false,
-      errors: ["weight_invalid"],
-    });
+    expect(await keyed(saveScorecards, "test")({ deliveryWeight: 50, leaderboard: false })).toEqual(
+      {
+        ok: false,
+        errors: ["weight_invalid"],
+      },
+    );
   });
 });
 
 describe("the saves of the win-back list", () => {
   it("names the caller, or nobody", async () => {
-    await keyed(assignWinBack)({ itemId: item, staffId: person });
+    await keyed(assignWinBack, "test")({ itemId: item, staffId: person });
     expect(sent()).toMatchObject({
       p_door: "leads_action",
       p_action: "assign_item",
       p_args: { item_id: item, staff_id: person },
     });
     rpc.mockClear();
-    await keyed(assignWinBack)({ itemId: item, staffId: null });
+    await keyed(assignWinBack, "test")({ itemId: item, staffId: null });
     expect(sent()).toMatchObject({ p_args: { item_id: item, staff_id: null } });
     rpc.mockClear();
-    expect(await keyed(assignWinBack)({ itemId: item })).toEqual({
+    expect(await keyed(assignWinBack, "test")({ itemId: item })).toEqual({
       ok: false,
       errors: ["value_invalid"],
     });
@@ -92,19 +96,19 @@ describe("the saves of the win-back list", () => {
   });
 
   it("saves the Owner's rule, and nobody else's", async () => {
-    await keyed(saveWinBack)({ lapseDays: 90, perWorkspace: true });
+    await keyed(saveWinBack, "test")({ lapseDays: 90, perWorkspace: true });
     expect(sent()).toMatchObject({
       p_door: "leads_action",
       p_action: "save_win_back",
       p_args: { lapse_days: 90, per_workspace: true },
     });
     rpc.mockClear();
-    expect(await keyed(saveWinBack)({ lapseDays: 731, perWorkspace: true })).toEqual({
+    expect(await keyed(saveWinBack, "test")({ lapseDays: 731, perWorkspace: true })).toEqual({
       ok: false,
       errors: ["lapse_days_invalid"],
     });
     access = { kind: "staff", isOwner: false, permissions: {} };
-    expect(await keyed(saveWinBack)({ lapseDays: 90, perWorkspace: true })).toEqual({
+    expect(await keyed(saveWinBack, "test")({ lapseDays: 90, perWorkspace: true })).toEqual({
       ok: false,
       errors: ["not_allowed"],
     });

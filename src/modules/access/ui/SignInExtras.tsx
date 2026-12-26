@@ -1,4 +1,5 @@
 "use client";
+import { answered } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -24,7 +25,7 @@ export function MyUsernameForm({
   async function submit() {
     setBusy(true);
     setMessage(null);
-    const res = await save(value);
+    const res = await answered(() => save(value));
     setBusy(false);
     setMessage(
       res.ok
@@ -88,9 +89,9 @@ export function MobileSignInToggle({
   async function change(next: boolean) {
     setError(null);
     setPeople([]);
-    const res = await save(next).catch(() => null);
-    if (!res?.ok) {
-      setError(t(`access.admin.errors.${res?.errors[0] ?? "failed"}`));
+    const res = await answered(() => save(next));
+    if (!res.ok) {
+      setError(t(`access.admin.errors.${res.errors[0] ?? "failed"}`));
       return;
     }
     setOn(res.data.is_mobile_sign_in_on);

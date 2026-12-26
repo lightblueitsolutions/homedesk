@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton, Button, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import {
   DATE_FORMATS,
   NUMBER_FORMATS,
@@ -132,7 +132,10 @@ export function BranchFormatPanel({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await keyed(save)({ branchId, usesOwnFormat: on, ...v });
+    const r = await keyedAnswer(
+      save,
+      "BranchFormatPanel.save",
+    )({ branchId, usesOwnFormat: on, ...v });
     setBusy(false);
     if (!r.ok) {
       setErrors(r.errors);

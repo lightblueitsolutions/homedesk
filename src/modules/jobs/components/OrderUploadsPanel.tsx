@@ -1,5 +1,6 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { sayNoConnection } from "@/core/ui/no-connection";
+import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRef, useState } from "react";
@@ -54,7 +55,7 @@ export function OrderUploadsPanel({
     setBusy(true);
     setErrors([]);
     setTooBig(null);
-    const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+    const r = await answered(fn);
     if (!r.ok) {
       setBusy(false);
       setErrors(r.errors);
@@ -91,7 +92,7 @@ export function OrderUploadsPanel({
   const view = (path: string) =>
     void actions.fileLink(path).then((url) => {
       if (url) window.open(url, "_blank", "noopener,noreferrer");
-    });
+    }, sayNoConnection);
 
   const titleId = `order-uploads-${jobId}`;
   return (
@@ -220,9 +221,12 @@ export function OrderUploadsPanel({
               busy={busy}
               doneLabel={false}
               onAction={() =>
-                run(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
-                  (ok) => ok && setRemoving(null),
-                )
+                run(() =>
+                  keyedAnswer(
+                    actions.remove,
+                    "OrderUploadsPanel.remove",
+                  )({ attachmentId: removing!, reason }),
+                ).then((ok) => ok && setRemoving(null))
               }
             >
               {t("jobs.uploads.remove")}

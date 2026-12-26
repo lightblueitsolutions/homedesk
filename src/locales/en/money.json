@@ -340,7 +340,7 @@
     "verification_required": "This job must pass Verification first.",
     "verification_not_approved": "Approve the verification first.",
     "cancel_pending": "A cancellation is waiting for approval.",
-    "stage_invalid": "Choose another stage of this workspace.",
+    "stage_invalid": "The order has changed in the meantime, so this step is no longer possible. Look where it is now.",
     "due_changed": "The amount to collect has changed since this window opened. Close it and open it again.",
     "invoice_exists": "Someone has already entered the invoice. Close this window and open it again.",
     "free_delivery_active": "This customer has free delivery, so no delivery fee can be charged.",

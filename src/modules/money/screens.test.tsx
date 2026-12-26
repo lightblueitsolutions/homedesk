@@ -270,6 +270,36 @@ describe("payment panel on the job sheet", () => {
     expect(screen.getByRole("button", { name: "Save payment" })).toBeTruthy();
   });
 
+  it("holds the typed amount while no answer came, so a changed one is never taken as the first (DL-6225)", async () => {
+    const recordPayment = vi.fn<(input: unknown) => Promise<ReturnType<typeof ok>>>(async () =>
+      ok({ id: "p9" }),
+    );
+    recordPayment.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(
+      <PaymentPanel
+        panel={panel()}
+        currency="INR"
+        actions={panelActions({ recordPayment: recordPayment as never })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Take advance" }));
+    fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: "500" } });
+    const save = () => screen.getByRole("button", { name: "Save payment" });
+    await act(async () => {
+      fireEvent.click(save());
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(/No answer came back/);
+    expect(screen.getByText(/stays as it is until an answer comes/)).toBeTruthy();
+    expect(screen.getByLabelText(/Amount/).matches(":disabled")).toBe(true);
+    // The same press again: the same amount and the same key, and the answer frees the form.
+    await act(async () => {
+      fireEvent.click(save());
+    });
+    expect(recordPayment).toHaveBeenCalledTimes(2);
+    expect(recordPayment.mock.calls[1]![0]).toEqual(recordPayment.mock.calls[0]![0]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("hides final and advance when only the assigned person may take them, and says why", () => {
     render(
       <PaymentPanel

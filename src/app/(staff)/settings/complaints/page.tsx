@@ -1,3 +1,5 @@
+import { MayChange } from "@/core/ui/may-change";
+import { maySetting } from "@/core/permissions/settings-access";
 import type { Metadata } from "next";
 import { requireScreen } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
@@ -20,11 +22,13 @@ export default async function ComplaintSettingsPage() {
     loadCategories(db),
   ]);
   return (
-    <ComplaintSettingsScreen
-      settings={settings}
-      categories={categories}
-      isOwner={me.isOwner}
-      actions={{ saveSettings: saveEscalationSettings, saveCategory: saveComplaintCategory }}
-    />
+    <MayChange ok={maySetting(me, "complaint_rules", "manage")} still>
+      <ComplaintSettingsScreen
+        settings={settings}
+        categories={categories}
+        isOwner={me.isOwner}
+        actions={{ saveSettings: saveEscalationSettings, saveCategory: saveComplaintCategory }}
+      />
+    </MayChange>
   );
 }

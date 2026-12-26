@@ -22,6 +22,7 @@ import { isSystemStage, moveStage, movableStages, sortStages } from "../validati
 import { saveError, useRows } from "./useRows";
 import { useSettingsRepository } from "./SettingsProvider";
 import { WorkspacePicker } from "./WorkspacePicker";
+import { useMayChange } from "@/core/ui/may-change";
 import "./settings.css";
 
 const ownTags: StageTag[] = ["ready", "dispatched", "in_progress", "on_hold"];
@@ -43,6 +44,7 @@ export function StagesScreen({
   onChanged?: () => void;
 } = {}) {
   const repo = useSettingsRepository();
+  const mayChange = useMayChange();
   const workspaces = useRows<Workspace>("workspaces");
   const [picked, setWorkspaceId] = useState("");
   const active = useMemo(() => workspaces.rows.filter((w) => w.is_active), [workspaces.rows]);
@@ -149,7 +151,7 @@ export function StagesScreen({
               size="sm"
               title={t("settings.stages.moveUp")}
               icon={<Icon name="arrowUp" />}
-              disabled={movable[0]?.id === s.id}
+              disabled={!mayChange || movable[0]?.id === s.id}
               onClick={() =>
                 void run(() => repo.reorderStages(workspaceId, moveStage(stages, s.id, -1)))
               }
@@ -159,7 +161,7 @@ export function StagesScreen({
               size="sm"
               title={t("settings.stages.moveDown")}
               icon={<Icon name="arrowDown" />}
-              disabled={movable[movable.length - 1]?.id === s.id}
+              disabled={!mayChange || movable[movable.length - 1]?.id === s.id}
               onClick={() =>
                 void run(() => repo.reorderStages(workspaceId, moveStage(stages, s.id, 1)))
               }
@@ -173,25 +175,29 @@ export function StagesScreen({
       render: (s) => (
         <Toggle
           checked={!s.is_hidden}
-          disabled={isSystemStage(s)}
+          disabled={!mayChange || isSystemStage(s)}
           ariaLabel={`${s.name}: ${t("settings.stages.shown")}`}
           onChange={(n) => void run(() => repo.update("workspace_stages", s.id, { is_hidden: !n }))}
         />
       ),
     },
-    {
-      key: "edit",
-      header: "",
-      render: (s) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          title={t("settings.common.edit")}
-          icon={<Icon name="settings" />}
-          onClick={() => openForm(s)}
-        />
-      ),
-    },
+    ...(mayChange
+      ? [
+          {
+            key: "edit",
+            header: "",
+            render: (s: Stage) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                title={t("settings.common.edit")}
+                icon={<Icon name="settings" />}
+                onClick={() => openForm(s)}
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   const track = stages
@@ -202,7 +208,7 @@ export function StagesScreen({
       state: i === 0 ? ("current" as const) : ("todo" as const),
     }));
 
-  const addButton = (
+  const addButton = mayChange ? (
     <Button
       variant="primary"
       icon={<Icon name="plus" />}
@@ -211,7 +217,7 @@ export function StagesScreen({
     >
       {t("settings.stages.add")}
     </Button>
-  );
+  ) : undefined;
 
   return (
     <div className={embedded ? "settings-section" : "settings-page"}>

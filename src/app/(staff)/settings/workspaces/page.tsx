@@ -1,4 +1,6 @@
 import { userClient } from "@/core/auth/supabase";
+import { MayChange } from "@/core/ui/may-change";
+import { maySetting } from "@/core/permissions/settings-access";
 import { requireScreen } from "@/modules/settings/server/frame";
 import { WorkspacesScreen } from "@/modules/settings/components/WorkspacesScreen";
 
@@ -16,11 +18,13 @@ export default async function Page() {
         .eq("branches.is_active", true)
     : null;
   return (
-    <WorkspacesScreen
-      maySwitchOn={me.isOwner}
-      offeredIds={
-        on && !on.error ? [...new Set((on.data ?? []).map((r) => String(r.workspace_id)))] : null
-      }
-    />
+    <MayChange ok={maySetting(me, "workspaces", "manage")}>
+      <WorkspacesScreen
+        maySwitchOn={me.isOwner}
+        offeredIds={
+          on && !on.error ? [...new Set((on.data ?? []).map((r) => String(r.workspace_id)))] : null
+        }
+      />
+    </MayChange>
   );
 }

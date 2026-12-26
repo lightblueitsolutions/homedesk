@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useMemo, useState } from "react";
@@ -14,6 +14,7 @@ import {
   SelectAllToggle,
 } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useChoice } from "@/core/ui/use-choice";
 import { Field } from "@/modules/customers/components/Field";
 import {
   actionable,
@@ -71,7 +72,7 @@ export function LinesScreen({
   actions: LinesActions;
 }) {
   const [page, setPage] = useState(initial);
-  const [filters, setFilters] = useState<LineFilters>(initialFilters);
+  const { choice: filters, now, read } = useChoice<LineFilters>(initialFilters);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<null | "reject" | "settle">(null);
   const [one, setOne] = useState<null | { what: "decide" | "correct"; line: Line }>(null);
@@ -80,9 +81,10 @@ export function LinesScreen({
   const { busy, errors, setErrors, run } = useAction(false);
 
   const reload = async (next: LineFilters) => {
-    setFilters(next);
     setSelected(new Set());
-    setPage(await actions.load(next).catch(() => null));
+    // Without an answer the old rows stay, under the filters they were read with.
+    const got = await read(next, () => actions.load(next));
+    if (got) setPage(got);
   };
 
   const lines = useMemo(() => page?.lines ?? [], [page]);
@@ -95,12 +97,12 @@ export function LinesScreen({
     setDialog(null);
     setText("");
     setDone(count ?? 0);
-    await reload(filters);
+    await reload(now());
   };
   const finishOne = async () => {
     setOne(null);
     setDone(1);
-    await reload(filters);
+    await reload(now());
   };
 
   if (!page) {
@@ -125,7 +127,7 @@ export function LinesScreen({
           <Select
             value={filters.status ?? ""}
             onChange={(e) =>
-              void reload({ ...filters, status: (e.target.value || null) as LineFilter | null })
+              void reload({ ...now(), status: (e.target.value || null) as LineFilter | null })
             }
             options={[
               { value: "", label: t("earnings.common.all") },
@@ -139,7 +141,7 @@ export function LinesScreen({
         <Field label={t("earnings.common.person")}>
           <Select
             value={filters.staffId ?? ""}
-            onChange={(e) => void reload({ ...filters, staffId: e.target.value || null })}
+            onChange={(e) => void reload({ ...now(), staffId: e.target.value || null })}
             options={[
               { value: "", label: t("earnings.common.all") },
               ...page.people.map((p) => ({ value: p.id, label: p.name })),
@@ -150,14 +152,14 @@ export function LinesScreen({
           <Input
             type="month"
             value={filters.month ?? ""}
-            onChange={(e) => void reload({ ...filters, month: e.target.value || null })}
+            onChange={(e) => void reload({ ...now(), month: e.target.value || null })}
           />
         </Field>
         {page.branches.length > 1 ? (
           <Field label={t("earnings.common.branch")}>
             <Select
               value={filters.branchId ?? ""}
-              onChange={(e) => void reload({ ...filters, branchId: e.target.value || null })}
+              onChange={(e) => void reload({ ...now(), branchId: e.target.value || null })}
               options={[
                 { value: "", label: t("earnings.common.all") },
                 ...page.branches.map((b) => ({ value: b.id, label: b.name })),
@@ -256,7 +258,12 @@ export function LinesScreen({
                   variant="primary"
                   disabled={busy || !decidable.length}
                   onAction={async () => {
-                    const r = await run(() => keyed(actions.approve)(decidable.map((l) => l.id)));
+                    const r = await run(() =>
+                      keyedAnswer(
+                        actions.approve,
+                        "LinesScreen.approve",
+                      )(decidable.map((l) => l.id)),
+                    );
                     if (r) await finish(r.count);
                   }}
                   doneLabel={false}
@@ -307,7 +314,13 @@ export function LinesScreen({
               disabled={busy || !text.trim()}
               onAction={async () => {
                 const r = await run(() =>
-                  keyed(actions.reject)({ lineIds: decidable.map((l) => l.id), reason: text }),
+                  keyedAnswer(
+                    actions.reject,
+                    "LinesScreen.reject",
+                  )({
+                    lineIds: decidable.map((l) => l.id),
+                    reason: text,
+                  }),
                 );
                 if (r) await finish(r.count);
               }}

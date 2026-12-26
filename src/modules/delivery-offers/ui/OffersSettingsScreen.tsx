@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -56,7 +56,7 @@ function WorkspaceCard({
       setErrors(problems);
       return;
     }
-    if (await run(() => keyed(save)(form))) {
+    if (await run(() => keyedAnswer(save, "WorkspaceCard.save")(form))) {
       setSaved(true);
       router.refresh();
     }

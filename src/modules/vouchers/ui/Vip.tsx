@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -31,7 +31,7 @@ export function VipCard({
   const flip = async (on: boolean) => {
     if (!setVip) return;
     setBusy(true);
-    const r = await keyed(setVip)({ customerId, isVip: on });
+    const r = await keyedAnswer(setVip, "VipCard.setVip")({ customerId, isVip: on });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
@@ -80,7 +80,7 @@ export function VipAmountForm({
   const submit = async () => {
     setSaved(false);
     setBusy(true);
-    const r = await keyed(save)({ autoVipSalesAmount: amount });
+    const r = await keyedAnswer(save, "VipAmountForm.save")({ autoVipSalesAmount: amount });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);

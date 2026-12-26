@@ -1,0 +1,34 @@
+/* The page for an address that does not exist (DL-6224). */
+.page-missing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-height: 60dvh;
+  padding: var(--space-5, 24px) var(--space-4);
+  color: var(--ink);
+  text-align: center;
+}
+.page-missing--alone {
+  min-height: 100dvh;
+  background: var(--surface-page);
+}
+.page-missing h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.page-missing p {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--ink-muted, inherit);
+  overflow-wrap: anywhere;
+}
+/* Keeps the button's place until it is known where it leads. */
+.page-missing__wait {
+  height: 44px;
+}
+.page-missing .hd-btn {
+  min-height: 44px;
+  text-decoration: none;
+}

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionButton, Button, Input, Select, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { shiftDay, dayIn, zonedToIso } from "@/core/regional/days";
 import { Field } from "@/modules/customers/components/Field";
@@ -73,7 +73,10 @@ export function CallPanel({
     if (declined && (!why || (why === "other" && !reason.trim())))
       return setErrors(["reason_required"]);
     setErrors([]);
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "CallPanel.save",
+    )({
       itemId,
       planId,
       outcome,

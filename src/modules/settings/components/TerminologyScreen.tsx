@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Input, PageHeader, SavedSignal, SectionSave } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import { TERM_DEFAULTS, TERM_KEYS, TERM_ROWS, termProblems, type TermWords } from "../terminology";
 import type { TerminologyResult } from "../server/terminology";
 import "./terminology.css";
@@ -56,7 +56,7 @@ export function TerminologyScreen({
     }
     setBusy(true);
     setRefusal(null);
-    const r = await keyed(save)(words);
+    const r = await keyedAnswer(save, "TerminologyScreen.save")(words);
     setBusy(false);
     if (!r.ok) {
       setRefusal(t(`settings.terminology.errors.${r.error}`));

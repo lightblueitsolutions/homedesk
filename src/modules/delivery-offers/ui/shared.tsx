@@ -1,7 +1,9 @@
 "use client";
+import { answered } from "@/core/idempotency/keyed";
 
 import { useId, useState } from "react";
 import { t } from "@/core/i18n";
+import { useHeld } from "@/core/ui/held-fields";
 import type { OffersErrorKey, OffersResult } from "../model";
 import "./delivery-offers.css";
 
@@ -58,11 +60,13 @@ export function OffersErrors({ errors }: { errors: OffersErrorKey[] }) {
 export function useOffersAction() {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<OffersErrorKey[]>([]);
+  const [held, heard] = useHeld();
   const run = async (fn: () => Promise<OffersResult>): Promise<boolean> => {
     setBusy(true);
     setErrors([]);
     try {
-      const r = await fn();
+      const r = await answered(fn);
+      heard(r);
       if (!r.ok) setErrors(r.errors);
       return r.ok;
     } catch {
@@ -72,7 +76,7 @@ export function useOffersAction() {
       setBusy(false);
     }
   };
-  return { busy, errors, setErrors, run };
+  return { busy, errors, setErrors, run, held };
 }
 
 export const newKey = (): string => crypto.randomUUID();

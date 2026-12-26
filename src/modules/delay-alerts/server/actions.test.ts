@@ -36,7 +36,7 @@ beforeEach(() => {
 
 describe("save delay settings", () => {
   it("sends one door call with the settings, the session and the verified address", async () => {
-    expect(await keyed(saveDelaySettings)(ID, patch)).toEqual({ ok: true });
+    expect(await keyed(saveDelaySettings, "test")(ID, patch)).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledOnce();
     const [fn, args] = rpc.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(fn).toBe("keyed_action");
@@ -60,18 +60,18 @@ describe("save delay settings", () => {
 
   it("refuses without sign-in or the settings permission", async () => {
     access = null;
-    expect(await keyed(saveDelaySettings)(ID, patch)).toEqual({
+    expect(await keyed(saveDelaySettings, "test")(ID, patch)).toEqual({
       ok: false,
       errors: ["not_signed_in"],
     });
     access = { kind: "staff", isOwner: false, permissions: {} };
-    expect(await keyed(saveDelaySettings)(ID, patch)).toEqual({
+    expect(await keyed(saveDelaySettings, "test")(ID, patch)).toEqual({
       ok: false,
       errors: ["not_allowed"],
     });
     access = { kind: "staff", isOwner: true, permissions: {} };
     session = null;
-    expect(await keyed(saveDelaySettings)(ID, patch)).toEqual({
+    expect(await keyed(saveDelaySettings, "test")(ID, patch)).toEqual({
       ok: false,
       errors: ["not_signed_in"],
     });
@@ -79,13 +79,15 @@ describe("save delay settings", () => {
   });
 
   it("refuses bad input before the database", async () => {
-    expect((await keyed(saveDelaySettings)("nope", patch)).ok).toBe(false);
-    expect(await keyed(saveDelaySettings)(ID, { ...patch, dispatchWithinMinutes: 2 })).toEqual({
+    expect((await keyed(saveDelaySettings, "test")("nope", patch)).ok).toBe(false);
+    expect(
+      await keyed(saveDelaySettings, "test")(ID, { ...patch, dispatchWithinMinutes: 2 }),
+    ).toEqual({
       ok: false,
       errors: ["dispatch_invalid"],
     });
     expect(
-      await keyed(saveDelaySettings)(ID, {
+      await keyed(saveDelaySettings, "test")(ID, {
         ...patch,
         isAssignedAlerted: "yes" as unknown as boolean,
       }),
@@ -95,16 +97,19 @@ describe("save delay settings", () => {
 
   it("turns database refusals into language keys", async () => {
     result = { data: null, error: { hint: "not_allowed", code: "42501" } };
-    expect(await keyed(saveDelaySettings)(ID, patch)).toEqual({
+    expect(await keyed(saveDelaySettings, "test")(ID, patch)).toEqual({
       ok: false,
       errors: ["not_allowed"],
     });
     result = { data: null, error: { hint: "complete_invalid", code: "23514" } };
-    expect(await keyed(saveDelaySettings)(ID, patch)).toEqual({
+    expect(await keyed(saveDelaySettings, "test")(ID, patch)).toEqual({
       ok: false,
       errors: ["complete_invalid"],
     });
     result = { data: null, error: { code: "XX000" } };
-    expect(await keyed(saveDelaySettings)(ID, patch)).toEqual({ ok: false, errors: ["failed"] });
+    expect(await keyed(saveDelaySettings, "test")(ID, patch)).toEqual({
+      ok: false,
+      errors: ["failed"],
+    });
   });
 });

@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -99,7 +99,12 @@ export function DisputeDialog({
           disabled={busy || !reason.trim()}
           doneLabel={false}
           onAction={async () => {
-            if (await run(() => keyed(dispute)({ lineId: line.id, reason }))) await onDone();
+            if (
+              await run(() =>
+                keyedAnswer(dispute, "DisputeDialog.dispute")({ lineId: line.id, reason }),
+              )
+            )
+              await onDone();
           }}
         >
           {t("earnings.mine.sendDispute")}
@@ -163,7 +168,10 @@ export function DecideDialog({
           doneLabel={false}
           onAction={async () => {
             const done = await run(() =>
-              keyed(decide)({
+              keyedAnswer(
+                decide,
+                "DecideDialog.decide",
+              )({
                 disputeId: line.dispute!.id,
                 decision,
                 note,
@@ -248,7 +256,10 @@ export function CorrectDialog({
           doneLabel={false}
           onAction={async () => {
             const done = await run(() =>
-              keyed(correct)({
+              keyedAnswer(
+                correct,
+                "CorrectDialog.correct",
+              )({
                 lineId: line.id,
                 amount: `${way === "take" ? "-" : ""}${typed}`,
                 reason,
@@ -343,7 +354,10 @@ export function SettleDialog({
           doneLabel={false}
           onAction={async () => {
             const r = await run(() =>
-              keyed(settle)({ lineIds: ids, note, total: Number(plan!.total) }),
+              keyedAnswer(
+                settle,
+                "SettleDialog.settle",
+              )({ lineIds: ids, note, total: Number(plan!.total) }),
             );
             if (r) await onDone(r.count);
             else setRound((n) => n + 1);

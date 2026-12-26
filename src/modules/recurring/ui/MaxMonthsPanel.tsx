@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ActionButton, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { Field } from "@/modules/customers/components/Field";
 import type { RecurringErrorKey, RecurringResult } from "../model";
 import { RecurringErrors } from "./parts";
@@ -50,7 +50,7 @@ export function MaxMonthsPanel({
               const n = Number(value);
               if (!value.trim() || !Number.isInteger(n) || n < 1 || n > 60)
                 return setErrors(["months_invalid"]);
-              const r = await keyed(save)(n);
+              const r = await keyedAnswer(save, "MaxMonthsPanel.save")(n);
               if (!r.ok) return setErrors(r.errors);
               setSaved(true);
             }}

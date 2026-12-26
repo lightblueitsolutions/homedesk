@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { PageHeader } from "@/core/ui";
+import { MayChange } from "@/core/ui/may-change";
 import { maySetting } from "@/core/permissions/settings-access";
 import { requireScreen } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
@@ -31,14 +32,14 @@ export default async function LoyaltySettingsPage() {
       {!maySetting(me, "loyalty", "view") || !settings ? (
         <p>{t("loyalty.settings.ownerOnly")}</p>
       ) : (
-        <>
+        <MayChange ok={maySetting(me, "loyalty", "manage")} still>
           <LoyaltySettingsForm
             initial={settings}
             workspaces={workspaces}
             save={saveLoyaltySettings}
           />
           <VipAmountForm initial={vipAmount} save={saveVipSettings} />
-        </>
+        </MayChange>
       )}
     </>
   );

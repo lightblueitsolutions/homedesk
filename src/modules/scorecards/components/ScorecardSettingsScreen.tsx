@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Input, SectionSave, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { Field } from "@/modules/customers/components/Field";
 import {
   isWeight,
@@ -40,7 +40,7 @@ export function ScorecardSettingsScreen({
     setErrors([]);
     setBusy(true);
     const next = { deliveryWeight: typed, leaderboard: board };
-    const r = await keyed(save)(next);
+    const r = await keyedAnswer(save, "ScorecardSettingsScreen.save")(next);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setStored(next);

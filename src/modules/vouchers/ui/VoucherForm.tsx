@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyed, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -137,7 +137,10 @@ export function VoucherForm({
 
   const submit = async () => {
     setBusy(true);
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "VoucherForm.save",
+    )({
       id: initial?.id ?? null,
       name,
       kind,
@@ -169,7 +172,10 @@ export function VoucherForm({
     setErrors([]);
     if (tell && canTell && tellStaff) {
       // The voucher stands whatever happens here: saving it again would make a second one.
-      const sent = await keyed(tellStaff.send)({
+      const sent = await keyed(
+        tellStaff.send,
+        "VoucherForm.tellStaff.send",
+      )({
         title: name.trim(),
         message: words.trim(),
         branchIds: toldBranches,

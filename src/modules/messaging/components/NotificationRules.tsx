@@ -320,7 +320,10 @@ function ChannelRow({
     setBusy(true);
     setNote(null);
     setSaved(false);
-    const r = await keyed(saveSwitch)({ eventKey, channel: ch, isOn: next }).catch(() => null);
+    const r = await keyed(
+      saveSwitch,
+      "ChannelRow.saveSwitch",
+    )({ eventKey, channel: ch, isOn: next }).catch(() => null);
     setBusy(false);
     if (r?.ok) {
       onChanged({ isOn: r.data.is_on });
@@ -406,7 +409,10 @@ function TextEditor({
     setBusy(true);
     setNote(null);
     setSaved(null);
-    const r = await keyed(saveText)(
+    const r = await keyed(
+      saveText,
+      "TextEditor.saveText",
+    )(
       reset
         ? { eventKey, channel, reset: true }
         : { eventKey, channel, body, subject: channel === "email" ? subject : null },
@@ -545,7 +551,7 @@ function ChannelView({
     setBusy(true);
     setNote(null);
     setSaved(false);
-    const r = await keyed(save)(next).catch(() => null);
+    const r = await keyed(save, "ChannelView.save")(next).catch(() => null);
     setBusy(false);
     if (r?.ok) {
       onChanged(ch, ch === "push" ? r.data.is_push_on : r.data.is_email_on === true);

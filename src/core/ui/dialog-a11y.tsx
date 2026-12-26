@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ComponentType } from "react";
+import { useEffect, useId, useRef, type ComponentType } from "react";
 import type { DialogProps } from "./ds/types";
 
 /** Open dialogs, newest last: Escape and Tab belong to the newest one only. */
@@ -28,12 +28,13 @@ function focusables(root: HTMLElement): HTMLElement[] {
  * Adds what standard 6.1 section 9.11 asks of every dialog to the design-system dialog, without
  * changing its look: Escape closes it (when it can be closed), Tab and Shift+Tab stay inside it,
  * and focus moves into it when it opens and goes back to the button that opened it when it closes.
- * With dialogs on top of dialogs, only the newest one
+ * The dialog is named by its title. With dialogs on top of dialogs, only the newest one
  * answers the keys.
  */
 export function withDialogA11y(Base: ComponentType<DialogProps>): ComponentType<DialogProps> {
   function Dialog(props: DialogProps) {
     const host = useRef<HTMLSpanElement>(null);
+    const titleId = useId();
     const onClose = useRef(props.onClose);
     useEffect(() => {
       onClose.current = props.onClose;
@@ -51,6 +52,12 @@ export function withDialogA11y(Base: ComponentType<DialogProps>): ComponentType<
       const dialog = box();
       if (dialog) {
         if (!dialog.hasAttribute("tabindex")) dialog.setAttribute("tabindex", "-1");
+        // A screen reader says the title when the dialog opens.
+        const title = dialog.querySelector("h2");
+        if (title && !dialog.hasAttribute("aria-label")) {
+          title.id ||= titleId;
+          dialog.setAttribute("aria-labelledby", title.id);
+        }
         // A box inside the dialog that already asked for focus (autoFocus) keeps it.
         if (!dialog.contains(document.activeElement)) {
           const body = dialog.querySelector<HTMLElement>(".hd-dialog__body");
@@ -99,7 +106,7 @@ export function withDialogA11y(Base: ComponentType<DialogProps>): ComponentType<
           opener.focus({ preventScroll: true });
         }
       };
-    }, [open]);
+    }, [open, titleId]);
 
     return (
       <span ref={host} className="hd-dialog-host">

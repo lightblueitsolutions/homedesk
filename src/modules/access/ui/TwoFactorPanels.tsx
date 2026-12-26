@@ -1,4 +1,5 @@
 "use client";
+import { answered } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -61,7 +62,7 @@ function AuthenticatorSetupBox({
   async function begin() {
     setBusy(true);
     setError(null);
-    const res = await start();
+    const res = await answered(start);
     setBusy(false);
     if (res.ok) setSetup(res.data);
     else setError(errorText(res));
@@ -70,7 +71,7 @@ function AuthenticatorSetupBox({
     if (!setup) return;
     setBusy(true);
     setError(null);
-    const res = await confirm(setup.sealed, code);
+    const res = await answered(() => confirm(setup.sealed, code));
     setBusy(false);
     if (res.ok) {
       setSetup(null);
@@ -149,13 +150,13 @@ export function MyTwoFactor({
 
   async function toggle(next: boolean) {
     setError(null);
-    const res = await setOn(next);
+    const res = await answered(() => setOn(next));
     if (!res.ok) setError(errorText(res));
     router.refresh();
   }
   async function newCodes() {
     setAskCodes(false);
-    const res = await makeCodes();
+    const res = await answered(makeCodes);
     if (res.ok) setCodes(res.data.codes);
     else setError(errorText(res));
     router.refresh();
@@ -246,13 +247,13 @@ export function StaffTwoFactor({
 
   async function change(isOn: boolean, isLocked: boolean) {
     setError(null);
-    const res = await save(staffId, isOn, isOn && isLocked);
+    const res = await answered(() => save(staffId, isOn, isOn && isLocked));
     if (!res.ok) setError(errorText(res));
     router.refresh();
   }
   async function doReset() {
     setAskReset(false);
-    const res = await reset(staffId);
+    const res = await answered(() => reset(staffId));
     if (res.ok) setMessage(t("access.twoFactor.resetDone"));
     else setError(errorText(res));
     router.refresh();
@@ -354,14 +355,16 @@ export function RoleTwoFactor({
   async function submit() {
     setBusy(true);
     setMessage(null);
-    const res = await save({
-      roleId,
-      mode: v.mode,
-      methods: v.methods,
-      rememberDays: v.remember_days,
-      selfOff: v.mode === "optional" && v.self_off,
-      backupCodes: v.backup_codes,
-    });
+    const res = await answered(() =>
+      save({
+        roleId,
+        mode: v.mode,
+        methods: v.methods,
+        rememberDays: v.remember_days,
+        selfOff: v.mode === "optional" && v.self_off,
+        backupCodes: v.backup_codes,
+      }),
+    );
     setBusy(false);
     setMessage(res.ok ? t("access.admin.saved") : errorText(res));
     if (res.ok) router.refresh();

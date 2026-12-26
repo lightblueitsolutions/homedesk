@@ -72,7 +72,10 @@ export function DashboardAccessScreen({
     setBusy(`${role.id}:${key}`);
     setError(null);
     setNotice(null);
-    const r = await keyed(actions.setRoleKey)({ roleId: role.id, key, on }).catch(() => null);
+    const r = await keyed(
+      actions.setRoleKey,
+      "DashboardAccessScreen.setRoleKey",
+    )({ roleId: role.id, key, on }).catch(() => null);
     setBusy(null);
     if (!r || !r.ok) {
       setError(r && !r.ok ? (r.errors[0] ?? "failed") : "failed");
@@ -86,9 +89,10 @@ export function DashboardAccessScreen({
     setBusy("create");
     setError(null);
     setNotice(null);
-    const r = await keyed(actions.createViewerRole)({ name, compare, allBranches }).catch(
-      () => null,
-    );
+    const r = await keyed(
+      actions.createViewerRole,
+      "DashboardAccessScreen.createViewerRole",
+    )({ name, compare, allBranches }).catch(() => null);
     setBusy(null);
     if (!r || !r.ok) {
       setError(r && !r.ok ? (r.errors[0] ?? "failed") : "failed");

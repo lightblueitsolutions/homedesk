@@ -4,6 +4,19 @@
 
 - The database tests run in three parts and the browser tests in two, at the same time. "All gates" counts afterwards that every test file ran, each once (DL-5263).
 
+## When the connection drops, and pages that are not there (27 Dec 2026)
+
+- A save or a list that gets no answer leaves the page as it was, says so, and can be tried again without saving twice (DL-6225).
+- A wrong address shows a HomeDesk page with a way back (DL-6224).
+- Who may look at a Settings screen and not change it sees the values without the buttons that change them (DL-6226).
+- Somebody added just after midnight without a joining date joined that day, not the day before (DL-6227).
+
+## Final checks of Phases 1 to 4 (26 Dec 2026)
+
+- One page lists every acceptance line with the test that proves it: `docs/acceptance/final-checks.md`. A test fails when a line loses its proof.
+- New walks try every page, link, address, read and action with two companies, and every permission by direct request. `scripts/money-coverage.mjs` measures how much of the database's money code the tests run.
+- Windows are named by their title for screen readers (DL-6221), and every button has the product's letters (DL-6223).
+
 ## Small gaps closed (26 Dec 2026)
 
 - Set-up of a new company: one step at a time, a bar on each screen that leads back to the list, no step done without opening it, and a summary of what was really set (DL-6423).

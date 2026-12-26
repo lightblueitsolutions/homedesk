@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ActionButton, Button, Card } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import {
   metaOf,
@@ -65,7 +65,9 @@ export function ApprovalCard({
       metaOf(planId, f),
       f,
     ).catch(() => ({ ok: false, errors: ["failed" as const] }) as const);
-    const r = up.ok ? await keyed(actions.finish)(planId, up.attachmentId) : up;
+    const r = up.ok
+      ? await keyedAnswer(actions.finish, "ApprovalCard.finish")(planId, up.attachmentId)
+      : up;
     setBusy(false);
     if (input.current) input.current.value = "";
     if (!r.ok) return setErrors([...r.errors]);
@@ -152,7 +154,11 @@ export function ApprovalCard({
           danger
           onClose={() => setAsking(false)}
           onConfirm={async (reason) => {
-            const r = await keyed(actions.remove)(planId, file.id, reason);
+            const r = await keyedAnswer(actions.remove, "ApprovalCard.remove")(
+              planId,
+              file.id,
+              reason,
+            );
             if (r.ok) router.refresh();
             return r;
           }}

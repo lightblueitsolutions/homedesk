@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { t } from "@/core/i18n";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { useSoftRefresh } from "@/core/shell/soft-refresh";
 import { ActionButton, Badge, PageHeader, toast } from "@/core/ui";
@@ -44,7 +44,7 @@ export function FilesScreen({ files: first, words }: { files: ReportFile[]; word
   }, [waiting, load]);
 
   const open = async (file: ReportFile) => {
-    const r = await keyed(openFile)({ id: file.id, name: file.name });
+    const r = await keyedAnswer(openFile, "FilesScreen.openFile")({ id: file.id, name: file.name });
     if (r.ok) window.location.assign(r.data.url);
     else {
       toast.error(errorText(r.error));

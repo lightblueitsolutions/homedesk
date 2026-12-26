@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -185,7 +185,10 @@ function LeadsPanel({
                   canCancel={lead.canCancel}
                   categories={lead.categories}
                   onConfirm={() =>
-                    keyed(actions.confirm)(l.job.id).then((r) =>
+                    keyedAnswer(
+                      actions.confirm,
+                      "LeadsPanel.confirm",
+                    )(l.job.id).then((r) =>
                       r.ok
                         ? onChanged(t("jobs.home.confirmed", { number: l.job.job_number }))
                         : onChanged(null, r.errors),

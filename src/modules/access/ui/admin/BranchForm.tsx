@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -109,7 +109,10 @@ export function BranchForm({
     setAddrErrors(problems);
     if (Object.keys(problems).length) return;
     setBusy(true);
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "BranchForm.save",
+    )({
       branchId: initial?.id ?? null,
       ...v,
       address: cleanAddress(addr, setup.catalogue),

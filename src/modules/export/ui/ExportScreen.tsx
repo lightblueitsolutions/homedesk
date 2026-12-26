@@ -124,7 +124,7 @@ function Ready({ d, reload }: { d: CompanyDownload; reload: () => Promise<void> 
     const body = { action: "open", id: d.id, part };
     const one = takeKey("company-download:open", body);
     const res = await postJson(URL, { ...body, requestKey: one.key });
-    if (res.status !== 0) one.answered();
+    one.answered({ status: res.status, error: res.data.error });
     if (res.ok && typeof res.data.url === "string") return window.location.assign(res.data.url);
     setError(says("errors", errorKey(res.data), "unavailable"));
     await reload();
@@ -199,7 +199,7 @@ function Ask({
     setError(null);
     const one = takeKey("company-download", body);
     const res = await postJson(URL, { ...body, requestKey: one.key });
-    if (res.status !== 0) one.answered();
+    one.answered({ status: res.status, error: res.data.error });
     setBusy(null);
     const outcome = res.ok ? String(res.data.outcome ?? "unavailable") : errorKey(res.data);
     // Both end this sign-in; the sign-in page tells what to do next.

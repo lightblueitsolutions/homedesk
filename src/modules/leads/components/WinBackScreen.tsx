@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Badge, PageHeader, Select, toast, Toggle, useSoftNavigate } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
+import { useOnce } from "@/core/idempotency/use-once";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
@@ -269,6 +270,7 @@ function CallerSelect({
   callers: Option[];
   assign: Assign;
 }) {
+  const once = useOnce();
   const [value, setValue] = useState(row.caller_id ?? "");
   const [busy, setBusy] = useState(false);
   const people = [
@@ -281,7 +283,10 @@ function CallerSelect({
     const before = value;
     setValue(next);
     setBusy(true);
-    const r = await keyed(assign)({ itemId: row.id, staffId: next || null });
+    const r = await once(({ requestKey, ...pickOf }) => assign(pickOf, requestKey), {
+      itemId: row.id,
+      staffId: next || null,
+    });
     setBusy(false);
     if (!r.ok) {
       setValue(before);

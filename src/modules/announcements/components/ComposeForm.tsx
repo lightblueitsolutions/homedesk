@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -42,7 +42,10 @@ export function ComposeForm({ audience, timeZone }: { audience: Audience; timeZo
     setBusy(true);
     setErrors([]);
     setSent(null);
-    const r = await keyed(sendAnnouncement)({
+    const r = await keyedAnswer(
+      sendAnnouncement,
+      "ComposeForm.sendAnnouncement",
+    )({
       title,
       message,
       branchIds: [...branches],

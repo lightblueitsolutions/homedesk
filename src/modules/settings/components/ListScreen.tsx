@@ -33,6 +33,7 @@ import { saveError, useRows } from "./useRows";
 import { useSettingsRepository } from "./SettingsProvider";
 import { WorkspacePicker } from "./WorkspacePicker";
 import { useUndo } from "@/core/ui/undo";
+import { useMayChange } from "@/core/ui/may-change";
 import "./settings.css";
 
 export type FieldKind = "text" | "tel" | "longtext" | "select" | "toggle" | "lines";
@@ -109,6 +110,7 @@ export function ListScreen({
   tabs?: ReactNode;
 }) {
   const repo = useSettingsRepository();
+  const mayChange = useMayChange();
   const workspaces = useRows<Workspace>("workspaces");
   const branches = useRows<Branch>("branches");
   const [picked, setWorkspaceId] = useState("");
@@ -302,24 +304,29 @@ export function ListScreen({
       render: (r: Row) => (
         <Toggle
           checked={Boolean(r[config.activeKey ?? "is_active"])}
+          disabled={!mayChange}
           onChange={(n) => void toggleActive(r, n)}
           ariaLabel={`${String(r.name ?? r.label ?? r.id)}: ${t("settings.common.active")}`}
         />
       ),
     },
-    {
-      key: "__edit",
-      header: "",
-      render: (r: Row) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          title={t("settings.common.edit")}
-          icon={<Icon name="settings" />}
-          onClick={() => openForm(r)}
-        />
-      ),
-    },
+    ...(mayChange
+      ? [
+          {
+            key: "__edit",
+            header: "",
+            render: (r: Row) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                title={t("settings.common.edit")}
+                icon={<Icon name="settings" />}
+                onClick={() => openForm(r)}
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -334,14 +341,16 @@ export function ListScreen({
             onChange={setWorkspaceId}
           />
         ) : null}
-        <Button
-          variant="primary"
-          icon={<Icon name="plus" />}
-          disabled={Boolean(blocked) || noWorkspace}
-          onClick={() => openForm(null)}
-        >
-          {t(config.addKey)}
-        </Button>
+        {mayChange ? (
+          <Button
+            variant="primary"
+            icon={<Icon name="plus" />}
+            disabled={Boolean(blocked) || noWorkspace}
+            onClick={() => openForm(null)}
+          >
+            {t(config.addKey)}
+          </Button>
+        ) : null}
       </div>
       {noWorkspace && !workspaces.loading ? (
         <p className="settings-note">

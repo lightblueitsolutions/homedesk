@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Badge, Button, Dialog, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { HeldFields } from "@/core/ui/held-fields";
+import { useChoice } from "@/core/ui/use-choice";
 import { Field } from "@/modules/customers/components/Field";
 import { whatsappUrl } from "@/modules/field/model";
 import {
@@ -80,7 +82,9 @@ export function PayLaterListScreen({
   const formats = useFormats();
   const [list, setList] = useState(initial);
   const [search, setSearch] = useState("");
-  const [owingOnly, setOwingOnly] = useState(true);
+  // What the list was asked for; the box above it may hold a text that is still being typed.
+  const { choice, now: asked, read } = useChoice({ search: "", owingOnly: true });
+  const { owingOnly } = choice;
   const [busy, setBusy] = useState(false);
   const [reminding, setReminding] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
@@ -101,7 +105,9 @@ export function PayLaterListScreen({
 
   const reload = async (nextSearch: string, nextOwing: boolean) => {
     setBusy(true);
-    const next = await load({ search: nextSearch || null, owingOnly: nextOwing }).catch(() => null);
+    const next = await read({ search: nextSearch, owingOnly: nextOwing }, () =>
+      load({ search: nextSearch || null, owingOnly: nextOwing }),
+    );
     if (next) setList(next);
     setBusy(false);
   };
@@ -147,10 +153,7 @@ export function PayLaterListScreen({
         <Toggle
           checked={!owingOnly}
           label={t("money.payLater.showAll")}
-          onChange={(v) => {
-            setOwingOnly(!v);
-            void reload(search, !v);
-          }}
+          onChange={(v) => void reload(search, !v)}
         />
       </form>
       {refused ? <MoneyErrors errors={["not_allowed"]} /> : null}
@@ -210,6 +213,7 @@ export function PayLaterListScreen({
             setSettling(null);
             void reload(search, owingOnly);
           }}
+          reRead={() => void reload(asked().search, asked().owingOnly)}
           action={payOff.settle}
         />
       ) : null}
@@ -455,6 +459,7 @@ function SettleDialog({
   money,
   customerName,
   onClose,
+  reRead,
   action,
 }: {
   data: PayLaterCustomer;
@@ -462,6 +467,8 @@ function SettleDialog({
   /** Named when the window opens from a list of customers. */
   customerName?: string | null;
   onClose: () => void;
+  /** Where the page keeps its own copy of the list: how to read it again. */
+  reRead?: () => void;
   action: PayLaterActions["settle"];
 }) {
   const [key] = useState(newKey);
@@ -471,7 +478,7 @@ function SettleDialog({
   const [amount, setAmount] = useState(String(data.balance));
   const [reference, setReference] = useState("");
   const [collector, setCollector] = useState("me");
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction(true, reRead);
   const collectors = [
     { value: "me", label: t("money.pay.meDesk") },
     ...data.collectors
@@ -519,41 +526,43 @@ function SettleDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        {data.branches.length > 1 ? (
-          <Field label={t("money.payLater.settleBranch")} required>
+        <HeldFields held={held}>
+          {data.branches.length > 1 ? (
+            <Field label={t("money.payLater.settleBranch")} required>
+              <Select
+                value={branchId}
+                onChange={(e) => {
+                  setBranchId(e.target.value);
+                  setCollector("me");
+                }}
+                options={data.branches.map((b) => ({ value: b.id, label: b.name }))}
+              />
+            </Field>
+          ) : null}
+          <Field label={t("money.pay.mode")} required>
             <Select
-              value={branchId}
-              onChange={(e) => {
-                setBranchId(e.target.value);
-                setCollector("me");
-              }}
-              options={data.branches.map((b) => ({ value: b.id, label: b.name }))}
+              value={modeId}
+              onChange={(e) => setModeId(e.target.value)}
+              options={data.modes.map((m) => ({ value: m.id, label: m.name }))}
             />
           </Field>
-        ) : null}
-        <Field label={t("money.pay.mode")} required>
-          <Select
-            value={modeId}
-            onChange={(e) => setModeId(e.target.value)}
-            options={data.modes.map((m) => ({ value: m.id, label: m.name }))}
-          />
-        </Field>
-        <AmountField value={amount} onChange={setAmount} />
-        <Field label={t("money.pay.collectedBy")}>
-          <Select
-            value={collector}
-            onChange={(e) => setCollector(e.target.value)}
-            options={collectors}
-          />
-        </Field>
-        <Field label={t("money.pay.reference")} hint={t("money.pay.referenceHint")}>
-          <Input
-            value={reference}
-            maxLength={80}
-            onChange={(e) => setReference(e.target.value)}
-            autoComplete="off"
-          />
-        </Field>
+          <AmountField value={amount} onChange={setAmount} />
+          <Field label={t("money.pay.collectedBy")}>
+            <Select
+              value={collector}
+              onChange={(e) => setCollector(e.target.value)}
+              options={collectors}
+            />
+          </Field>
+          <Field label={t("money.pay.reference")} hint={t("money.pay.referenceHint")}>
+            <Input
+              value={reference}
+              maxLength={80}
+              onChange={(e) => setReference(e.target.value)}
+              autoComplete="off"
+            />
+          </Field>
+        </HeldFields>
       </form>
     </Dialog>
   );
@@ -573,7 +582,7 @@ function WriteOffDialog({
   const [key] = useState(newKey);
   const [amount, setAmount] = useState(String(data.balance));
   const [reason, setReason] = useState("");
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
   return (
     <Dialog
       open
@@ -600,10 +609,12 @@ function WriteOffDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        <AmountField value={amount} onChange={setAmount} />
-        <Field label={t("money.common.reason")} required>
-          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-        </Field>
+        <HeldFields held={held}>
+          <AmountField value={amount} onChange={setAmount} />
+          <Field label={t("money.common.reason")} required>
+            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </HeldFields>
       </form>
     </Dialog>
   );

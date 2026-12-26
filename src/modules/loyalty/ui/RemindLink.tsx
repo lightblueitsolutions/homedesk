@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { t } from "@/core/i18n";
+import { newRequestKey } from "@/core/idempotency/key";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import type { PointsExpiring, PointsResult } from "../model";
-import { newKey } from "./Feedback";
 import "./loyalty.css";
 
 export type Remind = (input: unknown) => Promise<PointsResult<unknown>>;
@@ -30,7 +30,7 @@ export function RemindLink({
 }) {
   const formats = useFormats();
   const router = useRouter();
-  const [key] = useState(newKey);
+  const [key] = useState(newRequestKey);
   const text =
     expiring.text ??
     t("loyalty.card.reminderText", {

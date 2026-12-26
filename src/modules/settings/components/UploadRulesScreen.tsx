@@ -7,6 +7,7 @@ import { uploadFileKinds, type Stage, type UploadRule, type Workspace } from "..
 import { sortStages } from "../validation";
 import { saveError, useRows } from "./useRows";
 import { useSettingsRepository } from "./SettingsProvider";
+import { Still } from "@/core/ui/may-change";
 import { WorkspacePicker } from "./WorkspacePicker";
 import "./settings.css";
 
@@ -54,17 +55,19 @@ export function UploadRulesScreen({ recurring = false }: { recurring?: boolean }
         </p>
       ) : null}
       {rules.loading ? <p className="settings-note">{t("settings.common.loading")}</p> : null}
-      <div className="settings-upload-grid">
-        {ordered.map((r) => (
-          <RuleCard
-            key={`${r.id}-${r.instruction ?? ""}`}
-            rule={r}
-            stages={choices}
-            onProblem={setProblem}
-            onSaved={() => void rules.reload()}
-          />
-        ))}
-      </div>
+      <Still>
+        <div className="settings-upload-grid">
+          {ordered.map((r) => (
+            <RuleCard
+              key={`${r.id}-${r.instruction ?? ""}`}
+              rule={r}
+              stages={choices}
+              onProblem={setProblem}
+              onSaved={() => void rules.reload()}
+            />
+          ))}
+        </div>
+      </Still>
     </div>
   );
 }

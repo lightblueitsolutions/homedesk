@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRef, useState } from "react";
@@ -75,7 +75,7 @@ export function PhotoChecklistPanel({
   ) => {
     setErrors([]);
     setTooBig(null);
-    const r = await fn().catch(() => ({ ok: false, errors: ["failed" as FieldExtrasErrorKey] }));
+    const r = await answered(fn);
     if (!r.ok) {
       setErrors(("errors" in r && r.errors ? r.errors : ["failed"]) as FieldExtrasErrorKey[]);
       return false;
@@ -106,7 +106,10 @@ export function PhotoChecklistPanel({
     await finish(() =>
       uploadDirect<FieldExtrasErrorKey>(
         (m: FileMeta) =>
-          keyed(actions.prepare)({
+          keyedAnswer(
+            actions.prepare,
+            "PhotoChecklistPanel.prepare",
+          )({
             jobId,
             itemId,
             fileName: m.fileName,
@@ -265,9 +268,12 @@ export function PhotoChecklistPanel({
               busyLabel={t("core.feel.working")}
               doneLabel={false}
               onAction={() =>
-                finish(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
-                  (ok) => ok && setRemoving(null),
-                )
+                finish(() =>
+                  keyedAnswer(
+                    actions.remove,
+                    "PhotoChecklistPanel.remove",
+                  )({ attachmentId: removing!, reason }),
+                ).then((ok) => ok && setRemoving(null))
               }
             >
               {t("fieldExtras.checklist.remove")}

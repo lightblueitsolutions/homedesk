@@ -1,5 +1,6 @@
 "use client";
 
+import { useOnce } from "@/core/idempotency/use-once";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Input, Select } from "@/core/ui";
@@ -13,7 +14,7 @@ import {
   type MembershipResult,
   type SoldMembership,
 } from "../model";
-import { MembershipErrors, newKey } from "./Feedback";
+import { MembershipErrors } from "./Feedback";
 import "./memberships.css";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
@@ -44,7 +45,7 @@ function SellForm({
     data.branches.length === 1 ? (data.branches[0]?.id ?? "") : "",
   );
   const [lines, setLines] = useState([{ modeId: data.modes[0]?.id ?? "", amount: "" }]);
-  const [key, setKey] = useState(newKey);
+  const once = useOnce();
   const [errors, setErrors] = useState<MembershipErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const pkg = data.packages.find((p) => p.id === pkgId) ?? null;
@@ -69,19 +70,17 @@ function SellForm({
     if (pkg && linesTotal(lines) !== Number(pkg.price)) local.push("membership_lines_total");
     if (local.length) return setErrors(local);
     setBusy(true);
-    const r = await sell({
+    const r = await once(sell, {
       customerId,
       packageId: pkgId,
       branchId,
       // A free package has no payment lines.
       lines: Number(pkg?.price) === 0 ? [] : lines,
       price: Number(pkg?.price),
-      requestKey: key,
     });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
-    setKey(newKey());
     setOpen(false);
     router.refresh();
   };
@@ -214,7 +213,7 @@ function ExtendForm({
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState("");
   const [reason, setReason] = useState("");
-  const [key, setKey] = useState(newKey);
+  const once = useOnce();
   const [errors, setErrors] = useState<MembershipErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   if (!open)
@@ -229,11 +228,10 @@ function ExtendForm({
     if (!reason.trim()) local.push("reason_required");
     if (local.length) return setErrors(local);
     setBusy(true);
-    const r = await extend({ membershipId: m.id, newEndsOn: to, reason, requestKey: key });
+    const r = await once(extend, { membershipId: m.id, newEndsOn: to, reason });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
-    setKey(newKey());
     setOpen(false);
     router.refresh();
   };
@@ -278,9 +276,10 @@ function ShareWallet({
   const [link, setLink] = useState<{ url: string; whatsApp: string | null } | null>(null);
   const [errors, setErrors] = useState<MembershipErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
+  const once = useOnce();
   const make = async () => {
     setBusy(true);
-    const r = await share({ customerId, requestKey: newKey() });
+    const r = await once(share, { customerId });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);

@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -65,7 +65,7 @@ function WorkspaceCard({
     }
     setBusy(true);
     setErrors([]);
-    const r = await keyed(save)(settings.id, patch);
+    const r = await keyedAnswer(save, "DelayAlertsScreen.save")(settings.id, patch);
     setBusy(false);
     if (!r.ok) {
       setErrors(r.errors);

@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionButton, Badge, Button, Icon, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { HeldFields } from "@/core/ui/held-fields";
+import { useChoice } from "@/core/ui/use-choice";
 import { Field } from "@/modules/customers/components/Field";
 import {
   parseAmount,
@@ -33,7 +35,7 @@ export interface ReceiveActions {
     requestKey: string;
   }) => Promise<MoneyResult<StartedHandover>>;
   attempt: (attemptId: string) => Promise<Attempt | null>;
-  cancel: (attemptId: string) => Promise<MoneyResult<unknown>>;
+  cancel: (attemptId: string) => Promise<MoneyResult<{ outcome?: string }>>;
   driver: (input: {
     branchId: string;
     driverId: string;
@@ -64,18 +66,22 @@ export function ReceiveCashScreen({
   actions: ReceiveActions;
 }) {
   const formats = useFormats();
-  const [branchId, setBranchId] = useState(initialBranchId);
+  const { choice: branchId, now, read } = useChoice(initialBranchId);
   const [list, setList] = useState(initialList);
   const [who, setWho] = useState<Who | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const money = (n: number) => formats.money(n, currency);
 
-  const reload = useCallback(
-    async (id = branchId) => {
-      setList(await actions.list(id).catch(() => null));
-    },
-    [actions, branchId],
-  );
+  /** Another look at the same place. Without an answer the list stays: it is asked again in a moment. */
+  const reload = useCallback(async () => {
+    const id = now();
+    const next = await actions.list(id).catch(() => undefined);
+    if (next !== undefined && now() === id) setList(next);
+  }, [actions, now]);
+  const choose = async (id: string) => {
+    const got = await read(id, async () => ({ list: await actions.list(id) }));
+    if (got) setList(got.list);
+  };
 
   useEffect(() => {
     if (who) return;
@@ -94,10 +100,7 @@ export function ReceiveCashScreen({
         <Field label={t("money.common.branch")}>
           <Select
             value={branchId}
-            onChange={(e) => {
-              setBranchId(e.target.value);
-              void reload(e.target.value);
-            }}
+            onChange={(e) => void choose(e.target.value)}
             options={receivable.map((b) => ({ value: b.id, label: b.name }))}
           />
         </Field>
@@ -115,6 +118,7 @@ export function ReceiveCashScreen({
           who={who}
           money={money}
           actions={actions}
+          reRead={() => void reload()}
           onDone={(text) => {
             setDone(text);
             setWho(null);
@@ -193,6 +197,7 @@ function HandoverFlow({
   who,
   money,
   actions,
+  reRead,
   onDone,
   onBack,
 }: {
@@ -200,28 +205,37 @@ function HandoverFlow({
   who: Who;
   money: (n: number) => string;
   actions: ReceiveActions;
+  reRead: () => void;
   onDone: (text: string) => void;
   onBack: () => void;
 }) {
   const formats = useFormats();
   const [detail, setDetail] = useState<HolderDetail | null>(null);
+  const [isLost, setIsLost] = useState(false);
+  const [asks, setAsks] = useState(0);
   const [counted, setCounted] = useState("");
   const [key, setKey] = useState(newKey);
   const [started, setStarted] = useState<StartedHandover | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [skew, setSkew] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const { busy, errors, run } = useAction(false);
+  const { busy, errors, run, held } = useAction(false, reRead);
+  const stop = useAction(false);
+  const filledFor = useRef<Who | null>(null);
 
   useEffect(() => {
     void actions
       .detail({ branchId, staffId: who.staffId, driverId: who.driverId })
       .then((d) => {
         setDetail(d);
-        if (d) setCounted(String(d.cash_in_hand));
+        setIsLost(!d);
+        // Filled in once: a page that is read again never changes what the person counted.
+        if (!d || filledFor.current === who) return;
+        filledFor.current = who;
+        setCounted(String(d.cash_in_hand));
       })
-      .catch(() => setDetail(null));
-  }, [actions, branchId, who]);
+      .catch(() => setIsLost(true));
+  }, [actions, branchId, who, asks]);
 
   // While the code is showing: follow the attempt every 2 seconds. It stops when the attempt is
   // done, or ten seconds after the code ran out (long enough to hear of a last-second confirmation).
@@ -236,7 +250,9 @@ function HandoverFlow({
     const poll = setInterval(() => {
       // Nothing is asked while the tab is hidden (standard 6.1 §13.3 A21, DL-3623).
       if (document.visibilityState !== "visible") return;
-      void actions.attempt(attemptId).then((a) => {
+      // No answer this time: the next look, two seconds later, asks again.
+      const look = actions.attempt(attemptId).catch(() => null);
+      void look.then((a) => {
         if (!a) return;
         setAttempt(a);
         setSkew(Date.parse(a.server_time) - Date.now());
@@ -257,6 +273,28 @@ function HandoverFlow({
     };
   }, [actions, attemptId, formats, isOver, money, onDone]);
 
+  if (!detail && isLost)
+    return (
+      <div className="money-section">
+        <p className="money-note money-note--bad" role="alert">
+          {t("core.errors.noAnswerRead")}
+        </p>
+        <div className="money-actions">
+          <Button variant="ghost" onClick={onBack}>
+            {t("money.common.back")}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setIsLost(false);
+              setAsks((n) => n + 1);
+            }}
+          >
+            {t("core.feel.retry")}
+          </Button>
+        </div>
+      </div>
+    );
   if (!detail) return <p className="money-muted">{t("money.common.loading")}</p>;
 
   const status = attempt?.status ?? "waiting";
@@ -284,15 +322,20 @@ function HandoverFlow({
         ) : null}
         <ActionButton
           actsAtOnce
-          busy={busy}
+          busy={stop.busy}
           doneLabel={false}
           variant="ghost"
           onAction={() =>
-            run(() => actions.cancel(started.attempt_id)).then(() => {
-              setStarted(null);
-              setAttempt(null);
-              setKey(newKey());
-            })
+            stop
+              .run(() => actions.cancel(started.attempt_id))
+              .then((r) => {
+                // No answer, or it was confirmed in the same moment: the code stays on screen, and the
+                // look at it every two seconds says how it ended.
+                if (r?.outcome !== "cancelled") return;
+                setStarted(null);
+                setAttempt(null);
+                setKey(newKey());
+              })
           }
         >
           {t("money.receive.cancel")}
@@ -381,7 +424,9 @@ function HandoverFlow({
           });
         }}
       >
-        <AmountField label={t("money.receive.counted")} value={counted} onChange={setCounted} />
+        <HeldFields held={held}>
+          <AmountField label={t("money.receive.counted")} value={counted} onChange={setCounted} />
+        </HeldFields>
         {parseAmount(counted) && Number(counted) < detail.cash_in_hand ? (
           <p className="money-muted">
             {t("money.receive.partialHint", { left: money(detail.cash_in_hand - Number(counted)) })}

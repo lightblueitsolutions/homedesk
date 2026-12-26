@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -165,7 +165,10 @@ export function ProfilesScreen({
                       ariaLabel={t("driverPay.profiles.toggleLabel", { name: p.name })}
                       onChange={(next) =>
                         void run(() =>
-                          keyed(actions.setActive)({ profileId: p.id, isActive: next }),
+                          keyedAnswer(
+                            actions.setActive,
+                            "ProfilesScreen.setActive",
+                          )({ profileId: p.id, isActive: next }),
                         )
                       }
                     />
@@ -212,7 +215,10 @@ export function ProfilesScreen({
                         onChange={(key, on) => {
                           const [kind, driverId] = key.split(":") as ["staff" | "external", string];
                           void run(() =>
-                            keyed(actions.assign)({ profileId: p.id, driverId, kind, on }),
+                            keyedAnswer(
+                              actions.assign,
+                              "ProfilesScreen.assign",
+                            )({ profileId: p.id, driverId, kind, on }),
                           );
                         }}
                       />

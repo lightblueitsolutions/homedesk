@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { MayChange } from "@/core/ui/may-change";
+import { maySetting } from "@/core/permissions/settings-access";
 import { requireScreen } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
@@ -18,14 +20,20 @@ export const metadata: Metadata = {
  * Owner changes the company switches, and branch links and slots are changed per branch.
  */
 export default async function BookingLinkSettingsPage() {
-  await requireScreen("booking_rules", "/settings/booking-link");
+  const me = await requireScreen("booking_rules", "/settings/booking-link");
   const data = await loadBookingSettings(await userClient());
   return (
     <div className="app-stack">
       <PageHeader title={t("booking.settings.title")} breadcrumbs={[t("settings.nav.group")]} />
       {isSmsConfigured() ? null : <SmsNotSetUpNotice where="booking" />}
       <Card subtitle={t("booking.settings.intro")}>
-        {data ? <BookingSettings initial={data} /> : <p>{t("booking.errors.not_allowed")}</p>}
+        {data ? (
+          <MayChange ok={maySetting(me, "booking_rules", "manage")} still>
+            <BookingSettings initial={data} />
+          </MayChange>
+        ) : (
+          <p>{t("booking.errors.not_allowed")}</p>
+        )}
       </Card>
     </div>
   );

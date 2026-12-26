@@ -101,6 +101,13 @@ async function checkCode(
   return data === "ok" ? null : { ok: false, errors: [codeAnswerKey(String(data))] };
 }
 
+/**
+ * A code that was used already: perhaps by this very press, whose answer was lost. The database knows
+ * its key then and gives that answer again; with any other key it refuses the used code itself.
+ */
+const isRefused = (r: SmsOptionResult<never> | null): r is SmsOptionResult<never> =>
+  r !== null && !r.ok && !r.errors.includes("code_used");
+
 // ---------------------------------------------------------------------------
 // Cancel with the customer's code
 // ---------------------------------------------------------------------------
@@ -149,7 +156,7 @@ export async function cancelWithCode(
     customerId,
     jobId: a.jobId,
   });
-  if (refused) return refused;
+  if (isRefused(refused)) return refused;
   return call(
     c,
     "cancel_with_code",
@@ -220,7 +227,7 @@ export async function changeMobile(
       customerId: a.customerId,
       jobId: null,
     });
-    if (refused) return refused;
+    if (isRefused(refused)) return refused;
     args.otp_id = a.otpId;
   } else if (!isSmsConfigured()) {
     args.no_sms = true;

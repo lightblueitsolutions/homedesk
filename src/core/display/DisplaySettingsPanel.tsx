@@ -29,7 +29,7 @@ export function DisplaySettingsPanel({
     setBusy(true);
     setFailed(false);
     setValue(next);
-    const ok = await keyed(save)(next).catch(() => false);
+    const ok = await keyed(save, "DisplaySettingsPanel.save")(next).catch(() => false);
     setBusy(false);
     if (!ok) {
       setValue(before);

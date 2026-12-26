@@ -1,5 +1,6 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { readOrSay } from "@/core/ui/no-connection";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -75,8 +76,8 @@ export function AddLeadForm({
   useEffect(() => {
     if (!canAssign || !branchId) return;
     let live = true;
-    void ownersFor(branchId).then((o) => {
-      if (live) setOwners(o);
+    void readOrSay(ownersFor(branchId)).then((o) => {
+      if (live && o) setOwners(o);
     });
     return () => {
       live = false;
@@ -92,7 +93,10 @@ export function AddLeadForm({
     if (nextCall && !next) return setErrors(["next_call_invalid"]);
     setBusy(true);
     setErrors([]);
-    const r = await keyed(submit)({
+    const r = await keyedAnswer(
+      submit,
+      "AddLeadForm.submit",
+    )({
       branchId,
       ownerId: canAssign ? ownerId : null,
       mobile,

@@ -267,6 +267,7 @@ export type BookingErrorKey =
   | "slot_invalid"
   | "slot_full"
   | "not_signed_in"
+  | "request_key_used"
   | "failed";
 
 const KNOWN = new Set<BookingErrorKey>([
@@ -280,6 +281,7 @@ const KNOWN = new Set<BookingErrorKey>([
   "slot_invalid",
   "slot_full",
   "not_signed_in",
+  "request_key_used",
 ]);
 
 export function bookingErrorKey(

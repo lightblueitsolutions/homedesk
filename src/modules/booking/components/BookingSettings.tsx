@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 
 import { useState, useSyncExternalStore } from "react";
 import { ActionButton, Button, Field, Input, SavedSignal, Toggle, ToggleList } from "@/core/ui";
@@ -47,7 +47,10 @@ export function BookingSettings({ initial }: { initial: Settings }) {
     setBusy(true);
     setError(null);
     setSaved(false);
-    const r = await keyed(saveCompanySwitches)({
+    const r = await keyedAnswer(
+      saveCompanySwitches,
+      "BookingSettings.saveCompanySwitches",
+    )({
       bookingLinkOn: nextLink,
       appointmentsOn: nextAppt,
     });
@@ -130,7 +133,10 @@ function BranchCard({
     setBusy(true);
     setError(null);
     setSaved(false);
-    const r = await keyed(saveBranchLink)({
+    const r = await keyedAnswer(
+      saveBranchLink,
+      "BranchCard.saveBranchLink",
+    )({
       branchId: branch.id,
       isOn: on,
       workspaceIds: wsIds,
@@ -151,7 +157,7 @@ function BranchCard({
     setBusy(true);
     setError(null);
     setSaved(false);
-    const r = await keyed(newLinkCode)(branch.id);
+    const r = await keyedAnswer(newLinkCode, "BranchCard.newLinkCode")(branch.id);
     setBusy(false);
     setConfirming(false);
     if (r.ok) {
@@ -376,7 +382,10 @@ function SlotRow({
     setBusy(true);
     setError(null);
     setSaved(false);
-    const r = await keyed(saveSlotSettings)({
+    const r = await keyedAnswer(
+      saveSlotSettings,
+      "SlotRow.saveSlotSettings",
+    )({
       branchId,
       workspaceId: ws.id,
       isOn: on,

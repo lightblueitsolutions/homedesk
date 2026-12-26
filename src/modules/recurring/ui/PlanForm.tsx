@@ -1,4 +1,5 @@
 "use client";
+import { readOrSay } from "@/core/ui/no-connection";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -6,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActionButton, Button, Card, Input, PageHeader, Select, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { displayPhone } from "@/core/phone";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -45,8 +46,8 @@ export function ChooseCustomerScreen({
     if (!long) return;
     let live = true;
     const id = setTimeout(() => {
-      void search(query).then((r) => {
-        if (live) setPicks(r);
+      void readOrSay(search(query)).then((r) => {
+        if (live && r) setPicks(r);
       });
     }, 250);
     return () => {
@@ -150,8 +151,8 @@ export function PlanForm({
     setErrors(problems);
     if (problems.length || !customer) return;
     const r = plan
-      ? await keyed(edit)(plan.id, plan.edits, reason.trim(), input)
-      : await keyed(create)(customer.id, input);
+      ? await keyedAnswer(edit, "PlanForm.edit")(plan.id, plan.edits, reason.trim(), input)
+      : await keyedAnswer(create, "PlanForm.create")(customer.id, input);
     if (!r.ok) return setErrors(r.errors);
     toast.success(t(plan ? "recurring.form.changed" : "recurring.form.made"));
     router.push(`/recurring/${r.data.plan_id}`);
