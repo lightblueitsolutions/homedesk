@@ -4,6 +4,12 @@
 
 - The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
 
+## Bells and small gaps closed (26 Dec 2026)
+
+- The bell rings on the morning a call-back is due (DL-5931), and each person can choose a phone alert for every new order (DL-5932).
+- A person corrects their own name and mobile number in My profile (DL-5933).
+- Record settlement stands on the Pay Later list, a new complaint can name the order it is about, the field screens have the bell, and front-desk staff find the Follow-up list in the menu (DL-5934).
+
 ## Sending out with an outside driver (26 Dec 2026)
 
 - An outside driver who is not in the list is added on the dispatch page. A mobile that is there already is not added again (DL-5926).

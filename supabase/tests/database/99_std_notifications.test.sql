@@ -48,7 +48,7 @@ reset role;
 select is((select array_agg(event_key order by event_key) from app.notification_catalogue() where push_default),
           (select array_agg(e order by e) from unnest(app.push_events()) e),
           'push is on by default for exactly the events that pushed before');
-select is((select count(*)::int from app.notification_catalogue()), 38, 'the catalogue lists 38 staff events');
+select is((select count(*)::int from app.notification_catalogue()), 39, 'the catalogue lists 39 staff events');
 
 create temp table n as
 select app.notify(:tenant_a, :a_owner, 'jobs.job_assigned', '{"job_number":"LS-1"}') as pushy,

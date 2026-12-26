@@ -8347,6 +8347,34 @@ Decision: Not now. Both come with the vehicle register, which decides who owns a
 Decided by: Lead, taking the recommended answer
 Tier: B (no change) · Affects: dispatch page · Supersedes: none
 
+## DL-5931 · 26 Dec 2026
+
+Question: Who is told that a call-back is due, and when?
+Decision: From 8 in the morning of the company on the day itself, once for each order and day: the person who took the entry, if still active, and the people of that branch who are told of a new order. It rings the bell only, not the phone. An order that was moved on, cancelled or put on another day is left out.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-11 · Affects: bell, orders kept for later · Supersedes: none
+
+## DL-5932 · 26 Dec 2026
+
+Question: Can a person get a phone alert for every new order?
+Decision: Yes, each person chooses it in My profile. It is off until then, so nobody's phone starts to ring on the day this goes live. It covers the orders the person is told of on the bell anyway, from the moment it is switched on, on the devices where push notifications are on. A company can also switch phone alerts for new orders on for everybody in Settings; the person's choice adds to that. When the company switches all push alerts off, nobody gets one. The switch shows only for people who may view the front-desk queue.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-11 · Affects: My profile, push notifications · Supersedes: none
+
+## DL-5933 · 26 Dec 2026
+
+Question: May a person correct their own name and mobile number?
+Decision: Yes, in My profile, for the signed-in person only. The number must be right for the company's country and must not belong to another person of the company who is not disabled, because a mobile number can be a sign-in name. Where the company lets people sign in with a mobile number, a number that signs somebody in at another company is refused too, in words that do not say so: two holders would leave both without that way in. Two companies that switch it on later with one number between them stay as today: that number signs nobody in, username and email do. The change is in the activity log, and the message about changed contact details opens My profile. Email, role and locations stay with the person who manages staff.
+Decided by: Builder
+Tier: C (sign-in) · Affects: My profile, staff records · Supersedes: none
+
+## DL-5934 · 26 Dec 2026
+
+Question: How do the last four small screens work?
+Decision: (a) Record settlement stands on each row of the Pay Later list that owes money, for people who may record payments in full. It opens the same window as on the customer's page, names the customer, and pays the customer's whole balance, oldest unpaid jobs first. (b) A new complaint opened for a customer lists the customer's newest 50 orders at the branches where the person works; choosing one sets the branch and the people who can look after it. It may be left open. (c) The field screens have the bell; a cancelled job and an announcement open their field page. (d) People who may only view the front-desk queue get the Follow-up list in the menu; the page already let them in.
+Decided by: Builder
+Tier: B, and C for (a) · Affects: Pay Later list, complaints, field screens, menu · Supersedes: none
+
 ## DL-5935 · 26 Dec 2026
 
 Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?

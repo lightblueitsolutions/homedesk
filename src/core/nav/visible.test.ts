@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import leads from "@/modules/leads/registry";
 import { mayOpen, menuAccessOf } from "./visible";
 
 describe("menu items with more than one permission", () => {
@@ -32,5 +33,16 @@ describe("menu items for those who hold a permission in full", () => {
     expect(mayOpen(item, menuAccessOf(false, { "money.record_payment": "full" }))).toBe(true);
     expect(mayOpen(item, menuAccessOf(false, { "money.view_all_cash": "full" }))).toBe(true);
     expect(mayOpen(item, menuAccessOf(true, {}))).toBe(true);
+  });
+});
+
+describe("the follow-up list in the menu", () => {
+  const item = leads
+    .nav!.flatMap((group) => group.items)
+    .find((entry) => entry.href === "/follow-ups")!;
+  it("shows for the desk and for people who work leads, not for field staff", () => {
+    expect(mayOpen(item, ["jobs.view_queue"])).toBe(true);
+    expect(mayOpen(item, ["leads.work_own"])).toBe(true);
+    expect(mayOpen(item, ["field.my_jobs"])).toBe(false);
   });
 });
