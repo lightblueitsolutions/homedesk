@@ -267,6 +267,11 @@ export function CustomerDirectory() {
           />
         </div>
         <div className="cust-actions">
+          {extras.points_on ? (
+            <Button variant="secondary" onClick={() => router.push("/customers/points-ending")}>
+              {t("loyalty.ending.open")}
+            </Button>
+          ) : null}
           {viewer.permissions.import ? (
             <Button variant="secondary" onClick={() => router.push("/customers/import")}>
               {t("customers.list.import")}

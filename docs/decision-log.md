@@ -7561,3 +7561,17 @@ Question: The Owner should be able to tell the staff about a flash sale while ma
 Decision: The voucher form has a switch, off by default, that shows for a flash sale and only to somebody who may send announcements. It shows the words the staff will read, made from the form (what it gives, days, hours, end), and they can be changed. The announcement goes out after the voucher is saved, through the same send as the Announcements page, to the staff of the voucher's locations, or to everybody when it is for all of them. It shows until the sale ends. When only the announcement fails, the screen says that the voucher is saved, so nobody saves it twice.
 Decided by: Builder (finish plan M10)
 Tier: B · Card: none · Affects: Settings, Vouchers · Supersedes: none
+
+## DL-6418 · 26 Dec 2026
+
+Question: Points that end within 7 days were shown only on the page of that one customer, so somebody had to open every customer to find them, and the WhatsApp words were fixed. How should the company reach these customers?
+Decision: A page "Points about to end", opened from the customer list, names everybody who loses points in the next 7 days, the first to lose them first, for people who may see every customer. One tap opens WhatsApp with the words ready; a person sends it, HomeDesk sends nothing by itself. A new message template, "Loyalty points about to end", holds the company's own words with {points} and {expiry date}; it takes no placeholder of an order. Without one the product's words are used. Opening the reminder is written in the activity log, and the page then says who reminded the customer and when.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: Customers, the points card, message templates · Supersedes: none
+
+## DL-6419 · 26 Dec 2026
+
+Question: A voucher given as a welcome reward or for a late delivery was written down, but the customer was not told and the next order did not say so. How does it reach the customer?
+Decision: The finished order that gave it shows it with one tap to tell the customer on WhatsApp: what it gives, until when, from which bill, and its code if it needs one. The customer page lists what can still be used. The next order it fits says why the customer has it and comes with it chosen, unless an automatic voucher is there; the person at the desk still decides. One gift is one use. A voucher that was switched off, has ended, or was used is not shown, nor a welcome reward whose sale was cut to nothing. No rule of who may apply a voucher changes.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: order page, customer page · Supersedes: none

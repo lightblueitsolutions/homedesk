@@ -39,8 +39,14 @@ vi.mock("@/modules/sms/server/status", () => ({
   smsAvailable: async () => ({ hasCredits: smsOn, events: { otp_points_redeem: smsOn } }),
 }));
 
-const { correctPoints, givePointsBack, redeemPoints, saveLoyaltySettings, sendPointsCode } =
-  await import("./actions");
+const {
+  correctPoints,
+  givePointsBack,
+  noteExpiryReminder,
+  redeemPoints,
+  saveLoyaltySettings,
+  sendPointsCode,
+} = await import("./actions");
 
 const J = "a1b00000-0000-4000-8000-000000000001";
 const K = "a1b00000-0000-4000-8000-000000000002";
@@ -77,6 +83,23 @@ describe("loyalty points server actions", () => {
       ok: false,
       errors: ["points_sms_not_sent"],
     });
+  });
+
+  it("notes that a customer was reminded of points about to end (DL-6418)", async () => {
+    expect(await noteExpiryReminder({ customerId: J, requestKey: K })).toEqual({
+      ok: true,
+      data: {},
+    });
+    expect(lastArgs()).toMatchObject({
+      p_action: "note_reminder",
+      p_args: { customer_id: J, request_key: K },
+    });
+    rpc.mockClear();
+    expect(await noteExpiryReminder({ customerId: "x", requestKey: K })).toEqual({
+      ok: false,
+      errors: ["value_invalid"],
+    });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("does not offer a code while SMS cannot be sent", async () => {

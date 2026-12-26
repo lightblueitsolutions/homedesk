@@ -76,6 +76,7 @@ import {
 import { PointsJobCard } from "@/modules/loyalty/ui/PointsJobCard";
 import { loadVouchersForJob } from "@/modules/vouchers/server/data";
 import { applyVoucher, removeVoucher } from "@/modules/vouchers/server/actions";
+import { whatsAppDigits } from "@/core/phone";
 import { VoucherJobCard } from "@/modules/vouchers/ui/VoucherJobCard";
 import { loadMembershipsForJob } from "@/modules/memberships/server/data";
 import { membershipVisit } from "@/modules/memberships/server/actions";
@@ -281,6 +282,7 @@ export default async function JobSheetPage({
                       jobId={id}
                       data={vouchers}
                       currency={money.currency}
+                      whatsApp={whatsAppDigits(sheet.customer?.mobile, settings.countryCode)}
                       actions={{ apply: applyVoucher, remove: removeVoucher }}
                     />
                   ) : null}

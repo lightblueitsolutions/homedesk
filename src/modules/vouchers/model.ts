@@ -207,6 +207,23 @@ export interface OfferedVoucher {
   is_automatic: boolean;
 }
 
+/** A voucher the customer was given and can still use once (DL-6419). */
+export interface VoucherGift {
+  voucher_id: string;
+  name: string;
+  kind: VoucherKind;
+  value: number | null;
+  max_discount: number | null;
+  min_invoice: number;
+  valid_to: string;
+  /** The shared code, for a voucher that needs one. */
+  code: string | null;
+  reason: "referral" | "late";
+  given_at: string;
+  job_id: string;
+  job_number: string | null;
+}
+
 export interface VouchersForJob {
   is_open: boolean;
   is_vip: boolean;
@@ -225,6 +242,8 @@ export interface VouchersForJob {
     is_coupon: boolean;
     may_remove: boolean;
   } | null;
+  /** Open order: what the customer may still use here. Finished order: what it gave them. */
+  gifts: VoucherGift[];
   has_code_vouchers: boolean;
   vouchers: OfferedVoucher[];
 }

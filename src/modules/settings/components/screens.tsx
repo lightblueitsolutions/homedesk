@@ -359,7 +359,8 @@ const templates: ListConfig = {
     when_used: v.when_used,
     message_text: String(v.message_text).trim(),
   }),
-  validate: (v) => (badPlaceholder(String(v.message_text)) ? "settings.errors.placeholder" : null),
+  validate: (v) =>
+    badPlaceholder(String(v.message_text), v.when_used) ? "settings.errors.placeholder" : null,
 };
 
 export const CustomFieldsScreen = () => <ListScreen config={customFields} />;

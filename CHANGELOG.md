@@ -10,6 +10,7 @@
 - Order page: the files of an order show for every role that may see the order, also without "View customers" (DL-6415).
 - Free delivery can end at a time of the day, and the wallet page a customer opens shows for which work it is and when it has no end date (DL-6416).
 - Vouchers: when you save a flash sale you can tell the staff about it in the same step (DL-6417).
+- Loyalty: a page of everybody whose points end in the next 7 days, with a WhatsApp reminder in the company's own words; vouchers given as a welcome reward or for a late delivery now show on the order, on the customer page and on the next order, with one tap to tell the customer (DL-6418, DL-6419).
 
 ## Merging customers with a map point (26 Dec 2026)
 

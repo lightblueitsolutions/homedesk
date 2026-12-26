@@ -7,6 +7,7 @@ import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { parsePoints, type PointsCustomer, type PointsErrorKey, type PointsResult } from "../model";
 import { PointsErrors, newKey } from "./Feedback";
+import { RemindLink, type Remind } from "./RemindLink";
 import "./loyalty.css";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
@@ -96,24 +97,18 @@ export function PointsCard({
   data,
   whatsAppMobile,
   correct,
+  remind,
 }: {
   customerId: string;
   data: PointsCustomer;
   /** Digits with country code, for the expiry reminder; null hides it. */
   whatsAppMobile: string | null;
   correct: Correct | null;
+  /** Notes that WhatsApp was opened with the reminder. */
+  remind: Remind | null;
 }) {
   const formats = useFormats();
   const expiring = data.expiring;
-  const reminder =
-    expiring && whatsAppMobile
-      ? `https://wa.me/${whatsAppMobile}?text=${encodeURIComponent(
-          t("loyalty.card.reminderText", {
-            points: formats.points(expiring.points),
-            date: formats.day(expiring.on),
-          }),
-        )}`
-      : null;
   return (
     <section className="pts-panel" aria-labelledby="pts-card-title">
       <h2 id="pts-card-title" className="pts-title">
@@ -140,11 +135,12 @@ export function PointsCard({
               date: formats.day(expiring.on),
             })}
           </Badge>
-          {reminder ? (
-            <a className="hd-focusable" href={reminder} target="_blank" rel="noreferrer">
-              {t("loyalty.card.remind")}
-            </a>
-          ) : null}
+          <RemindLink
+            customerId={customerId}
+            expiring={expiring}
+            whatsApp={whatsAppMobile}
+            remind={remind}
+          />
         </div>
       ) : null}
 

@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { VoucherJobCard } from "./ui/VoucherJobCard";
 import { VoucherScreen } from "./ui/VoucherScreen";
 import { VipCard } from "./ui/Vip";
-import type { VoucherRow, VouchersForJob } from "./model";
+import { GiftsCard } from "./ui/Gifts";
+import type { VoucherGift, VoucherRow, VouchersForJob } from "./model";
 import { toast, Toaster } from "@/core/ui";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -19,6 +20,7 @@ const forJob = (over: Partial<VouchersForJob> = {}): VouchersForJob => ({
   delivery_fee: 0,
   points_block: false,
   use: null,
+  gifts: [],
   has_code_vouchers: true,
   vouchers: [
     {
@@ -51,6 +53,83 @@ const forJob = (over: Partial<VouchersForJob> = {}): VouchersForJob => ({
     },
   ],
   ...over,
+});
+
+const gift = (over: Partial<VoucherGift> = {}): VoucherGift => ({
+  voucher_id: id(2),
+  name: "Flat 300",
+  kind: "flat_off",
+  value: 300,
+  max_discount: null,
+  min_invoice: 0,
+  valid_to: "2026-12-31T15:30:00Z",
+  code: null,
+  reason: "late",
+  given_at: "2026-12-01T06:00:00Z",
+  job_id: id(9),
+  job_number: "PD-000009",
+  ...over,
+});
+
+describe("vouchers a customer was given (DL-6419)", () => {
+  const card = (data: VouchersForJob, whatsApp: string | null = "919876543210") =>
+    render(
+      <VoucherJobCard
+        jobId={id(1)}
+        data={data}
+        currency="INR"
+        whatsApp={whatsApp}
+        actions={{ apply: vi.fn(), remove: vi.fn() }}
+      />,
+    );
+  const picked = () => (screen.getByRole("combobox") as HTMLSelectElement).value;
+  const noAuto = forJob().vouchers.map((v) => ({ ...v, is_automatic: false }));
+
+  it("chooses the given voucher on the next order, and says why", () => {
+    const { container } = card(forJob({ vouchers: noAuto, gifts: [gift()] }));
+    expect(container.textContent).toMatch(/was given Flat 300 for the late delivery of PD-000009/);
+    expect(picked()).toBe(id(2));
+  });
+
+  it("fills in the code of a voucher that needs one", () => {
+    card(forJob({ vouchers: noAuto, gifts: [gift({ voucher_id: id(4), code: "LATE50" })] }));
+    expect((screen.getByLabelText(/customer's code/) as HTMLInputElement).value).toBe("LATE50");
+  });
+
+  it("leaves an automatic voucher chosen", () => {
+    card(forJob({ gifts: [gift({ code: "LATE50" })] }));
+    expect(picked()).toBe(id(3));
+    expect((screen.getByLabelText(/customer's code/) as HTMLInputElement).value).toBe("");
+  });
+
+  it("tells the customer on WhatsApp once the order that gave it is finished", () => {
+    const closed = { is_open: false, vouchers: [], has_code_vouchers: false };
+    const { container } = card(
+      forJob({ ...closed, gifts: [gift({ code: "LATE50", min_invoice: 500 })] }),
+    );
+    const link = screen.getByRole("link", { name: "Tell the customer on WhatsApp" });
+    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toMatch(
+      /^https:\/\/wa\.me\/919876543210\?text=Hello, you have .*300.* off on your next order.*LATE50/,
+    );
+    expect(container.textContent).toMatch(/500/);
+    noCheckbox(container);
+  });
+
+  it("offers no message without a number to send it to", () => {
+    card(forJob({ is_open: false, vouchers: [], has_code_vouchers: false, gifts: [gift()] }), null);
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).toBeNull();
+    expect(document.body.textContent).toMatch(/Flat 300/);
+  });
+
+  it("shows them on the customer's page, and nothing when there are none", () => {
+    const { container, rerender } = render(
+      <GiftsCard gifts={[gift({ reason: "referral" })]} currency="INR" whatsApp="919876543210" />,
+    );
+    expect(container.textContent).toMatch(/Welcome reward from PD-000009/);
+    expect(screen.getByRole("link", { name: /WhatsApp/ })).toBeTruthy();
+    rerender(<GiftsCard gifts={[]} currency="INR" whatsApp={null} />);
+    expect(container.textContent).toBe("");
+  });
 });
 
 describe("voucher card on the job sheet", () => {

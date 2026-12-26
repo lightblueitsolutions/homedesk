@@ -55,7 +55,10 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
           MAX_QUICK_ENTRY_BUTTONS
       )
         fail("A workspace can have at most 3 Quick Entry buttons switched on.");
-      if (table === "message_templates" && badPlaceholder(String(row.message_text ?? "")))
+      if (
+        table === "message_templates" &&
+        badPlaceholder(String(row.message_text ?? ""), row.when_used)
+      )
         fail("Unknown placeholder.");
       if (table === "workspace_upload_rules") fail("Upload rules are made with their workspace.");
       if (table === "workspaces") sameWorkspace(store.workspaces, row, null);

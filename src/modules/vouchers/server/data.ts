@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { VoucherRow, VouchersForJob } from "../model";
+import type { VoucherGift, VoucherRow, VouchersForJob } from "../model";
 
 // Reads run as the signed-in person; the database decides what they may see (null = nothing).
 
@@ -22,6 +22,15 @@ export async function loadVouchersForJob(
 ): Promise<VouchersForJob | null> {
   const r = await db.rpc("vouchers_for_job", { p_job_id: jobId });
   return r.error ? null : ((r.data as VouchersForJob | null) ?? null);
+}
+
+/** The vouchers a customer was given and can still use; empty for people who may not see loyalty. */
+export async function loadCustomerGifts(
+  db: SupabaseClient,
+  customerId: string,
+): Promise<VoucherGift[]> {
+  const r = await db.rpc("customer_gifts", { p_customer_id: customerId });
+  return r.error ? [] : ((r.data as VoucherGift[] | null) ?? []);
 }
 
 /** A refused read leaves an empty list on the screen, so the server log keeps the reason code. */

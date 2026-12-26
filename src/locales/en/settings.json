@@ -220,7 +220,7 @@
     "empty": "No templates in this workspace yet.",
     "whenUsed": "When used",
     "text": "Message text",
-    "placeholders": "Placeholders you can use: {customer name}, {customer label}, {job number}, {workspace}, {branch trade name}, {branch phone}, {tracking link}, {rating link}, {google review link}, {amount due}, {staff name}, {driver name}, {driver phone}, {vehicle number}, {date}, {time}."
+    "placeholders": "Placeholders you can use: {customer name}, {customer label}, {job number}, {workspace}, {branch trade name}, {branch phone}, {tracking link}, {rating link}, {google review link}, {amount due}, {staff name}, {driver name}, {driver phone}, {vehicle number}, {date}, {time}. For \"Loyalty points about to end\" only: {customer name}, {customer label}, {workspace}, {branch trade name}, {branch phone}, {points}, {expiry date}."
   },
   "events": {
     "job_received": "Job received",
@@ -229,6 +229,7 @@
     "verification_needed": "Verification needed (ask for photo)",
     "cancelled": "Cancelled",
     "pay_later_reminder": "Pay Later reminder (amount due)",
+    "points_expiring": "Loyalty points about to end",
     "custom": "Custom (manual)"
   },
   "uploads": {

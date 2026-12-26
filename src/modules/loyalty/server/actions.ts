@@ -192,6 +192,13 @@ export async function correctPoints(input: unknown): Promise<PointsResult<{ bala
   });
 }
 
+/** A person opened WhatsApp with the reminder: noted, so that nobody reminds the customer twice. */
+export async function noteExpiryReminder(input: unknown): Promise<PointsResult<unknown>> {
+  const a = rec(input);
+  if (!a || !isUuid(a.customerId) || !isUuid(a.requestKey)) return invalid();
+  return call("note_reminder", { customer_id: a.customerId, request_key: a.requestKey });
+}
+
 /** Money paid above a closed job's bill given back as points that never expire (DL-940). */
 export async function advanceToPoints(input: unknown): Promise<PointsResult<{ points: number }>> {
   const a = rec(input);

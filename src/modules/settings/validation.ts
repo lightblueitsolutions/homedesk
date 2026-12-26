@@ -29,12 +29,24 @@ export const placeholders = [
   "date",
   "time",
 ] as const;
+/** A points reminder is about a customer, not about an order: it has its own list (DL-6418). */
+export const pointsPlaceholders = [
+  "customer name",
+  "customer label",
+  "workspace",
+  "branch trade name",
+  "branch phone",
+  "points",
+  "expiry date",
+] as const;
 
 /** Returns the first unknown or unclosed placeholder in the text, or null when the text is fine. */
-export function badPlaceholder(text: string): string | null {
+export function badPlaceholder(text: string, event?: unknown): string | null {
+  const allowed: readonly string[] =
+    event === "points_expiring" ? pointsPlaceholders : placeholders;
   for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
     const name = (m[1] ?? "").trim().toLowerCase();
-    if (!(placeholders as readonly string[]).includes(name)) return `{${m[1] ?? ""}}`;
+    if (!allowed.includes(name)) return `{${m[1] ?? ""}}`;
   }
   const stripped = text.replace(/\{[^{}]*\}/g, "");
   if (/[{}]/.test(stripped)) return stripped.includes("{") ? "{" : "}";

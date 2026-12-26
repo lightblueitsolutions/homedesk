@@ -13,6 +13,7 @@ import {
   type VouchersForJob,
 } from "../model";
 import { VoucherErrors, newKey } from "./Feedback";
+import { GiftList } from "./Gifts";
 import "./vouchers.css";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
@@ -101,26 +102,34 @@ export function VoucherJobCard({
   jobId,
   data,
   currency,
+  whatsApp = null,
   actions,
 }: {
   jobId: string;
   data: VouchersForJob;
   currency: string;
+  /** The customer's number for WhatsApp, to tell them what this order gave them. */
+  whatsApp?: string | null;
   actions: VoucherJobActions;
 }) {
   const formats = useFormats();
   const router = useRouter();
   const money = (n: number) => formats.money(n, currency);
   const auto = data.vouchers.find((v) => v.is_automatic);
-  const [pick, setPick] = useState(auto?.id ?? "");
-  const [code, setCode] = useState("");
+  // A voucher the customer was given comes chosen, unless an automatic one is there (DL-6419).
+  const given = auto ? null : data.gifts[0];
+  const [pick, setPick] = useState(
+    auto?.id ?? data.vouchers.find((v) => v.id === given?.voucher_id)?.id ?? "",
+  );
+  const [code, setCode] = useState(given?.code ?? "");
   const [bill, setBill] = useState("");
   const [key, setKey] = useState(newKey);
   const [errors, setErrors] = useState<VoucherErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
 
   const canOffer = data.vouchers.length > 0 || data.has_code_vouchers;
-  if (!data.use && (!data.is_open || !canOffer)) return null;
+  const gave = data.is_open ? [] : data.gifts;
+  if (!data.use && !gave.length && (!data.is_open || !canOffer)) return null;
 
   const submit = async () => {
     const local: VoucherErrorKey[] = [];
@@ -160,7 +169,7 @@ export function VoucherJobCard({
           money={money}
           remove={data.is_open ? actions.remove : null}
         />
-      ) : data.points_block ? (
+      ) : !data.is_open ? null : data.points_block ? (
         <p className="vch-muted">{t("vouchers.job.pointsBlock")}</p>
       ) : (
         <form
@@ -171,6 +180,11 @@ export function VoucherJobCard({
             void submit();
           }}
         >
+          {data.gifts.map((g, i) => (
+            <p key={i} className="vch-muted">
+              {t(`vouchers.gifts.here.${g.reason}`, { name: g.name, job: g.job_number ?? "" })}
+            </p>
+          ))}
           {data.vouchers.length ? (
             <Field
               label={t("vouchers.job.pick")}
@@ -212,6 +226,12 @@ export function VoucherJobCard({
           <VoucherErrors errors={errors} />
         </form>
       )}
+      {gave.length ? (
+        <>
+          <h3 className="vch-title">{t("vouchers.gifts.gave")}</h3>
+          <GiftList gifts={gave} currency={currency} whatsApp={whatsApp} />
+        </>
+      ) : null}
     </section>
   );
 }

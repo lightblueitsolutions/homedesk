@@ -17,10 +17,11 @@ import { FreeDeliveryCard } from "@/modules/delivery-offers/ui/FreeDeliveryCard"
 import { loadCustomerOffers } from "@/modules/delivery-offers/server/data";
 import { addFreeDelivery, removeFreeDelivery } from "@/modules/delivery-offers/server/actions";
 import { loadPointsCustomer } from "@/modules/loyalty/server/data";
-import { correctPoints } from "@/modules/loyalty/server/actions";
+import { correctPoints, noteExpiryReminder } from "@/modules/loyalty/server/actions";
 import { PointsCard } from "@/modules/loyalty/ui/PointsCard";
-import { loadCustomerVip } from "@/modules/vouchers/server/data";
+import { loadCustomerGifts, loadCustomerVip } from "@/modules/vouchers/server/data";
 import { setVip } from "@/modules/vouchers/server/actions";
+import { GiftsCard } from "@/modules/vouchers/ui/Gifts";
 import { VipCard } from "@/modules/vouchers/ui/Vip";
 import { loadCustomerMemberships } from "@/modules/memberships/server/data";
 import {
@@ -43,6 +44,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       {isUuid(id) ? <PayLaterSection customerId={id} /> : null}
       {loyalty ? <FreeDeliverySection customerId={id} /> : null}
       {loyalty ? <PointsSection customerId={id} /> : null}
+      {loyalty ? <GiftsSection customerId={id} /> : null}
       {loyalty ? <VipSection customerId={id} /> : null}
       {loyalty ? <MembershipsSection customerId={id} /> : null}
     </div>
@@ -123,6 +125,25 @@ async function PointsSection({ customerId }: { customerId: string }) {
       data={data}
       whatsAppMobile={whatsAppDigits(mobile, code)}
       correct={can(me, "loyalty.manage_settings") ? correctPoints : null}
+      remind={noteExpiryReminder}
+    />
+  );
+}
+
+/** Vouchers the customer was given and can still use (DL-6419), for people who read loyalty. */
+async function GiftsSection({ customerId }: { customerId: string }) {
+  const me = await requireStaff();
+  const db = await userClient();
+  const [gifts, settings, customer] = await Promise.all([
+    loadCustomerGifts(db, customerId),
+    loadMoneySettings(db, me.tenantId),
+    db.from("customers").select("mobile").eq("id", customerId).maybeSingle(),
+  ]);
+  return (
+    <GiftsCard
+      gifts={gifts}
+      currency={settings.currency}
+      whatsApp={whatsAppDigits(customer.data?.mobile as string | null | undefined)}
     />
   );
 }
