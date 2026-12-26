@@ -1135,6 +1135,8 @@ describe("Balance due (DL-5706)", () => {
       },
     ]);
     expect(screen.getByRole("heading", { name: /bills to check/i })).toBeTruthy();
-    expect(screen.getByText(/photo shows ₹850\.00.*bill says ₹900\.00/i)).toBeTruthy();
+    expect(
+      screen.getByText(/read ₹850\.00 on the photo.*bill said ₹900\.00 when the photo was added/i),
+    ).toBeTruthy();
   });
 });

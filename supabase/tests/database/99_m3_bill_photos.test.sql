@@ -1,5 +1,5 @@
 -- Photos of the bill (DL-5730 to DL-5735, card TC-P22M3-05): who adds and opens them, the limit, what is kept
--- after completion, and the automatic check, which is off for every company until it is switched on.
+-- after completion, and the automatic check, which is off until a company's Super Admin switches it on (DL-5741).
 begin;
 \ir _fixtures.psql
 
@@ -188,7 +188,20 @@ language sql as $$ select jsonb_build_object('attachment_id', (pg_temp.last_phot
 select is((select count(*) from public.tenant_settings where is_bill_photo_check_on), 0::bigint, 'the automatic check is off for every company');
 select is(pg_temp.photos(:a_reception, 'PD-998001') ->> 'is_check_on', 'false', 'the page is told so');
 select is(pg_temp.m(:a_reception, 'check_bill_photo', pg_temp.verdict('PD-998001', 'differs', '850')), 'check_off', 'and an answer sent anyway is refused');
-update public.tenant_settings set is_bill_photo_check_on = true where tenant_id = :tenant_a;
+-- The switch itself (DL-5741): the Super Admin saves it as themselves, nobody else can, and it is logged.
+create function pg_temp.switch_as(p_user uuid, p_on boolean) returns text
+language sql as $$
+  select pg_temp.read_as(p_user, format('update public.tenant_settings set is_bill_photo_check_on = %L where tenant_id = %L returning to_jsonb(is_bill_photo_check_on)',
+                                        p_on, 'd1000000-0000-4000-8000-000000000000')) #>> '{}'
+$$;
+select is(pg_temp.switch_as(:a_manager, true), null, 'a manager cannot switch the check on');
+select is(pg_temp.switch_as(:a_field1, true), null, 'nor can a field person');
+select is(pg_temp.switch_as(:b_owner, true), null, 'nor can another company');
+select is((select count(*) from public.tenant_settings where is_bill_photo_check_on), 0::bigint, 'and nothing changed');
+select is(pg_temp.switch_as(:a_owner, true), 'true', 'the Super Admin can');
+select is((select string_agg(tenant_id::text, ',') from public.tenant_settings where is_bill_photo_check_on), :tenant_a, 'for their own company only');
+select is((select count(*) from public.activity_log l where l.tenant_id = :tenant_a and l.record_type = 'tenant_settings'
+             and l.actor_user_id = :a_owner and l.new_values ->> 'is_bill_photo_check_on' = 'true'), 1::bigint, 'the Audit Trail says who did it');
 select is(pg_temp.m(:a_reception, 'check_bill_photo', pg_temp.verdict('PD-998001', 'nonsense', '850')), 'value_invalid', 'only the three answers are taken');
 select is(pg_temp.m(:a_field1, 'check_bill_photo', pg_temp.verdict('PD-998001', 'matches', '900')), 'office_bills', 'from those who may add the photo');
 -- The fixtures' own example is looked at first, so the list starts empty.

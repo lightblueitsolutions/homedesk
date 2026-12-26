@@ -130,6 +130,9 @@ How we guard against it
 Can it be undone?
 Yes. Photos stay on record; the switch keeps the check off.
 
+Later (DL-5741): the switch is now in Settings > Orders for the Super Admin,
+still off for every company at the start.
+
 Recommendation
 Approve.
 ```
