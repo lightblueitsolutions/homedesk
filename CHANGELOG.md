@@ -18,6 +18,10 @@
 - People who were here before get their User ID, and earlier payments their term, in a separate later step.
 - The old platform pages stay until the owner's first console sign-in (DL-5606).
 
+## A mobile number that already signs somebody in elsewhere is refused (26 Dec 2026)
+
+- Where people may sign in with their mobile number, a number that already signs somebody in at another company cannot be given to a person. Before, it was accepted and then neither person could sign in with it (DL-5254).
+
 ## Sign-in rules have their own page (26 Dec 2026)
 
 - Settings has a page "Sign-in Rules" for the Super Admin: the automatic sign-out time and sign-in with a mobile number moved there from Organisation Profile, beside an optional daily sign-out time and the list of everyone's signed-in devices (DL-3140, DL-3141, DL-3142).
