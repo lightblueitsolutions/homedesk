@@ -22,6 +22,12 @@
 
 - Where people may sign in with their mobile number, a number that already signs somebody in at another company cannot be given to a person. Before, it was accepted and then neither person could sign in with it (DL-5254).
 
+## Choose which staff alerts also go by email (26 Dec 2026)
+
+- Settings, Notifications lists every alert HomeDesk sends to staff, with a switch per alert for browser push and for email. The bell always shows every alert. Emails start switched off for every company: the Super Admin turns email on for the company, then picks the alerts. Browser push stays as it was (DL-3520 to DL-3523, DL-3527, DL-3530, DL-5251).
+- A company can write its own words for each alert, in the app and by email, with a preview and a reset to the default. The same texts are under Message templates, Staff alerts (DL-3525, DL-3531).
+- The Audit Trail shows when the nightly tamper check last ran and whether it passed (DL-3532).
+
 ## A suspended company sees why (26 Dec 2026)
 
 - People of a company whose subscription is suspended can sign in and see one page: that it is suspended, since when, and until when their records are kept. The Super Admin also sees the plan and how to renew. Every other page stays closed. Before, they were signed out without a reason (DL-3360 to DL-3364).

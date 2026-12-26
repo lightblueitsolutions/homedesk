@@ -125,8 +125,51 @@ describe("email (Zoho CPaaS, DL-6500)", () => {
     process.env.EMAIL_FROM = "no-reply@example.invalid";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 403 })));
     expect(await sendEmail(msg)).toEqual({ sent: false, reason: "failed" });
+    // Refused for now: it may go later. Silence: it may have gone, so nobody sends it again.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 503 })),
+    );
+    expect(await sendEmail(msg)).toEqual({ sent: false, reason: "failed", mayRetry: true });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
     expect(await sendEmail(msg)).toEqual({ sent: false, reason: "failed" });
+  });
+
+  it.each<[string, (number | null)[], number, boolean]>([
+    ["no answer", [null], 1, false],
+    ["a fault that does not say", [504], 1, false],
+    ["refused for now, then no answer", [429, null], 2, false],
+    ["refused for now twice", [429, 503], 2, true],
+    ["refused for good", [400], 1, false],
+  ])("one copy at most: %s", async (_name, answers, tries, mayRetry) => {
+    process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
+    process.env.EMAIL_FROM = "no-reply@example.invalid";
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fetchMock = vi.fn(async () => {
+      const status = answers[fetchMock.mock.calls.length - 1];
+      if (status === undefined) return new Response("{}", { status: 201 });
+      if (status === null) throw new Error("timeout");
+      return new Response("{}", { status });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await sendEmail(msg, { oneCopy: true });
+    expect(res).toEqual({ sent: false, reason: "failed", ...(mayRetry ? { mayRetry } : {}) });
+    expect(fetchMock).toHaveBeenCalledTimes(tries);
+    log.mockRestore();
+  });
+
+  it("a sign-in code's second try after silence never comes back as 'may go later'", async () => {
+    process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
+    process.env.EMAIL_FROM = "no-reply@example.invalid";
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("timeout"))
+      .mockResolvedValueOnce(new Response("{}", { status: 429 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await sendEmail(msg)).toEqual({ sent: false, reason: "failed" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    log.mockRestore();
   });
 
   it("EMAIL_PROVIDER=none switches sending off even with a key", async () => {

@@ -6140,6 +6140,69 @@ Question: How does the Role Master grid show Settings (§8.6)?
 Decision: A Settings section after Reports: one card per Settings group, one row per screen in menu order, columns View, Create / Edit, Delete (not-applicable cells shown off and disabled), Full access per row and a Select all per card. Create/Edit or Delete turn View on; View off clears the row. A screen given by an older key shows on and locked ("Given by Company settings"); a screen that is the Owner's alone says "Owner only". The Owner role itself is view-only as before.
 Decided by: Builder (standard 8.6) · Tier: B · Affects: RoleGrid · Supersedes: none
 
+## DL-3520 · 12 Dec 2026
+
+Question: Standard 6.1 section 11.3 asks for notification events defined in code, like the permission catalogue. Where?
+Decision: src/core/notifications/catalogue.ts lists every event: 35 staff alerts (bell, browser push, email) and 10 customer messages (SMS, WhatsApp link), each with its module, channels, defaults, named placeholders and the day it was added. The database keeps a mirror of the staff events (app.notification_catalogue()). Unit tests fail the build when the mirror differs, when a database function notifies with a key the catalogue does not list, or when a default text uses a placeholder the event does not offer.
+Decided by: Builder
+Tier: C · Affects: notifications, catalogue · Supersedes: none
+
+## DL-3521 · 12 Dec 2026
+
+Question: How is each channel switched per event (11.3)?
+Decision: notification_rules holds a company's choice per staff event for browser push and email; no row means the catalogue default. In the app (the bell) is always on and cannot be switched off. Defaults keep today's behaviour: push on for exactly the 17 events that pushed before, email off for every event. Who may change them: the Owner or anyone with the manage-settings right, checked on the server and in the database; every change is in the activity log.
+Decided by: Builder
+Tier: C · Affects: notification_rules · Supersedes: none
+
+## DL-3522 · 12 Dec 2026
+
+Question: With push switched per event, how does a woken device know which alert to show?
+Decision: The dispatcher marks alerts whose push is off as handled when they are written, so the push run only sends alerts meant for push (it no longer filters by a fixed event list). The device shows the newest unread alert among the events whose push is on for the company (defaults, then the company's switches), so a push still never shows a bell-only notice. Everyone in a company may read its switches for this. The push run also asks the company's switch, so an alert written before this change, or before a switch was turned off, is not pushed; no stored alert is changed by the change itself (DL-5251).
+Decided by: Builder
+Tier: C · Affects: app.notify, push_take_due, /api/notifications/latest · Supersedes: the fixed list in push_take_due (DL-133)
+
+## DL-3523 · 12 Dec 2026
+
+Question: Section 11.2 asks for an on/off switch per external channel per company. Which?
+Decision: Browser push (since PR 155) and now email, both Owner only. Push starts on, as before; email starts off (DL-5251). Off means nothing goes on that channel whatever the event switches say, and anything waiting is never sent later. SMS keeps its own switches on the SMS page; WhatsApp link is never automatic (staff press Send).
+Decided by: Builder
+Tier: C · Affects: tenant_settings.is_email_notifications_on · Supersedes: none
+
+## DL-3524 · 12 Dec 2026
+
+Question: Customer messages (SMS texts, WhatsApp link texts): move them into the new event switches?
+Decision: No. Their texts are DLT-registered by the platform (SMS) or kept per workspace (WhatsApp link), and SMS costs credits, so their switches stay where they are and their sending rules are unchanged. The catalogue lists them and both settings views show them, with a link to where they are set. Recorded as a deviation from "one dispatcher" for customer messages only.
+Decided by: Builder
+Tier: B · Affects: catalogue, settings views · Supersedes: none
+
+## DL-3525 · 12 Dec 2026
+
+Question: Company texts (11.4): which channels, which placeholder form, and how does "reset to default" work?
+Decision: Staff events have an editable in-app text (also shown by push, which carries no content) and an editable email subject and text. Placeholders are named {like_this}, the same form the default texts use; only the event's own placeholders can be saved (checked on the server and in the database). Limits: in-app 300 characters, email subject 150, email text 2,000. Reset keeps the row and empties the text, so the default is used again and the change stays in the activity log. Values are put in as plain text (the bell shows text, never HTML). The bell keeps a company's texts for one minute per server.
+Decided by: Builder
+Tier: C · Affects: notification_templates, the bell · Supersedes: none
+
+## DL-3526 · 12 Dec 2026
+
+Question: What is the "one dispatcher" (11.1)?
+Decision: Two halves. In the database, app.notify (already the only way any module raises a staff alert) writes the bell row and decides push and email by the switches; a problem deciding or queuing push or email never fails the save. On the server, deliverDueAlerts sends what was queued after the save, push and email side by side with Promise.allSettled, from the bell check and the scheduled run.
+Decided by: Builder
+Tier: C · Affects: app.notify, src/modules/messaging/server/dispatch.ts · Supersedes: none
+
+## DL-3527 · 12 Dec 2026
+
+Question: How do alert emails go out?
+Decision: Through an outbox: one row per alert email, taken once by the server and marked sent, failed, no address or not set up. Nothing is taken while no email provider is set up (no Resend key yet), and emails older than a day are never sent late. Outbox rows go with their bell notification after 90 days.
+Decided by: Builder
+Tier: C · Affects: notification_outbox · Supersedes: none
+
+## DL-3528 · 12 Dec 2026
+
+Question: Section 11.3 asks for a "New" badge on events added later. Which events are new today?
+Decision: None. The catalogue's first day is 12 Dec 2026; an event added later shows "New" in the settings views until the company saves a switch or text for it.
+Decided by: Builder
+Tier: B · Affects: catalogue · Supersedes: none
+
 ## DL-3100 · 12 Dec 2026
 
 Question: Standard 6.1 §1.4 says a sign-in lock from wrong tries is a 15-minute soft lock. HomeDesk kept the account locked until a manager unlocked it. Which applies?
@@ -6363,6 +6426,27 @@ Question: How is the suspended flow tested in the browser, given the browser gat
 Decision: Suspending a shared seeded company in the browser run would break tests running beside it. The database tests cover every suspended case; unit tests cover the gate rule; a browser test checks that no one else can open the page. A full browser walk-through waits for a third seeded company.
 Decided by: builder (assumption)
 Tier: B · Affects: tests · Supersedes: none
+
+## DL-3530 · 12 Dec 2026
+
+Question: Where does the company choose which alerts go by push and by email (standard 6.1 §11.5)?
+Decision: Settings, General rules, Notifications, with two views: By event (one row per alert, a toggle per channel, the bell always on) and By channel (the master push and email switches for the Owner, whether each channel is ready, and which alerts use it). Customer SMS and WhatsApp texts are listed with a link to the screen where they are set.
+Decided by: Builder (standard 6.1 §11.5, §8)
+Tier: B · Affects: Settings, Notifications · Supersedes: none
+
+## DL-3531 · 12 Dec 2026
+
+Question: Where are the staff alert texts edited?
+Decision: In Template Master (§8.8), with a Type switch on the header: Customer messages (the existing WhatsApp link texts) and Staff alerts (in-app and email texts per alert, named placeholders as buttons, a preview with sample values, and Reset to default).
+Decided by: Builder (standard 6.1 §8.8, §11.4)
+Tier: B · Affects: Template Master · Supersedes: none
+
+## DL-3532 · 12 Dec 2026
+
+Question: How does the company see the nightly tamper check of the Audit Trail?
+Decision: One plain line under the Audit Trail heading: when it last ran and how many entries it checked, or a red line telling them to contact Light Blue IT Solutions if it failed, or "not run yet".
+Decided by: Builder (standard 6.1 §10.2)
+Tier: C (shown under card TC-P10M10-03) · Affects: Audit Trail · Supersedes: none
 
 ## DL-3650 · 12 Dec 2026
 
@@ -7926,3 +8010,17 @@ Question: How is first-load JavaScript checked (§13.3 A26, B11), and what does 
 Decision: scripts/check-bundle-size.mjs adds each page's own files to the files every page loads, gzips them and compares with a ceiling. Measured 12 Dec: 217 to 379 KB per page; 124 of 125 pages over the 200 KB goal. Measured again 26 Dec before going live: the heaviest page is 413 KB (the order page), so the pages grew by about 34 KB while nothing checked them. The shared runtime is 129 KB, and the whole English language file (77 KB) goes to every page; the Supabase browser client (62 KB, 112 pages) and phone-number library (29 KB, 47 pages) follow. CI fails above 430 KB, a little over the heaviest page of 26 Dec, so no page keeps growing unseen; a higher ceiling needs its own decision here. Next step (follow-up): send each page only the language keys it uses, then lower the ceiling toward 200 KB.
 Decided by: Builder
 Tier: C (TC-P10M13-03) · Affects: CI · Supersedes: none
+
+## DL-5251 · 26 Dec 2026
+
+Question: What does a company get on the day alert emails arrive, and what happens to alerts already waiting?
+Decision: No email. The company's email switch starts off for every company, new and old, and so does the email switch of every alert; the Super Admin turns on the first, then picks the alerts. While the company switch is off, the alert's own page says so, because its switch alone sends nothing. Alerts already waiting are not rewritten: the push run asks the company's switch at the moment it runs, and turning push on for an alert closes the ones of that alert that waited from before (the same rule as DL-2941). An email goes only to a person who can still sign in, in a company that is not suspended, and only if both switches are still on when it is sent. It is written in the company's own words and formats, which the database hands over because nobody is signed in when it runs.
+Decided by: Ibrahim (all off at the start: decision card "Approve the new order-page tools, staff alerts and desk rules?", TC-P22M4-10); details by Builder
+Tier: C · Affects: tenant_settings.is_email_notifications_on, push_take_due, notification_email_take_due · Supersedes: the default in DL-3523
+
+## DL-5252 · 26 Dec 2026
+
+Question: What happens when many alert emails go at once (an announcement to 30 people)?
+Decision: They leave four a second, because the email service refuses bursts and sign-in codes use the same account. A send the service clearly refuses for now (too many requests, or closed for a moment) goes back to the queue and is tried again after 1, 2, 4 and 8 minutes, five tries in all; a refusal that will not change is marked failed at once. Zoho has no one-time key that would stop a second copy (DL-6501), so an alert that may have arrived is never sent again: not after a try without an answer, not after a fault that does not say, and not when its run stopped half-way. Such a run leaves at most four emails, which are marked unknown after ten minutes. The bell always has the alert. Nothing older than a day is sent; it is marked failed.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (TC-P22M4-10) · Affects: notification_outbox, src/modules/messaging/server/email-alerts.ts · Supersedes: "taken once" in DL-3527
