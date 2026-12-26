@@ -1,5 +1,14 @@
 # Change log
 
+## Lighter pages with photos and files (26 Dec 2026)
+
+- The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
+
+## A press right after a page opens is not lost (26 Dec 2026)
+
+- A switch pressed in the first moment after a page opens, before the page's code is running, did nothing and had to be pressed again. The press is now kept and the switch turns as soon as the page is ready (DL-5505).
+- On a computer, everything below the page title jumped up by 4 to 56 dots while the page started, so a press could land beside the button. The page now has its final layout from the start (DL-5505).
+
 ## Switching mobile sign-in on (26 Dec 2026)
 
 - A company can switch sign-in with a mobile number on only when each of its people has a number of their own that nobody uses for sign-in elsewhere. Until then the switch stays off and Sign-in Rules lists the company's own people who need another number (DL-5256).
@@ -107,6 +116,10 @@
 ## The date beside the clock is the company's choice (26 Dec 2026)
 
 - Settings, Organisation Profile has a switch "Show the date beside the clock", for the Super Admin. Companies that exist today keep the date; new companies start without it (DL-3401).
+
+## A press in the first moment of a page counts (26 Dec 2026)
+
+- A button or switch pressed before a page has finished starting is no longer lost: it looks pressed and waiting, and acts once when the page is ready. Pressing it again in that moment does not make it act twice (DL-5900).
 
 ## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)
 
