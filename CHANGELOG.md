@@ -4,6 +4,11 @@
 
 - The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
 
+## A customer's page shows the whole story (26 Dec 2026)
+
+- Open and past orders, payments with one total, and the ratings the customer gave, each only as far as the person may see it elsewhere (DL-5913, DL-5915).
+- Who changed what on the customer's record, and when (DL-5914).
+
 ## A trip goes out as one (26 Dec 2026)
 
 - Orders made in one entry have their own page: every order, who has it, and one total (DL-5911).

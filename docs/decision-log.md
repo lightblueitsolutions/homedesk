@@ -8221,6 +8221,27 @@ Decision: The one reason covers every order of the trip, and the activity log no
 Decided by: Builder
 Tier: C (database) · Card: TC-P22M4-02 · Affects: app.tg_field_vehicle_clash · Supersedes: none
 
+## DL-5913 · 26 Dec 2026
+
+Question: What does the customer's page show of orders, payments and ratings, and to whom (Phase 1 section 6.1)?
+Decision: The tab "Jobs and history" lists open and past orders, payments with one total, and the ratings the customer gave. Nobody sees more than elsewhere: orders by the rule of the board and one's own work, payments by the rule for reading a payment, ratings only for the people the company named for them. An area switched off for a person at a location stays off here. A payment of an order the person may not open does not name the order.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
+
+## DL-5914 · 26 Dec 2026
+
+Question: How does the page say what was done on a customer's record, and by whom?
+Decision: One line per change with its time and the person: record, address, flag, note, photo, person under the number, merge, personal details removed. A line names what was changed, never the old or the new words, because the activity log keeps personal words out. Everyone who may open the customer sees these lines.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
+
+## DL-5915 · 26 Dec 2026
+
+Question: What counts in "Received in all" on the customer's page?
+Decision: Money that came in from the customer: advances, payments, memberships and settled Pay Later, less what was given back. Tips, points, prepaid balance and what is still on Pay Later are listed but not counted, and the page says so.
+Decided by: Builder
+Tier: C (money figure, read only) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
+
 ## DL-5935 · 26 Dec 2026
 
 Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?

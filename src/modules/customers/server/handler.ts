@@ -160,6 +160,12 @@ export async function handleCustomers(
         if (!view) return out(403, { error: "forbidden" });
         if (!isId(body.id)) return bad();
         return out(200, { detail: await repo.get(body.id) });
+      case "history": {
+        if (!view) return out(403, { error: "forbidden" });
+        const limit = Number(body.limit);
+        if (!isId(body.id) || !Number.isInteger(limit) || limit < 1 || limit > 500) return bad();
+        return out(200, { history: await repo.history(body.id, limit) });
+      }
       case "create": {
         if (!edit) return out(403, { error: "forbidden" });
         const input = body.input;
