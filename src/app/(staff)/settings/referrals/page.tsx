@@ -1,12 +1,13 @@
 import { getRegionalSettings } from "@/core/regional/server";
+import { requireScreen } from "@/modules/settings/server/frame";
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import { ReferralSettingsScreen } from "@/modules/referrals/components/ReferralSettingsScreen";
 import type { PromotersPage, ReferralSettings, VoucherChoice } from "@/modules/referrals/model";
 import { savePromoter, saveReferralSettings } from "../../referrals/actions";
+import { maySetting } from "@/core/permissions/settings-access";
 
 export const metadata: Metadata = {
   title: `${t("referrals.settings.title")} · ${t("shell.product.name")}`,
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 /** Referral settings and promoters (Phase 3 section 7). "Manage loyalty settings" only. */
 export default async function ReferralSettingsPage() {
-  const me = await requireStaff("loyalty.manage_settings");
+  const me = await requireScreen("referrals", "/settings/referrals");
   const db = await userClient();
   const [settings, row, promoters, vouchers] = await Promise.all([
     loadMoneySettings(db, me.tenantId),
@@ -56,7 +57,7 @@ export default async function ReferralSettingsPage() {
       promoters={(promoters.data as PromotersPage | null) ?? null}
       vouchers={(vouchers.data as VoucherChoice[] | null) ?? []}
       currency={settings.currency}
-      canEdit={can(me, "loyalty.manage_settings")}
+      canEdit={maySetting(me, "referrals", "manage")}
       actions={{ save: saveReferralSettings, savePromoter }}
     />
   );

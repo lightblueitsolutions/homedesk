@@ -252,7 +252,31 @@
     "earnings.view_own": "View own incentives",
     "field.manage_vehicles": "Manage vehicles and external drivers",
     "messaging.view_ratings": "View ratings",
-    "access.branch_formats": "Give {aLoc} its own formats"
+    "access.branch_formats": "Give {aLoc} its own formats",
+    "access.export_activity_log": "Download activity log",
+    "jobs.manage_recurring": "Manage recurring orders",
+    "jobs.manage_complaints": "Manage complaints and redo visits",
+    "customers.set_vip": "Mark customers VIP",
+    "customers.manage_free_delivery": "Give customers free delivery",
+    "loyalty.manage_settings": "Manage loyalty settings",
+    "loyalty.approve_compensation": "Approve late-delivery compensation",
+    "loyalty.redeem_points": "Redeem points",
+    "loyalty.sell_membership": "Sell memberships and prepaid credit",
+    "loyalty.manage_vouchers": "Create and change vouchers",
+    "earnings.manage_payment_profiles": "Manage driver payment profiles",
+    "earnings.settle_driver_payouts": "Settle driver payouts",
+    "access.view_staff_documents": "View staff documents",
+    "messaging.send_announcements": "Send announcements",
+    "insights.reconciliation_upload": "Upload reconciliation files",
+    "insights.view_reports": "View all reports",
+    "insights.export_data": "Download all reports",
+    "reports.points.view": "View the points report",
+    "reports.points.export": "Download the points report",
+    "reports.vouchers.view": "View the offers report",
+    "reports.vouchers.export": "Download the offers report",
+    "reports.campaigns.view": "View the campaign report",
+    "reports.campaigns.export": "Download the campaign report",
+    "insights.view_money_reports": "View money reports"
   },
   "admin": {
     "save": "Save",
@@ -340,7 +364,10 @@
       "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Super Admin.",
       "needs_app": "Set up the authenticator app first.",
       "code_wrong": "That code is not right. Check the app and try again.",
-      "unavailable": "This is not available right now. Try again in a minute."
+      "unavailable": "This is not available right now. Try again in a minute.",
+      "exclusion_invalid": "Switch off areas only at the {locs} this person works in.",
+      "role_owner_copy": "The Super Admin role cannot be duplicated.",
+      "description_invalid": "Keep the description to 300 characters."
     },
     "modules": {
       "jobs": "Jobs",
@@ -422,12 +449,29 @@
       "passwordAskedNote": "Asked for a new password: their next screen asks them to choose one.",
       "releasedNote": "Username {username} was freed for reuse 12 months after this person was deactivated.",
       "ownerRoleNote": "To make someone a Super Admin, use Make Super Admin on their page.",
-      "emailLocked": "The email signs this person in, so only the Super Admin or someone who may send password links can change it. A Super Admin's email only that Super Admin can change."
+      "emailLocked": "The email signs this person in, so only the Super Admin or someone who may send password links can change it. A Super Admin's email only that Super Admin can change.",
+      "locationLimits": {
+        "title": "What they can do at each {loc}",
+        "hint": "Everything their role allows is on at every {loc}. Switch an area off to remove it at that {loc} only. This only takes away; it never adds to the role.",
+        "allOn": "Everything on",
+        "someOff": "{count} off",
+        "notSaved": "The person was added, but what they can do at each {loc} was not saved. Set it again below and save.",
+        "areas": {
+          "jobs": "Jobs and the queue",
+          "leads": "Leads",
+          "field": "Field work and trips",
+          "money": "Money and cash",
+          "loyalty": "Loyalty, points and offers",
+          "earnings": "Staff pay and incentives",
+          "messages": "Messages and ratings",
+          "insights": "Dashboard and reports"
+        }
+      }
     },
     "roles": {
       "title": "Roles",
       "editTitle": "Role",
-      "hint": "Built-in roles cannot be changed. Copy one to make a custom role with the permissions you want.",
+      "hint": "Built-in roles can be viewed and duplicated. Duplicate one, or start a new role, to choose the access you want.",
       "builtIn": "Built-in",
       "custom": "Custom",
       "driver": "Driver",
@@ -445,9 +489,14 @@
       "isActive": "Role is in use",
       "isActiveHint": "Switch off to stop giving this role.",
       "inUse": "{count} {count|person has|people have} this role. Give them another role before switching it off.",
-      "builtInNote": "This is a built-in role. Its permissions are shown but cannot be changed. Copy it to make your own.",
+      "builtInNote": "This is a built-in role. Its access is shown but cannot be changed. Duplicate it to make your own.",
       "ownerNote": "The Super Admin always has every permission.",
-      "scopeFor": "Which jobs for {name}"
+      "scopeFor": "Which jobs for {name}",
+      "duplicate": "Duplicate",
+      "newRole": "New role",
+      "view": "View",
+      "edit": "Edit",
+      "newTitle": "New role"
     },
     "branches": {
       "title": "{Locs}",
@@ -624,7 +673,8 @@
         "cash_handovers": "Cash handover",
         "day_closes": "Day close",
         "incentive_rules": "Incentive rule",
-        "incentive_lines": "Incentive line"
+        "incentive_lines": "Incentive line",
+        "activity_log_chain_checks": "Activity log check"
       },
       "verbs": {
         "created": "added",
@@ -636,7 +686,11 @@
         "locked": "locked",
         "signed_out_everywhere": "signed out everywhere",
         "issued": "link issued",
-        "password_changed": "password changed"
+        "password_changed": "password changed",
+        "succeeded": "signed in",
+        "signed_out": "signed out",
+        "failed": "sign-in failed",
+        "chain_check_failed": "tamper check failed"
       },
       "exportTab": "Download all company data"
     },
@@ -815,5 +869,136 @@
     "useBackup": "Use a backup code",
     "useEmail": "Email me a code instead",
     "useApp": "Use the authenticator app instead"
+  },
+  "roleGrid": {
+    "steps": {
+      "label": "Steps",
+      "details": "Details",
+      "access": "Access"
+    },
+    "description": "Description",
+    "descriptionHint": "Optional. What this role is for.",
+    "viewOnly": "You are viewing this role. Nothing here can be changed.",
+    "footer": "Role actions",
+    "summary": "Permissions on: {on} of {total}",
+    "proceed": "Proceed",
+    "saveRole": "Save role",
+    "back": "Back",
+    "close": "Close",
+    "discardTitle": "Discard changes?",
+    "discardBody": "What you changed on this role will not be saved.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
+    "emptyTitle": "Save a role with no permissions?",
+    "emptyBody": "People with this role will only see their own home page.",
+    "saveAnyway": "Save anyway",
+    "allModules": "All modules",
+    "selectAll": "Select all",
+    "module": "Module",
+    "selectAllEverywhere": "Select all: {col}, every module",
+    "selectAllFor": "Select all: {col} in {group}",
+    "allIn": "Full access: everything in {name}",
+    "fullFor": "Full access: {row}",
+    "cellFor": "{col}: {row}",
+    "moreFor": "More permissions: {row}",
+    "notApplicable": "Does not apply",
+    "newBadge": "New",
+    "morePermissions": "More permissions ({on} of {total})",
+    "lessPermissions": "Fewer permissions",
+    "limitHint": "A limit: switching this on takes something away.",
+    "expand": "Show",
+    "collapse": "Hide",
+    "switchesTitle": "Other switches",
+    "columns": {
+      "full": "Full access",
+      "view": "View",
+      "create": "Create",
+      "edit": "Edit",
+      "delete": "Delete",
+      "approve": "Approve",
+      "export": "Export",
+      "manage": "Manage",
+      "others": "Others"
+    },
+    "extras": {
+      "dispatch": "Dispatch",
+      "handover": "Receive handover",
+      "closeDay": "Close the day",
+      "redeem": "Redeem points",
+      "sell": "Sell memberships",
+      "settle": "Mark settled",
+      "compare": "Compare {locs}"
+    },
+    "groups": {
+      "daily": "Daily work",
+      "customers": "Customers",
+      "money": "Money",
+      "loyalty": "Loyalty and offers",
+      "staffPay": "Staff pay",
+      "people": "People, messages and settings",
+      "insights": "Dashboard and uploads"
+    },
+    "rows": {
+      "jobs": "Jobs",
+      "recurring": "Recurring orders",
+      "complaints": "Complaints and redo visits",
+      "leads": "Leads",
+      "vehicles": "Vehicles and outside drivers",
+      "customers": "Customers",
+      "money": "Payments and cash",
+      "payLater": "Pay Later",
+      "loyalty": "Loyalty points and memberships",
+      "vouchers": "Vouchers",
+      "incentives": "Incentives",
+      "driverPay": "Driver pay",
+      "staff": "Staff",
+      "staffDocuments": "Staff documents",
+      "ratings": "Ratings",
+      "announcements": "Announcements",
+      "settings": "Settings",
+      "dashboard": "Dashboard",
+      "reconciliation": "Reconciliation uploads"
+    },
+    "cards": {
+      "reach": "Reach",
+      "security": "Records and connections"
+    },
+    "reports": {
+      "title": "Reports",
+      "report": "Report",
+      "notice": "New reports are off until you give access here, unless Full access to all reports is on.",
+      "master": "Full access to all reports",
+      "masterHint": "View and download every report, including reports added later.",
+      "byMaster": "Given by Full access to all reports",
+      "groups": {
+        "offers": "Offers and loyalty",
+        "money": "Money"
+      },
+      "names": {
+        "points": "Points",
+        "vouchers": "Offers and vouchers",
+        "campaigns": "Campaigns",
+        "money": "Money reports"
+      },
+      "columns": {
+        "view": "View",
+        "export": "Download",
+        "schedule": "Schedule",
+        "share": "Share"
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "notice": "One row per Settings screen. A screen given by a wider permission above, such as Company settings, shows its switches on and locked. Screens that only the Super Admin can change today say Super Admin only.",
+      "screen": "Screen",
+      "columns": {
+        "view": "View",
+        "manage": "Create / Edit",
+        "delete": "Delete"
+      },
+      "ownerOnly": "Super Admin only",
+      "givenBy": "Given by {name}",
+      "keyLabel": "{screen}: {action}"
+    }
   }
 }

@@ -5953,6 +5953,151 @@ Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample d
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
 
+## DL-3200 · 12 Dec 2026
+
+Question: Standard 6.1 asks for permission keys named `module.verb` with the standard verbs. HomeDesk's 57 keys are task words (jobs.view_queue, money.close_day) used by more than a hundred database functions. Rename them?
+Decision: No. The keys keep their names; the new code catalogue (src/core/permissions/catalogue.ts) places each key on the role grid as a standard verb column, one of a group's own columns (at most two per group), a sub-permission under "More permissions", an "Other switch" or a report. Renaming would move access around for no visible gain and touch every money and sign-in function. Recorded as an exception to the naming part of 6.1 only.
+Decided by: Builder (Ibrahim: "where in doubt follow the standard"; keeping data and access unchanged wins here)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-3201 · 12 Dec 2026
+
+Question: Where do report keys live?
+Decision: Module "reports", keys `reports.<report>.<verb>` (standard 6.1). permission_keys now accepts three-part keys and the module "reports".
+Decided by: Builder · Tier: C · Affects: permission_keys · Supersedes: none
+
+## DL-3202 · 12 Dec 2026
+
+Question: How is the catalogue loaded into the database (standard 6.1, "generated from code")?
+Decision: `npm run generate:permissions` writes supabase/catalogue/permission_keys.sql from the code catalogue: upsert every key, remove assignments of keys no longer in code and then the keys, and rewrite app.permission_scopes. A migration carries a verbatim copy between GENERATED markers. Two unit tests fail when the file or the newest carrying migration differs from the code; the database test 99_std61_permission_catalogue loads the file again and fails if any key, scope or assignment changes, so a key added to the database by hand fails CI. Supabase applies migrations once, so "applied every deploy" is met by a new migration whenever the catalogue changes; the drift test guards the rest.
+Decided by: Builder · Tier: C · Affects: permission_keys, CI · Supersedes: hand-written key lists in migrations
+
+## DL-3203 · 12 Dec 2026
+
+Question: The built-in Field Staff role holds "Redeem points" for own jobs only, but app.permission_scopes allowed only "full" for that key, so a copy of Field Staff could not be saved. Fix?
+Decision: Yes. The catalogue lists full and own for loyalty.redeem_points; the generated app.permission_scopes follows.
+Decided by: Builder · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3204 · 12 Dec 2026
+
+Question: How do per-report keys (standard 6.1, 6.3) sit beside "View reports" and "Download data"?
+Decision: Each report (points, offers, campaigns) gets its own View and Download keys. "View reports" and "Download data" stay and together are the grid's "Full access to all reports" switch, covering today's and later reports; nobody gains or loses access. A report opens with "View reports" or its own View key; a download needs the report to be visible and "Download data" or its own Download key; a Download key alone gives nothing. The download door now refuses a missing or unknown report key first. Money reports keep their own key and are not covered by the switch (as before). No AI assistant session is given the new keys.
+Decided by: Builder · Tier: C · Affects: reports · Supersedes: none
+
+## DL-3205 · 12 Dec 2026
+
+Question: Standard 6.5 [NN]: a person may give only roles whose permissions they hold. app.role_assignable_by_caller let a manager give a built-in role's default rights even when the manager lacked some. Keep the exception?
+Decision: No. The exception is removed: anyone but the Owner may give a role only when they hold every permission in it, at the same or wider reach. Elevated roles (Owner, Branch Manager and their copies) stay Owner-only. Locations were already limited to the giver's own.
+Decided by: Builder (the standard is [NN]) · Tier: C · Affects: staff form, roles · Supersedes: the built-in part of DL-180
+
+## DL-3206 · 12 Dec 2026
+
+Question: Without the exception, a Branch Manager could no longer give the Cashier role (Cashier holds "Mark incentives settled", Branch Manager did not). What now?
+Decision: Branch Managers get "Mark incentives settled" in every company (default list and existing built-in Branch Manager roles). This was Ibrahim's choice on the 11 Dec roles card (option A). It also lets them mark promoter pay settled in their own locations, which uses the same key. Every other built-in role stays within the Branch Manager's rights (tested).
+Decided by: Ibrahim (card of 11 Dec, option A) · Tier: C · Affects: Branch Manager role, incentives, promoter pay · Supersedes: none
+
+## DL-3207 · 12 Dec 2026
+
+Question: Custom roles copied from Branch Manager before today do not get "Mark incentives settled". Give it to them too?
+Decision: No: that would give a money right to roles the Owner set by hand. People in such a role cannot give the Cashier role until the Owner adds the right to their role. Only the Demo Healthcare sandbox exists today.
+Decided by: Builder · Tier: C · Affects: custom roles · Supersedes: none
+
+## DL-3210 · 12 Dec 2026
+
+Question: How does the Role Master screen follow standard 6.3 with toggles only?
+Decision: One screen (RoleEditor + the shared RoleGrid) creates, edits, duplicates and views roles. Two steps with a step indicator: 1. Details (name, description, driver, in use; two-factor is added there by the sign-in thread), 2. Access. Proceed and Cancel sit in a footer pinned to the bottom with a live "N of M permissions on" summary; Cancel with changes asks "Discard changes?" in the app, and saving a role with nothing on asks first. Every tick box of the standard is a switch; a partly-on group, row, column, card or the reports master shows the three-way "Some" (Ibrahim's answer 4), and screen readers hear "Some" in the switch's name.
+Decided by: Builder (standard 6.3, answer 4) · Tier: C · Affects: roles screens · Supersedes: the single-page role editor
+
+## DL-3211 · 12 Dec 2026
+
+Question: How are the grid's columns, rows and sub-permissions laid out?
+Decision: Seven group cards (Daily work, Customers, Money, Loyalty and offers, Staff pay, People messages and settings, Dashboard and uploads). Columns: Full access, View, Create, Edit, Delete, Approve, Export, Manage, then at most two of the group's own (Dispatch; Receive handover and Close the day; Redeem points and Sell memberships; Mark settled; Compare), then Others with "More permissions". Cells that do not apply stay visible and disabled. Column names repeat at the top of each card. On narrow screens each row becomes a block of labelled switches, so nothing scrolls sideways (checked at 1440, 1024, 768, 390 and 320 px wide). Keys with a reach (own jobs, verification only) show a small picker under the switch. Other switches: "Reach" (all locations, own formats) and "Records and connections" (activity log, AI connector).
+Decided by: Builder · Tier: C · Affects: roles screens · Supersedes: none
+
+## DL-3212 · 12 Dec 2026
+
+Question: Duplicate and the Owner role.
+Decision: Every role except the Owner role (and copies of it made before) has Duplicate, which opens New Role pre-filled with all its access and "<name> (copy)"; nothing is saved until Proceed on step 2. The database refuses a duplicate of the Owner role on both the new path and the old Copy door. Existing copies of the Owner role keep working and are still given only by handover.
+Decided by: Builder (standard 6.3) · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3213 · 12 Dec 2026
+
+Question: How does the grid know an item is "New" for a role?
+Decision: roles.access_saved_at records each save (existing roles start from their last change); the catalogue gives each key the day it was added. A key added after the role's last save shows a "New" badge until the role is saved. Built-in roles and view mode show no badges (they cannot be saved).
+Decided by: Builder · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3214 · 12 Dec 2026
+
+Question: How do the report switches read for a role holding "View reports" without "Download data" (the built-in Branch Manager)?
+Decision: "Full access to all reports" shows "Some"; every report it covers reads View on, locked with "Given by Full access to all reports"; Download stays off and can be given per report. Money reports keep their own key and are not covered, so they read from that key alone. This fixes the 11 Dec review's B1 and N2.
+Decided by: Builder · Tier: C · Affects: roles screens · Supersedes: none
+
+## DL-3220 · 12 Dec 2026
+
+Question: How does standard 6.4 ("a person's role can be limited per location") fit HomeDesk's roles?
+Decision: A new list of exclusions (person, location, area). Each switch removes one area of the person's role at one location; it never adds. Areas: Jobs, Leads, Field work, Money, Loyalty, Staff pay, Messages, Dashboard and reports. Customers, staff and settings are company-wide in HomeDesk and cannot be limited per location. The Owner is never limited. Rows are switched off, never deleted.
+Decided by: Builder (standard 6.4) · Tier: C · Affects: staff_module_exclusions, staff form · Supersedes: none
+
+## DL-3221 · 12 Dec 2026
+
+Question: Where is an exclusion enforced so no screen or door can miss it?
+Decision: In the database location helpers every area already uses (the queue, money, close-day, dispatch, field, earnings and dashboard location lists, branch_ids_with and report_scope_for) and in the about 50 functions that checked a single location directly. Each now asks "which locations for this area" instead of "which locations". With no exclusion the answer is the same as before, so nothing changes for anyone until a switch is turned off (whole database suite run). A guard test fails if a later change drops this from a helper or from the admin door.
+Decided by: Builder · Tier: C · Affects: app location helpers, row rules · Supersedes: none · Completed by DL-5240 (some checks were missed here)
+
+## DL-3222 · 12 Dec 2026
+
+Question: Which key belongs to which area?
+Decision: From the code catalogue: each key's grid row carries its area; report keys belong to Dashboard and reports. The generator writes app.permission_area next to app.permission_scopes, so the database and the screen always agree.
+Decided by: Builder · Tier: C · Affects: catalogue, generator · Supersedes: none
+
+## DL-3223 · 12 Dec 2026
+
+Question: Who may set exclusions, and who can read them?
+Decision: The Owner, or someone with Manage staff who can see the person and could give their role, only at locations they manage, never for themselves. Only at the person's own locations. A person reads their own exclusions; staff managers read those at their locations; nobody writes the table directly (only the staff save does). Every change is in the activity log.
+Decided by: Builder · Tier: C · Affects: admin_save_module_exclusions, row rules · Supersedes: none
+
+## DL-3224 · 12 Dec 2026
+
+Question: How does the staff form show it?
+Decision: Under the locations, a panel "What they can do at each location": for each chosen location, the chosen role's areas as switches, all on by default, with "Turn all on/off" when there are more than three. Saved right after the person. If a new person is saved but the limits fail, the person's page opens with a note to set them again. Hidden for the Owner role.
+Decided by: Builder · Tier: B · Affects: StaffForm, LocationLimits · Supersedes: none
+
+## DL-3230 · 12 Dec 2026
+
+Question: Where does someone land who opens a Settings screen they may not use (standard 6.1 §8.4)?
+Decision: On the first Settings screen they may view, in menu order; with none, on the home page; never back on the same screen. Every Settings screen that checked a permission on the page (and the Owner-only Role Master, Dashboard and Retention screens) now does this through one helper, requireSetting / leaveSetting. Only the landing changes: who may open, read and save each screen is unchanged, and the database still checks every read and save.
+Decided by: Builder (standard 8.4) · Tier: C · Affects: Settings pages · Supersedes: none
+
+## DL-3231 · 12 Dec 2026
+
+Question: Per-screen Settings keys (§8.5) and Settings rows in the role grid (§8.6): build now?
+Decision: Not in this pull request. Today about 25 Settings screens share one key (Company settings) and several more share module keys; the database checks those keys in about 35 functions and 23 table rules, and many rule screens save to company settings that only the Owner may change. Giving per-screen keys that the database does not honour would show screens a person cannot use. It is built as its own step: per-screen keys that the database accepts alongside today's keys (nobody loses access), one rewrite per screen's saves, then the grid rows. Logged as the remaining §8.5/§8.6 gap.
+Decided by: Builder · Tier: C · Affects: roles, Settings · Supersedes: none
+
+## DL-3240 · 12 Dec 2026
+
+Question: How do Settings screens get their own permissions (standard 6.1 §8.5) without anyone losing or gaining access?
+Decision: Keys settings.<screen>.<view|manage|delete> (module "settings"), named by the screen list in src/core/nav/settings-screens.ts. They are added to what already gives a screen, never instead of it: the database's app.may_setting (and maySetting in code) allows the Owner, the screen's own key (Create/Edit or Delete also give View), or the screen's older key (Company settings, Loyalty settings, Vouchers, Vehicles, Incentive rules). No role is changed, so nobody's access moves until someone gives a new key.
+Decided by: Builder (standard 8.5) · Tier: C · Affects: permission catalogue, app.may_setting · Supersedes: DL-3231 for the screens below
+
+## DL-3241 · 12 Dec 2026
+
+Question: Which screens have their own keys now?
+Decision: The 22 screens whose database checks were a key: Template Master, Payment modes, Staff document types, Workspaces, Custom fields, Stages, External drivers, Photo checklist, Vehicles, Customer flags, Memberships, Vouchers, Booking link, Complaints, Delay alerts, Order uploads, Quick entry, Transport, Delivery offers, Incentive rules, Loyalty, Referrals. Each one's saves, reads and table rules now ask app.may_setting for that screen. The other screens keep their current keys and show in the grid as "Given by ..." or "Owner only" until their saves move too (catalogue SETTINGS_WIRED; a unit test stops a screen being listed without its key).
+Decided by: Builder · Tier: C · Affects: about 32 database functions, 27 table rules · Supersedes: none
+
+## DL-3242 · 12 Dec 2026
+
+Question: Parts of a screen that were the Owner's alone (booking link company part, the redo visit rules on Complaints)?
+Decision: The screen's own Create/Edit key gives the booking link's company part (the screen is one unit, §8.5); Company settings holders still do not get it. The redo visit rules stay Owner-only (money effect, DL-1101).
+Decided by: Builder · Tier: C · Affects: booking_save_company, booking_settings · Supersedes: none
+
+## DL-3243 · 12 Dec 2026
+
+Question: How does the Role Master grid show Settings (§8.6)?
+Decision: A Settings section after Reports: one card per Settings group, one row per screen in menu order, columns View, Create / Edit, Delete (not-applicable cells shown off and disabled), Full access per row and a Select all per card. Create/Edit or Delete turn View on; View off clears the row. A screen given by an older key shows on and locked ("Given by Company settings"); a screen that is the Owner's alone says "Owner only". The Owner role itself is view-only as before.
+Decided by: Builder (standard 8.6) · Tier: B · Affects: RoleGrid · Supersedes: none
+
 ## DL-3100 · 12 Dec 2026
 
 Question: Standard 6.1 §1.4 says a sign-in lock from wrong tries is a 15-minute soft lock. HomeDesk kept the account locked until a manager unlocked it. Which applies?
@@ -6848,6 +6993,202 @@ Question: May the automatic error-fix robot put a small fix live by itself?
 Decision: No, not until a staging copy exists. Automatic merging is off, so every robot fix waits for the owner's Approve. The robot can no longer run the tests it wrote, because its job holds keys; the ordinary checks run them on the pull request, without keys. All outside actions are pinned to an exact version.
 Decided by: Ibrahim (audit question 4 and finding 23, recommended answer)
 Tier: C · Card: audit finding 23 · Affects: .github/sentry-autofix.json, .github/workflows · Supersedes: the automatic merge part of standard 6.1 §23
+
+## DL-3500 · 12 Dec 2026
+
+Question: Standard 6.1 section 10.1 asks for sign-out and failed sign-in in the audit trail. Who is the actor of those rows, and may a log problem block a sign-in?
+Decision: The row is about the person (record = their staff profile). The actor is the person signed in from another session of the same company when there is one (for example an Owner ending someone's sessions), else the person themselves. Writing the row never raises: a log problem never blocks a sign-in or a sign-out. Successful sign-ins were already logged ('access.sign_in.succeeded', since PR 5); the audit said otherwise, which this corrects.
+Decided by: Builder
+Tier: C · Affects: activity_log, app.audit_sign_event · Supersedes: none
+
+## DL-3501 · 12 Dec 2026
+
+Question: Where are the new sign-in rows written: inside the sign-in functions, or beside them?
+Decision: Beside them, by triggers on the sign-in tables (a session ending, the failure count rising, a wrong first-sign-in code). The two-factor work (thread A) rewrites the sign-in functions at the same time; triggers keep the two pieces of work from overwriting each other, and any new sign-in path is covered without extra code.
+Decided by: Builder
+Tier: C · Affects: app_auth.sessions, app_auth.sign_in_state, app_auth.sign_in_codes · Supersedes: none
+
+## DL-3502 · 12 Dec 2026
+
+Question: Which failures count as a failed sign-in row?
+Decision: Each wrong password or wrong email code that counts against the person's account (the same count that locks the account at 5), each wrong first-sign-in code of an invited person without an account yet, and a sign-in that ended for too many wrong codes. A wrong current password when changing one's own password also counts (it counts toward the lock too). Wrong usernames match no person and are not in any company's trail; they still count against the visitor's address as before. Platform accounts have no company and are not written here.
+Decided by: Builder
+Tier: C · Affects: activity_log · Supersedes: none
+
+## DL-3503 · 12 Dec 2026
+
+Question: Standard 10.2 (SHOULD) asks for prev_hash and row_hash on each audit row. Put them on the log rows?
+Decision: No. Adding them at write time would make every save in a company wait for the save before it (one chain needs one order), and old rows cannot be changed to receive them. Instead a separate append-only table, activity_log_chain, holds one link per log row (row_hash, prev_hash, chain_hash = sha256(prev_hash || row_hash)), per company, in time order. A job seals rows older than 15 minutes every 15 minutes, so slow saves commit first. Old rows are chained too, without being changed. A log row cannot be deleted while its link points at it. Recorded as a deviation from the column names of 10.2, with the same protection.
+Decided by: Builder
+Tier: C · Affects: activity_log_chain, app.run_activity_chain_seal · Supersedes: none
+
+## DL-3504 · 12 Dec 2026
+
+Question: What is a row's fingerprint?
+Decision: sha256 of every column of the row, in a fixed order, as text (time in microseconds; jsonb prints its keys in a fixed order). Any later change to any column changes the fingerprint.
+Decided by: Builder
+Tier: C · Affects: app.activity_row_hash · Supersedes: none
+
+## DL-3505 · 12 Dec 2026
+
+Question: How is the chain checked, and what happens when the check fails?
+Decision: Daily at 4:10 AM India time, after sealing what is waiting, each company's whole chain is checked in one pass: every fingerprint still matches its row, no linked row is missing, links are numbered without gaps and each carries the one before, and no row older than the chain's end is outside it. The result is kept (append-only, readable by people who may read the log); a failure also writes a system row 'access.activity_log.chain_check_failed' into that company's log, so the Audit Trail shows it.
+Decided by: Builder
+Tier: C · Affects: activity_log_chain_checks, app.run_activity_chain_check · Supersedes: none
+
+## DL-3506 · 12 Dec 2026
+
+Question: Standard 10.2 asks for indexes (tenant, created_at desc) and (tenant, actor, created_at desc). Is the second one there?
+Decision: Yes, since PR 155: activity_log_actor_idx is (tenant_id, created_by, created_at desc, id desc), where created_by is the acting staff member. No further index is added (each index slows every save). Test fixtures start each test company's chain at one row dated 1 Jan 2000.
+Decided by: Builder
+Tier: C · Affects: activity_log indexes, test fixtures · Supersedes: none
+
+## DL-3480 · 12 Dec 2026
+
+Question: How does Undo work for routine changes (standard 6.1 section 9.10)?
+Decision: Switching a row on or off in the Settings lists (transport options, vehicles and the other list screens) now saves at once and shows "<name> switched off." with an Undo button for 8 seconds, instead of a confirmation. Undo saves the reverse switch as its own change, so the activity log keeps both rows. One shared helper (useUndo in the core interface folder) so other routine reversible actions can adopt it. Confirmation dialogs stay for things that cannot be undone (money, cancellations, deletes of uploaded files) and for leaving unsaved changes. The Undo bar is at least 44 px tall and never wider than the screen.
+Decided by: Builder
+Tier: B · Affects: Settings list screens, core interface · Supersedes: none
+
+## DL-3410 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.3 wants a one-click Sign Out pinned at the bottom of the side menu, visible without scrolling. Where does it go?
+Decision: A "Sign out" row at the very foot of the left menu, under the person's name, outside the scrolling list, so it is always in sight on every staff page (and in the phone drawer). It signs out exactly like the top-bar button (offline work sent first, saved jobs removed from the device), which stays as the profile-menu Sign Out. Field staff phones keep the Sign Out button in their header (section 9.3 mobile). The HomeDesk staff console keeps its top-bar Sign Out; it has no left menu foot.
+Decided by: Builder (standard 6.1 section 9.3)
+Tier: B · Affects: Left menu · Supersedes: none
+
+## DL-3420 · 12 Dec 2026
+
+Question: The top-bar Refresh reloaded the whole browser page, losing typed input, open panels and the scroll position (standard 6.1 section 9.5 forbids window.location.reload()). How does it refresh now?
+Decision: A soft refresh: the router reads the open page again from the server and the screen keeps what is typed, what is open and where it is scrolled. Screen parts that keep their own live data (Today board, workspace board, dashboard figures, the bell) re-read it in the same click through one shared "refresh" signal. HomeDesk keeps no browser-side data cache, so there is none to clear. The update banner's "Refresh now" still loads the new version in full, because a new deployment needs it.
+Decided by: Builder (standard 6.1 section 9.5)
+Tier: B · Affects: Top bar, boards, bell · Supersedes: none
+
+## DL-3430 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.6 gaps in the "new version available" banner: no check right after the page loads, no slide-down in about 200 ms, and no warning before losing unsaved typing. How are they closed?
+Decision: The banner checks the live version once at load, then every minute, on return to view and on reconnect, as before. It is one slim line of at least 40 px in the brand colour above the top bar (so it never covers it on phones) and slides down in 0.2 s. When the person has typed into a box and not sent the form, "Refresh now" first opens an in-app "You have unsaved changes" dialog (Stay and save first / Update anyway); it never reloads by itself. Typing in the menu search does not count. "Verified across two production deploys" can only be checked after this lands; it is listed for the re-audit.
+Decided by: Builder (standard 6.1 section 9.6)
+Tier: B · Affects: Update banner · Supersedes: none
+
+## DL-3300 · 12 Dec 2026
+
+Question: Standard 6.1 §8 asks for Settings under three headings (Master Settings, Rule Settings, Audit Trail). How does HomeDesk get there without losing any setting?
+Decision: Ibrahim's answer 9 (12 Dec): same structure and UI as QuDesk, but every HomeDesk setting kept and only moved. One list (src/core/nav/settings-screens.ts) places all 39 existing settings screens plus the Audit Trail into the three headings and their groups, in the §8.3 order, with fixed English names (§8.2: Organisation Profile, Location Master, User Master, Role Master, Template Master; the rest plain Title Case). Every screen keeps its own address, module switch and current permission (§8.9: rename and move only). A screen missing from the list still shows under Rule Settings > General, and a unit test fails if any settings screen is not placed.
+Decided by: Ibrahim (answer 9) and Builder (grouping)
+Tier: B · Affects: Settings menu · Supersedes: the Settings page layout of DL-2240
+
+## DL-3301 · 12 Dec 2026
+
+Question: How does the Settings menu look and behave?
+Decision: QuDesk's frame in HomeDesk's own look: from 1100 px wide, a white panel on the left with a search box, the three headings and groups with an icon that open and close (§8.4), screens along a tree line, the open one marked; below 1100 px one grouped picker above the screen so the screen keeps the full width. /settings opens the first screen the person may view, or the home page when they may view none. Screens at older addresses (/staff, /branches, /activity, /earnings/rules, /money/pay-later/settings, /customers/flags) sit in the same frame through their own layout files. Personal preferences stay on My profile (§8.1); the Owner's "finish setup" reminder shows above the screen until the wizard is done.
+Decided by: Builder (Ibrahim asked for QuDesk's structure and UI)
+Tier: B · Affects: Settings menu · Supersedes: DL-2240, DL-2241
+
+## DL-3302 · 12 Dec 2026
+
+Question: What permission keys do Settings screens get (§8.5)?
+Decision: Each screen has its own prefix in the same list: `<prefix>.view`, plus `.manage` and `.delete` on list screens, `.manage` on Organisation Profile, Terminology and every Rule Settings screen, view only on Subscription and Audit Trail; extra keys sit with their screen (settings.location_regional.manage, audit.export). Until the roles grid (§6.3, thread B) stores these keys, the existing permission still decides who opens a screen; holding a screen's new `.view` key also shows it in the menu. The redirect of a refused Settings link to the first screen the person can view (§8.4) needs the sign-in gate and comes with the roles work.
+Decided by: Builder
+Tier: B (display only; no permission is granted or removed) · Affects: Settings menu · Supersedes: none
+
+## DL-3303 · 12 Dec 2026
+
+Question: Where do the activity log and the company data download go?
+Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
+
+## DL-3610 · 12 Dec 2026
+
+Question: How do access rules stop calling a helper once per row (standard 6.1 §13.2, §13.3 A4)?
+Decision: Three new helpers return lists worked out once per query: the staff a person may see (same rule as can_see_staff), the branches they manage (manages_branch) and the staff whose documents a desk user may open (staff_doc_is_desk without its Owner part). Rules compare the row's column with the list. Customer, job and branch checks use the existing lists (own_customer_ids, queue_branch_ids, my_job_ids, visible_branch_ids) and permission_scope. The old helpers stay, because doors and functions still use them.
+Decided by: Builder (standard 6.1)
+Tier: C (TC-P10M13-02) · Affects: access rules · Supersedes: none
+
+## DL-3611 · 12 Dec 2026
+
+Question: How were the 29 rules rewritten without changing who sees what?
+Decision: Each rule's stored text was taken from the database and only the per-row helper calls were replaced by their list form; everything else is the old text. ALTER POLICY keeps each rule's name, roles and kind. A test compares old and new text row by row for every seeded person and many grant changes. A rule lets a row through only when it is true, so "unknown" and "no" count the same in that comparison.
+Decided by: Builder
+Tier: C (TC-P10M13-02) · Affects: access rules · Supersedes: none
+
+## DL-3612 · 12 Dec 2026
+
+Question: How is "one permissive rule per table and action" (standard 6.1 §13.3 A5) met with Support's read access?
+Decision: The Support mirror (DL-1508) no longer adds a second rule. It folds "or (is Support and (the rule with Support in place of Super admin))" into each Super admin read rule and records what it folded (app.p4_support_folds), so the next run can unfold before folding again. Migrations that change a read rule still end with app.p4_mirror_support_reads(). A rule that also writes would still get a separate read-only twin (none today).
+Decided by: Builder
+Tier: C (TC-P10M13-02) · Affects: Support access · Supersedes: DL-1508 (how, not what)
+
+## DL-3613 · 12 Dec 2026
+
+Question: What about the two demo tables with an Owner read rule and a Super admin read rule?
+Decision: Each gets one read rule: "the company's own Owner, or the Super admin" (and Support through the fold). Same people as before.
+Decided by: Builder
+Tier: C (TC-P10M13-02) · Affects: demo sandbox tables · Supersedes: none
+
+## DL-3614 · 12 Dec 2026
+
+Question: How is this kept from coming back (standard 6.1 §13.2 CI test)?
+Decision: 99_rls_once_per_query runs the standard's bare auth.uid()/auth.jwt() query, the same count for any app or auth helper, a check that no rule passes a row's column to a helper, and a check for more than one permissive rule per table, action and role. Any match fails the database gate.
+Decided by: Builder
+Tier: C (TC-P10M13-02) · Affects: CI · Supersedes: none
+
+## DL-3615 · 12 Dec 2026
+
+Question: Are any per-row checks left?
+Decision: Yes, by design: the file storage rules (storage.objects) check each file's path, which is only known per file. Files are opened one at a time, never listed in bulk, so the cost does not grow with lists. Recorded as an exception to §13.3 A4.
+Decided by: Builder
+Tier: B · Affects: file storage rules · Supersedes: none
+
+## DL-3616 · 12 Dec 2026
+
+Question: Does my_access (§13.3 A1, B5, C2) still need work?
+Decision: No. PR 141 (DL-2833) already reads it in one grouped query; locally it takes 3 to 5 ms for a receptionist. The hosted average of 76 ms in pg_stat_statements is the total since 22 Nov, mostly before PR 141; the before-and-after audit reads fresh figures.
+Decided by: Builder
+Tier: B · Affects: none · Supersedes: none
+
+## DL-5220 · 25 Dec 2026
+
+Question: Who hears about it when the daily check finds a changed or missing activity log row?
+Decision: The owner, through the same report as a failed job (job name, "tampered" and the kind of problem; never the company or the row). The failed check also stays in the company's own activity log, as before. Both activity log jobs are watched for lateness.
+Decided by: Builder
+Tier: C (inside PR 164's approved change) · Affects: activity log, monitoring · Supersedes: none
+
+## DL-5240 · 26 Dec 2026
+
+Question: Which checks did DL-3221 miss, and how is the list kept complete?
+Decision: The independent review found checks that still asked only "is this one of the person's locations?": second-level cash, Pay Later repayments, the driver cash limit, messages to a customer, booked times, the recycle bin, changes of a customer's place, points and memberships on an order, compensation, driver pay plans, reports, ratings, announcements, vehicles and external drivers, and three parts of Today. Each now asks for its own area. Someone who sees every location gets no shortcut: an announcement to "everyone" and the full vehicle list are closed to them once that area is switched off for them anywhere. Vehicles are read through Field work by those who look after them and through Jobs by those who send orders out. The change edits each function as it stands, so another update to the same function is never undone. A second independent review found that seeing an order was enough to see and change its money and loyalty parts. Those parts now ask for their own area too, unless the order is the person's own (they took it, or somebody else put them on it; putting yourself on an order does not count, nor does being its driver when you also send orders out): payments, invoices, tips, payment choice, points, vouchers, visits, referrals, urgent charges, late compensation. Promoter pay and sent announcements leave out locations where Loyalty or Messages is off, and a staff member's promoter pay also asks for Staff pay. A third review closed the doors that ask for no right: the person in charge of a location (day-end close and cash), the person named to approve somebody's incentives, the driver cash limit and a field person's live place. Alerts follow the limits too: nobody is told about an area that is off for them at that location. One test lists the only functions and rules that may ask without an area (staff, settings, "my locations", the activity log). Another walks every table, every read and every save on an order as a person limited to one location, and with each area off in turn, and fails when anything new shows or changes something it should not. A fourth review looked at several areas switched off together and at amounts carried inside something else. Switching off a second area never gives back the first. An order, lead or complaint somebody could have given themselves does not count as theirs where its area is off. A payment that a phone could not save, the amount due in a message, the amount of a voucher and the sale of a membership ask for Money too. When limits leave nobody to tell about a day that was not closed, cash that waits or an order that waits, the Owner is told.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (TC-P10M4-02) · Affects: location checks, row rules · Supersedes: DL-3221 in part
+
+## DL-5241 · 26 Dec 2026
+
+Question: Eleven Settings screens showed a Delete switch in the role grid that no check ever asked for. Keep them?
+Decision: No. Those lists only switch an entry off, which is Create/Edit. The switch is shown only for payment modes, where something is really deleted. A switch that does nothing misleads whoever sets up a role.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (inside TC-P10M6-01) · Affects: permission catalogue, role grid · Supersedes: DL-3240 in part
+
+## DL-5242 · 26 Dec 2026
+
+Question: What does the activity log seal cover, and what happens to a row that arrives late?
+Decision: Every stored column, including which AI app acted; a test fails when a new column is left out. A save that finishes late is sealed at the next run (each run looks back one day) and is not taken for tampering. A row dated more than a day back is reported and written down once, then sealed with the rest. A changed or missing row keeps failing every night. Each check also remembers the newest link; if the next one does not find that link unchanged, links were cut off the end, and that is reported every night as well. A column added to the log later joins the fingerprint only where it is not empty, so rows sealed before keep theirs. The server key can read the seal and never write it. Known limits: a row dated back by less than a day is sealed like a slow save, without a report. Links that were cut off while every log row stayed as it was are made again by the next run and come out the same, so that is not reported unless a check had already seen the newest of them; nothing of the log is lost by it. Someone with full control of the database could remove a row together with its links and every check that saw them: this seal shows tampering, it cannot stop the owner of the server. The nightly backup keeps an older copy.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (inside TC-P10M10-02) · Affects: activity log, its two jobs · Supersedes: DL-3503 and DL-3505 in part
+
+## DL-5243 · 26 Dec 2026
+
+Question: What changes for roles that exist on the live site when the role work goes in?
+Decision: Checked on the live database on 26 Dec 2026: two companies, 14 roles, and only two copied roles (from Receptionist and Field Staff), so no role copied from Branch Manager loses "edit a cashier" (DL-3207). No existing role row is changed: "last saved" is worked out when read. Branch Manager gets one more right, "Mark incentives settled", as approved. An AI app stays outside the parts of Settings that are the Owner's alone, also when the Owner started it.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (TC-P10M2-03, TC-P10M3-01) · Affects: roles, app.may_setting · Supersedes: none
+
+## DL-5244 · 26 Dec 2026
+
+Question: What does not follow a location limit, on purpose?
+Decision: What belongs to the customer and not to a location: their points, memberships, vouchers used (with what they took off), referrals, files and photos, and Pay Later or prepaid balance. A customer may use them anywhere, so whoever may read customers' loyalty or balances by role sees all of it, and may cancel a waiting referral anywhere it is not switched off for them. Also: staff, settings and the activity log (by role only); the dashboard and reports, which show sales and campaign amounts through "Dashboard and reports" alone, so to hide those numbers at a location switch that off there too; an order number beside a payment, points or pay; what an outside driver is paid, for whoever sends orders out, who may also change the amount until it is approved; a follow-up given to the person by name; company announcements, which every member of staff receives, and who has read them; a lead, complaint or vehicle the person entered themselves; how a team splits an order, which belongs to dispatch. A limit is set for the locations a person works at; somebody named in charge of a location where they do not work gets no limit there until that location is added to them. A complaint or lead given by somebody else is closed with its area when the person may hand such work out, because nothing records who gave it. The Owner is never limited, also when limits were set before they became the Owner. The walk test holds this list word for word.
+Decided by: Builder (second independent review, 26 Dec 2026)
+Tier: C (TC-P10M4-02) · Affects: location checks · Supersedes: none
 
 ## DL-5400 · 26 Dec 2026
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+
 import { loadBranches, loadRoles, loadStaffList } from "@/modules/access/server/admin-data";
 import { StaffList } from "@/modules/access/ui/admin/StaffList";
 
@@ -14,7 +15,7 @@ export default async function StaffPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  const me = await requireStaff("access.manage_staff");
+  const me = await requireSetting("access.manage_staff", "/staff");
   const { status } = await searchParams;
   const [rows, branches, roles] = await Promise.all([
     loadStaffList(me.tenantId),

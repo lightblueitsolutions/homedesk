@@ -437,6 +437,8 @@
     "collectNote": "Total {total}, already paid {paid}.",
     "notEntered": "AMOUNT NOT ENTERED",
     "notEnteredNote": "Check the amount with the office before leaving.",
+    "amountHidden": "ASK THE OFFICE FOR THE AMOUNT",
+    "amountHiddenNote": "Amounts are switched off for whoever printed this slip.",
     "paidBy": "Paid by {modes}.",
     "locationTitle": "Location",
     "loc_map_link_app": "Google Maps link: open the job in the HomeDesk app for the route.",

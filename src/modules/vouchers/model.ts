@@ -210,14 +210,16 @@ export interface OfferedVoucher {
 export interface VouchersForJob {
   is_open: boolean;
   is_vip: boolean;
-  delivery_fee: number;
+  /** Empty where amounts are switched off for the reader at this location. */
+  delivery_fee: number | null;
   points_block: boolean;
   use: {
     id: string;
     voucher_id: string;
     name: string;
     kind: VoucherKind;
-    discount: number;
+    /** Empty where amounts are switched off for the reader at this location. */
+    discount: number | null;
     created_at: string;
     by: string | null;
     is_coupon: boolean;
