@@ -391,8 +391,8 @@ select is((select string_agg(who || ', ' || area || ' off: ' || a, '; ' order by
 select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('app', 'public') and p.prosrc ~ 'public\.(branch_managers|role_permissions|staff_branches)'
              and (p.prosrc ~ 'app\.notify\(' or p.proretset) and p.prosrc !~ 'staff_area_off_at'),
-          'app.admin_save_staff app.ann_recipients app.auth_lock_staff app.incentive_calc_rules app.run_money_reminders public.set_job_dispatch',
-          'whoever is told because of their role or location is asked about the area first; the others tell people about themselves or their own account');
+          'app.admin_save_staff app.ann_recipients app.auth_lock_staff app.incentive_calc_rules app.run_money_reminders public.set_job_dispatch public.staff_directory',
+          'whoever is told because of their role or location is asked about the area first; the others tell people about themselves or their own account, or only name the staff of their own locations');
 create temp table told (off text, who text, n bigint);
 do $$
 declare v_off text;

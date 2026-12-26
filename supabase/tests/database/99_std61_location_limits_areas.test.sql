@@ -182,7 +182,7 @@ select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by n.nspna
            where n.nspname in ('app', 'public') and p.prosrc ~ '(can_see_branch|visible_branch_ids)\('),
   'app.admin_save_branch_format app.admin_save_module_exclusions app.admin_save_staff app.ann_is_for_me app.booking_branch_link '
   || 'app.booking_save_appointments app.can_see_branch app.can_see_branch_for app.can_see_staff app.my_seeable_staff_ids '
-  || 'app.visible_branch_ids_for public.booking_settings public.my_access public.today_board',
+  || 'app.visible_branch_ids_for public.booking_settings public.my_access public.staff_directory public.today_board',
   'only staff, settings and "which locations are mine" ask without an area: a new check names its area (can_see_branch_for, visible_branch_ids_for)');
 select is((select string_agg(policyname, ' ' order by policyname) from pg_policies
            where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(can_see_branch|visible_branch_ids)\('),
