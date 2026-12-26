@@ -1,5 +1,9 @@
 # Change log
 
+## Too many sign-in tries in a minute (27 Dec 2026)
+
+- After more than 30 sign-in tries a minute from one internet address the screen says "Too many tries. Wait a minute." (DL-5261).
+
 ## A change that met no record says so (26 Dec 2026)
 
 - Changing a customer, address, note, photo, flag or flag type that does not exist, or that you may not see, now says "Not found" instead of "Saved". One that a colleague has already removed is refused as before (DL-5260).

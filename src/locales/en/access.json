@@ -17,7 +17,8 @@
       "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "Sign-in is not available right now. Try again in a minute.",
       "missing": "Enter your username, email or mobile number and your password.",
-      "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
+      "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
+      "wait_a_minute": "Too many tries. Wait a minute."
     },
     "credit": "Built by LIGHT BLUE IT SOLUTIONS",
     "eyebrow": "Secure sign-in",
@@ -50,7 +51,9 @@
       "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
-      "wrongApp": "That code is not right. Check the app and try again."
+      "wrongApp": "That code is not right. Check the app and try again.",
+      "wait_a_minute": "Too many tries. Wait a minute.",
+      "signed_out": "You are signed out. Sign in again."
     },
     "emailTitle": "Send an OTP via email",
     "emailLine": "If we find your account and your company allows sign-in with an OTP alone, we email a 6-digit OTP to its address. It works for 10 minutes.",
@@ -94,7 +97,8 @@
       "username_format": "Use 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
       "username_taken": "This username is already taken. Choose another.",
       "invalid": "This link no longer works. Ask for a new one.",
-      "unavailable": "This is not available right now. Try again in a minute."
+      "unavailable": "This is not available right now. Try again in a minute.",
+      "wait_a_minute": "Too many tries. Wait a minute."
     }
   },
   "session": {
@@ -121,7 +125,8 @@
       "forbidden": "Your company does not let staff change their own password.",
       "wrong_current": "Your current password is not right. 5 wrong tries in 10 minutes lock your account for 15 minutes.",
       "unavailable": "This is not available right now. Try again in a minute.",
-      "too_short": "Use at least 8 characters."
+      "too_short": "Use at least 8 characters.",
+      "wait_a_minute": "Too many tries. Wait a minute."
     },
     "recoveryLine": "You signed in with an email code, so you can set a new password now without the old one.",
     "usernameChange": "Change username",
@@ -757,7 +762,9 @@
       "needs_letter": "Use at least one letter.",
       "needs_number": "Use at least one number.",
       "not_needed": "Your password does not need changing. Sign in again if this page stays.",
-      "unavailable": "This is not available right now. Try again in a minute."
+      "unavailable": "This is not available right now. Try again in a minute.",
+      "wait_a_minute": "Too many tries. Wait a minute.",
+      "signed_out": "You are signed out. Sign in again."
     }
   },
   "handover": {
@@ -804,7 +811,7 @@
       "value_invalid": "Choose whether to add an Owner or hand over.",
       "not_found": "This is not available.",
       "signed_out": "You are signed out. Sign in again.",
-      "address_blocked": "Too many tries from this connection. Wait a minute and try again."
+      "wait_a_minute": "Too many tries. Wait a minute."
     }
   },
   "suspended": {

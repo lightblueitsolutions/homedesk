@@ -8430,3 +8430,10 @@ Question: A customer, address, note, photo, flag or flag type is changed or remo
 Decision: "Not found", and the screen says so. Before, the answer was "saved" although nothing had changed. The same words are used when the record belongs to another company or the person may not change it, so the answer tells nobody that a record exists elsewhere.
 Decided by: Builder
 Tier: B · Affects: the customer page, Flag types · Supersedes: none
+
+## DL-5261 · 27 Dec 2026
+
+Question: How is the limit of 30 sign-in tries a minute held for the whole of HomeDesk, not by each server alone?
+Decision: One rule in the host's firewall, "Sign-in limit": at most 30 sign-in requests a minute from one internet address, all sign-in paths together, the forms of the Product Admin console included. Pages, booking and customer links, the every-minute run, the sign of life of an open screen, signing out and Supabase's own email call are not counted. Changing a password and handing over ownership are for people who are signed in already and keep the app's own limit. A refused person reads "Too many tries. Wait a minute." and nothing is locked. The limits inside the app stay, and their per-minute one now says the same words; it said "15 minutes", which was wrong. An office with one shared internet address shares the 30.
+Decided by: Ibrahim (card cmsg_018iPxArNKZrka8CPzWioQG1VmhFHtUwAW9vSpQzmZxQK8); the list of paths: Builder
+Tier: C (TC-P22M4-21) · Affects: every sign-in screen, My profile, Owner handover · Supersedes: the open firewall item in DL-030
