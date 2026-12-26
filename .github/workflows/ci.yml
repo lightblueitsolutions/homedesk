@@ -103,15 +103,32 @@ jobs:
           version: 2.122.1
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # The local Supabase listens on 54320 to 54329. Linux hands out the same numbers to outgoing
+      # connections, and then the start fails ("failed to set up container networking").
+      - name: Keep the local Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # A throwaway local Supabase with sign-in (Auth), the data API and file storage (customer photos), nothing else. The config is
-      # generated here, not kept in git, so nothing in it can reach the live project.
+      # generated here, not kept in git, so nothing in it can reach the live project. It starts empty: the
+      # scheduler runs HomeDesk's jobs every minute, and one that runs while the migrations are
+      # applied can stop them ("deadlock detected"). So it rests until they are all in.
       - name: Start a fresh local Supabase (database, Auth, data API, file storage)
         run: |
           supabase init --force
           sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
           # Same as the hosted project must be: nobody may create a sign-in through the public API.
           sed -i 's/^enable_signup = true/enable_signup = false/' supabase/config.toml
+          mv supabase/migrations "$RUNNER_TEMP/migrations"
           supabase start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+          cron() {
+            psql "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" -X -q -v ON_ERROR_STOP=1 \
+              -c "alter system set cron.launch_active_jobs = $1" -c "select pg_reload_conf()"
+            sleep 1
+            [ "$(psql "$DATABASE_URL" -X -At -c "show cron.launch_active_jobs")" = "$1" ]
+          }
+          cron off
+          mv "$RUNNER_TEMP/migrations" supabase/migrations
+          supabase migration up --local --include-all
+          cron on
           for f in supabase/seed/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
       - name: Local keys and a throwaway test password (never a real one)
         run: |
@@ -152,17 +169,24 @@ jobs:
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 2.122.1
+      # The local Supabase listens on 54320 to 54329. Linux hands out the same numbers to outgoing
+      # connections, and then the start fails ("failed to set up container networking").
+      - name: Keep the local Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # A throwaway local Supabase (Postgres 17, same extensions and roles as the hosted project).
-      # The config is generated here, not kept in git, so nothing in it can reach the live project.
+      # The config is generated here, not kept in git, so nothing in it can reach the live project. It
+      # starts empty: the migrations come after the scheduler is switched off, below.
       - name: Start a fresh local Supabase database
         run: |
           supabase init --force
           sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          mv supabase/migrations "$RUNNER_TEMP/migrations"
           supabase db start
-      # The real scheduler would run HomeDesk's nightly jobs in the middle of the tests when the
-      # clock passes their time (a run at 02:15 UTC did). The tests start every job themselves and
+          mv "$RUNNER_TEMP/migrations" supabase/migrations
+      # The real scheduler would run HomeDesk's jobs in the middle of the migrations or the tests when the
+      # clock passes their time (runs at 02:15 and 15:44 UTC did). The tests start every job themselves and
       # still check that each one is on the schedule.
-      - name: Scheduled jobs stay quiet while the tests run
+      - name: Scheduled jobs stay quiet while the migrations and the tests run
         run: |
           psql "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" -X -q -v ON_ERROR_STOP=1 \
             -c "alter system set cron.launch_active_jobs = off" -c "select pg_reload_conf()"
