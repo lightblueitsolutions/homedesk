@@ -9,6 +9,7 @@
 - New customers from an order, a booking or the file import belong to a branch, so the branch filter finds them (DL-5417).
 - The demo company's customers show their last order (DL-5420).
 - "Edit request" on the order page changes the need, the day, the time window and the address. An address typed on an order stays when its mobile number is added later (DL-5419).
+- One order of a trip can go out with a team or a lead worker, also when another order of the trip takes none (DL-5421).
 - A company at its plan's branch limit reads the limit (DL-5416). The sign-in pages carry one line with the maker's name (DL-5418).
 
 ## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)

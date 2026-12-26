@@ -1,6 +1,6 @@
 # Tier C review cards: screen repairs (P21-M2)
 
-Decisions DL-5411 to DL-5420. No existing record is changed or removed, except that card 09 fills one
+Decisions DL-5411 to DL-5421. No existing record is changed or removed, except that card 09 fills one
 date on the customers of the demo company. Each database change can be undone by a new migration that
 puts the old function back.
 
@@ -43,7 +43,9 @@ Area: money, public.money_receive_list (migration 20261228000200, DL-5413)
 
 What changes
 A driver with no branch switched on, who collected money on this
-branch's orders, now appears on Receive cash.
+branch's orders, now appears on Receive cash. A driver with no branch
+switched on can also be allowed above the cash limit on the order
+page, as dispatch already offers them (migration 20261228000700).
 
 What could go wrong
 A driver who has taken money at two branches shows at both, with all
@@ -112,9 +114,8 @@ What changes
 6. The driver's map button uses the customer's map link before the
    middle of a pin code area.
 7. A customer who shares the location at the very moment staff save
-   the same order is no longer refused. Sending a new location link at
-   that very moment can still refuse one of the two, who then tries
-   again; that part follows after the roles change.
+   the same order, or send a new location link for it, is no longer
+   refused.
 8. Lists of saved addresses, here and in New entry, also show the
    landmark and the name (Home, Work or your own word), so two doors
    at one address can be told apart.
@@ -182,6 +183,23 @@ get the date of their newest order. Until now the column was empty.
 What could go wrong
 This changes existing customer rows, of the demo company only. No real
 company is touched. It goes live only once a backup is proven.
+
+Recommendation: Approve.
+```
+
+```
+TC-P21M2-10  ·  Dispatch a trip with orders of different kinds
+Area: orders, public.set_job_dispatch (migration 20261228000700, DL-5421)
+
+What changes
+1. When one order of a trip goes out with a team or a lead worker, another
+   order of the trip whose workspace takes no team no longer stops it. That order goes with the assigned person alone.
+2. A workspace that uses a lead worker can send out an order without
+   choosing one. Until now that ended in an error.
+
+What could go wrong
+The other order of the trip shows only the assigned person, although
+more people travel. Its own workspace says that it takes no team.
 
 Recommendation: Approve.
 ```

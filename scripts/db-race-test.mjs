@@ -1257,11 +1257,12 @@ try {
   check(!driver29 && !err29, "and both are saved", (driver29 ?? err29)?.message ?? "");
   check((await point29(code29)) === "9.910000", "with the customer's point");
 
-  // 30: the answer has the link and does not have the order yet when the desk changes the address, sets the
-  // point or adds the number. Taking the order and then waiting for the link would end in a deadlock.
+  // 30: the answer has the link and does not have the order yet when the desk sends a new link, changes the
+  // address, sets the point or adds the number. Taking the order and then waiting for the link would end in a deadlock.
   // The number is a known customer's, so the order's address and its open link go to that customer.
   const w4 = await walkIn(950301);
   const deskActions = {
+    "sends a new link": `select public.locate_action('${manager}'::uuid, '198.51.100.9'::inet, 'new_link', '${JSON.stringify({ job_id: w4 })}'::jsonb) is not null;`,
     "changes the address": jobsDoor(manager, "update_job_request", {
       job_id: w4,
       patch: { new_address: { address_text: "30 Race Road", pin_code: "682020" } },
