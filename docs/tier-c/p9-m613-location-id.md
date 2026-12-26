@@ -1,6 +1,6 @@
 # Tier C review card: location ID (standard 6.1 §3.6)
 
-Decisions: DL-3350, DL-3352, DL-5259. Migration: 20261230950150_location_id_shape.sql. Tests: 99_std_branch_fields (68), unit tests.
+Decisions: DL-3350, DL-3352, DL-5259. Migration: 20270101900000_location_id_shape.sql. Tests: 99_std_branch_fields (68), unit tests.
 
 ```
 TC-P9M613-04  ·  Location IDs up to 15 characters with hyphen and dot
