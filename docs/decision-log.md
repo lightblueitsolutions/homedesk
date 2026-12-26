@@ -7421,6 +7421,13 @@ Decision: Only the browser that pressed it before, on that same link, goes on wh
 Decided by: Builder
 Tier: C (sign-in) · Card: TC-P24M12-07, -08 · Affects: console_auth, console_outbox, the console's set-up pages · Supersedes: none
 
+## DL-5612 · 26 Dec 2026
+
+Question: Which corrections of a term may stop a company, or let it run without an end?
+Decision: None by accident. (1) A term put right to a day that has passed no longer takes the company's older end date along (DL-5610 did); only one made shorter to a day still to come does. To stop a company, suspend it; the page says so. (2) A sooner end date given on the old /platform page is final: the older, later date does not come back. (3) A company created with a term keeps at least one, because it had no end date before it. (4) A company without an end date gets its running term, or the payment for it, before older ones: days that have passed alone would stop it within the hour. (5) With no term left, no older date is kept apart from the end date. All rules about the end date are listed and checked in one place, supabase/tests/database/99_console_terms_random.test.sql: 100 made-up companies, 30 random steps each, fixed seeds. A new rule goes there.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term page · Supersedes: DL-5610 only where a shortened term took the older date along
+
 ## DL-5410 · 26 Dec 2026
 
 Question: Orders, the board, New entry, leads, Today and the field pages printed dates and times by hand, each in its own way, and a length of time could read "335 h 21 min". What is the one way?

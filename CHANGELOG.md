@@ -5,8 +5,9 @@
 - HomeDesk's own admin console on its own address, with its own three-step sign-in, one table of companies with their terms and payments, every platform action behind a fresh second step, and an activity log nobody can change (DL-5600 to DL-5605).
 - Every person gets an 8-digit User ID; Organisation IDs and User IDs are never used again (DL-5601).
 - Every staff map counts towards a company's map use (DL-5605).
-- A term entered by mistake can be cancelled with a reason, and Console activity says what each change changed (DL-5607, DL-5608, DL-5610).
+- A term entered by mistake can be cancelled with a reason, and Console activity says what each change changed (DL-5607, DL-5608, DL-5610). No correction of a term stops a company by accident (DL-5612).
 - Each person sees their 8-digit User ID on My profile, and their admin sees it on the staff page. Support asks for it (DL-5601).
+- People who were here before get their User ID, and earlier payments their term, in a separate later step.
 - The old platform pages stay until the owner's first console sign-in (DL-5606).
 
 ## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)

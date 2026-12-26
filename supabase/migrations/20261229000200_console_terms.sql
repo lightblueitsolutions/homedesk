@@ -204,8 +204,14 @@ begin
         insert into public.subscription_terms (tenant_id, plan_id, plan_name, term_start, term_end)
         select new.tenant_id, p.id, p.name, v_today, new.paid_until from public.plans p where p.id = new.plan_id;
       end if;
-    elsif new.paid_until is distinct from new.end_before_terms and new.paid_until >= v_last.term_start and new.paid_until <> v_last.term_end then
+    elsif new.paid_until < v_last.term_end and new.paid_until >= v_last.term_start
+       or new.paid_until > v_last.term_end and new.paid_until is distinct from new.end_before_terms then
+      -- Made longer only for a new day: the end date from before terms stretches no term.
       update public.subscription_terms set term_end = new.paid_until where id = v_last.id;
+    end if;
+    -- A sooner end date is meant: the one from before terms does not bring the later day back.
+    if new.end_before_terms > new.paid_until then
+      update public.tenant_subscriptions s set end_before_terms = new.paid_until where s.tenant_id = new.tenant_id;
     end if;
   end if;
   if (new.plan_id, new.pending_plan_id, new.pending_plan_from) is distinct from (old.plan_id, old.pending_plan_id, old.pending_plan_from) then
@@ -253,6 +259,11 @@ begin
     return jsonb_build_object('outcome', 'invalid');
   end if;
   if v_reason is null or char_length(v_reason) not between 3 and 300 then return jsonb_build_object('outcome', 'reason_needed'); end if;
+  -- A company that runs without an end date would stop at once if all its terms had passed.
+  if v_sub.paid_until is null and greatest(v_sub.end_before_terms, case when p_action <> 'cancel_term' then v_to end,
+       (select max(t.term_end) from public.subscription_terms t where t.tenant_id = p_tenant and t.status = 'active' and t.id is distinct from v_id)) < v_today then
+    return jsonb_build_object('outcome', 'running_first');
+  end if;
 
   begin
     if p_action = 'add_term' then
@@ -283,6 +294,12 @@ begin
                    and not exists (select 1 from public.subscription_payments r where r.tenant_id = p_tenant and r.reverses_payment_id = p.id)) then
         return jsonb_build_object('outcome', 'term_paid');
       end if;
+      -- A company that began with a term had no end date before it: without any term it would run for ever.
+      if v_sub.end_before_terms is null
+         and not exists (select 1 from public.subscription_terms t where t.tenant_id = p_tenant and t.status = 'active' and t.id <> v_id)
+         and exists (select 1 from public.subscription_terms t join public.tenants c on c.id = t.tenant_id where t.tenant_id = p_tenant and t.created_at = c.created_at) then
+        return jsonb_build_object('outcome', 'first_term');
+      end if;
       update public.subscription_terms set status = 'cancelled' where id = v_id;
       perform app.log_platform_activity('platform.subscription.term_cancelled', 'subscription_terms', v_id, jsonb_build_object('status', 'active'),
         jsonb_build_object('tenant_id', p_tenant, 'term_start', v_term.term_start, 'term_end', v_term.term_end, 'reason', v_reason));
@@ -293,10 +310,13 @@ begin
     return jsonb_build_object('outcome', 'overlap');
   end;
   -- The end date is the end of the last term, or the end date from before terms if that is later. A term
-  -- that had taken that day over and is made shorter takes it along: the correction is what counts.
+  -- that had taken that day over and is made shorter takes it along: the correction is what counts. Not
+  -- when it now ends in the past: that is an old term put right, and the company keeps the day it had.
   select s.end_before_terms into v_before from public.tenant_subscriptions s where s.tenant_id = p_tenant;
-  if p_action = 'change_term' and v_before between v_term.term_start and v_term.term_end then v_before := least(v_before, v_to); end if;
-  select greatest(max(t.term_end), v_before) into v_end from public.subscription_terms t where t.tenant_id = p_tenant and t.status = 'active';
+  if p_action = 'change_term' and v_before between v_term.term_start and v_term.term_end and v_to >= v_today then v_before := least(v_before, v_to); end if;
+  select greatest(max(t.term_end), v_before), case when count(*) > 0 then v_before end into v_end, v_before
+  from public.subscription_terms t where t.tenant_id = p_tenant and t.status = 'active';
+  -- With no term left the old day is the end date again, and is no longer kept apart.
   update public.tenant_subscriptions s set paid_until = v_end, end_before_terms = v_before,
     -- A lower plan that waits for the day after this term moves along with it.
     pending_plan_from = case when s.pending_plan_from = v_term.term_end + 1 and p_action = 'change_term' then v_to + 1
@@ -310,7 +330,8 @@ $$;
 
 -- While the old /platform page is still open: once a company has terms, its "Paid until" box is refused,
 -- because the end date follows the terms. Reactivating with a date stays; the last term then ends on it.
--- Two checks are added to the function as it stands (newest text: 20261202800000).
+-- A payment for days that have passed is refused for a company without an end date: it would stop at once.
+-- Three checks are added to the function as it stands (newest text: 20261202800000).
 do $$
 declare
   v_text text := pg_get_functiondef('public.platform_tenant_action(uuid, inet, text, uuid, jsonb)'::regprocedure);
@@ -326,7 +347,10 @@ begin
      $b$
         if v_to < (select max(t.term_start) from public.subscription_terms t where t.tenant_id = p_tenant and t.status = 'active') then
           return jsonb_build_object('outcome', 'invalid');
-        end if;$b$)) as x(found, added) loop
+        end if;$b$),
+    ($a$    if found then return jsonb_build_object('outcome', 'ok', 'id', v_id, 'repeat', true); end if;$a$,
+     $b$
+    if v_sub.paid_until is null and v_to < app.tenant_today(p_tenant) then return jsonb_build_object('outcome', 'running_first'); end if;$b$)) as x(found, added) loop
     if array_length(string_to_array(v_text, v_part.found), 1) is distinct from 2 then
       raise exception 'platform_tenant_action is not the text this change was written for.';
     end if;

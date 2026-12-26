@@ -10,7 +10,7 @@ vi.mock("./server/door", () => ({
 }));
 import type { Field, FormSpec } from "./forms";
 import { findPage } from "./server/pages";
-import { form } from "./view";
+import { errorText, form } from "./view";
 
 const ORG = "4829137560";
 const COMPANY = {
@@ -102,6 +102,13 @@ describe("what a form offers", () => {
     const f = formOf(page, "cancel_term");
     expect([f.action, box(f, "term_id").value, f.fields.length]).toEqual(["cancel_term", "t1", 2]);
     expect(f.next?.({})).toBe(`/company/${ORG}/term`);
+  });
+
+  it("says what shortening a term does not do, and why a term is refused", async () => {
+    const page = await open(`company/${ORG}/term`, "term=t1");
+    expect(formOf(page, "change_term").intro).toContain("To stop the company, suspend it.");
+    expect(errorText("running_first")).toContain("Enter the term that runs now first");
+    expect(errorText("first_term")).toContain("Change its days instead");
   });
 });
 

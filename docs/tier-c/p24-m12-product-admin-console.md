@@ -52,7 +52,8 @@ Area: staff_profiles (20261229000100 and 20261229000900, DL-5601)
 What changes
 Each person gets a number that never changes and is never reused. They
 see it on their own profile, and their admin on the staff page, to read
-it to support. People already here get theirs in a last, separate step.
+it to support. People already here get theirs in a last, separate step
+with its own pull request.
 
 What could go wrong
 - That last step changes existing rows (adds the number, nothing
@@ -74,7 +75,9 @@ Area: subscription_terms (20261229000200, DL-5602)
 What changes
 Each paid period of a company becomes its own row. "Paid until" is the
 end of the last one. You extend by adding a term, never by typing over
-an old date. A new term never makes the end date earlier.
+an old date. A new term never makes the end date earlier. A company
+without an end date gets its running term before older ones, because old
+ones alone would stop it.
 
 What could go wrong
 - A company with no recorded payment shows "Not set" until its dates
@@ -101,9 +104,11 @@ the reference.
 A subscription term entered by mistake can be cancelled with a reason.
 It stays on record as cancelled, on the company's page too, and the
 company's end date is worked out again; if no term is left, it is what
-it was before the first term, or empty if there was none. A term with a
-payment that still stands cannot be cancelled: reverse the payment
-first. The running term cannot be cancelled while a later one waits.
+it was before the first term, or empty if there was none. A company
+created with a term keeps at least one. A term with a payment that
+still stands cannot be cancelled: reverse the payment first. The
+running term cannot be cancelled while a later one waits. Putting an
+old term right never stops a company that runs.
 
 What could go wrong
 - Someone types a card number as the reference.

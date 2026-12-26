@@ -3,7 +3,7 @@
 -- entry. Cards TC-P24M12-05, -09, -10.
 begin;
 \ir _fixtures.psql
-select plan(216);
+select plan(217);
 
 create function pg_temp.h(p text) returns text language sql as $$ select encode(extensions.digest(p, 'sha256'), 'hex') $$;
 create function pg_temp.r(p_what text, p_args jsonb default '{}', p_token text default 'tok') returns jsonb language sql as $$
@@ -52,8 +52,9 @@ select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.r
           'end_date,latest_payment,name,next_term,organisation_id,plan,status,subscriber_since,term_end,term_start,today', 'each row has the columns of 24.6 and nothing more');
 select is(jsonb_array_length(pg_temp.r('home') -> 'rows'), (select count(*)::int from public.tenants), 'one row per company');
 select is(pg_temp.row(:'org_a') ->> 'subscriber_since', null, 'a start nobody gave is empty, not guessed');
-select is(pg_temp.d('add_term', jsonb_build_object('term_start', '2020-04-01', 'term_end', '2021-03-31', 'reason', 'First year'), :'org_a'), 'ok', 'a past term');
+select is(pg_temp.d('add_term', jsonb_build_object('term_start', '2020-04-01', 'term_end', '2021-03-31', 'reason', 'First year'), :'org_a'), 'running_first', 'a company without an end date gets its running term first: a past one alone would stop it');
 select is(pg_temp.d('add_term', jsonb_build_object('term_start', current_date - 100, 'term_end', current_date + 200, 'reason', 'This year'), :'org_a'), 'ok', 'the running term');
+select is(pg_temp.d('add_term', jsonb_build_object('term_start', '2020-04-01', 'term_end', '2021-03-31', 'reason', 'First year'), :'org_a'), 'ok', 'a past term');
 select is(pg_temp.d('add_term', jsonb_build_object('term_start', current_date + 201, 'term_end', current_date + 500, 'reason', 'Next year'), :'org_a'), 'ok', 'the next term');
 select is(pg_temp.d('add_term', jsonb_build_object('term_start', current_date - 10, 'term_end', current_date + 20, 'reason', 'One month'), :'org_b'), 'ok', 'a short term for the other company');
 select is(pg_temp.row(:'org_a') ->> 'end_date', (current_date + 200)::text, 'the end date is the running term''s');

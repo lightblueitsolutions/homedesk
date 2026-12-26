@@ -1,7 +1,7 @@
 -- User IDs (standard 8.1 §7.3): 8 digits for every person, locked, never used again. Card TC-P24M12-03.
 begin;
 \ir _fixtures.psql
-select plan(21);
+select plan(24);
 
 select is((select count(*)::int from public.staff_profiles where user_number is null), 0, 'every person has a User ID');
 select ok((select bool_and(user_number ~ '^[1-9][0-9]{7}$' and not app.number_is_fancy(user_number)) from public.staff_profiles),
@@ -46,6 +46,15 @@ create temp table nums as select user_number from public.staff_profiles where te
 select lives_ok(format('select app.p4_remove_tenant_data(%L)', :tenant_b), 'a company is removed');
 select is((select count(*)::int from nums n where not exists (select 1 from public.retired_user_numbers r where r.user_number = n.user_number)), 0,
           'every User ID of a removed company is retired');
+
+-- Someone who was here before User IDs has none until the later step. Everything else works for them.
+set local session_replication_role = replica;
+update public.staff_profiles set user_number = null where id = :a_reception;
+set local session_replication_role = origin;
+select lives_ok(format('update public.staff_profiles set full_name = %L where id = %L', 'Still Here', :a_reception), 'a person without a User ID can be changed');
+select is((select user_number from public.staff_profiles where id = :a_reception), null, 'and gets none by the way');
+update public.staff_profiles set user_number = '10000000' where id = :a_reception;
+select ok((select user_number ~ '^[1-9][0-9]{7}$' and user_number <> '10000000' from public.staff_profiles where id = :a_reception), 'the later step gives a drawn one, not the one it sends');
 
 -- The two checks themselves, each made to fail on purpose: a draw that looks chosen, or that was used
 -- before, is thrown away and drawn again.

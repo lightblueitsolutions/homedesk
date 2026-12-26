@@ -459,7 +459,7 @@ const terms = company((c, org, ask, d) => {
         action: "change_term",
         org,
         title: C("changeTerm"),
-        intro: term(one.term_start, one.term_end),
+        intro: C("changeTermHint", { term: term(one.term_start, one.term_end) }),
         submit: C("changeTerm"),
         fields: [
           chosen,
