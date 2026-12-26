@@ -10,7 +10,8 @@ Standard 6.1 §19.3 (DL-3651). What to do when something goes wrong. Plain steps
 | Vercel                                     | Hosting, environment variables, rollbacks          | Ibrahim (owner) |
 | Supabase project HomeDesk                  | Database, sign-in, file storage                    | Ibrahim (owner) |
 | Sentry                                     | Error and uptime monitoring (docs/sentry-setup.md) | Ibrahim (owner) |
-| Resend, MSG91, domain registrar            | Email, SMS, custom domain                          | Not set up yet  |
+| Zoho CPaaS                                 | Email (docs/email-setup.md)                        | Ibrahim         |
+| MSG91, domain registrar                    | SMS, custom domain                                 | Not set up yet  |
 
 The builder (Claude) works through these with the owner's connected access and never holds passwords or keys.
 
@@ -66,13 +67,24 @@ Supabase's own daily backups (Supabase, project HomeDesk, Database, Backups) are
 
 ## Rotate a secret
 
-1. Make the new value where it is issued (Supabase API settings, Resend, Sentry, a fresh random string for `CRON_SECRET`).
+1. Make the new value where it is issued (Supabase API settings, Zoho CPaaS, Sentry, a fresh random string for `CRON_SECRET`).
 2. Vercel, project `homedesk`, Settings, Environment Variables: replace the value for Production. The Preview environment holds no live keys (DL-5218).
 3. Redeploy the latest production deployment so it picks up the new value.
 4. Revoke the old value where it was issued.
 5. If the secret was exposed, record a Sev1 in docs/incidents.md.
 
 Supabase's service key is used only on the server; never paste it into chat, git or the browser.
+
+## Product Admins of the console
+
+The Product Admin Console (standard 8.1 section 24) has its own accounts. No page adds one (DL-5600).
+
+1. Add, remove or reset one only by a reviewed database change that runs `app.console_add_product_admin(name, email)`, `app.console_remove_product_admin(email)` or `app.console_reset_product_admin(email)`. The email address never goes into this repository: the owner gives it privately and the change is run with his go-ahead.
+2. The person gets one email with a set-up link: one use, 24 hours. It sets the password and the authenticator app and shows 10 backup codes once. Then they sign in with every step.
+3. Lost phone and codes: another Product Admin starts a new set-up on the Product Admins page, or step 1's reset. Both end the person's open console sessions.
+4. The Product ID: the owner reads it in Supabase, Table Editor, `product_identity`. Never copy it into a chat, a file, a ticket or a log, and never select it in a shared session.
+5. "Sign-in is locked" email: the lock ends by itself after 30 minutes. If it was not one of the Product Admins, look at Console activity after the next sign-in.
+6. No code email arrives: check email delivery first. Waiting console emails go out again with the every-minute alerts job.
 
 ## The app is slow or the database is busy
 

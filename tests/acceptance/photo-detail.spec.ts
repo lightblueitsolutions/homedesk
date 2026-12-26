@@ -111,6 +111,16 @@ test("a photo detail is filled at the desk, then replaced on the phone", async (
   });
   const second = saved();
 
+  await test.step("the office says there is no bill, so the order may leave", async () => {
+    const none = page.getByRole("button", { name: "No invoice for this job" });
+    await untilLive(none);
+    await none.click();
+    const d = page.getByRole("dialog");
+    await d.getByRole("textbox", { name: "Reason" }).fill("Free sample");
+    await d.getByRole("button", { name: "Mark as no invoice" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
   await test.step("on the phone of the person it went out with", async () => {
     await page.getByRole("link", { name: "Dispatch", exact: true }).click();
     await page

@@ -104,6 +104,9 @@
     "ends_invalid": "The end must be in the future and within five years.",
     "already_decided": "Someone has already decided this. Refresh the page.",
     "failed": "That did not work. Try again.",
-    "loyalty_off": "Loyalty points are switched off, so points cannot be given. Decline it, or switch points on first."
+    "loyalty_off": "Loyalty points are switched off, so points cannot be given. Decline it, or switch points on first.",
+    "office_bills": "The office sets this for an order that is delivered. Ask them to change it.",
+    "not_your_bill": "Someone else set this. Ask the office to change it.",
+    "below_paid": "The customer has already paid more than that. Ask the office."
   }
 }

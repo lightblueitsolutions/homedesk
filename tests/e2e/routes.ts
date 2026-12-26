@@ -89,6 +89,7 @@ export const routes: RouteEntry[] = [
   { path: "/money/statement", kind: "staff", as: "staff" },
   { path: "/money/cash", kind: "staff", as: "staff" },
   { path: "/money/close", kind: "staff", as: "staff" },
+  { path: "/money/due", kind: "staff", as: "staff" },
   { path: "/money/pay-later", kind: "staff", as: "owner" },
   { path: "/money/pay-later/settings", kind: "staff", as: "owner" },
   { path: "/field/cash", kind: "field", as: "field" },

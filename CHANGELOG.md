@@ -14,6 +14,30 @@
 - Booking page: a branch can let customers add up to 3 photos to a request. Off at first; the page says who sees them, and they are deleted when the request is cancelled before any work on it (DL-6420).
 - New complaint: photos can be added on the form, before it is saved (DL-6421).
 
+## Bills, balance due and the day-end close (26 Dec 2026)
+
+- Product deliveries: the office enters the bill before the order leaves; without a bill or "No invoice" it stays. In service workspaces the person who did the work still enters it before completing (DL-5701, DL-5702).
+- A customer who pays less leaves a balance with a reason. The new page Money, Balance due lists it, with money to give back after a cancelled order (DL-5704 to DL-5706).
+- An advance can be taken while the request is entered (DL-5707).
+- The day-end close confirms seven groups, keeps the unfinished orders with it, tells everyone who still holds cash, and sends managers and the Owner one line. If a day is not closed by the set time they are told (DL-5721 to DL-5726).
+- A driver's pay that depends on the bill or the delivery fee follows a later change until it is approved (DL-5703).
+
+## The Product Admin Console (26 Dec 2026)
+
+- HomeDesk's own admin console on its own address, with its own three-step sign-in, one table of companies with their terms and payments, every platform action behind a fresh second step, and an activity log nobody can change (DL-5600 to DL-5605).
+- Every person gets an 8-digit User ID; Organisation IDs and User IDs are never used again (DL-5601).
+- Every staff map counts towards a company's map use (DL-5605).
+- A term entered by mistake can be cancelled with a reason, and Console activity says what each change changed (DL-5607, DL-5608, DL-5610). No correction of a term stops a company by accident (DL-5612).
+- Each person sees their 8-digit User ID on My profile, and their admin sees it on the staff page. Support asks for it (DL-5601).
+- People who were here before get their User ID, and earlier payments their term, in a separate later step.
+- The old platform pages stay until the owner's first console sign-in (DL-5606).
+
+## Email goes out through Zoho CPaaS (26 Dec 2026)
+
+- HomeDesk's emails are sent by Zoho CPaaS (India) instead of Resend, from the same address. Nothing of Resend is left in the code (DL-6500).
+- A failed email is tried once more, then the screen says "We couldn't send the email, try again."; the failure is logged without the address or the code (DL-3852, DL-6501).
+- Supabase's own sign-in emails go through HomeDesk's one sender too; HomeDesk accounts never receive them (DL-3850).
+
 ## Merging customers with a map point (26 Dec 2026)
 
 - Two customers can be merged also when an address of theirs has a map point (DL-5422).

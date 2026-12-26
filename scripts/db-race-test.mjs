@@ -1337,6 +1337,133 @@ try {
     "for both orders of the trip",
   );
   await b.send("reset role;");
+  // Race 33 (standard 8.1 section 24.4): a first screen and an authenticator code of the same Product
+  // Admin at the same moment. Both take their turn before they touch any row, so neither fails.
+  await main.send(`select app.console_add_product_admin('Race Admin', 'race.admin@test.invalid');
+    update app_auth.console_accounts set password_hash = extensions.crypt('Race-Password-1', extensions.gen_salt('bf', 4)),
+      totp_secret_enc = repeat('x', 30), set_up_at = now() where email = 'race.admin@test.invalid';
+    insert into app_auth.console_sessions (user_id, token_hash, step)
+    select user_id, repeat('a', 64), 'app' from app_auth.console_accounts where email = 'race.admin@test.invalid';`);
+  const bPid33 = await b.send("select pg_backend_pid();");
+  await a.send("begin;");
+  await a.send(
+    "select app.console_one_at_a_time(app.auth_hash_token('race.admin@test.invalid'), '198.51.100.27') is null;",
+  );
+  const code33 = b
+    .send(
+      `select public.console_auth('second_step', repeat('a', 64), '198.51.100.27', 'Race', '{"totp_step": 7, "new_hash": "${"b".repeat(64)}"}') ->> 'outcome';`,
+    )
+    .catch((e) => e.message);
+  check(await waitsOnLock(bPid33), "race 33: the code waits for its turn");
+  const first33 = await a
+    .send(
+      `select public.console_auth('sign_in', null, '198.51.100.27', 'Race', jsonb_build_object('email', 'race.admin@test.invalid',
+         'password', 'Race-Password-1', 'new_hash', repeat('c', 64),
+         'product_hash', (select app.auth_hash_token(product_id) from public.product_identity))) ->> 'outcome';`,
+    )
+    .catch((e) => e.message);
+  check(first33.endsWith("ok"), "the first screen is answered meanwhile", first33);
+  await a.send("commit;");
+  const second33 = await code33;
+  check(second33.endsWith("ok"), "and so is the code", second33);
+
+  // Race 34 (standard 8.1 section 1.7): one console form sent twice at the same moment.
+  await main.send(`insert into app_auth.sessions (session_id, user_id, kind, needs_code, code_verified_at)
+    select 'ace00000-0000-4000-8000-000000000028', user_id, 'platform', true, now() from app_auth.console_accounts where email = 'race.admin@test.invalid';
+    insert into app_auth.console_sessions (user_id, token_hash, step, opened_at, second_step_at, session_id)
+    select user_id, repeat('d', 64), 'open', now(), now(), 'ace00000-0000-4000-8000-000000000028' from app_auth.console_accounts where email = 'race.admin@test.invalid';
+    select app.create_tenant('ace00000-0000-4000-8000-000000000029', 'Race Terms Ltd', 'Race Terms', 'INR', 'Asia/Kolkata', '+91');`);
+  const console34 = (action, values) =>
+    `select public.console_action(repeat('d', 64), '198.51.100.28', 'Race', '${action}',
+       (select organisation_id from public.tenants where id = 'ace00000-0000-4000-8000-000000000029'), ${values}) ->> 'outcome';`;
+  const price34 = console34(
+    "set_sms_default",
+    `'{"price": "28.28", "request_key": "ace00000-0000-4000-8000-0000000000aa"}'`,
+  );
+  await a.send("begin;");
+  const one34 = await a.send(price34);
+  const two34 = b.send(price34).catch((e) => e.message);
+  check(await waitsOnLock(bPid33), "race 34: the second press waits for the first");
+  await a.send("commit;");
+  check(one34.endsWith("ok") && (await two34).endsWith("ok"), "both are told it is saved");
+  const rows34 = await main.send(
+    "select (select count(*) from public.sms_price_defaults where price_per_credit = 28.28) || ' ' || (select count(*) from public.platform_activity_log where action = 'platform.sms_default.set' and new_values ->> 'price' = '28.2800');",
+  );
+  check(rows34.endsWith("1 1"), "one price and one line in the log", rows34);
+
+  // Race 35 (DL-5607): a term is cancelled while a payment for it is being recorded.
+  const add35 = await main.send(
+    console34(
+      "add_term",
+      `'{"term_start": "2027-01-01", "term_end": "2027-12-31", "reason": "Race"}'`,
+    ),
+  );
+  check(add35.endsWith("ok"), "race 35: a term", add35);
+  await a.send("begin;");
+  const cancel35 = await a.send(
+    console34(
+      "cancel_term",
+      `(select jsonb_build_object('term_id', id, 'reason', 'Race') from public.subscription_terms where tenant_id = 'ace00000-0000-4000-8000-000000000029')`,
+    ),
+  );
+  const pay35 = b
+    .send(
+      console34(
+        "record_payment",
+        `'{"amount": "5", "paid_on": "2026-12-01", "method": "UPI", "period_from": "2027-01-01", "period_to": "2027-01-31", "request_key": "ace00000-0000-4000-8000-0000000000ab"}'`,
+      ),
+    )
+    .catch((e) => e.message);
+  check(await waitsOnLock(bPid33), "the payment waits for the cancelling");
+  await a.send("commit;");
+  check(cancel35.endsWith("ok") && (await pay35).endsWith("ok"), "both are saved", await pay35);
+  const terms35 = await main.send(
+    "select string_agg(t.status || ' ' || t.term_end || ' ' || (select count(*) from public.subscription_payments p where p.term_id = t.id), ', ' order by t.created_at) from public.subscription_terms t where t.tenant_id = 'ace00000-0000-4000-8000-000000000029';",
+  );
+  check(
+    terms35.endsWith("cancelled 2027-12-31 0, active 2027-01-31 1"),
+    "the payment has a term of its own, never the cancelled one",
+    terms35,
+  );
+
+  // Race 36 (standard 8.1 section 24.5): two Product Admins reset each other's sign-in at the same
+  // moment, and one is reset while typing a code. One comes first; nobody gets a database error.
+  await main.send(`select app.console_add_product_admin('Race Two', 'race.two@test.invalid');
+    insert into app_auth.sessions (session_id, user_id, kind, needs_code, code_verified_at)
+    select 'ace00000-0000-4000-8000-000000000030', user_id, 'platform', true, now() from app_auth.console_accounts where email = 'race.two@test.invalid';`);
+  const open36 = `update app_auth.console_accounts set password_hash = 'x', totp_secret_enc = repeat('x', 30), set_up_at = now() where email like 'race.%';
+    insert into app_auth.console_sessions (user_id, token_hash, step, opened_at, second_step_at, session_id)
+    select user_id, repeat('e', 64), 'open', now(), now(), 'ace00000-0000-4000-8000-000000000030' from app_auth.console_accounts where email = 'race.two@test.invalid';`;
+  await main.send(open36);
+  const reset36 = (token, email) =>
+    `select public.console_action(repeat('${token}', 64), '198.51.100.30', 'Race', 'reset_admin', null,
+       (select jsonb_build_object('admin', user_id, 'reason', 'Lost phone') from app_auth.console_accounts where email = '${email}')) ->> 'outcome';`;
+  await a.send("begin;");
+  const first36 = await a.send(reset36("d", "race.two@test.invalid"));
+  const second36 = b.send(reset36("e", "race.admin@test.invalid")).catch((e) => e.message);
+  check(await waitsOnLock(bPid33), "race 36: the second reset waits");
+  const why36 = await main.send(
+    `select wait_event from pg_stat_activity where pid = ${bPid33.trim().split("\n").pop()};`,
+  );
+  check(why36.endsWith("advisory"), "for its turn, before it holds anything", why36);
+  await a.send("commit;");
+  check(first36.endsWith("ok"), "the first is done", first36);
+  check((await second36).endsWith("signed_out"), "and ends the other's session", await second36);
+  await main.send(open36.replace("repeat('e', 64)", "repeat('f', 64)"));
+  await a.send("begin;");
+  await a.send(
+    "select count(*) from (select 1 from app_auth.console_sessions where token_hash = repeat('f', 64) for update) x;",
+  );
+  const third36 = b.send(reset36("d", "race.two@test.invalid")).catch((e) => e.message);
+  check(await waitsOnLock(bPid33), "a reset waits for a code being checked");
+  const code36 = await a
+    .send(
+      "update app_auth.console_accounts set totp_last_step = 5 where email = 'race.two@test.invalid' returning 'checked';",
+    )
+    .catch((e) => e.message);
+  check(code36.endsWith("checked"), "which goes on undisturbed", code36);
+  await a.send("commit;");
+  check((await third36).endsWith("ok"), "then the reset is done", await third36);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

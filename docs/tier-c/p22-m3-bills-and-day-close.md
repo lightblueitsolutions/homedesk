@@ -1,0 +1,137 @@
+# Tier C review cards: bills, tips and the day-end close (P22-M3)
+
+Rules asked for by Ibrahim on 26 Dec 2026, in plain words in docs/bills-and-day-close.md. Decisions DL-5701 to DL-5726.
+Migrations 20261230000100_m3_bills.sql and 20261230000200_m3_day_close.sql. They add tables
+and columns and rewrite functions; no existing row is changed or removed.
+Tests: 99_m3_bills (416), 99_m3_day_close (72), tests/acceptance/bills-and-close.spec.ts.
+
+```
+TC-P22M3-01  ·  Who enters the bill
+Area: orders, dispatch, collect window (DL-5701, DL-5702)
+
+What changes
+Product delivery: the office enters the bill before the order leaves. Without
+a bill or "No invoice" it stays. The driver sees the bill and cannot change it,
+nor the delivery fee or an urgent surcharge.
+Service: the person who did the work enters it before completing, and may
+correct only their own entry, only until the order is completed.
+
+What could go wrong
+- Orders wait at the desk because nobody typed the bill.
+- An order that was already out is stuck.
+- A driver finds another way to change the bill.
+How we guard against it
+- "No invoice" with a reason lets an order leave without a bill.
+- Orders already out keep going; the office can still enter their bill.
+- The database refuses a driver's bill on every route, not only the screen.
+
+Can it be undone?
+Yes. Removing the dispatch rule lets orders leave as before; bills stay.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-02  ·  Customer pays less, late payments, money to give back
+Area: payments (DL-5704 to DL-5708)
+
+What changes
+The bill is never lowered at the door. The driver types a reason, the order is
+completed and the rest stays on "Balance due" until the office records it.
+A cancelled order that holds money, or an advance above the bill, stays on "Money to give back" until the
+refund is recorded. Only the office records a refund, and never in cash for what
+is still owed on Pay Later. An advance can be taken while the request is entered.
+
+What could go wrong
+- A driver says "paid less" and keeps the difference.
+- A driver takes money and records that they gave it back.
+- A balance is forgotten.
+How we guard against it
+- The name, amount and reason are kept and cannot be changed. The office
+  should call customers on the list: a typed reason is not proof.
+- The database refuses a refund from anyone but the office.
+- The balance stays on the page and in the day-end close until it is paid.
+
+Can it be undone?
+Yes. Records made stay, as all money records do.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-03  ·  Driver pay follows a later bill
+Area: driver pay (DL-5703)
+
+What changes
+Pay that depends on the bill or the delivery fee is worked out again when
+either changes, while it is still "Calculated" and nobody typed an amount.
+
+What could go wrong
+- Pay that was approved or paid moves.
+How we guard against it
+- Approved and settled lines never move (tested). The earlier figure is kept.
+
+Can it be undone?
+Yes. Lines already worked out keep their figure and history.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-04  ·  The day-end close
+Area: day close, cash handover, notifications (DL-5721 to DL-5726)
+
+What changes
+Seven groups are confirmed one by one, or marked with what differs. Unfinished
+orders are kept with the close. Everyone still holding company cash gets a
+notice with all they hold; it stays until the desk has the cash. Managers and the Owner get one
+line per close. They and those who may close get one alert if a day is not
+closed by the set time.
+
+What could go wrong
+- The day is closed on figures that changed a moment ago.
+- Someone confirms their own cash.
+- A tip is counted as a sale.
+How we guard against it
+- The figures seen are checked again in the same save; if one moved, the
+  close is refused.
+- Nobody can receive their own cash (tested).
+- One test proves that the order, cash pages, close and overview agree to
+  the rupee, with tips apart.
+
+Can it be undone?
+A closed day never changes; corrections belong to the next day. The new page
+can be replaced by the old one; the closes made stay.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-06  ·  Pay Later is followed order by order
+Area: cancelling, payment corrections, refunds (DL-5708, DL-5709)
+
+What changes
+Money that comes in, and a write-off by the Owner, go to the customer's oldest
+order. Cancelling an order takes off only what is still owed for that order.
+What was paid for it goes back as money; until now it was set against what the
+customer owes for another order. What was written off goes back in no way.
+
+What could go wrong
+- A customer who owes for a second order gets cash back for a cancelled first
+  one, and still owes for the second.
+- An amount is counted twice, or lost.
+How we guard against it
+- The office records every refund, and sees what the customer still owes.
+- Tests follow several orders, shared trip bills and merged customers. In runs
+  of random steps the orders always added up to the account.
+
+Can it be undone?
+Yes. The older rule can be put back; entries already made stay.
+
+Recommendation
+Approve.
+```

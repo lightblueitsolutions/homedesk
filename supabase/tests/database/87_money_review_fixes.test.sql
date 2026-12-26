@@ -65,7 +65,7 @@ select :tenant_a, :a_branch_parent, :ws_ls, 'LS-000888', 'd1d00000-0000-4000-800
 -- ======================================================================== B1: no future day
 select is(pg_temp.mtry(:a_cashier, 'close_day', jsonb_build_object('branch_id', :a_branch_parent,
   'business_date', app.tenant_today(:tenant_a), 'counted_amount', '0', 'difference_reason', 'Review test',
-  'request_key', pg_temp.k())), 'ok', 'B1: today can be closed (evening money then counts for tomorrow)');
+  'request_key', pg_temp.k()) || pg_temp.close_confirmed(:a_branch_parent, app.tenant_today(:tenant_a))), 'ok', 'B1: today can be closed (evening money then counts for tomorrow)');
 select is(app.money_open_date(:tenant_a, :a_branch_parent), app.tenant_today(:tenant_a) + 1,
   'B1: the open day is now tomorrow');
 select is(pg_temp.mtry(:a_cashier, 'close_day', jsonb_build_object('branch_id', :a_branch_parent,

@@ -111,7 +111,13 @@ export default async function JobSheetPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; payment?: string; referral?: string; urgent?: string }>;
+  searchParams: Promise<{
+    created?: string;
+    payment?: string;
+    referral?: string;
+    urgent?: string;
+    advance?: string;
+  }>;
 }) {
   const me = await requireStaff();
   const { id } = await params;
@@ -120,6 +126,7 @@ export default async function JobSheetPage({
     payment: paymentFlag,
     referral: referralFlag,
     urgent: urgentFlag,
+    advance: advanceFlag,
   } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
@@ -261,6 +268,7 @@ export default async function JobSheetPage({
                       currency={money.currency}
                       payment={payment}
                       choiceNotSaved={paymentFlag === "not_saved"}
+                      advanceNotSaved={advanceFlag === "not_saved"}
                       freeDelivery={offers?.free_delivery ?? false}
                       actions={{
                         setPaymentChoice,
@@ -308,7 +316,10 @@ export default async function JobSheetPage({
                         redeem: redeemPoints,
                         giveBack: can(me, "money.make_correction") ? givePointsBack : null,
                         advance:
-                          can(me, "money.record_payment") && bill.job_status === "cancelled"
+                          // Money or points: what goes back to a customer is for the office (DL-5708).
+                          bill.can.refund &&
+                          Number(bill.money_back) > 0 &&
+                          bill.job_status === "cancelled"
                             ? advanceToPoints
                             : null,
                       }}

@@ -146,13 +146,16 @@ export async function POST(request: Request, ctx: { params: Promise<{ action: st
     mobile: typeof out.mobile === "string" ? out.mobile : null,
   };
   if (email) {
-    const sent = await sendEmail({
-      to: email,
-      subject: t("locate.email.subject", { branch: link.tradeName }),
-      text: t("locate.email.text", { branch: link.tradeName, url: link.url }),
-      // Standard 2.3: the company's support contact at the foot (DL-2346).
-      support: await getSupportContact(me.tenantId),
-    });
+    const sent = await sendEmail(
+      {
+        to: email,
+        subject: t("locate.email.subject", { branch: link.tradeName }),
+        text: t("locate.email.text", { branch: link.tradeName, url: link.url }),
+        // Standard 2.3: the company's support contact at the foot (DL-2346).
+        support: await getSupportContact(me.tenantId),
+      },
+      { kind: "locate_link" },
+    );
     if (!sent.sent) {
       // The link would never reach the customer: stop it, so no unsent link stays live.
       await keyedDoor(

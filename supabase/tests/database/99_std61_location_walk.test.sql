@@ -174,7 +174,7 @@ select is((select string_agg(x.who || ': ' || x.list, '; ' order by x.who) from 
           || 'offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin '
           || 'trips urgent_surcharges; leads: lead_calls leads; loyalty: compensations urgent_surcharges; messages: '
           || 'ratings; money: cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows '
-          || 'job_payment_choices payments',
+          || 'job_payment_choices payments short_payments',
           'each area takes exactly its own tables away');
 
 -- Whose area each table is. A new table with a location or an order is named here too, so nobody can
@@ -185,7 +185,7 @@ insert into homes values
            || 'message_log next_step_answers offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin sms_log trips'),
   ('leads', 'leads lead_calls'),
   ('field', 'location_points vehicle_branches external_driver_branches'),
-  ('money', 'cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows job_payment_choices payments wallet_entries'),
+  ('money', 'cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows job_payment_choices payments short_payments wallet_entries'),
   ('loyalty', 'compensations customer_memberships membership_entries point_entries promoter_pay_lines referrals urgent_surcharges voucher_uses'),
   ('earnings', 'driver_payouts incentive_disputes incentive_lines recurring_incentive_overrides'),
   ('messages', 'ratings'),
@@ -347,7 +347,8 @@ select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from
           'driver_pay_job (driver_payouts), driver_pay_payouts (driver_payouts)', 'Staff pay off: only what an outside driver is paid, for whoever sends orders out');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'jobs' and area = 'jobs'),
           'activity_log_page (jobs), activity_log_page (trips), customer_gifts (jobs), dashboard_day (jobs), driver_pay_payouts (jobs), earnings_lines (jobs), '
-          || 'money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs), vouchers_for_job (jobs)', 'Jobs off: only the order number beside a payment, points, a given voucher or pay');
+          || 'money_day_close_preview (jobs), money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs), vouchers_for_job (jobs)',
+          'Jobs off: only the order number beside a payment, points, a given voucher or pay, and on the day close (finished or not, DL-5721)');
 select is((select string_agg(who || ': ' || f || ' (' || src || ')', ', ' order by who, f, src) from shown
            where who = area and who in ('leads', 'field', 'messages', 'insights')),
           null, 'Leads, Field, Messages, Insights off: nothing');

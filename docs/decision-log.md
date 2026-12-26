@@ -6343,6 +6343,35 @@ Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option who
 Decided by: Builder (privacy fix, follows DL-3630)
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3850 · 13 Dec 2026
+
+Question: Standard 6.1 §11.6 asks for Supabase's own auth emails to go through a Send Email hook on the app, sent by the same sender and Resend key. HomeDesk sign-ins use hidden addresses (DL-030), so Supabase never needs to reach staff. How is the hook built?
+Decision: New route POST /api/auth/send-email (public in the proxy; it reads no cookie). It checks the Standard Webhooks signature with SEND_EMAIL_HOOK_SECRET (HMAC-SHA256, 5-minute window, constant-time compare), builds the email for each Supabase type (signup, invite, magic link, recovery, email change to one or both addresses with Supabase's reversed token fields, code, reauthentication, notices) and sends it through sendEmail. Mail for an undeliverable address (every HomeDesk sign-in is @login.homedesk.invalid) is dropped and answered "done", so Supabase links never reach a HomeDesk person. The emails of one call go out together, each with two tries of at most 1.5 seconds, inside Supabase's short hook wait; each carries a Resend Idempotency-Key from Supabase's webhook-id, so a Supabase re-call or our retry never sends twice. A secure email change without a new address sends only the current-address email. Missing NEXT_PUBLIC_SUPABASE_URL answers 503. A failure answers 500 with "We couldn't send the email, try again." Missing secret answers 503. Supabase custom SMTP stays off.
+Decided by: Builder (standard text, Ibrahim's "follow this precisely" 13 Dec 2026)
+Tier: C (login) · Card: TC-P61M36-01 · Affects: src/core/auth/send-email-hook.ts, src/app/api/auth/send-email/route.ts, src/proxy.ts · Supersedes: the "Supabase never sends" note in docs/supabase-auth-settings.md
+
+## DL-3851 · 13 Dec 2026
+
+Question: Which domain, sender and Resend region?
+Decision: Sending subdomain mail.homedesk.in (homedesk.in is the product's domain on Vercel; its DNS is at GoDaddy, so Ibrahim adds the records). EMAIL_FROM = "HomeDesk <no-reply@homedesk.in>", set by the builder in Vercel for Production and Preview on 13 Dec 2026 (inert until RESEND_API_KEY exists). Region Tokyo (ap-northeast-1): Resend offers North Virginia, Ireland, São Paulo and Tokyo, no India. One key named homedesk-vercel, sending access only, held only in Vercel.
+Update 13 Dec 2026 09:30 UTC: Ibrahim's Resend domain is homedesk.in (his Supabase screen shows no-reply@homedesk.in), so EMAIL_FROM is now "HomeDesk <no-reply@homedesk.in>"; the mail.homedesk.in plan is dropped.
+Decided by: Builder (standard text); domain by Ibrahim
+Tier: B · Affects: Vercel settings, docs/email-setup.md · Supersedes: key name homedesk-production in the old guide
+
+## DL-3852 · 13 Dec 2026
+
+Question: §11.6 point 5: how do failed sends behave?
+Decision: sendEmail tries once more only when the failure may pass (no answer in time, 429, or 5xx from Resend), with the same Resend Idempotency-Key on both tries so a first try that did arrive is not sent twice; each try waits at most 5 seconds (was one 10-second try); a refusal (other 4xx) is not retried. After the last try it writes one log line {"event":"email.send_failed","kind","status"} with no address, subject or text; kind is a fixed word checked against a pattern. The three "code could not be sent" messages now read "We couldn't send the email, try again." Codes never switch to SMS or WhatsApp silently (unchanged).
+Decided by: Builder (standard text)
+Tier: C (login) · Card: TC-P61M36-02 · Affects: src/core/auth/email.ts, src/core/auth/sign-in.ts, src/locales/en/access.json · Supersedes: none
+
+## DL-3853 · 13 Dec 2026
+
+Question: What waits for Ibrahim before email works?
+Decision: Waiting for Ibrahim (needs his browser sign-ins; no money): Resend free account, domain mail.homedesk.in in Tokyo, DNS records at GoDaddy (DKIM, SPF, MX, DMARC p=none), the key into Vercel as RESEND_API_KEY (Production and Preview), the Supabase Send Email hook switched on with its secret into Vercel as SEND_EMAIL_HOOK_SECRET, custom SMTP off, email rate limit raised, redeploy. Then the builder runs the Gmail/Outlook inbox checks of §11.6 point 6. Steps in docs/email-setup.md.
+Decided by: Builder
+Tier: B · Affects: pre-pilot checklist · Supersedes: none
+
 ## DL-3794 · 13 Dec 2026
 
 Question: Standard 6.1 §23 (Ibrahim's file of 13 Dec, "follow this precisely"): how are production errors turned into GitHub issues?
@@ -7344,6 +7373,188 @@ Decision: The product. What a person types before a page's code is running is ha
 Decided by: Builder
 Tier: B; the unit test counter in scripts/ now names failed tests, which the check counts as Tier C · Card: TC-P23M0-02 · Affects: src/core/ui/early-input.ts, scripts/check-tests-ran.mjs, tests/e2e/top-quick-entry.spec.ts · Supersedes: none
 
+## DL-5701 · 26 Dec 2026
+
+Question: Who enters the bill number and amount, and when?
+Decision: It follows the kind of workspace. Product delivery: office staff enter it before the order leaves; no order goes to a Dispatched or In progress stage without a bill or "No invoice" (a free redo visit is let through), checked by a database trigger, so every way of moving an order meets it. The field person sees the bill and never types, changes or lowers it. Service: usually the person who did the work enters it, before the order can be completed; the office may do it earlier. Office staff means a person whose Record payments permission covers the location, not only their own orders. The delivery fee and the urgent surcharge follow the bill: on a bill with a product delivery order only the office changes them, and in a service workspace a field person changes only what they set themselves; a free delivery voucher still takes the fee off by its own rules. Orders that had already left when the rule came keep going, and the office can still enter their bill; one that comes back is checked when it leaves again. An advance hold (DL-5340) is checked as before, next to this rule.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-01 · Affects: orders, dispatch, collect window, field screens · Supersedes: DL-855 and DL-856 for product delivery workspaces
+
+## DL-5702 · 26 Dec 2026
+
+Question: May a field person correct a bill they typed wrongly?
+Decision: Yes, in a service workspace, only the row they entered themselves, and only until the order is completed. Office staff with Correct payments can correct any row, also after completion. A correction is a new line with a reason and a name; the earlier line stays.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-01 · Affects: order money panel, field order page · Supersedes: none
+
+## DL-5703 · 26 Dec 2026
+
+Question: What happens to a driver's pay when the bill or delivery fee arrives or changes after the pay was worked out?
+Decision: A line still "Calculated", with no amount typed by hand, is worked out again from the new figures and keeps its earlier figure in its history. Approved and settled lines never move; a difference there is a correction line.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-03 · Affects: driver pay (order-value bands, share of the delivery fee) · Supersedes: none
+
+## DL-5704 · 26 Dec 2026
+
+Question: The customer pays less than the bill. What does the field person do?
+Decision: The bill stays. They enter what was paid, switch on "The customer paid less" and type the reason; without a reason the order cannot be completed. The order is completed and the rest stays due, with the reason, the amount and who recorded it. The reason is a record of its own that cannot be changed.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: collect window, order money panel · Supersedes: none
+
+## DL-5705 · 26 Dec 2026
+
+Question: Who records money that comes after completion?
+Decision: Office staff of the location, on the order itself ("Record a later payment"). It belongs to the day it is recorded, never to a day already closed.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: order money panel · Supersedes: none
+
+## DL-5706 · 26 Dec 2026
+
+Question: Where does the office see money still owed, or to be given back?
+Decision: A page "Balance due" under Money, one location at a time, for whoever may record payments for the whole location or see all cash: finished orders not paid in full with the reason, and "Money to give back", which holds orders paid more than their bill (an advance above the bill does not stop the order) and cancelled orders with an advance, until the refund is recorded. Cancelling an order that holds money tells the location's manager and the people who close its day at once, or the Owner when the location has nobody. HomeDesk never makes the refund entry by itself, because it cannot know that the money was handed back.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: money pages, cancelling an order · Supersedes: none
+
+## DL-5707 · 26 Dec 2026
+
+Question: Can an advance be taken while the request is being entered?
+Decision: Yes. When the entry is marked Advance and the person may record payments, amount and payment mode are asked on the same page and saved with it. If the order is saved but the payment is not, the order page says so and offers it again; nothing is lost silently.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: new entry form · Supersedes: none
+
+## DL-5708 · 26 Dec 2026
+
+Question: Who may record that money was given back to a customer, and how much?
+Decision: Only the office, meaning a person whose Record payments permission covers the location. A field person who took an advance cannot record its return, because then the same person could take the money and write it off. For the same reason a field person cannot lower a delivery fee, or take off an urgent surcharge, of their own below what is already paid. Only money goes back as money: what the customer still owes on Pay Later, and what was paid with points or a prepaid balance, is shown apart and put right by correcting that payment; Pay Later that was written off goes back in neither way. What the office once set on a delivery fee or surcharge stays the office's to change, also after a voucher took the fee off and put it back. Giving a cancelled order's advance back as points is a refund too. A person out on a product delivery cannot put a paid urgent surcharge on its bill either (DL-5701).
+Decided by: Builder (review of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: order money panel, Balance due, day-end close, urgent switch · Supersedes: none
+
+## DL-5709 · 26 Dec 2026
+
+Question: A customer has several orders on Pay Later. Which of them was paid off, which was written off, and what happens when one is cancelled or corrected?
+Decision: Pay Later is followed order by order. Money that comes in, and a write-off, go to the oldest order still owed, among the orders on the account at that moment; when two customers are merged, each amount stays with its own order. Cancelling an order, or correcting its Pay Later payment, takes off only what is still owed for that order. What was paid off for it goes back as money ("Money to give back"), and is no longer set against what the customer owes for another order. What was written off goes back in no way: not as money, points or prepaid credit, nor against another order. The orders of a trip are one bill of one customer (only the entry form makes a trip, and no order joins or leaves one later), so what is still owed or was written off is looked at for the whole bill: cancel the paid order of a trip and what is still owed for its other order comes off first, the rest goes back as money. If a Pay Later payment turns out to be more than was typed, the difference goes to the oldest order owed by then; if it was less, the newest order it had paid is owed again. Entries saved before this rule are read so that the orders still add up to the account. A Pay Later payment cannot be corrected below nothing. The oldest order still owed is one answer everywhere (app.money_pay_later_lines): the customer page, the Pay Later list, the reminder, payments and write-offs.
+Decided by: Ibrahim (approved on 26 Dec 2026, card cmsg_018iPxArNKZrka8CPzWioQG1ABjLQhvQsQQZrbvxYUvbvL, first line), after reviews of the same day. Before this the customer's whole balance was used, so one order's payment or write-off could clear another order's debt and be given back as well.
+Tier: C (money) · Card: TC-P22M3-06 · Affects: cancelling, payment corrections, refunds, points and prepaid give-back, Balance due · Supersedes: DL-704 and DL-705 on how much is taken off, nothing else
+
+## DL-5711 · 26 Dec 2026
+
+Question: Once today was closed, the day-end close page opened on tomorrow, with a Close button that could only answer "That day has not started yet." What should it show?
+Decision: Today, as "Today is closed", with the figures that were kept and one line that says which day money recorded now counts for. A day to come is never offered: not by the page, not by a button, not by the date box. When several earlier days are still open, the page opens on the first of them, as before. Only the screen changes; the database refused such a close already.
+Decided by: Builder (part of the approved day-end close)
+Tier: C (money screen) · Card: TC-P22M3-04 · Affects: Day-end close page · Supersedes: none
+
+## DL-5721 · 26 Dec 2026
+
+Question: How does a location close its day?
+Decision: One page with seven groups: orders, billed, received by payment mode, tips, handed over, cash still with each person, and customers who owe. Each is confirmed with its own switch, or marked "Something differs" with what differs. Orders not finished are listed and kept with the close. The figures the person looked at are sent along: if one changed meanwhile, the close is refused and the page shows the new figures. The answers and figures are kept with the close and never change. Billed is what was written that day: bills with their corrections, delivery fees and urgent surcharges, each on its own line. An order cancelled later takes nothing back from the day; what of the bills is on cancelled orders is shown beside it. Every money figure is checked again in the save, money to give back included; the lists of finished and unfinished orders are taken at the moment of closing. Tips are their own figure, never part of billed or received. A day closed before these groups existed says so instead of showing zeros.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-04 · Affects: Money, Day-end close · Supersedes: none
+
+## DL-5724 · 26 Dec 2026
+
+Question: Who is told when a day closes?
+Decision: Each staff member still holding company cash of that location gets one notice per location closed. The amount is all the cash they hold, said as "in total", because cash in hand is kept per person and not per location. The notice stays on their Cash in hand page until the desk has received that cash. External drivers have no sign-in, so the page lists them to be called. The location's manager and the Super Admins of the company get one line with the figures of the close; "received" there leaves out Pay Later, points and prepaid balance, because no money came in with them. Nobody can receive or confirm their own cash.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-04 · Affects: Money, Day-end close, Cash in hand, notifications · Supersedes: none
+
+## DL-5726 · 26 Dec 2026
+
+Question: What if a location is not closed?
+Decision: The location's manager, the Super Admins and everyone who may close that day are told once, at a time the company sets (Settings, Orders; 7:00 the next morning unless changed; only the Owner changes it). A day with nothing to close raises no alert; a day with only bills does. Closing by the clock (DL-2520) stays off.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-04 · Affects: notifications, Settings, Orders · Supersedes: none
+
+## DL-5600 · 26 Dec 2026
+
+Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?
+Decision: Section 24, for all three. (1) The team page goes: Product Admins are added, removed and reset only by a reviewed database change. (2) The Support sign-in goes. (3) The console has no staff list. Every account action stays, on one page, Support access: the Product Admin types the Organisation ID, the person's 8-digit User ID and a reason; the company sees it in its Audit Trail. The old order summary is not shown.
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG1NW9kFz5bS4zxzYYziPEQP5, option A, 26 Dec 2026 01:01 IST)
+Tier: C (sign-in, permissions, privacy) · Card: TC-P24M12-10 · Affects: Product Admin Console · Supersedes: the Support role of Phase 4 section 3 (DL-1502 and later) once the old pages close
+
+## DL-5601 · 26 Dec 2026
+
+Question: Where do the Product ID, and the numbers that must never be used again, live?
+Decision: In the database only. product_identity holds one 15-character ID, drawn inside the database by the rules of standard 8.1 section 24.2; a trigger refuses any change, second row or removal, and no app role can read the table. The owner reads it in Supabase, Table Editor, product_identity. It is never written in this repository, a log, an email or a company screen, and CLAUDE.md and progress.md say only that it exists (section 24.3 wins over the general habit of listing IDs there). Tests make their own throwaway one. retired_org_ids and retired_user_numbers keep any number whose row is ever hard-deleted, and the draw skips them. The three tables hold no company data, so the catalogue test's list of tables without a tenant_id names them. The draw also throws away a number that looks chosen (section 2.1), and an Organisation ID or User ID sent with a new row is ignored, whoever sends it.
+Decided by: Builder (standard 8.1 sections 2.1, 7.3, 24.2)
+Tier: C (database) · Card: TC-P24M12-01, -02, -03 · Affects: product_identity, retired_org_ids, retired_user_numbers, staff_profiles.user_number · Supersedes: none
+
+## DL-5602 · 26 Dec 2026
+
+Question: Section 24.7 names a "subscriptions" and a "payments" table. HomeDesk has other tables. Add or map?
+Decision: Payments map to subscription_payments, which now also says the plan, the currency and the term it paid for; still append-only, a wrong one is undone by a second entry. Terms are new: subscription_terms, one row per term, which may not overlap. tenant_subscriptions stays as the company's state; its "paid until" always equals the end of the last term once terms exist, so it is changed by adding a term, no longer typed. Terms are billing records and stay when a company is removed, like payments, so the removal test's list of kept tables names them. A company without a recorded payment gets no made-up term: the console says "Not set". Plan prices stay empty until the owner gives them. The page refuses a payment reference that looks like a card number.
+Decided by: Builder (standard 8.1 section 24.7; Ibrahim's console request, items 3 and 6)
+Tier: C (money, database) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, subscription_payments, company state · Supersedes: DL-1520 only where "paid until" was typed by hand
+
+## DL-5603 · 26 Dec 2026
+
+Question: Section 24.4 allows no reset link. How does a new Product Admin choose the first password, and what if the phone and backup codes are lost?
+Decision: One set-up email. Its link works once, within 24 hours; a newer one ends the older one. It sets the password and the authenticator app and shows the 10 backup codes once. It never opens a session: the person then signs in with all the steps. It says neither the Product ID nor whether an email is known. The key sits after a # in the address, so it never reaches a server log. Only a reviewed database change, or another Product Admin who has just passed the second step, can start one; that ends every open console session of the person. Console emails go through the one shared email part (src/core/auth/email.ts), first at once and, if that fails, again by the every-minute job.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (sign-in) · Card: TC-P24M12-06, -07, -08 · Affects: Product Admin Console sign-in · Supersedes: none
+
+## DL-5604 · 26 Dec 2026
+
+Question: What opens at the console's address, and what happens on every other address?
+Decision: The gatekeeper looks at the host first. On product.admin.console.<domain> only the console's own paths answer; everything else, company pages included, is a plain "Not found". On every other address the console's path is a plain "Not found" too. The console has its own cookie for its own address, its own accounts and its own sessions: no company sign-in opens it and a console sign-in opens no company page. Its pages are plain HTML with no script from outside, no analytics and no error reporting; robots.txt asks search engines to stay out; no page, email or sitemap of the product links to it. Because its header shows the Product ID, its tests take no screenshots, recordings or traces.
+Decided by: Builder (standard 8.1 sections 24.1, 24.9; Ibrahim's console request, items 1 and 8)
+Tier: C (sign-in address) · Card: TC-P24M12-11 · Affects: src/proxy.ts, src/core/auth/console-address.ts, next.config.ts · Supersedes: DL-5502
+
+## DL-5605 · 26 Dec 2026
+
+Question: The old platform list showed more about each company than section 24.6 allows (credits, map use, locations used). Where do those go?
+Decision: To the company's own page in the console. The main table has only the columns of 24.6. Low SMS credits are marked on the company's SMS page; map use, now also for earlier months, and locations used are on the company page. Every staff map now counts as one load (the Today map, first entry, order location and dispatch), at most once a minute for a person, so the number is no longer too low. Times in the console are shown in UTC because its readers are HomeDesk's own people and companies are in different time zones.
+Decided by: Builder (standard 8.1 section 24.6; ledger P3-013, P4-072, P4-073)
+Tier: B · Card: none · Affects: Product Admin Console, src/core/maps · Supersedes: none
+
+## DL-5606 · 26 Dec 2026
+
+Question: When do the old /platform pages close?
+Decision: Not in this change. Both work side by side until the owner has signed in to the console once; then a separate change removes the old pages, their sign-in, the team and Support functions and the old set-up button. A browser test runs every old platform function in the console first.
+Decided by: Ibrahim (console request, 26 Dec 2026)
+Tier: C (sign-in) · Card: its own, with that change · Affects: src/app/(platform), .github/workflows/setup-super-admin.yml · Supersedes: none
+
+## DL-5607 · 26 Dec 2026
+
+Question: A term, or a payment on the wrong company, was entered by mistake. Terms are never deleted. How is it put right?
+Decision: The console can cancel a term with a reason. The row stays, marked cancelled; "paid until" becomes the end of the last term that is left; when none is left it is what it was before the first term (DL-5610). A term with a payment that still stands is refused: the payment is reversed first, so money always has its term. A new term never makes the end date earlier; that is done on purpose, by changing or cancelling a term. When a plan change is planned or taken back, every running and later term shows the plan of its own days. The console takes only days from 2000 to 2100 and plain amounts. An end date from before terms existed that is later than every term is still shown as the end date.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, the console's term page · Supersedes: none
+
+## DL-5608 · 26 Dec 2026
+
+Question: What does a line of Console activity say about a change?
+Decision: The new values, and only those that really changed, for settings and plans also when a price was emptied; for an SMS text which text it was; for a credit correction which entry it corrects. No person's name or contact details. A form sent twice is one change and one line: each form that adds something carries its own key. Wrong sign-in tries are all in the log, also during a lock.
+Decided by: Builder (standard 8.1 sections 1.7 and 24.8)
+Tier: C (audit) · Card: TC-P24M12-09 · Affects: platform_activity_log · Supersedes: none
+
+## DL-5609 · 26 Dec 2026
+
+Question: A company is on a plan, currency or phone code that is no longer on the lists. What does its form show?
+Decision: What the company has stays on its list and stays chosen, a plan marked "no longer offered", so opening and saving a form never changes it unasked. The company may keep it; no other company can move to it.
+Decided by: Builder
+Tier: B · Card: none · Affects: the console's plan and settings pages · Supersedes: none
+
+## DL-5610 · 26 Dec 2026
+
+Question: Some companies had an end date before terms existed. What happens to it when terms are entered, changed or cancelled?
+Decision: It is written down when the company gets its first term (tenant_subscriptions.end_before_terms). The end date is the end of the last term, or that older date while it is later; when no term is left the older date is back. A term that had taken that day over and is then made shorter takes it along: the correction counts. The running term cannot be cancelled while a later one waits. A lower plan that waits for the day after a term moves with that day. While the old /platform page is open, its "Paid until" box is refused for a company that has terms. A cancelled term stays on the company's page, marked. A payment is recorded only once it has been made, so its day is today or earlier.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term and payment pages · Supersedes: DL-5607 only where the end date became empty
+
+## DL-5611 · 26 Dec 2026
+
+Question: Who may press Start on a set-up link that has been used, and what does the log say?
+Decision: Only the browser that pressed it before, on that same link, goes on where it was. Everyone else sees "This link does not work", and the log has a line saying whose link it was. A set-up already started is not ended by sending its email again. Resets take turns. Set-up counts under the same limit of tries a minute as the other sign-in steps, and an IPv6 network counts as one address there as it does in the database.
+Decided by: Builder
+Tier: C (sign-in) · Card: TC-P24M12-07, -08 · Affects: console_auth, console_outbox, the console's set-up pages · Supersedes: none
+
+## DL-5612 · 26 Dec 2026
+
+Question: Which corrections of a term may stop a company, or let it run without an end?
+Decision: None by accident. (1) A term put right to a day that has passed no longer takes the company's older end date along (DL-5610 did); only one made shorter to a day still to come does. To stop a company, suspend it; the page says so. (2) A sooner end date given on the old /platform page is final: the older, later date does not come back. (3) A company created with a term keeps at least one, because it had no end date before it. (4) A company without an end date gets its running term, or the payment for it, before older ones: days that have passed alone would stop it within the hour. (5) With no term left, no older date is kept apart from the end date. All rules about the end date are listed and checked in one place, supabase/tests/database/99_console_terms_random.test.sql: 100 made-up companies, 30 random steps each, fixed seeds. A new rule goes there.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term page · Supersedes: DL-5610 only where a shortened term took the older date along
+
 ## DL-5410 · 26 Dec 2026
 
 Question: Orders, the board, New entry, leads, Today and the field pages printed dates and times by hand, each in its own way, and a length of time could read "335 h 21 min". What is the one way?
@@ -7589,3 +7800,17 @@ Question: A photo could be added to a complaint only after it was saved. When do
 Decision: After the complaint is saved. The photos wait on the device, up to 6, and are checked for type and size when they are picked. Saving makes the complaint first and then sends each photo through the same checked steps as on the complaint's own page, so a form that is left never leaves a file behind, and no rule changes. If a photo does not get through, the complaint stays saved, the page says which complaint and how many photos are left, and offers to send them again.
 Decided by: Builder (finish plan M10)
 Tier: B · Affects: new complaint page · Supersedes: none
+
+## DL-6500 · 26 Dec 2026
+
+Question: Ibrahim asks to replace Resend completely with Zoho CPaaS, where he has already added the domain. What changes?
+Decision: Zoho CPaaS (ZeptoMail until September 2026) sends every HomeDesk email, from the same address, through the same one sender. The app calls Zoho's India data centre (cpaas.zoho.in), so the account and its logs stay in India. The key is ZOHO_CPAAS_API_KEY in Vercel, Production only (DL-5218), named homedesk-all-vercel-zohocpaas-apikey; EMAIL_FROM stays. Nothing of Resend is left in the code: a Resend key left behind sends nothing. RESEND_API_KEY and the Resend account go once a real email has arrived through Zoho. PR 203, which built the Supabase hook on Resend, goes in as part of this change. The SaaS standard's §11.6 names Resend as the default; his words of 26 December win for HomeDesk. SMS is not part of this: Zoho sends SMS in India only for a business registered on the telecom operators' DLT portal.
+Decided by: Ibrahim ("we need to move it to zoho cpaas", "replace resend completely", 26 Dec 2026); details by the builder
+Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts, Vercel settings, docs/email-setup.md · Supersedes: DL-029, DL-3851, DL-3853, and "Resend" in DL-3850 and DL-3852
+
+## DL-6501 · 26 Dec 2026
+
+Question: Resend took a one-time key, so a second try could never send an email twice. Zoho has none. Is a failed email still tried again?
+Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho's side; never after a refusal). If the first try did arrive after all, the person gets the same email twice, with the same code or link, which does no harm; without the second try they could not sign in. Open and click tracking are off in every request, because tracking rewrites links and HomeDesk's links carry one-time codes. The failure line in the log now also holds Zoho's error codes, and still never an address, a subject or a text. A sender address that is saved but cannot be read fails every send instead of counting as "email not set up", because that would let people whose only second step is an email code in without it (DL-3125).
+Decided by: Builder
+Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852

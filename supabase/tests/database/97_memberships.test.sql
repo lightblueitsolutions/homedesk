@@ -317,6 +317,19 @@ select is(pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
   'row_id', (select id from public.invoice_rows where job_id = pg_temp.job('LS-975002') and row_kind = 'invoice'),
   'direction', 'minus', 'amount', '200', 'reason', 'Wrong price', 'request_key', pg_temp.k())), 'ok', 'the invoice is cut by 200');
 select is(pg_temp.prepaid((select c1 from mc)), 400.00::numeric, 'the 200 go back to the balance at once');
+-- Pay Later that was written off was never paid: the balance does not come back for it (DL-5708).
+savepoint written_off;
+select pg_temp.new_job('LS-975009', (select c1 from mc), '300');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975009', 'final', 'prepaid_balance', '200')), 'ok', '200 from the balance');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975009', 'final', 'pay_later', '100')), 'ok', '100 on Pay Later');
+insert into public.wallet_entries (tenant_id, branch_id, wallet_id, customer_id, entry_kind, amount, reason, business_date, request_key, created_by)
+select w.tenant_id, :a_branch_parent, w.id, w.customer_id, 'write_off', 100, 'Will not pay', current_date, gen_random_uuid(), :a_owner
+from public.wallets w where w.customer_id = (select c1 from mc);
+select is(pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
+  'row_id', (select id from public.invoice_rows where job_id = pg_temp.job('LS-975009') and row_kind = 'invoice'),
+  'direction', 'minus', 'amount', '60', 'reason', 'Wrong price', 'request_key', pg_temp.k())), 'ok', 'the bill comes down to 240');
+select is(pg_temp.prepaid((select c1 from mc)), 200.00::numeric, 'the customer gave 200 for 240: nothing goes back to the balance');
+rollback to savepoint written_off;
 savepoint guard;
 alter table public.invoice_rows disable trigger invoice_rows_prepaid;
 select pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
@@ -324,6 +337,8 @@ select pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
   'direction', 'minus', 'amount', '100', 'reason', 'Wrong price', 'request_key', pg_temp.k()));
 select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975002', 'refund', 'cash', '100', '{"reason": "x"}')),
   'prepaid_refund_first', 'a prepaid balance is never refunded as cash');
+select is((select row(g.money, g.other) from app.money_give_back_split(:tenant_a, pg_temp.job('LS-975002'), 100) g), row(0::numeric, 100::numeric),
+  'nor counted as money to give back');
 rollback to savepoint guard;
 
 -- Spread over two packages, the one ending first first.

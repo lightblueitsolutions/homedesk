@@ -126,13 +126,7 @@ test("R7: 'Only the assigned field person' stops the desk completing, and lets t
       name: "Assigned Only",
       needs: "Box",
     });
-    await page.goto(`/jobs/${id}/dispatch`);
-    await page
-      .getByRole("combobox", { name: "Assigned staff" })
-      .selectOption({ label: "Test Field" });
-    await page.getByRole("button", { name: "Dispatch", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Dispatch saved" })).toBeVisible();
-
+    // Nothing leaves without its bill or "No invoice" (DL-5701).
     await page.goto(`/jobs/${id}`);
     await page.getByRole("button", { name: "No invoice for this job" }).click();
     // Bug found by this run: the reason was labelled optional, but it is required.
@@ -144,6 +138,14 @@ test("R7: 'Only the assigned field person' stops the desk completing, and lets t
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("section.money-panel")).toContainText("No invoice");
 
+    await page.goto(`/jobs/${id}/dispatch`);
+    await page
+      .getByRole("combobox", { name: "Assigned staff" })
+      .selectOption({ label: "Test Field" });
+    await page.getByRole("button", { name: "Dispatch", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Dispatch saved" })).toBeVisible();
+
+    await page.goto(`/jobs/${id}`);
     // The Owner (not on the job) is refused, on the server.
     await page.getByRole("button", { name: "Move to Completed" }).click();
     await expect(page.getByText("Only the assigned field person can do this.")).toBeVisible();
