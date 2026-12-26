@@ -21,9 +21,6 @@ parallel safe
 set search_path = ''
 as $$ select regexp_replace(p_key, '(^|[^0-9])0+(?=[0-9])', '\1', 'g') $$;
 
-create index invoice_rows_reconciliation_idx on public.invoice_rows (tenant_id, app.reconciliation_key(invoice_number))
-  where row_kind = 'invoice';
-
 -- ------------------------------------------------------------------ 2. what a result holds
 alter table public.reconciliation_uploads
   add column outside_count          integer not null default 0 check (outside_count >= 0),
@@ -61,6 +58,7 @@ alter table public.reconciliation_rows
   add constraint reconciliation_rows_number_check check (invoice_number is not null or problem = 'number_missing');
 comment on column public.reconciliation_rows.invoice_number is 'The number as the file has it; as HomeDesk has it when the file does not.';
 comment on column public.reconciliation_rows.orders is 'The orders behind the number in HomeDesk on that day: id, number, amount, cancelled.';
+comment on column public.reconciliation_rows.job_id is 'Not used: a number can stand on several orders, so orders holds them. A link here would also be checked once for every line.';
 comment on column public.reconciliation_rows.hint is 'Where HomeDesk has something close: never counted as a match.';
 
 -- A result belongs to the location, not to its maker: who loses the right, or the location, no longer
@@ -76,10 +74,14 @@ alter policy reconciliation_uploads_select on public.reconciliation_uploads usin
 select app.p4_mirror_support_reads();
 
 -- ------------------------------------------------------------------ 3. the comparison
+-- The database does not know how many lines a file has, so it can take a slow way of joining: one that
+-- walks all bills again for every line (46 s instead of 2 for the largest file). That way is closed
+-- here: every table is read once, and the lists are then joined as whole lists.
 create function app.reconciliation_compare(p_args jsonb) returns jsonb
 language plpgsql
 security definer
 set search_path = ''
+set enable_nestloop = off
 as $$
 declare
   v_tenant    uuid := app.current_tenant_id();
@@ -158,17 +160,22 @@ begin
     from lines l
     where not l.is_outside and coalesce(l.problem, '') not in ('number_missing', 'number_unreadable')
     group by 1
+  ), corrections as materialized (
+    select c.corrects_row_id, sum(c.amount) as amount
+    from public.invoice_rows c
+    where c.tenant_id = v_tenant and c.corrects_row_id is not null
+    group by 1
   ), bills as materialized (
     select app.reconciliation_key(r.invoice_number) as key, r.invoice_number as number, r.job_id, r.created_at, r.id,
-           r.amount + coalesce((select sum(c.amount) from public.invoice_rows c
-                                where c.tenant_id = r.tenant_id and c.corrects_row_id = r.id), 0) as amount
+           r.amount + coalesce(c.amount, 0) as amount
     from public.invoice_rows r
+    left join corrections c on c.corrects_row_id = r.id
     where r.tenant_id = v_tenant and r.branch_id = v_branch and r.row_kind = 'invoice' and r.business_date between v_from and v_to
   ), per_order as (
     select b.key, b.job_id, sum(b.amount) as amount, (array_agg(b.number order by b.created_at, b.id))[1] as number
     from bills b group by b.key, b.job_id
   ), homedesk as materialized (
-    select o.key, sum(o.amount) as amount, count(*) as n, min(o.job_id::text)::uuid as job_id,
+    select o.key, sum(o.amount) as amount,
            (array_agg(o.number order by j.created_at, j.id))[1] as number,
            jsonb_agg(jsonb_build_object('id', j.id, 'number', j.job_number, 'amount', o.amount, 'cancelled', j.cancelled_at is not null)
                      order by j.created_at, j.id) as orders
@@ -184,17 +191,26 @@ begin
                 else 'amount_differs' end as result,
            coalesce(f.key, h.key) as key, coalesce(f.number, h.number) as number, h.number as homedesk_number, f.line,
            f.file_lines, f.amount as billing_amount, f.day, h.amount as homedesk_amount, coalesce(h.orders, '[]'::jsonb) as orders,
-           case when h.n = 1 then h.job_id end as job_id, f.problem
+           f.problem
     from billing f
     full join homedesk h on h.key = f.key
     union all
-    select 'unreadable', null, l.number, null, l.line, array[l.line], l.amount, l.day, null, '[]'::jsonb, null, l.problem
+    select 'unreadable', null, l.number, null, l.line, array[l.line], l.amount, l.day, null, '[]'::jsonb, l.problem
     from lines l
     where not l.is_outside and l.problem in ('number_missing', 'number_unreadable')
   ), kept as materialized (
     select * from compared c where not (c.result = 'homedesk_only' and c.homedesk_amount = 0)
   ), in_homedesk as materialized (
     select app.reconciliation_loose_key(k.key) as loose, min(k.homedesk_number) as number from kept k where k.homedesk_amount is not null group by 1
+  ), elsewhere as materialized (
+    -- In HomeDesk all the same: on another day here, or in another location this person may match for.
+    select distinct on (x.key) x.key, x.branch_id, x.business_date
+    from (select app.reconciliation_key(r.invoice_number) as key, r.id, r.branch_id, r.business_date
+          from public.invoice_rows r
+          where r.tenant_id = v_tenant and r.row_kind = 'invoice' and r.branch_id = any (v_mine)
+            and not (r.branch_id = v_branch and r.business_date between v_from and v_to)) x
+    where x.key in (select k.key from kept k where k.result = 'billing_only')
+    order by x.key, (x.branch_id = v_branch) desc, x.business_date desc, x.id
   ), saved as (
     insert into public.reconciliation_uploads (id, tenant_id, branch_id, file_name, column_map, compared_from, compared_to, row_count,
       matched_count, amount_differs_count, billing_only_count, homedesk_only_count, duplicate_count, unreadable_count,
@@ -217,22 +233,16 @@ begin
     returning id
   )
   insert into public.reconciliation_rows (tenant_id, upload_id, result, invoice_number, homedesk_number, file_row_number, file_lines,
-    billing_amount, billing_on, homedesk_amount, orders, job_id, problem, hint, hint_value, created_by)
+    billing_amount, billing_on, homedesk_amount, orders, problem, hint, hint_value, created_by)
   select v_tenant, s.id, k.result, k.number, k.homedesk_number, k.line, k.file_lines, k.billing_amount, k.day, k.homedesk_amount,
-         k.orders, k.job_id, k.problem,
-         case when e.id is not null then case when e.branch_id = v_branch then 'other_date' else 'other_location' end
+         k.orders, k.problem,
+         case when e.key is not null then case when e.branch_id = v_branch then 'other_date' else 'other_location' end
               when o.loose is not null then 'leading_zeros' end,
-         case when e.id is not null then case when e.branch_id = v_branch then e.business_date::text end else o.number end,
+         case when e.key is not null then case when e.branch_id = v_branch then e.business_date::text end else o.number end,
          v_me
   from kept k
   cross join saved s
-  -- Elsewhere in HomeDesk: another day here, or another location this person may match for.
-  left join lateral (
-    select r.id, r.branch_id, r.business_date from public.invoice_rows r
-    where k.result = 'billing_only' and r.tenant_id = v_tenant and r.row_kind = 'invoice'
-      and app.reconciliation_key(r.invoice_number) = k.key and r.branch_id = any (v_mine)
-      and not (r.branch_id = v_branch and r.business_date between v_from and v_to)
-    order by (r.branch_id = v_branch) desc, r.business_date desc, r.id limit 1) e on true
+  left join elsewhere e on k.result = 'billing_only' and e.key = k.key
   left join in_homedesk o on k.result = 'billing_only' and o.loose = app.reconciliation_loose_key(k.key);
 
   return jsonb_build_object('id', v_id);
