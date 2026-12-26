@@ -137,7 +137,40 @@ select :tenant_a, :a_branch_parent, app.tenant_today(:tenant_a) - d, 1000, 1000,
 from generate_series(2, 201) d
 on conflict do nothing;
 
+-- 1,000 bills raised after completion, 1,000 lowered, and 1,000 orders cancelled with their advance taken
+-- (DL-5706): every one is on "Balance due" or "Money to give back".
+insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, amount, corrects_row_id, reason,
+                                 business_date, request_key, created_by)
+select r.tenant_id, r.branch_id, r.job_id, r.bill_id, 'correction', case when l.n % 2 = 0 then 10 else -10 end, r.id, 'Load',
+       r.business_date, gen_random_uuid(), r.created_by
+from load_jobs l join public.invoice_rows r on r.job_id = l.id and r.row_kind = 'invoice' where l.n between 4001 and 6000;
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         stage_id, stage_changed_at, cancelled_at, cancel_reason, first_entry_by, created_by)
+select :tenant_a, :a_branch_parent, :ws_pd, 'PD-' || (850000 + g), 'd1d00000-0000-4000-8000-000000000001', 'phone', current_date - 5,
+       'Load test cancelled', pg_temp.stage(:ws_pd, 'cancelled'), now(), now(), 'customer_cancelled', :a_reception, :a_reception
+from generate_series(1, 1000) g;
+insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+                             collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+select j.tenant_id, j.branch_id, j.id, j.id, 'advance', m.id, true, 50, :a_reception, true, current_date - 5, gen_random_uuid(), :a_reception
+from public.jobs j join public.payment_modes m on m.tenant_id = j.tenant_id and m.base_key = 'cash'
+where j.tenant_id = :tenant_a and j.needs_text = 'Load test cancelled';
+
+-- 500 of the cancelled orders also had 30 on Pay Later, all of one customer: their account is read once, not per order.
+insert into public.wallets (tenant_id, customer_id, created_by) values (:tenant_a, 'd1d00000-0000-4000-8000-000000000001', :a_owner) on conflict do nothing;
+set local session_replication_role = replica;
+insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+                             collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+select j.tenant_id, j.branch_id, j.id, j.id, 'final', m.id, false, 30, :a_reception, true, current_date - 5, gen_random_uuid(), :a_reception
+from public.jobs j join public.payment_modes m on m.tenant_id = j.tenant_id and m.base_key = 'pay_later'
+where j.tenant_id = :tenant_a and j.needs_text = 'Load test cancelled' and j.job_number <= 'PD-850500';
+insert into public.wallet_entries (tenant_id, branch_id, wallet_id, customer_id, entry_kind, amount, job_id, payment_id, business_date, request_key, created_by)
+select p.tenant_id, p.branch_id, w.id, w.customer_id, 'charge', p.amount, p.job_id, p.id, p.business_date, gen_random_uuid(), p.created_by
+from public.payments p join public.jobs j on j.id = p.job_id join public.wallets w on w.customer_id = 'd1d00000-0000-4000-8000-000000000001'
+where j.needs_text = 'Load test cancelled' and p.kind = 'final';
+set local session_replication_role = origin;
+
 analyze public.jobs;
+analyze public.wallet_entries;
 analyze public.job_assignments;
 analyze public.invoice_rows;
 analyze public.payments;
@@ -174,6 +207,8 @@ union all select 'field person (2,000 cash jobs)', 'read every handover',
   pg_temp.ms_as(:a_field2, 'select count(*) from public.cash_handovers')
 union all select 'cashier', 'cash overview',
   pg_temp.ms_as(:a_cashier, format('select public.money_cash_overview(%L)', :a_branch_parent))
+union all select 'cashier', 'balance due and money to give back',
+  pg_temp.ms_as(:a_cashier, format('select public.money_balance_due(%L)', :a_branch_parent))
 union all select 'cashier', 'day-end close preview',
   pg_temp.ms_as(:a_cashier, format('select public.money_day_close_preview(%L, %L)', :a_branch_parent, app.tenant_today(:tenant_a)))
 union all select 'cashier', 'one holder''s cash detail',

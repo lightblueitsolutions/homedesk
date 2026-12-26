@@ -1,6 +1,6 @@
 # Tier C review card: Bill matching
 
-Phase 2 section 11.4 and milestone M6. Decisions: DL-6000 to DL-6002. Migration: 20270102000000_m6_bill_matching.sql. Tests: 99_m6_matching.test.sql, 99_m6_matching_speed.test.sql, tests/acceptance/matching.spec.ts.
+Phase 2 section 11.4 and milestone M6. Decisions: DL-6000 to DL-6002. Migration: 20261230900000_m6_bill_matching.sql. Tests: 99_m6_matching.test.sql, 99_m6_matching_speed.test.sql, tests/acceptance/matching.spec.ts.
 
 ```
 TC-P22M6-01  ·  Bill matching

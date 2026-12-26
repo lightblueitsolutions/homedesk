@@ -17,6 +17,8 @@ insert into allow_list values ('landing_pages');
 insert into allow_list values ('plans'), ('plan_modules'), ('sms_price_defaults'), ('platform_activity_log');
 -- Standard step 4: the country and state lists, the same for every company (DL-2341).
 insert into allow_list values ('region_countries'), ('region_states');
+-- Product Admin Console (standard 8.1 §24.2): the one Product ID and the numbers never used again (DL-5601).
+insert into allow_list values ('product_identity'), ('retired_org_ids'), ('retired_user_numbers');
 
 -- Append-only tables. Money tables are added here by their modules.
 create temp table append_only (table_name text primary key);
@@ -40,6 +42,7 @@ insert into append_only values ('point_entries'), ('voucher_uses'), ('membership
   ('announcement_reads'), ('document_views'), ('sms_credit_entries');
 -- Phase 4 (P4 step 1): subscription payments, state history and prices.
 insert into append_only values ('subscription_payments'), ('tenant_status_history'), ('sms_price');
+
 -- Offline mode (P3 step 15): one receipt per change a phone sent, kept for good.
 insert into append_only values ('offline_changes');
 -- Standard 1.3 (step 10): the shared record of used one-time keys (DL-2400).

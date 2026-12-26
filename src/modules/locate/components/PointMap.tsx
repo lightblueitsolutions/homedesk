@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type * as Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { t } from "@/core/i18n";
+import { countMapLoad } from "@/core/maps/count-load";
 import type { Point } from "../model";
 
 // Free map tiles through an open map library (assumption 01-11): OpenStreetMap by default, no
@@ -63,6 +64,7 @@ export function PointMap({
         if (pick) pick(round(e.latlng.lat, e.latlng.lng));
       });
       place(s, p, Boolean(latest.current.onPick), latest);
+      void countMapLoad().catch(() => undefined);
     });
     return () => {
       cancelled = true;

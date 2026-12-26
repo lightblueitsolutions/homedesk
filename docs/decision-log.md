@@ -4799,6 +4799,48 @@ Decision: No. Nothing is removed: every Today board tile stays, below the new pa
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
 
+## DL-2180 · 4 Dec 2026
+
+Question: Ibrahim chose the full prototype match. The money overview's four number tiles (Recorded, Pay on delivery, Pay Later open, Advance taken): where do their figures come from, and does anyone see more?
+Decision: Three tiles come from the same payment rows as the pictures (DL-2160): read as the signed-in person under the payments table's own rules, narrowed to the overview's own branches, now from the first day of last month so the month can be compared. Pay Later open comes from the Pay Later list's own read (pay_later_list), which already lets "View all cash" see it; only its totals reach the screen, never names or numbers. No new table, column, function, permission or migration; nothing written; no server key. Tiles come first, then the pictures, then every block the page had (the cash totals now sit below the pictures; nothing removed). A tile whose figures the person may not read is left out.
+Decided by: Builder (Ibrahim chose the full layout match)
+Tier: C · Affects: Money screens (read only) · Card: TC-P3M62-01 · Supersedes: none
+
+## DL-2181 · 4 Dec 2026
+
+Question: What period do the tiles cover, and what is "+12% on November" compared with?
+Decision: This month so far in the company's time zone ("December so far"), as in the prototype. Recorded is compared with last month up to the same day number (4 December with 1 to 4 November; 31 March with the whole of February), so a part month is never set against a whole one. When last month had nothing by that day, the tile says so instead of a percentage. The small line shows each day of this month. The pictures keep their last 14 days (DL-2161).
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2182 · 4 Dec 2026
+
+Question: The product has no "paid on delivery" amount as such. What do Pay on delivery and Advance taken add up?
+Decision: Pay on delivery adds up final payments recorded this month (money taken when or after the order is delivered); Advance taken adds up advance payments. A correction counts with the payment it corrects; refunds count only in Recorded. "44% of orders" is the share of this month's orders with any final or advance payment that had a final payment; "for 21 orders" counts the orders with an advance. An order paid partly in advance and the rest on delivery counts in both. The small bars show each day of this month, today in green.
+Decided by: Builder (assumption; the order's own payment choice is not used because reading it would need the jobs table, which "View all cash" alone may not read)
+Tier: B · Affects: UX, Reports (display only) · Supersedes: none
+
+## DL-2183 · 4 Dec 2026
+
+Question: Pay Later is kept per customer for the whole company, not per branch. How does its tile behave with the branch picker?
+Decision: It always shows the whole company's open Pay Later balance and the number of customers who owe, in the company's own word ("5 patients", "1 patient"), in red when anything is owed, and links to the Pay Later list. Its note always says "whole company": a person may see fewer branches than the company has. Its bar shows how much of the owing customers' Pay Later limits is in use (worked out over the same listed customers on both sides); there is no history of past balances, so no trend line is invented. When Pay Later is switched off and nothing is owed, the tile says so.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2184 · 4 Dec 2026
+
+Question: How do the tiles look and behave at every width?
+Decision: Exactly as the home page's four figures (DL-2140): same panel, logo-blend top line, sizes, colours and arrival movement, copied into the money stylesheet under money names so the two modules stay separate. Four in a row, two from 1180px down, one from 560px down; every track shrinks, so nothing scrolls sideways (checked every 10px from 320 to 1920px). Reduced motion stops every movement, including the hover lift.
+Decided by: Builder
+Tier: A · Affects: UX · Supersedes: none
+
+## DL-2185 · 4 Dec 2026
+
+Question: The tiles need last month and this month, but the pictures only 14 days. Do they share one read and its 20,000-row limit (DL-2164)?
+Decision: No (independent review S1 of PR 115). There are two reads, each with its own limit: the pictures' last 14 days, as before, and the tiles' first day of last month to today. So the pictures are complete exactly as often as before. When the tiles' read is cut, Recorded, Pay on delivery and Advance taken each say "may be incomplete" instead of their comparison, and the note under the pictures appears whenever either read is cut. When last month's net was below zero, the tile shows that amount instead of a percentage. Only the Pay Later tile, which is a link, lifts on hover.
+Decided by: Builder (review follow-up)
+Tier: B · Affects: UX, Speed · Supersedes: DL-2180 in part
+
 ## DL-2220 · 4 Dec 2026
 
 Question: Why were the filter buttons on the Leads list unstyled, and how is it fixed?
@@ -6098,6 +6140,69 @@ Question: How does the Role Master grid show Settings (§8.6)?
 Decision: A Settings section after Reports: one card per Settings group, one row per screen in menu order, columns View, Create / Edit, Delete (not-applicable cells shown off and disabled), Full access per row and a Select all per card. Create/Edit or Delete turn View on; View off clears the row. A screen given by an older key shows on and locked ("Given by Company settings"); a screen that is the Owner's alone says "Owner only". The Owner role itself is view-only as before.
 Decided by: Builder (standard 8.6) · Tier: B · Affects: RoleGrid · Supersedes: none
 
+## DL-3520 · 12 Dec 2026
+
+Question: Standard 6.1 section 11.3 asks for notification events defined in code, like the permission catalogue. Where?
+Decision: src/core/notifications/catalogue.ts lists every event: 35 staff alerts (bell, browser push, email) and 10 customer messages (SMS, WhatsApp link), each with its module, channels, defaults, named placeholders and the day it was added. The database keeps a mirror of the staff events (app.notification_catalogue()). Unit tests fail the build when the mirror differs, when a database function notifies with a key the catalogue does not list, or when a default text uses a placeholder the event does not offer.
+Decided by: Builder
+Tier: C · Affects: notifications, catalogue · Supersedes: none
+
+## DL-3521 · 12 Dec 2026
+
+Question: How is each channel switched per event (11.3)?
+Decision: notification_rules holds a company's choice per staff event for browser push and email; no row means the catalogue default. In the app (the bell) is always on and cannot be switched off. Defaults keep today's behaviour: push on for exactly the 17 events that pushed before, email off for every event. Who may change them: the Owner or anyone with the manage-settings right, checked on the server and in the database; every change is in the activity log.
+Decided by: Builder
+Tier: C · Affects: notification_rules · Supersedes: none
+
+## DL-3522 · 12 Dec 2026
+
+Question: With push switched per event, how does a woken device know which alert to show?
+Decision: The dispatcher marks alerts whose push is off as handled when they are written, so the push run only sends alerts meant for push (it no longer filters by a fixed event list). The device shows the newest unread alert among the events whose push is on for the company (defaults, then the company's switches), so a push still never shows a bell-only notice. Everyone in a company may read its switches for this. The push run also asks the company's switch, so an alert written before this change, or before a switch was turned off, is not pushed; no stored alert is changed by the change itself (DL-5251).
+Decided by: Builder
+Tier: C · Affects: app.notify, push_take_due, /api/notifications/latest · Supersedes: the fixed list in push_take_due (DL-133)
+
+## DL-3523 · 12 Dec 2026
+
+Question: Section 11.2 asks for an on/off switch per external channel per company. Which?
+Decision: Browser push (since PR 155) and now email, both Owner only. Push starts on, as before; email starts off (DL-5251). Off means nothing goes on that channel whatever the event switches say, and anything waiting is never sent later. SMS keeps its own switches on the SMS page; WhatsApp link is never automatic (staff press Send).
+Decided by: Builder
+Tier: C · Affects: tenant_settings.is_email_notifications_on · Supersedes: none
+
+## DL-3524 · 12 Dec 2026
+
+Question: Customer messages (SMS texts, WhatsApp link texts): move them into the new event switches?
+Decision: No. Their texts are DLT-registered by the platform (SMS) or kept per workspace (WhatsApp link), and SMS costs credits, so their switches stay where they are and their sending rules are unchanged. The catalogue lists them and both settings views show them, with a link to where they are set. Recorded as a deviation from "one dispatcher" for customer messages only.
+Decided by: Builder
+Tier: B · Affects: catalogue, settings views · Supersedes: none
+
+## DL-3525 · 12 Dec 2026
+
+Question: Company texts (11.4): which channels, which placeholder form, and how does "reset to default" work?
+Decision: Staff events have an editable in-app text (also shown by push, which carries no content) and an editable email subject and text. Placeholders are named {like_this}, the same form the default texts use; only the event's own placeholders can be saved (checked on the server and in the database). Limits: in-app 300 characters, email subject 150, email text 2,000. Reset keeps the row and empties the text, so the default is used again and the change stays in the activity log. Values are put in as plain text (the bell shows text, never HTML). The bell keeps a company's texts for one minute per server.
+Decided by: Builder
+Tier: C · Affects: notification_templates, the bell · Supersedes: none
+
+## DL-3526 · 12 Dec 2026
+
+Question: What is the "one dispatcher" (11.1)?
+Decision: Two halves. In the database, app.notify (already the only way any module raises a staff alert) writes the bell row and decides push and email by the switches; a problem deciding or queuing push or email never fails the save. On the server, deliverDueAlerts sends what was queued after the save, push and email side by side with Promise.allSettled, from the bell check and the scheduled run.
+Decided by: Builder
+Tier: C · Affects: app.notify, src/modules/messaging/server/dispatch.ts · Supersedes: none
+
+## DL-3527 · 12 Dec 2026
+
+Question: How do alert emails go out?
+Decision: Through an outbox: one row per alert email, taken once by the server and marked sent, failed, no address or not set up. Nothing is taken while no email provider is set up (no Resend key yet), and emails older than a day are never sent late. Outbox rows go with their bell notification after 90 days.
+Decided by: Builder
+Tier: C · Affects: notification_outbox · Supersedes: none
+
+## DL-3528 · 12 Dec 2026
+
+Question: Section 11.3 asks for a "New" badge on events added later. Which events are new today?
+Decision: None. The catalogue's first day is 12 Dec 2026; an event added later shows "New" in the settings views until the company saves a switch or text for it.
+Decided by: Builder
+Tier: B · Affects: catalogue · Supersedes: none
+
 ## DL-3100 · 12 Dec 2026
 
 Question: Standard 6.1 §1.4 says a sign-in lock from wrong tries is a 15-minute soft lock. HomeDesk kept the account locked until a manager unlocked it. Which applies?
@@ -6245,6 +6350,27 @@ Decision: Recorded deviations, kept: (1) passwords are 8 to 72 characters, not 1
 Decided by: Builder (standard 5.2 allows the switch; technical reasons for 1-2)
 Tier: C · Affects: sign-in · Supersedes: none
 
+## DL-3140 · 13 Dec 2026
+
+Question: Standard 6.1 §5.5 and §8: where does the Super Admin set automatic sign-out, the daily sign-out time and see everyone's signed-in devices?
+Decision: One Rule Settings screen, "Sign-in Rules" (/settings/sign-in, General group, already listed in the Settings structure). It holds the sign-out rules (1 hour to 30 days, typed as hours or days, plus an optional daily time in the company's time zone), the mobile-number sign-in switch (§5.3) and the company's signed-in devices with "Sign out" on each. Super Admin only, as the database already answers and changes these for the Super Admin alone; no new database rule. Two-step sign-in stays on each role (Role Master), with a link from this screen.
+Decided by: Builder (standard 5.5, 8; Ibrahim's answers 9 and 12 of 12 Dec 2026)
+Tier: B · Affects: Settings, sign-in rules screen · Supersedes: none
+
+## DL-3141 · 13 Dec 2026
+
+Question: The Organisation Profile form also had the automatic sign-out box. Keep both?
+Decision: No: the box moves to Sign-in Rules (answer 9: "only move"). Organisation Profile shows a note pointing there, and its save no longer sends the value: the server reads the stored value and passes it through unchanged, so saving the profile does not undo a sign-out rule saved on the other screen, not even from a tab opened before the move (a value it sends is ignored). Not covered: the Super Admin saving both screens in the same instant, where the profile may write back the value it read a moment before. The mobile sign-in switch also leaves Organisation Profile.
+Decided by: Builder (standard 8.9 move only)
+Tier: B · Affects: Organisation Profile · Supersedes: none
+
+## DL-3142 · 13 Dec 2026
+
+Question: A company still on a limit shorter than 1 hour (the demo company: 30 minutes).
+Decision: Sign-in Rules shows the stored limit as hours (0.5) with a note that any change must be at least 1 hour; saving without touching the box keeps it (DL-3111). Whole days show as days, everything else as hours.
+Decided by: Builder (DL-3111)
+Tier: B · Affects: Sign-in Rules screen · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
@@ -6272,6 +6398,55 @@ Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 
 Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3360 · 12 Dec 2026
+
+Question: Standard 6.1 §2.6 says a suspended company's users can sign in but see only a "Subscription suspended" page and the Subscription settings (Super Admin). HomeDesk signed them out at once with no reason shown (DL-1520).
+Decision: The gate (src/proxy.ts) sends a staff session that ended only because its company is "suspended" to /suspended, and lets it open only that page and Sign out. public.my_suspended_company() decides, and only for a session otherwise in good standing (not ended, idle, past 7 days, waiting for a code, an AI assistant, or a deactivated person). app.session_user_id() is unchanged, so row rules and the write guard still give the session nothing. A screen that was already open when the company was suspended moves to the page at its next check or save, and jobs saved on a phone are removed there as on the sign-in screen; changes not yet sent are kept.
+Decided by: Ibrahim (answer 10, 12 Dec 2026: suspended page yes)
+Tier: C (TC-P9M613-05) · Affects: suspended companies · Supersedes: the "signed out at once" part of DL-1520 for suspended companies only
+
+## DL-3361 · 12 Dec 2026
+
+Question: Where does the Super Admin see the "Subscription settings" while suspended?
+Decision: On the same page, as a read-only "Your subscription" block (plan, billing, paid until) with how to renew. HomeDesk records payments itself (Phase 4 section 7), so there is nothing for the company to change; opening the full Settings would need the session to read company rows.
+Decided by: the standard (Ibrahim: "where in doubt follow the standard")
+Tier: C (TC-P9M613-05) · Affects: suspended companies · Supersedes: none
+
+## DL-3362 · 12 Dec 2026
+
+Question: Which states get the page?
+Decision: Only "suspended". Read-only companies keep working with their banner; a company scheduled for removal keeps its Super Admin's download-only session (DL-1529); a removed company's people are signed out as before.
+Decided by: the standard
+Tier: C (TC-P9M613-05) · Affects: company states · Supersedes: none
+
+## DL-3363 · 12 Dec 2026
+
+Question: How is the suspended flow tested in the browser, given the browser gates share two seeded companies?
+Decision: Suspending a shared seeded company in the browser run would break tests running beside it. The database tests cover every suspended case; unit tests cover the gate rule; a browser test checks that no one else can open the page. A full browser walk-through waits for a third seeded company.
+Decided by: builder (assumption)
+Tier: B · Affects: tests · Supersedes: none
+
+## DL-3530 · 12 Dec 2026
+
+Question: Where does the company choose which alerts go by push and by email (standard 6.1 §11.5)?
+Decision: Settings, General rules, Notifications, with two views: By event (one row per alert, a toggle per channel, the bell always on) and By channel (the master push and email switches for the Owner, whether each channel is ready, and which alerts use it). Customer SMS and WhatsApp texts are listed with a link to the screen where they are set.
+Decided by: Builder (standard 6.1 §11.5, §8)
+Tier: B · Affects: Settings, Notifications · Supersedes: none
+
+## DL-3531 · 12 Dec 2026
+
+Question: Where are the staff alert texts edited?
+Decision: In Template Master (§8.8), with a Type switch on the header: Customer messages (the existing WhatsApp link texts) and Staff alerts (in-app and email texts per alert, named placeholders as buttons, a preview with sample values, and Reset to default).
+Decided by: Builder (standard 6.1 §8.8, §11.4)
+Tier: B · Affects: Template Master · Supersedes: none
+
+## DL-3532 · 12 Dec 2026
+
+Question: How does the company see the nightly tamper check of the Audit Trail?
+Decision: One plain line under the Audit Trail heading: when it last ran and how many entries it checked, or a red line telling them to contact Light Blue IT Solutions if it failed, or "not run yet".
+Decided by: Builder (standard 6.1 §10.2)
+Tier: C (shown under card TC-P10M10-03) · Affects: Audit Trail · Supersedes: none
 
 ## DL-3650 · 12 Dec 2026
 
@@ -6329,6 +6504,20 @@ Decision: No web route. tools/sentry-test-event.ts sends one test error through 
 Decided by: Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3320 · 12 Dec 2026
+
+Question: Standard 6.1 §8.7 wants one Terminology screen for every renameable word; Ibrahim's answer 2 says every company must be able to change its terminology from Settings, simply. Which words, and how are they saved?
+Decision: The keys are the words HomeDesk already lets a company choose: location (one, many), location head, customer (one, many) and front desk. They stay in their tenant_settings columns. One new door, public.save_terminology, saves all six in one step: Super Admin only, every word 2 to 40 characters, the location word never "Brand" (the location word checks are the existing app.admin_save_branch_words), through the one-time key door. Staff and record words are not renamed: the product spec lists no such keys, and a company's own workspace and stage names are data (§3.7).
+Decided by: Ibrahim (answer 2) and Builder (keys from the spec)
+Tier: C (TC-P9M613-02) · Affects: tenant_settings words · Supersedes: none
+
+## DL-3321 · 12 Dec 2026
+
+Question: Where does the Terminology screen sit and what happens to the old word fields?
+Decision: Settings > Master Settings > Words & Templates > Terminology (/settings/terminology), a table of Word, Default, One, Many and Reset (one card per word on a phone). Everyone who may open company settings sees it; only the Super Admin changes it. The location word panel on Company settings keeps only the branch ID format (it goes with the §3.6 change), and the customer and front-desk fields leave the Company settings form. Its save reads those words from the database just before it writes, never from the page, so a tab opened earlier does not put an old word back (only two saves in the same instant could). The ready-made word lists are gone: the words are typed.
+Decided by: Builder
+Tier: C (with DL-3320) · Affects: Settings · Supersedes: the word part of DL-2760
+
 ## DL-3330 · 12 Dec 2026
 
 Question: Standard 6.1 §8.5 wants a Subscription screen that every company can view but never edit. What does it show?
@@ -6342,6 +6531,35 @@ Question: The first live test error (13 Dec, HOMEDESK-1) arrived with the visito
 Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option whose defaults collect everything (user details and IP, cookies, headers, bodies, query strings, local variables). Every dataCollection switch is now off, and the scrubber also strips local variables, source lines and response details from every report. The unit test checks each switch. The test issue HOMEDESK-1 is resolved after the re-test.
 Decided by: Builder (privacy fix, follows DL-3630)
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3850 · 13 Dec 2026
+
+Question: Standard 6.1 §11.6 asks for Supabase's own auth emails to go through a Send Email hook on the app, sent by the same sender and Resend key. HomeDesk sign-ins use hidden addresses (DL-030), so Supabase never needs to reach staff. How is the hook built?
+Decision: New route POST /api/auth/send-email (public in the proxy; it reads no cookie). It checks the Standard Webhooks signature with SEND_EMAIL_HOOK_SECRET (HMAC-SHA256, 5-minute window, constant-time compare), builds the email for each Supabase type (signup, invite, magic link, recovery, email change to one or both addresses with Supabase's reversed token fields, code, reauthentication, notices) and sends it through sendEmail. Mail for an undeliverable address (every HomeDesk sign-in is @login.homedesk.invalid) is dropped and answered "done", so Supabase links never reach a HomeDesk person. The emails of one call go out together, each with two tries of at most 1.5 seconds, inside Supabase's short hook wait; each carries a Resend Idempotency-Key from Supabase's webhook-id, so a Supabase re-call or our retry never sends twice. A secure email change without a new address sends only the current-address email. Missing NEXT_PUBLIC_SUPABASE_URL answers 503. A failure answers 500 with "We couldn't send the email, try again." Missing secret answers 503. Supabase custom SMTP stays off.
+Decided by: Builder (standard text, Ibrahim's "follow this precisely" 13 Dec 2026)
+Tier: C (login) · Card: TC-P61M36-01 · Affects: src/core/auth/send-email-hook.ts, src/app/api/auth/send-email/route.ts, src/proxy.ts · Supersedes: the "Supabase never sends" note in docs/supabase-auth-settings.md
+
+## DL-3851 · 13 Dec 2026
+
+Question: Which domain, sender and Resend region?
+Decision: Sending subdomain mail.homedesk.in (homedesk.in is the product's domain on Vercel; its DNS is at GoDaddy, so Ibrahim adds the records). EMAIL_FROM = "HomeDesk <no-reply@homedesk.in>", set by the builder in Vercel for Production and Preview on 13 Dec 2026 (inert until RESEND_API_KEY exists). Region Tokyo (ap-northeast-1): Resend offers North Virginia, Ireland, São Paulo and Tokyo, no India. One key named homedesk-vercel, sending access only, held only in Vercel.
+Update 13 Dec 2026 09:30 UTC: Ibrahim's Resend domain is homedesk.in (his Supabase screen shows no-reply@homedesk.in), so EMAIL_FROM is now "HomeDesk <no-reply@homedesk.in>"; the mail.homedesk.in plan is dropped.
+Decided by: Builder (standard text); domain by Ibrahim
+Tier: B · Affects: Vercel settings, docs/email-setup.md · Supersedes: key name homedesk-production in the old guide
+
+## DL-3852 · 13 Dec 2026
+
+Question: §11.6 point 5: how do failed sends behave?
+Decision: sendEmail tries once more only when the failure may pass (no answer in time, 429, or 5xx from Resend), with the same Resend Idempotency-Key on both tries so a first try that did arrive is not sent twice; each try waits at most 5 seconds (was one 10-second try); a refusal (other 4xx) is not retried. After the last try it writes one log line {"event":"email.send_failed","kind","status"} with no address, subject or text; kind is a fixed word checked against a pattern. The three "code could not be sent" messages now read "We couldn't send the email, try again." Codes never switch to SMS or WhatsApp silently (unchanged).
+Decided by: Builder (standard text)
+Tier: C (login) · Card: TC-P61M36-02 · Affects: src/core/auth/email.ts, src/core/auth/sign-in.ts, src/locales/en/access.json · Supersedes: none
+
+## DL-3853 · 13 Dec 2026
+
+Question: What waits for Ibrahim before email works?
+Decision: Waiting for Ibrahim (needs his browser sign-ins; no money): Resend free account, domain mail.homedesk.in in Tokyo, DNS records at GoDaddy (DKIM, SPF, MX, DMARC p=none), the key into Vercel as RESEND_API_KEY (Production and Preview), the Supabase Send Email hook switched on with its secret into Vercel as SEND_EMAIL_HOOK_SECRET, custom SMTP off, email rate limit raised, redeploy. Then the builder runs the Gmail/Outlook inbox checks of §11.6 point 6. Steps in docs/email-setup.md.
+Decided by: Builder
+Tier: B · Affects: pre-pilot checklist · Supersedes: none
 
 ## DL-3794 · 13 Dec 2026
 
@@ -6489,6 +6707,20 @@ Question: What limits apply?
 Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
+
+## DL-3323 · 16 Dec 2026
+
+Question: The new per-section Save test (PR 226) changes the customer word in the Names section of Company settings, but this PR moves that word to the Terminology screen. What does the test change instead?
+Decision: In the Names section it changes the company display name (and puts it back afterwards). The customer word is saved and checked on the Terminology screen by that screen's own tests.
+Decided by: Builder
+Tier: B · Affects: tests/acceptance/settings-save.spec.ts · Supersedes: none
+
+## DL-3364 · 13 Dec 2026
+
+Question: Sessions now carry the company's daily sign-out time (standard 5.5, PR 184). Should the suspended page respect it?
+Decision: Yes. my_suspended_company() answers nothing for a session past its daily sign-out time, the same as for a 7-day-old or idle one. Someone with two-step sign-in finishes the second step first, then sees the page: my_session() lets a suspended company's sign-in wait for its code, and once the code is in, the session opens nothing but the page. Someone who was asked for a new password sees the page without it; the new password is asked for when the company is active again, because until then the session can do nothing.
+Decided by: Builder
+Tier: C · Card: TC-P9M613-05 · Affects: public.my_suspended_company · Supersedes: none
 
 ## DL-4700 · 13 Dec 2026
 
@@ -7155,6 +7387,27 @@ Decision: What belongs to the customer and not to a location: their points, memb
 Decided by: Builder (second independent review, 26 Dec 2026)
 Tier: C (TC-P10M4-02) · Affects: location checks · Supersedes: none
 
+## DL-5246 · 26 Dec 2026
+
+Question: The email hook dropped mail to HomeDesk's hidden sign-in addresses by looking at the address the mail goes to. A change of address names a new, real one. What then?
+Decision: When the account's own address is hidden, the hook sends nothing for that call, whatever new address it names. No HomeDesk account ever gets a link or code from Supabase. "Secure email change" stays on in Supabase as the second guard.
+Decided by: Builder (review finding)
+Tier: C (login) · Card: TC-P61M36-01 · Affects: src/core/auth/send-email-hook.ts · Supersedes: none
+
+## DL-5245 · 26 Dec 2026
+
+Question: The two pictures on the Money overview added up every payment row. An order put on Pay Later is a row, and so is the money when the customer pays it, so the same rupees counted twice; points and prepaid balance spent on an order counted as money too. What do the pictures count?
+Decision: Money that came in. Rows in the built-in Pay Later, loyalty points and prepaid balance modes are left out of both pictures. The money itself counts on the day it comes in: a Pay Later balance when it is paid, a prepaid package when it is sold. The statement and the end-of-day figures list every mode by name and are not changed. Nothing stored changes.
+Decided by: Builder (review finding)
+Tier: C (money, display only) · Card: TC-P22M4-09 · Affects: src/modules/money/charts.ts, src/modules/money/server/charts.ts · Supersedes: DL-2162 where it counts every mode
+
+## DL-5250 · 26 Dec 2026
+
+Question: What do the four totals on the Money overview count as money recorded?
+Decision: Money that came in: Pay Later, points and prepaid balance used on an order are left out, as in the pictures below them (DL-5245); the Pay Later money counts on the day it is paid and a prepaid package on the day it is sold. Tips belong to the staff member, not to the company's takings, so they are not in Recorded nor in the comparison with last month; they stand on their own line in the same tile. The two pictures show how customers paid, so a tip counts there, and they say so. A correction counts with the payment it corrects, however old that payment is. An order counts in "of orders" and "for N orders" while its payments of that kind, corrections included, are above zero.
+Decided by: Builder (review finding)
+Tier: C (money, display only) · Card: TC-P3M62-01 · Affects: src/modules/money/tiles.ts · Supersedes: DL-2182 where it counts every mode
+
 ## DL-5400 · 26 Dec 2026
 
 Question: No new voucher could be saved from Settings, and the loyalty settings showed no workspaces to switch. Why did no test catch it?
@@ -7165,7 +7418,7 @@ Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(
 ## DL-5409 · 26 Dec 2026
 
 Question: A company can make an own detail that holds a photo, but no screen could fill it, so an order that needed one was stuck. How is it filled?
-Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. The database already had the rules; nothing there changed.
+Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. A photo already on the order can be the detail too. The screens never offer a verification or proof photo, and refuse one whose picture does not open; the database itself takes any photo of the same order from somebody who may edit it. An order that has its five photos offers that list alone, so a needed detail does not leave it stuck. The one case left is an order whose five photos all broke off while sending: the phone then says so, and that the office can delete one on the customer's page to make room. On the phone each photo carries the number it has in the list. Nothing in the database changed.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/jobs/components/CustomField.tsx, src/modules/jobs/direct-upload.ts · Supersedes: none
 
@@ -7323,6 +7576,13 @@ Decision: Everything a company or its customers read follows the company's choic
 Decided by: Builder (audit FEAT-01; standard 4.1 step 4)
 Tier: C (database) · Card: TC-P17M1-07 · Affects: every staff and customer screen, message texts, alerts, appointments, downloads, offline pack · Supersedes: none
 
+## DL-5385 · 25 Dec 2026
+
+Question: HomeDesk had no privacy notice and no terms (audit SEC-04). What is shown before a lawyer has checked the text?
+Decision: Two plain pages, /privacy and /terms, open to everyone, each with "Draft, being checked by a lawyer" above the text. They say only what HomeDesk does today and name what is still open; they promise no time limits, prices or level of service. The sign-in screens link to both; the location, booking and rating pages, where a customer gives information, link to the privacy notice, which opens beside the page being filled in. No company, person, industry or service provider is named. Search engines are asked not to list the pages. The text lives in src/locales/en/legal.json; the final text replaces it there. A separate review compared every sentence with the code; what the product does not do yet (telling companies about planned work or a data incident) is written as still open. Tested in src/modules/legal/legal.test.tsx.
+Decided by: Ibrahim, 26 Dec 2026 ("Show the draft now"); the text is a draft until a lawyer has read it
+Tier: C (privacy; the open-page list in src/proxy.ts) · Card: TC-P17M1-08 · Affects: src/app/(public)/privacy, src/app/(public)/terms, sign-in screens, location page, booking page, rating page · Supersedes: none
+
 ## DL-5502 · 26 Dec 2026
 
 Question: The Product Admin Console's address (product.admin.console.<domain>) is being connected before the console is built. What does it show until then?
@@ -7336,6 +7596,188 @@ Question: The browser check "new lead: ... typed early are saved" failed now and
 Decision: The product. What a person types before a page's code is running is handed over to the form by a keeper (DL-3000). React takes over a form bit by bit and finishes it in one step at the end; the keeper handed the text over as soon as one box was marked, half way. React then lost the text and emptied the other boxes. Measured on a slowed-down processor, the old code lost at least one box in 18 of 28 page loads and the new code in none of 28. The keeper now waits until React has finished with that part of the page, using the same two marks React checks itself. It keeps its own copy of what was typed, because any redraw in between empties the box. At the start of any press, key or send, before a button acts, it makes React finish that part there and then and hands the text over. A change React has already reported itself is not reported again. A held form waits while a finger or mouse button is down (5 seconds at most), so pressing Save sends it once, and the 30 second wait for React counts from when the page's code starts, not from when the person typed. A unit test fails if a later React stops using those two marks. If the page's code never arrives, or takes more than 30 seconds after starting, the text stays in the box but is not handed over. The Quick Entry test on /settings is a different case: Settings sends the person on to its first screen with a page load, so that test now waits for that screen.
 Decided by: Builder
 Tier: B; the unit test counter in scripts/ now names failed tests, which the check counts as Tier C · Card: TC-P23M0-02 · Affects: src/core/ui/early-input.ts, scripts/check-tests-ran.mjs, tests/e2e/top-quick-entry.spec.ts · Supersedes: none
+
+## DL-5701 · 26 Dec 2026
+
+Question: Who enters the bill number and amount, and when?
+Decision: It follows the kind of workspace. Product delivery: office staff enter it before the order leaves; no order goes to a Dispatched or In progress stage without a bill or "No invoice" (a free redo visit is let through), checked by a database trigger, so every way of moving an order meets it. The field person sees the bill and never types, changes or lowers it. Service: usually the person who did the work enters it, before the order can be completed; the office may do it earlier. Office staff means a person whose Record payments permission covers the location, not only their own orders. The delivery fee and the urgent surcharge follow the bill: on a bill with a product delivery order only the office changes them, and in a service workspace a field person changes only what they set themselves; a free delivery voucher still takes the fee off by its own rules. Orders that had already left when the rule came keep going, and the office can still enter their bill; one that comes back is checked when it leaves again. An advance hold (DL-5340) is checked as before, next to this rule.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-01 · Affects: orders, dispatch, collect window, field screens · Supersedes: DL-855 and DL-856 for product delivery workspaces
+
+## DL-5702 · 26 Dec 2026
+
+Question: May a field person correct a bill they typed wrongly?
+Decision: Yes, in a service workspace, only the row they entered themselves, and only until the order is completed. Office staff with Correct payments can correct any row, also after completion. A correction is a new line with a reason and a name; the earlier line stays.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-01 · Affects: order money panel, field order page · Supersedes: none
+
+## DL-5703 · 26 Dec 2026
+
+Question: What happens to a driver's pay when the bill or delivery fee arrives or changes after the pay was worked out?
+Decision: A line still "Calculated", with no amount typed by hand, is worked out again from the new figures and keeps its earlier figure in its history. Approved and settled lines never move; a difference there is a correction line.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-03 · Affects: driver pay (order-value bands, share of the delivery fee) · Supersedes: none
+
+## DL-5704 · 26 Dec 2026
+
+Question: The customer pays less than the bill. What does the field person do?
+Decision: The bill stays. They enter what was paid, switch on "The customer paid less" and type the reason; without a reason the order cannot be completed. The order is completed and the rest stays due, with the reason, the amount and who recorded it. The reason is a record of its own that cannot be changed.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: collect window, order money panel · Supersedes: none
+
+## DL-5705 · 26 Dec 2026
+
+Question: Who records money that comes after completion?
+Decision: Office staff of the location, on the order itself ("Record a later payment"). It belongs to the day it is recorded, never to a day already closed.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: order money panel · Supersedes: none
+
+## DL-5706 · 26 Dec 2026
+
+Question: Where does the office see money still owed, or to be given back?
+Decision: A page "Balance due" under Money, one location at a time, for whoever may record payments for the whole location or see all cash: finished orders not paid in full with the reason, and "Money to give back", which holds orders paid more than their bill (an advance above the bill does not stop the order) and cancelled orders with an advance, until the refund is recorded. Cancelling an order that holds money tells the location's manager and the people who close its day at once, or the Owner when the location has nobody. HomeDesk never makes the refund entry by itself, because it cannot know that the money was handed back.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: money pages, cancelling an order · Supersedes: none
+
+## DL-5707 · 26 Dec 2026
+
+Question: Can an advance be taken while the request is being entered?
+Decision: Yes. When the entry is marked Advance and the person may record payments, amount and payment mode are asked on the same page and saved with it. If the order is saved but the payment is not, the order page says so and offers it again; nothing is lost silently.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: new entry form · Supersedes: none
+
+## DL-5708 · 26 Dec 2026
+
+Question: Who may record that money was given back to a customer, and how much?
+Decision: Only the office, meaning a person whose Record payments permission covers the location. A field person who took an advance cannot record its return, because then the same person could take the money and write it off. For the same reason a field person cannot lower a delivery fee, or take off an urgent surcharge, of their own below what is already paid. Only money goes back as money: what the customer still owes on Pay Later, and what was paid with points or a prepaid balance, is shown apart and put right by correcting that payment; Pay Later that was written off goes back in neither way. What the office once set on a delivery fee or surcharge stays the office's to change, also after a voucher took the fee off and put it back. Giving a cancelled order's advance back as points is a refund too. A person out on a product delivery cannot put a paid urgent surcharge on its bill either (DL-5701).
+Decided by: Builder (review of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: order money panel, Balance due, day-end close, urgent switch · Supersedes: none
+
+## DL-5709 · 26 Dec 2026
+
+Question: A customer has several orders on Pay Later. Which of them was paid off, which was written off, and what happens when one is cancelled or corrected?
+Decision: Pay Later is followed order by order. Money that comes in, and a write-off, go to the oldest order still owed, among the orders on the account at that moment; when two customers are merged, each amount stays with its own order. Cancelling an order, or correcting its Pay Later payment, takes off only what is still owed for that order. What was paid off for it goes back as money ("Money to give back"), and is no longer set against what the customer owes for another order. What was written off goes back in no way: not as money, points or prepaid credit, nor against another order. The orders of a trip are one bill of one customer (only the entry form makes a trip, and no order joins or leaves one later), so what is still owed or was written off is looked at for the whole bill: cancel the paid order of a trip and what is still owed for its other order comes off first, the rest goes back as money. If a Pay Later payment turns out to be more than was typed, the difference goes to the oldest order owed by then; if it was less, the newest order it had paid is owed again. Entries saved before this rule are read so that the orders still add up to the account. A Pay Later payment cannot be corrected below nothing. The oldest order still owed is one answer everywhere (app.money_pay_later_lines): the customer page, the Pay Later list, the reminder, payments and write-offs.
+Decided by: Ibrahim (approved on 26 Dec 2026, card cmsg_018iPxArNKZrka8CPzWioQG1ABjLQhvQsQQZrbvxYUvbvL, first line), after reviews of the same day. Before this the customer's whole balance was used, so one order's payment or write-off could clear another order's debt and be given back as well.
+Tier: C (money) · Card: TC-P22M3-06 · Affects: cancelling, payment corrections, refunds, points and prepaid give-back, Balance due · Supersedes: DL-704 and DL-705 on how much is taken off, nothing else
+
+## DL-5711 · 26 Dec 2026
+
+Question: Once today was closed, the day-end close page opened on tomorrow, with a Close button that could only answer "That day has not started yet." What should it show?
+Decision: Today, as "Today is closed", with the figures that were kept and one line that says which day money recorded now counts for. A day to come is never offered: not by the page, not by a button, not by the date box. When several earlier days are still open, the page opens on the first of them, as before. Only the screen changes; the database refused such a close already.
+Decided by: Builder (part of the approved day-end close)
+Tier: C (money screen) · Card: TC-P22M3-04 · Affects: Day-end close page · Supersedes: none
+
+## DL-5721 · 26 Dec 2026
+
+Question: How does a location close its day?
+Decision: One page with seven groups: orders, billed, received by payment mode, tips, handed over, cash still with each person, and customers who owe. Each is confirmed with its own switch, or marked "Something differs" with what differs. Orders not finished are listed and kept with the close. The figures the person looked at are sent along: if one changed meanwhile, the close is refused and the page shows the new figures. The answers and figures are kept with the close and never change. Billed is what was written that day: bills with their corrections, delivery fees and urgent surcharges, each on its own line. An order cancelled later takes nothing back from the day; what of the bills is on cancelled orders is shown beside it. Every money figure is checked again in the save, money to give back included; the lists of finished and unfinished orders are taken at the moment of closing. Tips are their own figure, never part of billed or received. A day closed before these groups existed says so instead of showing zeros.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-04 · Affects: Money, Day-end close · Supersedes: none
+
+## DL-5724 · 26 Dec 2026
+
+Question: Who is told when a day closes?
+Decision: Each staff member still holding company cash of that location gets one notice per location closed. The amount is all the cash they hold, said as "in total", because cash in hand is kept per person and not per location. The notice stays on their Cash in hand page until the desk has received that cash. External drivers have no sign-in, so the page lists them to be called. The location's manager and the Super Admins of the company get one line with the figures of the close; "received" there leaves out Pay Later, points and prepaid balance, because no money came in with them. Nobody can receive or confirm their own cash.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-04 · Affects: Money, Day-end close, Cash in hand, notifications · Supersedes: none
+
+## DL-5726 · 26 Dec 2026
+
+Question: What if a location is not closed?
+Decision: The location's manager, the Super Admins and everyone who may close that day are told once, at a time the company sets (Settings, Orders; 7:00 the next morning unless changed; only the Owner changes it). A day with nothing to close raises no alert; a day with only bills does. Closing by the clock (DL-2520) stays off.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-04 · Affects: notifications, Settings, Orders · Supersedes: none
+
+## DL-5600 · 26 Dec 2026
+
+Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?
+Decision: Section 24, for all three. (1) The team page goes: Product Admins are added, removed and reset only by a reviewed database change. (2) The Support sign-in goes. (3) The console has no staff list. Every account action stays, on one page, Support access: the Product Admin types the Organisation ID, the person's 8-digit User ID and a reason; the company sees it in its Audit Trail. The old order summary is not shown.
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG1NW9kFz5bS4zxzYYziPEQP5, option A, 26 Dec 2026 01:01 IST)
+Tier: C (sign-in, permissions, privacy) · Card: TC-P24M12-10 · Affects: Product Admin Console · Supersedes: the Support role of Phase 4 section 3 (DL-1502 and later) once the old pages close
+
+## DL-5601 · 26 Dec 2026
+
+Question: Where do the Product ID, and the numbers that must never be used again, live?
+Decision: In the database only. product_identity holds one 15-character ID, drawn inside the database by the rules of standard 8.1 section 24.2; a trigger refuses any change, second row or removal, and no app role can read the table. The owner reads it in Supabase, Table Editor, product_identity. It is never written in this repository, a log, an email or a company screen, and CLAUDE.md and progress.md say only that it exists (section 24.3 wins over the general habit of listing IDs there). Tests make their own throwaway one. retired_org_ids and retired_user_numbers keep any number whose row is ever hard-deleted, and the draw skips them. The three tables hold no company data, so the catalogue test's list of tables without a tenant_id names them. The draw also throws away a number that looks chosen (section 2.1), and an Organisation ID or User ID sent with a new row is ignored, whoever sends it.
+Decided by: Builder (standard 8.1 sections 2.1, 7.3, 24.2)
+Tier: C (database) · Card: TC-P24M12-01, -02, -03 · Affects: product_identity, retired_org_ids, retired_user_numbers, staff_profiles.user_number · Supersedes: none
+
+## DL-5602 · 26 Dec 2026
+
+Question: Section 24.7 names a "subscriptions" and a "payments" table. HomeDesk has other tables. Add or map?
+Decision: Payments map to subscription_payments, which now also says the plan, the currency and the term it paid for; still append-only, a wrong one is undone by a second entry. Terms are new: subscription_terms, one row per term, which may not overlap. tenant_subscriptions stays as the company's state; its "paid until" always equals the end of the last term once terms exist, so it is changed by adding a term, no longer typed. Terms are billing records and stay when a company is removed, like payments, so the removal test's list of kept tables names them. A company without a recorded payment gets no made-up term: the console says "Not set". Plan prices stay empty until the owner gives them. The page refuses a payment reference that looks like a card number.
+Decided by: Builder (standard 8.1 section 24.7; Ibrahim's console request, items 3 and 6)
+Tier: C (money, database) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, subscription_payments, company state · Supersedes: DL-1520 only where "paid until" was typed by hand
+
+## DL-5603 · 26 Dec 2026
+
+Question: Section 24.4 allows no reset link. How does a new Product Admin choose the first password, and what if the phone and backup codes are lost?
+Decision: One set-up email. Its link works once, within 24 hours; a newer one ends the older one. It sets the password and the authenticator app and shows the 10 backup codes once. It never opens a session: the person then signs in with all the steps. It says neither the Product ID nor whether an email is known. The key sits after a # in the address, so it never reaches a server log. Only a reviewed database change, or another Product Admin who has just passed the second step, can start one; that ends every open console session of the person. Console emails go through the one shared email part (src/core/auth/email.ts), first at once and, if that fails, again by the every-minute job.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (sign-in) · Card: TC-P24M12-06, -07, -08 · Affects: Product Admin Console sign-in · Supersedes: none
+
+## DL-5604 · 26 Dec 2026
+
+Question: What opens at the console's address, and what happens on every other address?
+Decision: The gatekeeper looks at the host first. On product.admin.console.<domain> only the console's own paths answer; everything else, company pages included, is a plain "Not found". On every other address the console's path is a plain "Not found" too. The console has its own cookie for its own address, its own accounts and its own sessions: no company sign-in opens it and a console sign-in opens no company page. Its pages are plain HTML with no script from outside, no analytics and no error reporting; robots.txt asks search engines to stay out; no page, email or sitemap of the product links to it. Because its header shows the Product ID, its tests take no screenshots, recordings or traces.
+Decided by: Builder (standard 8.1 sections 24.1, 24.9; Ibrahim's console request, items 1 and 8)
+Tier: C (sign-in address) · Card: TC-P24M12-11 · Affects: src/proxy.ts, src/core/auth/console-address.ts, next.config.ts · Supersedes: DL-5502
+
+## DL-5605 · 26 Dec 2026
+
+Question: The old platform list showed more about each company than section 24.6 allows (credits, map use, locations used). Where do those go?
+Decision: To the company's own page in the console. The main table has only the columns of 24.6. Low SMS credits are marked on the company's SMS page; map use, now also for earlier months, and locations used are on the company page. Every staff map now counts as one load (the Today map, first entry, order location and dispatch), at most once a minute for a person, so the number is no longer too low. Times in the console are shown in UTC because its readers are HomeDesk's own people and companies are in different time zones.
+Decided by: Builder (standard 8.1 section 24.6; ledger P3-013, P4-072, P4-073)
+Tier: B · Card: none · Affects: Product Admin Console, src/core/maps · Supersedes: none
+
+## DL-5606 · 26 Dec 2026
+
+Question: When do the old /platform pages close?
+Decision: Not in this change. Both work side by side until the owner has signed in to the console once; then a separate change removes the old pages, their sign-in, the team and Support functions and the old set-up button. A browser test runs every old platform function in the console first.
+Decided by: Ibrahim (console request, 26 Dec 2026)
+Tier: C (sign-in) · Card: its own, with that change · Affects: src/app/(platform), .github/workflows/setup-super-admin.yml · Supersedes: none
+
+## DL-5607 · 26 Dec 2026
+
+Question: A term, or a payment on the wrong company, was entered by mistake. Terms are never deleted. How is it put right?
+Decision: The console can cancel a term with a reason. The row stays, marked cancelled; "paid until" becomes the end of the last term that is left; when none is left it is what it was before the first term (DL-5610). A term with a payment that still stands is refused: the payment is reversed first, so money always has its term. A new term never makes the end date earlier; that is done on purpose, by changing or cancelling a term. When a plan change is planned or taken back, every running and later term shows the plan of its own days. The console takes only days from 2000 to 2100 and plain amounts. An end date from before terms existed that is later than every term is still shown as the end date.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, the console's term page · Supersedes: none
+
+## DL-5608 · 26 Dec 2026
+
+Question: What does a line of Console activity say about a change?
+Decision: The new values, and only those that really changed, for settings and plans also when a price was emptied; for an SMS text which text it was; for a credit correction which entry it corrects. No person's name or contact details. A form sent twice is one change and one line: each form that adds something carries its own key. Wrong sign-in tries are all in the log, also during a lock.
+Decided by: Builder (standard 8.1 sections 1.7 and 24.8)
+Tier: C (audit) · Card: TC-P24M12-09 · Affects: platform_activity_log · Supersedes: none
+
+## DL-5609 · 26 Dec 2026
+
+Question: A company is on a plan, currency or phone code that is no longer on the lists. What does its form show?
+Decision: What the company has stays on its list and stays chosen, a plan marked "no longer offered", so opening and saving a form never changes it unasked. The company may keep it; no other company can move to it.
+Decided by: Builder
+Tier: B · Card: none · Affects: the console's plan and settings pages · Supersedes: none
+
+## DL-5610 · 26 Dec 2026
+
+Question: Some companies had an end date before terms existed. What happens to it when terms are entered, changed or cancelled?
+Decision: It is written down when the company gets its first term (tenant_subscriptions.end_before_terms). The end date is the end of the last term, or that older date while it is later; when no term is left the older date is back. A term that had taken that day over and is then made shorter takes it along: the correction counts. The running term cannot be cancelled while a later one waits. A lower plan that waits for the day after a term moves with that day. While the old /platform page is open, its "Paid until" box is refused for a company that has terms. A cancelled term stays on the company's page, marked. A payment is recorded only once it has been made, so its day is today or earlier.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term and payment pages · Supersedes: DL-5607 only where the end date became empty
+
+## DL-5611 · 26 Dec 2026
+
+Question: Who may press Start on a set-up link that has been used, and what does the log say?
+Decision: Only the browser that pressed it before, on that same link, goes on where it was. Everyone else sees "This link does not work", and the log has a line saying whose link it was. A set-up already started is not ended by sending its email again. Resets take turns. Set-up counts under the same limit of tries a minute as the other sign-in steps, and an IPv6 network counts as one address there as it does in the database.
+Decided by: Builder
+Tier: C (sign-in) · Card: TC-P24M12-07, -08 · Affects: console_auth, console_outbox, the console's set-up pages · Supersedes: none
+
+## DL-5612 · 26 Dec 2026
+
+Question: Which corrections of a term may stop a company, or let it run without an end?
+Decision: None by accident. (1) A term put right to a day that has passed no longer takes the company's older end date along (DL-5610 did); only one made shorter to a day still to come does. To stop a company, suspend it; the page says so. (2) A sooner end date given on the old /platform page is final: the older, later date does not come back. (3) A company created with a term keeps at least one, because it had no end date before it. (4) A company without an end date gets its running term, or the payment for it, before older ones: days that have passed alone would stop it within the hour. (5) With no term left, no older date is kept apart from the end date. All rules about the end date are listed and checked in one place, supabase/tests/database/99_console_terms_random.test.sql: 100 made-up companies, 30 random steps each, fixed seeds. A new rule goes there.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term page · Supersedes: DL-5610 only where a shortened term took the older date along
 
 ## DL-5410 · 26 Dec 2026
 
@@ -7364,3 +7806,256 @@ Question: Files from billing software differ. How are they read without a wrong 
 Decision: The person sees the first lines the way HomeDesk reads them, and the total to compare with the billing software's own total, before anything is matched. The columns are found by the names used last time in that location (else the last in the company), then by usual names, and can be changed; so can the line with the column names and the sheet. Read: Excel .xlsx (also days, numbers shown with zeros in front, formulas by their saved answer), CSV with comma, semicolon, tab or bar, in UTF-8, UTF-16 or the old Windows letters. Amounts follow the location's number format and dates its day and month order. The file's own way wins only when nothing in the file speaks for the location's and at least half of the values that could show it are clear; the page then says so. When a file speaks against itself, every value that could mean two things is left unread, never guessed. Cr or Dr is accepted only when every amount in the file has the same one; beside a few it most likely marks a bill given back, so those lines are left unread. A quote mark in the wrong place is read as a letter and said on the page, so it takes no line with it. Refused with a reason and the way out: old .xls or locked files, web pages with an Excel name, damaged files, files over 10 MB, over 20,000 lines, or with more text than one request can carry (20,000 usual bills fit). A fresh review of this change found the first form guessed in some of these cases; each now has a test. A second fresh review tightened this: Cr or Dr on nearly every amount (ten to one, or all but the last line) is accepted and the few without it are left unread; three digits after a single decimal sign, with nothing in the file to say what they are, are left unread; so are lines with more cells than the heading has columns, days outside 1990 to 2100, and days Excel itself turned round. Each such line is counted and named on the page.
 Decided by: Builder
 Tier: B · Card: TC-P22M6-01 · Affects: src/core/files, src/modules/matching · Supersedes: none
+
+## DL-5411 · 26 Dec 2026
+
+Question: Day-end close listed only the orders whose work had started. An order sent out and not started yet was missing. What should the list name?
+Decision: Every unfinished order of the branch that is out with staff, dispatched or in progress, with its number and the person who has it. The list informs and does not stop the close. A day that was closed earlier shows the list as it was saved then.
+Decided by: Builder
+Tier: C (money) · Card: TC-P21M2-01 · Affects: app.money_day_checklist, Day-end close · Supersedes: none
+
+## DL-5412 · 26 Dec 2026
+
+Question: On a phone, the overdue sentence on the cash screen was wider than the screen. What gives way?
+Decision: The sentence wraps. The cash screen on the phone does not scroll sideways at 320 px and wider.
+Decided by: Builder
+Tier: C (money screen) · Card: TC-P21M2-02 · Affects: src/modules/money/components/money.css · Supersedes: none
+
+## DL-5413 · 26 Dec 2026
+
+Question: An outside driver with no branch switched on is offered at dispatch for every branch, but did not appear on Receive cash. Whose cash can a branch receive?
+Decision: The drivers of the branch, and any driver who has ever taken money on the branch's orders, with what they still hold. This is the rule the page of one driver already had. The list "Allow above the cash limit" on the order page offers the drivers that dispatch offers: those switched on for the branch, those with no branch of their own, and the driver the order already has. Who may open the list and who may receive cash do not change.
+Decided by: Builder
+Tier: C (money) · Card: TC-P21M2-03 · Affects: public.money_receive_list, public.money_job_panel · Supersedes: none
+
+## DL-5414 · 26 Dec 2026
+
+Question: The database lets an advance be given back after an order is cancelled, but the order page hid every money button then. What does it offer?
+Decision: Refund only, to a person who may record money, and only while the customer has paid more than the order owes. No other payment can be added to a cancelled order. Corrections by people with that right stay as they were.
+Decided by: Builder
+Tier: C (money screen) · Card: TC-P21M2-02 · Affects: PaymentPanel · Supersedes: none
+
+## DL-5415 · 26 Dec 2026
+
+Question: The customer's tracking page printed "Last updated" in the time zone of the phone that opened it. Whose clock is right?
+Decision: The branch's, with its own time zone and clock form when it has them, else the company's. The page is given those two values only while it shows an order that is waiting or on its way.
+Decided by: Builder
+Tier: C (public page) · Card: TC-P21M2-04 · Affects: public.tracking_page, TrackingView · Supersedes: none
+
+## DL-5416 · 26 Dec 2026
+
+Question: A company that had used up its plan's branches read a general refusal. What should it read?
+Decision: That the plan's limit of active branches is reached, with the number, and to contact HomeDesk to add more. The limit itself does not change.
+Decided by: Builder
+Tier: C (access screen) · Card: TC-P21M2-07 · Affects: company settings, branches · Supersedes: none
+
+## DL-5417 · 26 Dec 2026
+
+Question: A customer made by a new order, a booking or the file import had no branch, so the list filtered by branch left them out. Which branch do they get?
+Decision: The branch of the order that made them. The import asks for the branch when the person can see more than one, and checks it on the server. Only new customers get it; the customers already saved are not changed.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-05 · Affects: public.jobs trigger jobs_new_customer_branch, public.import_customers, customer import · Supersedes: none
+
+## DL-5418 · 26 Dec 2026
+
+Question: Where does the maker's name stand on the sign-in pages?
+Decision: One quiet line at the foot of every sign-in page: "Built by LIGHT BLUE IT SOLUTIONS", in full capitals as it is written everywhere.
+Decided by: Builder
+Tier: C (sign-in page, text only) · Card: TC-P21M2-07 · Affects: AuthFrame · Supersedes: none
+
+## DL-5419 · 26 Dec 2026
+
+Question: Phase 1 section 7.3 lets staff complete a Quick Entry later, but the order page had no way to change the need, the day, the time window or the address. And when a mobile number added later belonged to a customer who was already there, the address typed on the order was dropped. How are both put right?
+Decision: The order page has an "Edit request" button for everyone who may already edit the order. Only the parts that were changed are sent, so an order whose day has passed can still be corrected. A new day is today or up to 14 days ahead. A completed order keeps its day; one that is completed while the window is open refuses the new day. The address is one of the customer's saved ones or a new one, which is saved with the customer. A booked slot carries the day and the time, so while time slots are switched on those two change on the Appointment card. An order that moves to another address takes that address's own map link or none (DL-321 fixed the link for good; that still holds while the address stays), and a location link already sent for the old address stops. The first address of an order is not a move: a map link the order came with, or word that the customer sends the location, stays, unless a new address is typed with its own link. A newly typed address gets the link too; a saved one that was only picked keeps what it has. The same address typed again is not a move either: its point, its link and an open location link stay, and a landmark or name it did not have is added where it is saved, so every order to that address shows it. Another landmark can be another door: that is a new address. For any other address the window says that the link and exact point of the old one do not go along. The window sends what it showed when it was opened: a part that somebody else changed since is refused, and the page then shows the newer one. An address that a person may not see is not offered to them for change. When the number turns out to be a known customer's, the address goes along with an open location link: the same address already saved with that customer is used when nothing typed is lost, else it is copied to them with its map point, or with the exact point already known for the same words, never the point of another landmark. A deleted address does not go along, and its map link leaves the order with it, so the next address never gets it. A very old one without any postal code does not go along either; there the order keeps its link. The order page then says the order has no address, and an open location link stops. Lists of saved addresses show the landmark and the name too, so two doors at one address can be told apart. The same address typed with Work for Home keeps its name; another name in own words is another address. The driver's map button takes the customer's link before the middle of a pin code area, which is no exact place. Only the opened order of a trip gets the new address. One link sent for a trip stops for the whole trip when its first order moves to another address; staff send a new one. The customer's answer to a location link is saved also when staff save the same order or its point, or send a new link, at that moment. Once the new link is out, the old one is stopped. The served pin codes are not asked about again here; New entry does that.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-06 · Affects: public.update_job_request, public.set_job_mobile, app.jobs_address_moved, app.jobs_move_customer, app.jobs_lock_with_links, app.tg_jobs_location_locked, public.field_job, app.locate_apply, app.locate_set_point, app.locate_new_link, order page, driver's order page · Supersedes: DL-321 (only for an order that moves to another address)
+
+## DL-5421 · 26 Dec 2026
+
+Question: A trip can hold orders of different workspaces. Dispatching one order gives its people and vehicle to the others (Phase 1 section 8.1), but a team or a lead worker was refused as soon as one other order's workspace takes none. Whose rules count?
+Decision: Those of the order that is dispatched. Another order whose workspace takes no team goes with the assigned person alone. When the dispatched order takes no team, none could be chosen, so another order keeps those of its team who are still active staff of its branch; when only an external driver goes, with nobody assigned, it keeps nobody, as before. Another order keeps its own lead worker while that person is still on it and no other one was chosen for it. Where both take a team, what was chosen counts for both, no team too. A workspace that uses a lead worker can also be dispatched without choosing one; that ended in an error. As before, the other orders keep their own stage.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-10 · Affects: public.set_job_dispatch · Supersedes: none
+
+## DL-5422 · 26 Dec 2026
+
+Question: Merging two customers was refused with "Location history cannot be changed" when an address of the record that goes away ever had a map point. Should the location history move with the merge, or stay?
+Decision: It stays with the old record, like every other record that is only ever added to (Phase 1 section 6.4). The address moves, and the history is read and erased through the address, so the kept customer's order still shows where its point came from, and removing the customer erases every point. The guard of the history is not loosened. A test fills every table that points at a customer before it merges, so another guarded table is found at once.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-11 · Affects: app.stays_on_merge · Supersedes: none
+
+## DL-3400 · 12 Dec 2026
+
+Question: The top-bar clock always showed India time (Asia/Kolkata) whatever the company's time zone (standard 6.1 audit, section 9.4 bug). How is it fixed?
+Decision: The staff layout reads the company's regional settings once (getRegionalSettings, shared with the page) and passes time zone, 12/24-hour clock and date format to the clock. The browser's own time zone is never used. The clock still ticks in the browser with no server calls and stays desktop only (Ibrahim's answer 7, recorded exception). Once the top-bar branch picker exists (section 9.2), the open branch's own time zone wins.
+Update 26 Dec 2026: the time zone and formats now reach the clock through the shared company formats (DL-5380), so only the date switch is passed to it.
+Decided by: Builder (standard 6.1 section 9.4)
+Tier: B · Affects: Top bar · Supersedes: none
+
+## DL-3401 · 12 Dec 2026
+
+Question: Standard 9.4 makes the date beside the clock a company setting, default off. HomeDesk has always shown it. What happens to existing companies?
+Decision: New companies start off. Companies that exist on 12 Dec 2026 keep it on until their Owner switches it off, so nobody's screen changes without their say. The switch is "Screen display" on Settings > Company (Owner only); it moves with that page when Settings is restructured (section 8).
+Decided by: Builder (Ibrahim: keep data and current behaviour; standard default for new companies)
+Tier: C (TC-P10M94-01) · Affects: Company settings, top bar · Supersedes: none
+
+## DL-3402 · 12 Dec 2026
+
+Question: Where does the new switch save, given that other standard 6.1 work rewrites the big company-settings save at the same time?
+Decision: Its own small database door, set_company_display, Owner only, running as the person so row rules apply; the tenant_settings activity trigger records the change. Later screen display switches (phone masking, section 12.6) join the same door.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
+
+## DL-3403 · 12 Dec 2026
+
+Question: The one-time-key list of functions (standard 1.3) is a fixed list that several pieces of work extend at once. How is a name added without dropping another's?
+Decision: The migration reads the list that is live and appends the new name, so it keeps whatever is there whatever order migrations land in. Any later rewrite of app.request_key_rpc_functions must keep set_company_display.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
+
+## DL-3470 · 12 Dec 2026
+
+Question: Standard 6.1 section 12.6 masks phone numbers on screen (last 4 digits) unless a role has "see full numbers". Ibrahim's answer 8: build it as a company setting instead, each company choosing, and tap-to-call still dials the full number. How?
+Decision: tenant_settings.mask_phones, off for every company. The Owner switches "Hide phone numbers on screen" in the Screen display panel (same door as the clock date, set_company_display, Owner only, audited). When on, every staff screen that SHOWS a customer, lead or promoter number shows "•••• 2345"; the tel: link keeps the full number, so a tap still dials it. One helper, displayPhone() in src/core/phone/mask.ts, set for the whole staff app by PhoneMaskProvider in the staff layout.
+Decided by: Builder (Ibrahim's answer 8; standard 6.1 section 12.6)
+Tier: C (TC-P10M126-01) · Affects: Company settings, customer, lead, job, Pay Later, referral and complaint screens · Supersedes: none
+
+## DL-3471 · 12 Dec 2026
+
+Question: Which places keep the full number when masking is on?
+Decision: Boxes where a number is typed or changed (the value must stay real), the call and WhatsApp links, the printed delivery slip (paper cannot tap to call; it already follows the company's "share contact" rule), the company's own support number and the Owner's full company export (a backup the Owner is permitted to take). Staff records are not masked: the rule covers customer contact data.
+Decided by: Builder
+Tier: C (TC-P10M126-01) · Affects: as above · Supersedes: none
+
+## DL-5247 · 26 Dec 2026
+
+Question: Does "Hide phone numbers on screen" also hold for the AI Assistant, the message list of the SMS page, and number boxes nobody can type in?
+Decision: Yes. In the AI Assistant's answers every phone number field carries only the last four digits while the switch is on, and if the switch cannot be read the numbers stay hidden. A number somebody typed inside a note is text and is not changed. A number box that cannot be typed in (the mobile on a customer's page; the alternate phone for people who may not edit) shows the last four digits as text. The SMS page's message list, which always hid the middle of a number, shows the last four digits only. A lead with no name is called "No name given" when it is converted, never by its number.
+Decided by: Builder (standard 6.1 section 12.6; independent review 26 Dec 2026)
+Tier: C (TC-P10M126-01) · Affects: AI Assistant, customer page, SMS page, lead conversion · Supersedes: none
+
+## DL-5248 · 26 Dec 2026
+
+Question: With numbers hidden on screen, can everyone who needs a customer's number for the work still reach the customer?
+Decision: Yes, by pressing it. The driver's order page has Call and WhatsApp buttons made from the full number. The lead card, the follow-up pages and the customer page have a call link with the full number behind it. The order page showed the number as plain text, so the desk could not have called from there; it is now a call link too. The delivery slip keeps the full number. A person at a computer without a calling app can read the number only on the slip, and only where the company prints contacts on it; a company that works that way leaves the switch off.
+Decided by: Builder (standard 6.1 section 12.6)
+Tier: C (TC-P10M126-01) · Affects: order page · Supersedes: none
+
+## DL-5249 · 26 Dec 2026
+
+Question: The Owner switches "Hide phone numbers on screen" on while colleagues have HomeDesk open. When do their screens follow?
+Decision: Within half a minute, without a reload. Open screens already ask every half minute whether the Owner changed the company's words; the same question now carries the two display switches (the clock's date and hidden numbers), and a screen that differs reads its page again. This reading keeps what a person has typed, so it does not wait for them to leave a field (new company words still do, because they draw every text again). A page drawn while the company's settings cannot be read hides numbers; a screen that is already open stays as it is until the next check that can read them.
+Decided by: Builder (independent review 26 Dec 2026)
+Tier: C (TC-P10M126-01) · Affects: every staff screen · Supersedes: none
+
+## DL-3472 · 12 Dec 2026
+
+Question: Section 12.6 also says exports carry personal data only when needed and permitted, else masked. What does HomeDesk export?
+Decision: The report downloads carry no phone numbers. The only export with phone numbers is the Owner's full company export, which is needed (backup and moving away) and permitted (Owner only). No masking variant is needed; recorded for the re-audit.
+Decided by: Builder
+Tier: B · Affects: Exports · Supersedes: none
+
+## DL-3460 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.2 (Ibrahim's answer 11): a branch picker in the top bar for companies with more than one branch. How does it work with the branch choices already on some pages?
+Decision: The top bar shows a "{Loc}" picker ("All branches" plus the person's own active branches) only to people who work in two or more branches. From 1700 px wide it sits in the top bar; on narrower screens it sits at the top of the left menu (the drawer on phones), so the top bar never pushes the page sideways. Picking one is remembered on that device (a cookie holding only one of the person's own branch ids; nothing in the database). Switching reads the open page again without a browser reload, so the data and the clock follow the branch (the clock in the branch's own time zone and format when "This branch uses a different format" is on, else the company's). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked branch unless their address names one. The branch choices on those pages stay; picking "All" there is written as b=all so it wins over the top-bar pick on that page. The pick only chooses what to show: every read still passes row level security, so it can never show a branch the person may not see.
+Decided by: Builder (standard 6.1 section 9.2; Ibrahim's answer 11)
+Tier: B · Affects: Top bar, Home, workspace home, dashboard, job sheet, route batches · Supersedes: none
+
+## DL-3461 · 12 Dec 2026
+
+Question: The top-bar branch picker (DL-3460) needs the names of the person's branches on every staff page. Can that be done without one more database read per page?
+Decision: Yes. The names come with the read of the person's own staff row that every page already makes (staff row, its company, the company's branches), so no page makes an extra trip and no speed limit moves. Row level security still decides which branches come back, and the list is cut to the branches the person works in. An Owner has no branch rows of their own, which is why the names go through the company and not through the person's branch list. (First written as "one more read, and the customer list's limit goes from 17 to 18"; replaced before it went live.)
+Decided by: Builder (standard 6.1 section 9.2; speed gate rule DL-2838)
+Tier: B · Affects: Speed gate (customer list) · Supersedes: none
+
+## DL-5614 · 26 Dec 2026
+
+Question: A window made narrow, or a tablet turned upright, showed the page wider than the screen for one drawn moment: the clock in the top bar was taken away by script, after the first drawing. What decides that the clock is not there?
+Decision: The style does, at the same width as before (below 768 px); the script still stops the clock from ticking there. The test reads the width before any script can react. It was found by the delivery slip's width test, which failed once in a full run.
+Decided by: Builder
+Tier: B · Affects: top bar of every staff page · Supersedes: none
+
+## DL-5615 · 26 Dec 2026
+
+Question: On the live site, opened as the demo company's owner, the title in the top bar was broken or missing between 900 and 1,000 px, the "New first entry" button was 21 px high instead of 32 above a long menu, and the search page without words was titled "Search:". What gives way?
+Decision: From 900 to 1,179 px the date beside the clock and the person's name leave the top bar, because the title is nowhere else on the page there; the name stays at the foot of the menu, and the date comes back from 1,180 px. The button is never squeezed: the menu under it scrolls. The search page without words is titled "Search" and asks for at least 2 letters or numbers.
+Decided by: Builder
+Tier: B · Affects: every staff page, search · Supersedes: none
+
+## DL-6500 · 26 Dec 2026
+
+Question: Ibrahim asks to replace Resend completely with Zoho CPaaS, where he has already added the domain. What changes?
+Decision: Zoho CPaaS (ZeptoMail until September 2026) sends every HomeDesk email, from the same address, through the same one sender. The app calls Zoho's India data centre (cpaas.zoho.in), so the account and its logs stay in India. The key is ZOHO_CPAAS_API_KEY in Vercel, Production only (DL-5218), named homedesk-all-vercel-zohocpaas-apikey; EMAIL_FROM stays. Nothing of Resend is left in the code: a Resend key left behind sends nothing. RESEND_API_KEY and the Resend account go once a real email has arrived through Zoho. PR 203, which built the Supabase hook on Resend, goes in as part of this change. The SaaS standard's §11.6 names Resend as the default; his words of 26 December win for HomeDesk. SMS is not part of this: Zoho sends SMS in India only for a business registered on the telecom operators' DLT portal.
+Decided by: Ibrahim ("we need to move it to zoho cpaas", "replace resend completely", 26 Dec 2026); details by the builder
+Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts, Vercel settings, docs/email-setup.md · Supersedes: DL-029, DL-3851, DL-3853, and "Resend" in DL-3850 and DL-3852
+
+## DL-6501 · 26 Dec 2026
+
+Question: Resend took a one-time key, so a second try could never send an email twice. Zoho has none. Is a failed email still tried again?
+Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho's side; never after a refusal). If the first try did arrive after all, the person gets the same email twice, with the same code or link, which does no harm; without the second try they could not sign in. Open and click tracking are off in every request, because tracking rewrites links and HomeDesk's links carry one-time codes. The failure line in the log now also holds Zoho's error codes, and still never an address, a subject or a text. A sender address that is saved but cannot be read fails every send instead of counting as "email not set up", because that would let people whose only second step is an email code in without it (DL-3125).
+Decided by: Builder
+Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852
+
+## DL-5254 · 26 Dec 2026
+
+Question: A mobile number can be a sign-in name, and one that two people have signs in neither. What happens when a company gives a person a number that already signs somebody in at another company?
+Decision: It is refused where both companies let people sign in with a mobile number: when a person is added, when their number changes and when a deactivated person is re-activated. The message says only that the number can't be used for sign-in here. A number that is not changed never stops a save, so people who share one from before stay editable. The rule is a trigger on the staff table (app.tg_staff_mobile_sign_in), so every page that saves a staff mobile number meets it. Two people of the same company with one number are not part of this decision.
+Decided by: Ibrahim (decision card "Approve three small repairs to cash, driver pay and sign-in?", 26 Dec 2026); the re-activation case: Builder, the same rule on the same page
+Tier: C (TC-P22M4-14) · Affects: staff_profiles, staff page · Supersedes: none
+
+## DL-3620 · 12 Dec 2026
+
+Question: How are fonts loaded (standard 6.1 §13.3 A27)?
+Decision: Through next/font/local (src/app/fonts.ts) from the same three files: Inter variable (product font) and DM Sans 500 and 700 (wordmark only, not preloaded). The --font-sans and --font-wordmark tokens point at the loader's variables with the old names as fallbacks; the @font-face rules are gone from tokens.css.
+Decided by: Builder (standard 6.1)
+Tier: C (TC-P10M13-03) · Affects: every page · Supersedes: none
+
+## DL-3622 · 12 Dec 2026
+
+Question: How do pictures follow §13.3 A25 without leaking private photos?
+Decision: The brand marks on the customer pages are next/image with width and height. Private photos (job, checklist, staff and tracking photos) keep the reserved picture of standard 8.1 section 25: it holds their space and loads them straight from their short-lived private link, so they are never copied into the shared picture optimiser cache.
+Decided by: Builder
+Tier: C (TC-P10M13-03) · Affects: field, tracking, booking and location pages · Supersedes: none
+
+## DL-3623 · 12 Dec 2026
+
+Question: What about polls faster than 20 seconds (§13.3 A21, B10)?
+Decision: Board and bell timers already meet it (PR 135). Three short waits stay fast because a person is waiting on another person at that moment: the cash hand-over code (2 s), the location link on a new entry (4 s) and on an order (5 s); the location waits stop after 30 minutes or when done, and the cash code's wait stops ten seconds after the code runs out or when done. They now ask nothing while the tab is hidden. Recorded as an exception to the 20-second rule; real-time push would replace them later.
+Decided by: Builder
+Tier: C (TC-P10M13-03) · Affects: cash hand-over, location link · Supersedes: none
+
+## DL-3624 · 12 Dec 2026
+
+Question: How is first-load JavaScript checked (§13.3 A26, B11), and what does it show?
+Decision: scripts/check-bundle-size.mjs adds each page's own files to the files every page loads, gzips them and compares with a ceiling. Measured 12 Dec: 217 to 379 KB per page; 124 of 125 pages over the 200 KB goal. Measured again 26 Dec before going live: the heaviest page is 413 KB (the order page), so the pages grew by about 34 KB while nothing checked them. The shared runtime is 129 KB, and the whole English language file (77 KB) goes to every page; the Supabase browser client (62 KB, 112 pages) and phone-number library (29 KB, 47 pages) follow. CI fails above 430 KB, a little over the heaviest page of 26 Dec, so no page keeps growing unseen; a higher ceiling needs its own decision here. Next step (follow-up): send each page only the language keys it uses, then lower the ceiling toward 200 KB.
+Decided by: Builder
+Tier: C (TC-P10M13-03) · Affects: CI · Supersedes: none
+
+## DL-5251 · 26 Dec 2026
+
+Question: What does a company get on the day alert emails arrive, and what happens to alerts already waiting?
+Decision: No email. The company's email switch starts off for every company, new and old, and so does the email switch of every alert; the Super Admin turns on the first, then picks the alerts. While the company switch is off, the alert's own page says so, because its switch alone sends nothing. Alerts already waiting are not rewritten: the push run asks the company's switch at the moment it runs, and turning push on for an alert closes the ones of that alert that waited from before (the same rule as DL-2941). An email goes only to a person who can still sign in, in a company that is not suspended, and only if both switches are still on when it is sent. It is written in the company's own words and formats, which the database hands over because nobody is signed in when it runs.
+Decided by: Ibrahim (all off at the start: decision card "Approve the new order-page tools, staff alerts and desk rules?", TC-P22M4-10); details by Builder
+Tier: C · Affects: tenant_settings.is_email_notifications_on, push_take_due, notification_email_take_due · Supersedes: the default in DL-3523
+
+## DL-5252 · 26 Dec 2026
+
+Question: What happens when many alert emails go at once (an announcement to 30 people)?
+Decision: They leave four a second, because the email service refuses bursts and sign-in codes use the same account. A send the service clearly refuses for now (too many requests, or closed for a moment) goes back to the queue and is tried again after 1, 2, 4 and 8 minutes, five tries in all; a refusal that will not change is marked failed at once. Zoho has no one-time key that would stop a second copy (DL-6501), so an alert that may have arrived is never sent again: not after a try without an answer, not after a fault that does not say, and not when its run stopped half-way. Such a run leaves at most four emails, which are marked unknown after ten minutes. The bell always has the alert. Nothing older than a day is sent; it is marked failed.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (TC-P22M4-10) · Affects: notification_outbox, src/modules/messaging/server/email-alerts.ts · Supersedes: "taken once" in DL-3527
+
+## DL-5253 · 26 Dec 2026
+
+Question: A person took cash at one location last month and at another today, and still holds some. At which location does the cash page list it?
+Decision: At the location where they last took cash, among the locations the reader may see. Cash in hand is one figure for the whole company, so with a location picked it was listed at every location where the person had ever taken cash, and two locations showed the same rupees. A reader who sees only the earlier location still finds the person there, so no cash goes unseen. Outside drivers follow the same rule. Money given back and corrections of an older payment do not move the person. No stored amount was wrong.
+Decided by: Builder
+Tier: C (TC-P22M4-13) · Affects: cash page, Today · Supersedes: none
+
+## DL-5255 · 26 Dec 2026
+
+Question: Six internal tables had no row rules, and the browser accepted scripts from any address. Is a second lock worth it where nobody has a right on those tables today?
+Decision: Yes. Row rules are on for every internal table, without a policy, so a right given by mistake later still shows no row; only the product's own functions, which own the tables, use them, and nobody's rights change. The content security policy now names where scripts come from: HomeDesk itself, the small scripts Next.js writes into each page, and WebAssembly for the bill photo reader. Scripts inside the page stay allowed: taking that away needs a new one-time value on every page, which stops pages from being served ready-made. Vercel's comment bar is allowed on test links only. A new outside script needs its address added in next.config.ts, with a decision here.
+Decided by: Builder
+Tier: C (TC-P22M4-15) · Affects: six app tables, every page's headers · Supersedes: none

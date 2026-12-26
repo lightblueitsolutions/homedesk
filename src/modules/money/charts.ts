@@ -6,6 +6,8 @@
 // only added up: refunds and correction lines count against the day and the mode they were
 // recorded in, exactly as the cash and statement screens count them.
 
+import type { MoneyTiles } from "./tiles";
+
 /** How many days the daily picture shows, ending with the company's today (DL-2161). */
 export const CHART_DAYS = 14;
 /** Slices with their own colour; every later mode folds into "Other modes" (DL-2163). */
@@ -16,12 +18,19 @@ export interface ChartPaymentRow {
   payment_mode_id: string;
   is_cash_like: boolean;
   signed_amount: number | string;
+  /** Read for the number tiles (DL-2180); the pictures do not need them. */
+  id?: string;
+  job_id?: string;
+  kind?: string;
+  corrects_payment_id?: string | null;
 }
 
 export interface ChartMode {
   id: string;
   name: string;
   sort_order: number;
+  /** The built-in modes' fixed key ("cash", "pay_later"...); null for a company's own mode. */
+  base_key?: string | null;
   created_at?: string | null;
   /** Set once the mode is first used; null for a mode never used. Left out in tests = used. */
   first_used_at?: string | null;
@@ -56,6 +65,21 @@ export interface MoneyCharts {
   total: number;
   /** True when the read stopped at its row limit, so the pictures may show less than all. */
   partial: boolean;
+  /** The number tiles' payment figures (DL-2180); left out by older callers and tests. */
+  tiles?: MoneyTiles;
+}
+
+/**
+ * Modes that settle an order without money coming in (DL-5245): the customer owes it (Pay Later),
+ * or it was earned or paid earlier (points, prepaid balance). The money itself is recorded when a
+ * Pay Later balance is paid and when a prepaid package is sold, so counting these too would count
+ * the same money twice.
+ */
+const NOT_MONEY_IN = new Set(["pay_later", "loyalty_points", "prepaid_balance"]);
+
+/** The ids of the company's modes that bring no money in. */
+export function notMoneyModes(modes: ChartMode[]): Set<string> {
+  return new Set(modes.filter((m) => NOT_MONEY_IN.has(m.base_key ?? "")).map((m) => m.id));
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -115,9 +139,10 @@ export function buildMoneyCharts(
   const byDate = new Map(days.map((d) => [d.date, d]));
   const byMode = new Map<string, number>();
 
+  const notMoney = notMoneyModes(modes);
   for (const r of rows) {
     const day = byDate.get(r.business_date);
-    if (!day) continue; // outside the window
+    if (!day || notMoney.has(r.payment_mode_id)) continue; // outside the window, or no money in
     const amount = num(r.signed_amount);
     if (r.is_cash_like) day.cash += amount;
     else day.other += amount;
@@ -142,7 +167,7 @@ export function buildMoneyCharts(
   );
   const slotOf = new Map(
     ordered
-      .filter((m) => m.first_used_at !== null)
+      .filter((m) => m.first_used_at !== null && !notMoney.has(m.id))
       .slice(0, NAMED_SLICES)
       .map((m, i) => [m.id, i + 1]),
   );

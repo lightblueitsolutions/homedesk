@@ -1,10 +1,22 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { CONSOLE_SERVER_HEADERS } from "./src/core/auth/console-address";
 import { reportEnvironment } from "./src/core/monitoring/sentry-options";
 
 // One id per deployment. The running page compares it with what the server now
 // reports, which is how the "new update available" banner knows to appear.
 const buildId = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? "local";
+
+// Script files come only from HomeDesk itself (DL-5255). Next.js writes small scripts into the page, so
+// scripts in the page are allowed; WebAssembly is for the bill photo reader. Vercel's own comment
+// bar loads on test links only, and the development server needs eval.
+const scriptSources = [
+  "'self'",
+  "'unsafe-inline'",
+  "'wasm-unsafe-eval'",
+  ...(process.env.VERCEL_ENV === "preview" ? ["https://vercel.live"] : []),
+  ...(process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : []),
+].join(" ");
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -14,7 +26,7 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=()" },
   {
     key: "Content-Security-Policy",
-    value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+    value: `frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src ${scriptSources}; worker-src 'self' blob:`,
   },
 ];
 
@@ -29,7 +41,12 @@ const config: NextConfig = {
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: reportEnvironment(process.env),
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // The Product Admin Console sends its own, stricter set (src/core/auth/console-address.ts).
+    const onConsole = [{ type: "host" as const, value: "product\\.admin\\.console\\..*" }];
+    return [
+      { source: "/:path*", missing: onConsole, headers: securityHeaders },
+      { source: "/:path*", has: onConsole, headers: CONSOLE_SERVER_HEADERS },
+    ];
   },
 };
 

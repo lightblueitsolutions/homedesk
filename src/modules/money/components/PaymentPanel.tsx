@@ -5,6 +5,7 @@ import { ActionButton, Badge, Button, Dialog, Icon, Input, Select, Toggle } from
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
+  liveBills,
   parseAmount,
   payLaterCheck,
   type DriverLimitInfo,
@@ -104,6 +105,7 @@ export function PaymentPanel({
   actions,
   payment = null,
   choiceNotSaved = false,
+  advanceNotSaved = false,
   freeDelivery = false,
 }: {
   panel: JobPanel;
@@ -116,6 +118,8 @@ export function PaymentPanel({
   payment?: JobPayment | null;
   /** First entry could not save the payment choice on its orders (review S1). */
   choiceNotSaved?: boolean;
+  /** First entry could not record the advance typed there (DL-5707). */
+  advanceNotSaved?: boolean;
   /** Free delivery covers this bill (Phase 3 section 8.1): the delivery fee is off and locked. */
   freeDelivery?: boolean;
 }) {
@@ -133,6 +137,10 @@ export function PaymentPanel({
     (r) => r.kind === "no_invoice" && r.job_id === panel.job_id,
   );
   const overpaid = Math.max(0, Number(totals.paid) - Number(totals.grand_total));
+  const moneyBack = Math.min(overpaid, Number(panel.money_back));
+  const notMoney = Number(panel.other_back);
+  // Paid above the bill only because Pay Later was written off: nobody gets anything back (DL-5708).
+  const nothingBack = overpaid > 0 && moneyBack <= 0 && notMoney <= 0;
   // The urgent surcharge (Phase 3 section 8.2) is the part of the grand total above the invoice
   // rows and the delivery fee: the database adds it, the screen only names it.
   const surcharge =
@@ -156,6 +164,12 @@ export function PaymentPanel({
         ) : null}
       </div>
 
+      {advanceNotSaved && !panel.payments.some((p) => p.kind === "advance") ? (
+        <p className="money-errors" role="alert">
+          {t("money.timing.advanceNotSaved")}
+        </p>
+      ) : null}
+
       <div className="money-totals">
         <MoneyLine label={t("money.panel.invoiceTotal")} value={money(totals.invoice)} />
         <MoneyLine label={t("money.panel.deliveryFee")} value={money(totals.delivery_fee)} />
@@ -165,12 +179,38 @@ export function PaymentPanel({
         <MoneyLine label={t("money.panel.grandTotal")} value={money(totals.grand_total)} strong />
         <MoneyLine label={t("money.panel.paid")} value={money(totals.paid)} />
         <MoneyLine
-          label={totals.balance_due < 0 ? t("money.panel.owedBack") : t("money.panel.balanceDue")}
-          value={money(Math.abs(totals.balance_due))}
+          label={t(
+            totals.balance_due >= 0
+              ? "money.panel.balanceDue"
+              : nothingBack
+                ? "money.panel.writtenOff"
+                : "money.panel.owedBack",
+          )}
+          value={money(
+            overpaid > 0 && !nothingBack ? moneyBack + notMoney : Math.abs(totals.balance_due),
+          )}
           strong
-          tone={totals.balance_due !== 0 ? "danger" : "brand"}
+          tone={totals.balance_due !== 0 && !nothingBack ? "danger" : "brand"}
         />
       </div>
+
+      {panel.short && Number(totals.balance_due) > 0 && panel.job_status === "completed" ? (
+        <p className="money-note money-note--bad" role="status">
+          {t("money.panel.paidLessNote", {
+            amount: money(totals.balance_due),
+            reason: panel.short.reason,
+            by: panel.short.by ?? "",
+            at: formats.dateTime(panel.short.at),
+          })}
+        </p>
+      ) : null}
+      {can.late_payment ? (
+        <div className="money-actions">
+          <Button variant="primary" onClick={() => setOpen({ kind: "pay", pay: "final" })}>
+            {t("money.panel.takeLate")}
+          </Button>
+        </div>
+      ) : null}
 
       {payment && !ended && live ? (
         <div className="money-timing">
@@ -215,9 +255,10 @@ export function PaymentPanel({
         </div>
       ) : null}
 
-      {can.record && live ? (
+      {/* A cancelled order still gives money back: its advance is owed to the customer (DL-5414). */}
+      {can.record && (live || (can.refund && moneyBack > 0)) ? (
         <div className="money-actions">
-          {!payment && !ended && totals.balance_due > 0 && can.final ? (
+          {live && !payment && !ended && totals.balance_due > 0 && can.final ? (
             <Button
               variant="primary"
               size="lg"
@@ -226,7 +267,7 @@ export function PaymentPanel({
               {t("money.panel.takeFinal")}
             </Button>
           ) : null}
-          {!ended && can.advance ? (
+          {live && !ended && can.advance ? (
             <Button
               variant={payment?.is_advance && Number(totals.paid) <= 0 ? "primary" : "secondary"}
               size={payment?.is_advance && Number(totals.paid) <= 0 ? "lg" : undefined}
@@ -235,12 +276,24 @@ export function PaymentPanel({
               {t("money.panel.takeAdvance")}
             </Button>
           ) : null}
-          {overpaid > 0 ? (
+          {can.refund && moneyBack > 0 ? (
             <Button variant="secondary" onClick={() => setOpen({ kind: "pay", pay: "refund" })}>
               {t("money.panel.refund")}
             </Button>
           ) : null}
         </div>
+      ) : null}
+      {can.record && !can.refund && moneyBack > 0 && (ended || liveBills(panel).length > 0) ? (
+        <p className="money-muted">
+          {t("money.panel.refundByOffice", { amount: money(moneyBack) })}
+        </p>
+      ) : null}
+      {notMoney > 0 ? (
+        <p className="money-muted">
+          {t(can.correct ? "money.panel.notMoney" : "money.panel.notMoneyAsk", {
+            amount: money(notMoney),
+          })}
+        </p>
       ) : null}
       {can.record && (!can.final || !can.advance) && !ended ? (
         <p className="money-muted">{t("money.panel.finalAssignedOnly")}</p>
@@ -249,7 +302,7 @@ export function PaymentPanel({
       <MoneySection
         title={t("money.panel.invoiceRows")}
         actions={
-          can.record && (!ended || can.correct) && live ? (
+          can.bill && (!ended || can.correct) && live ? (
             <>
               <Button
                 size="sm"
@@ -294,7 +347,7 @@ export function PaymentPanel({
                 </p>
                 {r.kind === "invoice" ? (
                   <div className="money-actions">
-                    {can.edit_number ? (
+                    {can.edit_number && (!can.correct_own || can.correct || r.is_mine) ? (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -303,7 +356,7 @@ export function PaymentPanel({
                         {t("money.panel.fixNumber")}
                       </Button>
                     ) : null}
-                    {can.correct ? (
+                    {can.correct || (can.correct_own && r.is_mine) ? (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -325,12 +378,15 @@ export function PaymentPanel({
         ) : (
           <p className="money-muted">{t("money.panel.noRows")}</p>
         )}
+        {can.record && !can.bill && !ended ? (
+          <p className="money-muted">{t("money.panel.officeBills")}</p>
+        ) : null}
       </MoneySection>
 
       <MoneySection
         title={t("money.panel.deliveryFee")}
         actions={
-          can.record && live && (!ended || can.correct) ? (
+          can.fee && live && (!ended || can.correct) ? (
             <Button size="sm" variant="secondary" onClick={() => setOpen({ kind: "fee" })}>
               {panel.delivery_fee ? t("money.panel.changeFee") : t("money.panel.setFee")}
             </Button>
@@ -485,7 +541,7 @@ export function PaymentPanel({
           panel={panel}
           kind={open.pay}
           money={money}
-          overpaid={overpaid}
+          moneyBack={moneyBack}
           onClose={close}
           action={actions.recordPayment}
         />
@@ -919,14 +975,14 @@ function PayDialog({
   panel,
   kind,
   money,
-  overpaid,
+  moneyBack,
   onClose,
   action,
 }: {
   panel: JobPanel;
   kind: "advance" | "final" | "refund";
   money: (n: number) => string;
-  overpaid: number;
+  moneyBack: number;
   onClose: () => void;
   action: PaymentPanelActions["recordPayment"];
 }) {
@@ -941,7 +997,11 @@ function PayDialog({
   const isPayLater = modes.find((m) => m.id === modeId)?.base_key === "pay_later";
   const [overrideReason, setOverrideReason] = useState("");
   const [amount, setAmount] = useState(
-    kind === "final" ? String(panel.totals.balance_due) : kind === "refund" ? String(overpaid) : "",
+    kind === "final"
+      ? String(panel.totals.balance_due)
+      : kind === "refund"
+        ? String(moneyBack)
+        : "",
   );
   const [reference, setReference] = useState("");
   const [reason, setReason] = useState("");
@@ -975,7 +1035,7 @@ function PayDialog({
         kind === "final"
           ? t("money.pay.finalHelp", { amount: money(panel.totals.balance_due) })
           : kind === "refund"
-            ? t("money.pay.refundHelp", { amount: money(overpaid) })
+            ? t("money.pay.refundHelp", { amount: money(moneyBack) })
             : t("money.pay.advanceHelp")
       }
       onClose={onClose}

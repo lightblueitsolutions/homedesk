@@ -18,6 +18,8 @@ export const routes: RouteEntry[] = [
   { path: "/me", kind: "staff", as: "staff" },
   { path: "/field", kind: "field", as: "field" },
   { path: "/sign-in", kind: "both", as: "nobody" },
+  { path: "/privacy", kind: "both", as: "nobody" },
+  { path: "/terms", kind: "both", as: "nobody" },
   { path: "/sign-in?reason=idle", kind: "both", as: "nobody" },
   { path: "/sign-in/email-code", kind: "both", as: "nobody" },
   {
@@ -70,6 +72,7 @@ export const routes: RouteEntry[] = [
   { path: "/settings/vehicles", kind: "staff", as: "staff" },
   { path: "/settings/external-drivers", kind: "staff", as: "staff" },
   { path: "/settings/message-templates", kind: "staff", as: "owner" },
+  { path: "/settings/message-templates?type=alerts", kind: "staff", as: "owner" },
   { path: "/customers", kind: "staff", as: "owner" },
   { path: "/customers/d1d00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
   { path: "/customers/import", kind: "staff", as: "owner" },
@@ -86,6 +89,7 @@ export const routes: RouteEntry[] = [
   { path: "/money/statement", kind: "staff", as: "staff" },
   { path: "/money/cash", kind: "staff", as: "staff" },
   { path: "/money/close", kind: "staff", as: "staff" },
+  { path: "/money/due", kind: "staff", as: "staff" },
   { path: "/money/pay-later", kind: "staff", as: "owner" },
   { path: "/money/matching", kind: "staff", as: "owner" },
   {
@@ -142,6 +146,7 @@ export const routes: RouteEntry[] = [
   { path: "/settings/vouchers", kind: "staff", as: "owner" },
   { path: "/settings/memberships", kind: "staff", as: "owner" },
   { path: "/settings/retention", kind: "staff", as: "owner" },
+  { path: "/settings/sign-in", kind: "staff", as: "owner" },
   { path: "/activity", kind: "staff", as: "owner" },
   {
     path: "/activity?module=access&branch=d1b00000-0000-4000-8000-000000000001",

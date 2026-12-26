@@ -45,7 +45,7 @@ export default async function ConvertLeadPage({ params }: { params: Promise<{ id
   return (
     <AddressSetupProvider {...await getAddressSetup(me.tenantId)}>
       <p className="leads-notice leads-notice--top" role="status">
-        {t("leads.convert.notice", { name: lead.name ?? lead.mobile })}
+        {t("leads.convert.notice", { name: lead.name ?? t("leads.list.noName") })}
       </p>
       <FirstEntryForm
         {...props}

@@ -222,12 +222,19 @@ function HandoverFlow({
       .catch(() => setDetail(null));
   }, [actions, branchId, who]);
 
-  // While the code is showing: follow the attempt every 2 seconds.
+  // While the code is showing: follow the attempt every 2 seconds. It stops when the attempt is
+  // done, or ten seconds after the code ran out (long enough to hear of a last-second confirmation).
   const attemptId = started?.attempt_id;
+  const isOver =
+    started !== null &&
+    ((attempt !== null && attempt.status !== "waiting") ||
+      now + skew > Date.parse(started.expires_at) + 10_000);
   useEffect(() => {
-    if (!attemptId) return;
+    if (!attemptId || isOver) return;
     const tick = setInterval(() => setNow(Date.now()), 1000);
     const poll = setInterval(() => {
+      // Nothing is asked while the tab is hidden (standard 6.1 §13.3 A21, DL-3623).
+      if (document.visibilityState !== "visible") return;
       void actions.attempt(attemptId).then((a) => {
         if (!a) return;
         setAttempt(a);
@@ -242,7 +249,7 @@ function HandoverFlow({
       clearInterval(tick);
       clearInterval(poll);
     };
-  }, [actions, attemptId, money, onDone]);
+  }, [actions, attemptId, isOver, money, onDone]);
 
   if (!detail) return <p className="money-muted">{t("money.common.loading")}</p>;
 

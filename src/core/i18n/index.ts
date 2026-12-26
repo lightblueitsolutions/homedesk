@@ -1,7 +1,14 @@
 import { en } from "@/locales/en/index.generated";
 import { currentWords, wordVars } from "./words";
 
-export { NEUTRAL_WORDS, parseWords, wordVars, withWords, type CompanyWords } from "./words";
+export {
+  NEUTRAL_WORDS,
+  currentWords,
+  parseWords,
+  wordVars,
+  withWords,
+  type CompanyWords,
+} from "./words";
 
 type Vars = Record<string, string | number>;
 
@@ -19,9 +26,12 @@ function withCounts(text: string, vars: Vars): string {
 }
 
 /** Look up a language key such as `shell.nav.home`. English only for now. */
-export function t(key: string, vars?: Vars): string {
+export const t = (key: string, vars?: Vars): string => translate(en, key, vars);
+
+/** The same, in a list of texts of its own (the admin console's words never reach a browser file). */
+export function translate(texts: Record<string, unknown>, key: string, vars?: Vars): string {
   const [file, ...path] = key.split(".");
-  let node: unknown = file ? (en as Record<string, unknown>)[file] : undefined;
+  let node: unknown = file ? texts[file] : undefined;
   for (const part of path) {
     if (node && typeof node === "object") node = (node as Record<string, unknown>)[part];
     else node = undefined;

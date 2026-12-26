@@ -21,7 +21,7 @@ import {
   type RegionCountry,
   type RegionState,
 } from "@/core/regional/formats";
-import type { AdminErrorKey, AdminResult } from "../../admin-model";
+import { adminErrorText, type AdminErrorKey, type AdminResult } from "../../admin-model";
 import type { CompanySettingsInput } from "../../server/admin-actions";
 import type { CompanySettings } from "../../server/admin-data";
 import { AddressForm } from "@/core/address/AddressForm";
@@ -53,12 +53,8 @@ const SECTION_IDS = ["support", "address", "region", "names", "signIn", "work"] 
 type SectionId = (typeof SECTION_IDS)[number];
 type Draft = {
   displayName: string;
-  customerLabelSingular: string;
-  customerLabelPlural: string;
-  frontDeskLabel: string;
   signInMethod: CompanySettings["signInMethod"];
   isOwnPasswordChangeAllowed: boolean;
-  idleSignOutMinutes: string;
   isFrontDeskHubTenantWide: boolean;
   isContactSharingOn: boolean;
   cashOverdueAfterHours: string;
@@ -79,8 +75,8 @@ const SECTION_FIELDS: Record<Exclude<SectionId, "address">, Array<keyof Draft>> 
   support: ["supportName", "supportEmail", "supportPhone"],
   address: [],
   region: ["countryCode", "stateCode", "timeFormat", "dateFormat", "numberFormat"],
-  names: ["displayName", "customerLabelSingular", "customerLabelPlural", "frontDeskLabel"],
-  signIn: ["idleSignOutMinutes", "isOwnPasswordChangeAllowed"],
+  names: ["displayName"],
+  signIn: ["isOwnPasswordChangeAllowed"],
   work: [
     "isFrontDeskHubTenantWide",
     "isContactSharingOn",
@@ -121,12 +117,8 @@ export function CompanySettingsForm({
   const router = useRouter();
   const [v, setV] = useState<Draft>({
     displayName: initial.displayName,
-    customerLabelSingular: initial.customerLabelSingular,
-    customerLabelPlural: initial.customerLabelPlural,
-    frontDeskLabel: initial.frontDeskLabel,
     signInMethod: initial.signInMethod,
     isOwnPasswordChangeAllowed: initial.isOwnPasswordChangeAllowed,
-    idleSignOutMinutes: String(initial.idleSignOutMinutes),
     isFrontDeskHubTenantWide: initial.isFrontDeskHubTenantWide,
     isContactSharingOn: initial.isContactSharingOn,
     cashOverdueAfterHours: String(initial.cashOverdueAfterHours),
@@ -238,7 +230,6 @@ export function CompanySettingsForm({
     setOne(id, { busy: true });
     const r = await keyed(save)({
       ...next,
-      idleSignOutMinutes: Number.parseInt(next.idleSignOutMinutes, 10),
       cashOverdueAfterHours: Number.parseInt(next.cashOverdueAfterHours, 10),
       // Nothing typed and none saved yet: no registered address is sent.
       registeredAddress:
@@ -290,7 +281,7 @@ export function CompanySettingsForm({
               {st.errors
                 .filter((e) => !isAddressProblem(e))
                 .map((e) => (
-                  <p key={e}>{t(`access.admin.errors.${e}`)}</p>
+                  <p key={e}>{adminErrorText(e)}</p>
                 ))}
               {elsewhere ? (
                 <p>
@@ -520,33 +511,7 @@ export function CompanySettingsForm({
               onChange={(e) => setV({ ...v, displayName: e.target.value })}
             />
           </Field>
-          <Field
-            label={t("access.admin.company.labelSingular")}
-            hint={t("access.admin.company.labelHint")}
-          >
-            <Input
-              value={v.customerLabelSingular}
-              maxLength={40}
-              disabled={d}
-              onChange={(e) => setV({ ...v, customerLabelSingular: e.target.value })}
-            />
-          </Field>
-          <Field label={t("access.admin.company.labelPlural")}>
-            <Input
-              value={v.customerLabelPlural}
-              maxLength={40}
-              disabled={d}
-              onChange={(e) => setV({ ...v, customerLabelPlural: e.target.value })}
-            />
-          </Field>
-          <Field label={t("access.admin.company.deskLabel")}>
-            <Input
-              value={v.frontDeskLabel}
-              maxLength={40}
-              disabled={d}
-              onChange={(e) => setV({ ...v, frontDeskLabel: e.target.value })}
-            />
-          </Field>
+          {/* The customer and front-desk words are on Terminology (standard 6.1 §8.7, DL-3321). */}
         </div>
         {saveRow("names")}
       </form>
@@ -558,17 +523,8 @@ export function CompanySettingsForm({
         <div className="adm-grid">
           {/* Two-factor is set per role now (standard 6.1 §5.7, DL-3120). */}
           <p className="adm-note adm-grid__wide">{t("access.admin.company.twoFactorMoved")}</p>
-          <Field label={t("access.admin.company.idle")} hint={t("access.admin.company.idleHint")}>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={Math.min(60, initial.idleSignOutMinutes)}
-              max={43200}
-              value={v.idleSignOutMinutes}
-              disabled={d}
-              onChange={(e) => setV({ ...v, idleSignOutMinutes: e.target.value })}
-            />
-          </Field>
+          {/* Automatic sign-out and mobile sign-in moved to Sign-in Rules (DL-3141). */}
+          <p className="adm-note adm-grid__wide">{t("access.admin.company.signInMoved")}</p>
         </div>
         <Toggle
           checked={v.isOwnPasswordChangeAllowed}

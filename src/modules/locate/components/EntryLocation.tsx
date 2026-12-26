@@ -52,6 +52,8 @@ export function EntryLocation({
         window.clearInterval(id);
         return;
       }
+      // Nothing is asked while the tab is hidden (standard 6.1 §13.3 A21, DL-3623).
+      if (document.visibilityState !== "visible") return;
       const r = await postLocate<{ point: Point | null; ended: boolean }>("status", {
         requestId: link.requestId,
       });

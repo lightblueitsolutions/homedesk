@@ -2,6 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabasePublishableKey, supabaseUrl } from "@/core/auth/config";
 import { sessionIdOf } from "@/core/auth/jwt";
+import { maskPhonesIn } from "@/core/phone/mask";
 import { textResult, type Server, type ToolResult } from "../lib/protocol";
 import { TOOLS, toolDescriptors } from "./tools";
 
@@ -68,7 +69,10 @@ export async function serverFor(token: string, version: string): Promise<Server>
       const tool = TOOLS.find((x) => x.name === name);
       if (!tool) return textResult(FAILED, undefined, true);
       const out = await tool.run({ db }, args);
-      await db.rpc("ai_tool_log", {
+      // The company's "Hide phone numbers" switch holds here too (DL-5247). When the setting
+      // cannot be read, numbers are hidden: a missing answer never shows more.
+      const setting = db.from("tenant_settings").select("mask_phones").maybeSingle();
+      const log = db.rpc("ai_tool_log", {
         p_tool: name,
         p_action: out.action.slice(0, 200),
         p_changed: out.changed,
@@ -77,12 +81,11 @@ export async function serverFor(token: string, version: string): Promise<Server>
         p_record_id: out.recordId ?? null,
         p_link: out.link ?? null,
       });
-      const body = (out.data ?? {}) as Record<string, unknown>;
-      return textResult(
-        JSON.stringify(out.data),
-        Array.isArray(out.data) ? { rows: out.data } : body,
-        !out.ok,
-      );
+      const [read] = await Promise.all([setting, log]);
+      const hide = read.data?.mask_phones !== false;
+      const data = hide ? maskPhonesIn(out.data) : out.data;
+      const body = (data ?? {}) as Record<string, unknown>;
+      return textResult(JSON.stringify(data), Array.isArray(data) ? { rows: data } : body, !out.ok);
     },
   };
 }

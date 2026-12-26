@@ -1,8 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { routeModule } from "@/core/nav/modules";
-import { closedConsole, isConsoleHost } from "@/core/auth/console-address";
+import {
+  CONSOLE_PATH,
+  consoleNotFound,
+  isConsoleHost,
+  isConsolePath,
+} from "@/core/auth/console-address";
 import { forget, mayUseMemory, memoryKey, recall, remember } from "@/core/auth/session-cache";
+import { isSuspendedCompanySession, suspendedMayOpen } from "@/core/auth/suspended-gate";
 import {
   CONNECT_COOKIE,
   LANDING_PATHS,
@@ -16,6 +22,8 @@ import {
 
 const PUBLIC = [
   /^\/sign-in$/,
+  // The privacy notice and the terms: plain text for everyone (DL-5385).
+  /^\/(privacy|terms)$/,
   /^\/sign-in\/email-code$/,
   /^\/link\/[A-Za-z0-9_-]+$/,
   /^\/platform\/sign-in$/,
@@ -25,6 +33,8 @@ const PUBLIC = [
   /^\/api\/auth\/sign-in$/,
   /^\/api\/auth\/code-only\/(start|verify)$/,
   /^\/api\/auth\/link$/,
+  // Supabase Auth's Send Email Hook (DL-3850): called by Supabase, checks the hook secret itself.
+  /^\/api\/auth\/send-email$/,
   // The scheduled file-removal job: no one is signed in; the route checks CRON_SECRET itself.
   /^\/api\/cron\/file-removals$/,
   // The nightly backup (DL-5230): the route checks CRON_SECRET itself.
@@ -82,6 +92,8 @@ type SessionState = {
   modules_off?: string[];
   /** The Owner of a company scheduled for removal: only the full download is left (DL-1529). */
   export_only?: boolean;
+  /** The company's subscription state (Phase 4 section 7). */
+  company_status?: string | null;
 };
 
 const SUPER_ADMIN_ONLY = [/^\/platform\/(users|sms|onboard)(\/|$)/];
@@ -92,8 +104,15 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const path = request.nextUrl.pathname;
-  // Before anything else: the console's address never serves a company page (DL-5502).
-  if (isConsoleHost(request.headers.get("host"))) return closedConsole(path);
+  // Before anything else (standard 8.1 §24.1): every path on the console's address goes to the
+  // console alone, and the console's own pages do not exist on any other address.
+  if (isConsoleHost(request.headers.get("host"))) {
+    if (!["GET", "HEAD", "POST"].includes(request.method)) return consoleNotFound();
+    const inside = request.nextUrl.clone();
+    inside.pathname = path === "/" ? CONSOLE_PATH : `${CONSOLE_PATH}${path}`;
+    return NextResponse.rewrite(inside);
+  }
+  if (isConsolePath(path)) return consoleNotFound();
   const isPublic = PUBLIC.some((r) => r.test(path));
   if (!url || !key) {
     // Not configured (for example a build check): only the public pages make sense.
@@ -161,6 +180,14 @@ export async function proxy(request: NextRequest) {
   if (s.status === "needs_password") {
     if (isNewPasswordStep) return response;
     return isApi ? json(401) : redirectTo(request, "/sign-in/new-password");
+  }
+  // A suspended company's people may sign in but open only the "Subscription suspended" page and
+  // sign out (standard 6.1 section 2.6, DL-3360). The page asks the database again itself.
+  if (isSuspendedCompanySession(s)) {
+    if (suspendedMayOpen(path)) return response;
+    // Only a session that is otherwise in good standing gets the page; any other is signed out below.
+    const { data: page } = await supabase.rpc("my_suspended_company");
+    if (page) return isApi ? json(401, "company_suspended") : redirectTo(request, "/suspended");
   }
   if (s.status !== "live") {
     await supabase.auth.signOut({ scope: "local" });
@@ -240,8 +267,8 @@ function redirectTo(request: NextRequest, target: string, from?: string) {
   return NextResponse.redirect(dest, 303);
 }
 
-function json(status: number) {
-  return NextResponse.json({ error: status === 401 ? "signed_out" : "forbidden" }, { status });
+function json(status: number, error = status === 401 ? "signed_out" : "forbidden") {
+  return NextResponse.json({ error }, { status });
 }
 
 export const config = {

@@ -1,4 +1,5 @@
 {
+  "userId": "User ID",
   "signIn": {
     "title": "Sign in",
     "subtitle": "Sign in to run your field work.",
@@ -13,11 +14,12 @@
     "errors": {
       "invalid": "Sign-in details incorrect.",
       "address_blocked": "Too many attempts. Try again in 15 minutes.",
-      "code_not_sent": "We could not send your sign-in code. Ask your Owner to check your email address, then try again.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "Sign-in is not available right now. Try again in a minute.",
       "missing": "Enter your username, email or mobile number and your password.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
     },
+    "credit": "Built by LIGHT BLUE IT SOLUTIONS",
     "eyebrow": "Secure sign-in",
     "welcome": "Welcome to {product}",
     "tagline": "Every visit, on track.",
@@ -45,7 +47,7 @@
       "address_blocked": "Too many attempts. Try again in 15 minutes.",
       "wait": "Wait a few seconds before asking for another code.",
       "not_waiting": "Start again to get a new code.",
-      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
       "wrongApp": "That code is not right. Check the app and try again."
@@ -134,6 +136,7 @@
     "companyTitle": "Signed-in devices",
     "companyHint": "Everyone signed in to the company now.",
     "none": "No devices are signed in.",
+    "notRead": "The list could not be loaded. Refresh and try again.",
     "thisDevice": "This device",
     "assistant": "AI assistant",
     "unknownPlace": "Place unknown",
@@ -161,12 +164,18 @@
     "daily": "Daily sign-out time",
     "dailyHint": "Everyone is signed out at this time each day ({zone}). Takes effect from each person's next sign-in.",
     "dailyOn": "Sign everyone out at a fixed time each day",
-    "save": "Save",
-    "saved": "Saved.",
+    "save": "Save sign-out rules",
     "legacy": "Your company uses {minutes} {minutes|minute|minutes}. Any change must be at least 1 hour.",
     "mobileTitle": "Sign in with mobile number",
     "mobileToggle": "People may sign in with their mobile number and password",
-    "mobileHint": "Each mobile number must belong to one person only. Username and email always work."
+    "mobileHint": "Each mobile number must belong to one person only. Username and email always work.",
+    "nav": "Sign-in Rules",
+    "navDesc": "Automatic sign-out, mobile-number sign-in and signed-in devices.",
+    "signOutTitle": "Automatic sign-out",
+    "idleUnit": "Unit",
+    "dailyInvalid": "Give the time in hours and minutes.",
+    "twoFactorWhere": "Two-step sign-in is set for each role.",
+    "twoFactorLink": "Open Role Master"
   },
   "actions": {
     "unblock": "Unblock",
@@ -191,7 +200,8 @@
       "reason_needed": "Give a reason of at least 3 characters.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "last_owner": "A company always keeps at least one Owner. Add another Owner first.",
-      "needs_username": "This person's username was freed for reuse. Give them a new username in the form below first."
+      "needs_username": "This person's username was freed for reuse. Give them a new username in the form below first.",
+      "mobile_not_usable": "This person's mobile number can't be used for sign-in here. Give them another number first."
     },
     "confirmDisable": "Deactivate {name}? They are signed out at once and cannot sign in until the Owner re-activates them. Their username is freed for someone else 12 months later.",
     "confirmReenable": "Re-activate {name}? They can sign in again.",
@@ -245,7 +255,6 @@
     "access.issue_reset_links": "Issue password links",
     "access.manage_settings": "Manage settings (workspaces, modes, templates)",
     "access.view_activity_log": "View activity log",
-    "access.export_activity_log": "Download activity log",
     "access.all_branches": "See all {locs}",
     "earnings.manage_rules": "Manage incentive rules",
     "earnings.approve": "Approve incentives",
@@ -254,6 +263,7 @@
     "field.manage_vehicles": "Manage vehicles and external drivers",
     "messaging.view_ratings": "View ratings",
     "access.branch_formats": "Give {aLoc} its own formats",
+    "access.export_activity_log": "Download activity log",
     "jobs.manage_recurring": "Manage recurring orders",
     "jobs.manage_complaints": "Manage complaints and redo visits",
     "customers.set_vip": "Mark customers VIP",
@@ -297,6 +307,7 @@
       "username_invalid": "Usernames are 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
       "username_taken": "That username is already used somewhere in HomeDesk. Choose another.",
       "mobile_invalid": "Give a valid mobile number for your company's country.",
+      "mobile_not_usable": "This mobile number can't be used for sign-in here. Give another one.",
       "email_invalid": "Give a valid email address.",
       "email_required": "Give an email address: it is needed to sign in with an email code and for Forgot password.",
       "role_invalid": "Choose an active role.",
@@ -307,7 +318,6 @@
       "branches_required": "Switch on at least one {loc}.",
       "approver_invalid": "Choose an approver of this company.",
       "staff_invalid": "This staff member is not one you manage.",
-      "exclusion_invalid": "Switch off areas only at the {locs} this person works in.",
       "last_owner": "A company always keeps an Owner who can sign in. Add another Owner and let them sign in first.",
       "email_not_ready": "Email sending is not set up yet, so the email code cannot be the only way. Allow the authenticator app too.",
       "role_built_in": "Built-in roles cannot be changed. Copy the role instead.",
@@ -326,6 +336,8 @@
       "in_charge_invalid": "Choose an in-charge from this company's staff.",
       "branch_has_children": "Switch off its child {locs} first.",
       "last_branch": "A company needs at least one active {loc}.",
+      "branch_limit": "You have reached your plan's limit of active {locs}. Contact HomeDesk to add more.",
+      "branch_limitCount": "You have reached your plan's limit of active {locs} ({count}). Contact HomeDesk to add more.",
       "display_name_invalid": "Give the company display name.",
       "label_invalid": "Give the customer word, one and many, up to 40 characters.",
       "desk_label_invalid": "Give the front-desk label, up to 40 characters.",
@@ -363,11 +375,12 @@
       "owner_by_handover": "The Owner role is given only with Make Owner on the person's page, confirmed by both of you.",
       "email_owner_only": "Only that Owner, or the HomeDesk super admin, can change an Owner's email.",
       "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Owner.",
-      "role_owner_copy": "The Owner role cannot be duplicated.",
-      "description_invalid": "Keep the description to 300 characters.",
       "needs_app": "Set up the authenticator app first.",
       "code_wrong": "That code is not right. Check the app and try again.",
-      "unavailable": "This is not available right now. Try again in a minute."
+      "unavailable": "This is not available right now. Try again in a minute.",
+      "exclusion_invalid": "Switch off areas only at the {locs} this person works in.",
+      "role_owner_copy": "The Owner role cannot be duplicated.",
+      "description_invalid": "Keep the description to 300 characters."
     },
     "modules": {
       "jobs": "Jobs",
@@ -422,23 +435,6 @@
       "joinedOn": "Joined on",
       "branchesTitle": "{Locs}",
       "branchesHint": "The person works in the {locs} switched on.",
-      "locationLimits": {
-        "title": "What they can do at each {loc}",
-        "hint": "Everything their role allows is on at every {loc}. Switch an area off to remove it at that {loc} only. This only takes away; it never adds to the role.",
-        "allOn": "Everything on",
-        "someOff": "{count} off",
-        "notSaved": "The person was added, but what they can do at each {loc} was not saved. Set it again below and save.",
-        "areas": {
-          "jobs": "Jobs and the queue",
-          "leads": "Leads",
-          "field": "Field work and trips",
-          "money": "Money and cash",
-          "loyalty": "Loyalty, points and offers",
-          "earnings": "Staff pay and incentives",
-          "messages": "Messages and ratings",
-          "insights": "Dashboard and reports"
-        }
-      },
       "incentiveTitle": "Incentives",
       "approvalNeeded": "Incentives need approval",
       "approvalNeededHint": "When on, this person's incentive lines wait for an approver.",
@@ -466,7 +462,24 @@
       "passwordAskedNote": "Asked for a new password: their next screen asks them to choose one.",
       "releasedNote": "Username {username} was freed for reuse 12 months after this person was deactivated.",
       "ownerRoleNote": "To make someone an Owner, use Make Owner on their page.",
-      "emailLocked": "The email signs this person in, so only the Owner or someone who may send password links can change it. An Owner's email only that Owner can change."
+      "emailLocked": "The email signs this person in, so only the Owner or someone who may send password links can change it. An Owner's email only that Owner can change.",
+      "locationLimits": {
+        "title": "What they can do at each {loc}",
+        "hint": "Everything their role allows is on at every {loc}. Switch an area off to remove it at that {loc} only. This only takes away; it never adds to the role.",
+        "allOn": "Everything on",
+        "someOff": "{count} off",
+        "notSaved": "The person was added, but what they can do at each {loc} was not saved. Set it again below and save.",
+        "areas": {
+          "jobs": "Jobs and the queue",
+          "leads": "Leads",
+          "field": "Field work and trips",
+          "money": "Money and cash",
+          "loyalty": "Loyalty, points and offers",
+          "earnings": "Staff pay and incentives",
+          "messages": "Messages and ratings",
+          "insights": "Dashboard and reports"
+        }
+      }
     },
     "roles": {
       "title": "Roles",
@@ -566,10 +579,6 @@
       "fixedHint": "To change these, contact HomeDesk support.",
       "namesTitle": "Names",
       "displayName": "Company display name",
-      "labelSingular": "Customer word (one)",
-      "labelPlural": "Customer word (many)",
-      "labelHint": "For example Customer or Member.",
-      "deskLabel": "Front-desk label",
       "signInTitle": "Sign-in",
       "signInMethod": "Sign-in method",
       "signInHint": "Staff without an email keep signing in with their password.",
@@ -579,8 +588,6 @@
         "password_email_otp": "Password + email code",
         "email_otp": "Email code only"
       },
-      "idle": "Sign out after idle (minutes)",
-      "idleHint": "60 (1 hour) to 43200 (30 days). A warning shows a minute before.",
       "ownPassword": "Staff may change their own password",
       "ownPasswordHint": "When off, My profile shows no password change.",
       "workTitle": "Work rules",
@@ -623,6 +630,7 @@
       "addressTitle": "Registered address",
       "addressHint": "Optional until you first give it. Once given it can be changed but not removed.",
       "twoFactorMoved": "Two-step sign-in is now set for each role: open Staff, then Roles, then a role.",
+      "signInMoved": "Automatic sign-out and mobile-number sign-in are on the Sign-in Rules screen.",
       "saveSection": {
         "support": "Save support contact",
         "address": "Save address",
@@ -634,6 +642,9 @@
     },
     "activity": {
       "title": "Audit Trail",
+      "chainOk": "Tamper check: no change found ({count} {count|entry|entries} checked, {when}).",
+      "chainBad": "Tamper check FAILED on {when}: an entry was changed, removed or added out of order. Tell LIGHT BLUE IT SOLUTIONS.",
+      "chainNone": "Tamper check: not run yet. It runs every night.",
       "hint": "Who did what, when, and from which internet address. Nothing here can be changed or deleted.",
       "who": "Person",
       "anyone": "Anyone",
@@ -695,16 +706,6 @@
       "exportTab": "Download all company data"
     },
     "branchWords": {
-      "title": "{Loc} words and IDs",
-      "hint": "The word your company uses for {aLoc} and for the person who heads one. Every screen, export and message uses it. Other people's open screens change within half a minute.",
-      "word": "Word for {aLoc}",
-      "custom": "Your own word",
-      "singular": "One",
-      "plural": "Many",
-      "headWord": "Word for the person who heads one",
-      "brandNote": "Brand is not offered: a brand is not a place.",
-      "save": "Save words",
-      "saved": "Saved. Open screens change within half a minute.",
       "formatTitle": "{Loc} ID format",
       "formatHint": "Each {loc} has a short ID in this format, unique in your company.",
       "formatLocked": "Changing it gives every {loc} a new ID.",
@@ -792,7 +793,7 @@
       "too_many": "That code was tried too many times. Ask for a new code.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
       "wait": "Wait a few seconds before asking for another code.",
-      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "no_email": "Add an email address to this account first: the code goes there.",
       "target_invalid": "This person must be active, have signed in once, have an email address, and not already be an Owner.",
       "role_invalid": "Choose the role you will have afterwards.",
@@ -805,6 +806,23 @@
       "signed_out": "You are signed out. Sign in again.",
       "address_blocked": "Too many tries from this connection. Wait a minute and try again."
     }
+  },
+  "suspended": {
+    "title": "Subscription suspended",
+    "intro": "{company}'s HomeDesk subscription is suspended, so HomeDesk is closed for now. Nothing has been deleted.",
+    "since": "Suspended since {date}.",
+    "keptUntil": "Your company's records are kept until {date}. Renew before then to carry on where you left off.",
+    "keptPlain": "Your company's records are kept for 90 days after the suspension. Renew before then to carry on where you left off.",
+    "staffHelp": "Ask your Super Admin to renew the subscription. You can sign in again as soon as it is renewed.",
+    "adminHelp": "To renew, contact HomeDesk and pay what is due. Everyone in your company can sign in again as soon as the payment is recorded.",
+    "subscriptionTitle": "Your subscription",
+    "plan": "Plan",
+    "cycle": "Billing",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "paidUntil": "Paid until",
+    "notSet": "Not set",
+    "signOut": "Sign out"
   },
   "roleGrid": {
     "steps": {
@@ -936,6 +954,29 @@
       "givenBy": "Given by {name}",
       "keyLabel": "{screen}: {action}"
     }
+  },
+  "authEmail": {
+    "subject": {
+      "signup": "Confirm your HomeDesk email address",
+      "invite": "Your HomeDesk invitation",
+      "magiclink": "Your HomeDesk sign-in link",
+      "recovery": "Reset your HomeDesk password",
+      "email_change": "Confirm your new HomeDesk email address",
+      "email": "Your HomeDesk sign-in code",
+      "reauthentication": "Your HomeDesk confirmation code",
+      "notice": "A change to your HomeDesk sign-in"
+    },
+    "body": {
+      "signup": "Confirm this email address for HomeDesk with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, ignore this email.",
+      "invite": "You have been invited to HomeDesk. Open this link to accept:\n{link}\n\nIf you were not expecting this, ignore this email.",
+      "magiclink": "Your HomeDesk sign-in code is {code}. You can also open this link:\n{link}\n\nIf you did not try to sign in, tell your manager.",
+      "recovery": "Reset your HomeDesk password with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, tell your manager.",
+      "email_change": "Confirm this email address change for HomeDesk with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, tell your manager.",
+      "email": "Your HomeDesk sign-in code is {code}. If you did not try to sign in, tell your manager.",
+      "reauthentication": "Your HomeDesk confirmation code is {code}. If you did not ask for this, tell your manager.",
+      "notice": "Something about how you sign in to HomeDesk changed just now. If this was not you, tell your manager straight away."
+    },
+    "failed": "We couldn't send the email, try again."
   },
   "twoFactor": {
     "title": "Two-step sign-in",

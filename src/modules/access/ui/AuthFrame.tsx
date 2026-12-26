@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { t } from "@/core/i18n";
+import { LegalLinks } from "@/modules/legal/LegalLinks";
 import "./auth.css";
 
 /**
@@ -27,6 +28,8 @@ export function AuthFrame({
           <h1 className="auth-title">{title}</h1>
           {subtitle ? <p className="auth-sub">{subtitle}</p> : null}
           <div className="auth-card">{children}</div>
+          <LegalLinks />
+          <p className="auth-credit">{t("access.signIn.credit")}</p>
         </div>
       </section>
       <aside className="auth-panel" aria-label={t("shell.product.name")}>

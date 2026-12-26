@@ -91,6 +91,19 @@ describe("links", () => {
     const link = "https://maps.app.goo.gl/abc";
     expect(jobMapsUrl(null, link)).toBe(link);
     expect(jobMapsUrl(null, null)).toBeNull();
+    // The middle of a pin code area is no exact place: the customer's own link comes before it.
+    const centre = {
+      address_text: "1 A Road",
+      landmark: null,
+      pin_code: "682001",
+      map_link: null,
+      latitude: 9.9667,
+      longitude: 76.2427,
+      location_source: "pincode_centre",
+    };
+    expect(jobMapsUrl(centre, link)).toBe(link);
+    expect(jobMapsUrl(centre, null)).toContain("9.9667");
+    expect(jobMapsUrl({ ...centre, location_source: "customer_link" }, link)).toContain("9.9667");
   });
   it("builds wa.me and tel links from digits only", () => {
     expect(whatsappUrl("+91 98111 00001", "Hi there")).toBe(
@@ -152,6 +165,9 @@ describe("error keys", () => {
   it("every rule key has words in the language file", () => {
     for (const k of [...FIELD_ERROR_KEYS, "failed", "offline"])
       expect((field.errors as Record<string, string>)[k], k).toBeTruthy();
+  });
+  it("says who enters a missing bill, for the office and the field alike", () => {
+    expect(field.errors.bill_missing).toMatch(/office enters it/i);
   });
   it("takes the first known key of a list and falls back to failed", () => {
     expect(fieldErrorKey("unknown,proof_needed")).toBe("proof_needed");

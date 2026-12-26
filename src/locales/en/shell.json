@@ -30,7 +30,10 @@
     "searchPlaceholder": "Search",
     "back": "Back",
     "pageActions": "Page actions",
-    "logoHome": "Go to my landing page"
+    "logoHome": "Go to my landing page",
+    "branchPicker": "Show {loc}",
+    "branchPickerFailed": "The choice was not saved. Try again.",
+    "allBranches": "All {locs}"
   },
   "update": {
     "message": "A new version of HomeDesk is available.",
@@ -126,5 +129,14 @@
     "unsaved": "Not saved yet: press Save in this section.",
     "fixAbove": "Some boxes above need a change. They are marked in red.",
     "otherSection": "Fill in {section} first, then save this section again."
+  },
+  "display": {
+    "title": "Screen display",
+    "hint": "How every screen of your company looks. Open screens follow within half a minute.",
+    "clockDate": "Show the date beside the clock",
+    "clockDateHint": "The clock at the top of the screen also shows today's date, where there is room for it.",
+    "failed": "Could not save. Try again.",
+    "maskPhones": "Hide phone numbers on screen",
+    "maskPhonesHint": "Staff screens show only the last four digits of a phone number. Tapping to call still dials the full number."
   }
 }

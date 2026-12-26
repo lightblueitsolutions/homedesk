@@ -495,6 +495,8 @@ select pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
   'direction', 'minus', 'amount', '60', 'reason', 'Wrong price', 'request_key', pg_temp.k()));
 select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-970121', 'refund', 'cash', '60', '{"reason": "x"}')),
   'points_refund_first', 'review B2: a cash refund of a bill paid with points is refused');
+select is((select row(g.money, g.other) from app.money_give_back_split(:tenant_a, pg_temp.job('LS-970121'), 60) g), row(0::numeric, 60::numeric),
+  'and it is not counted as money to give back');
 rollback to savepoint guard;
 -- A lower delivery fee gives points back the same way.
 select pg_temp.new_job('LS-970122', (select c2 from rv), '50');
