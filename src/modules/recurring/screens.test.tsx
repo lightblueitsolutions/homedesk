@@ -602,14 +602,14 @@ describe("on other pages", () => {
     const { unmount } = render(<MaxMonthsPanel months={12} canEdit save={save} />);
     const box = screen.getByLabelText(/^Longest time, in months/);
     fireEvent.change(box, { target: { value: "61" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save longest time" }));
     expect((await screen.findByRole("alert")).textContent).toContain("from 1 to 60");
     fireEvent.change(box, { target: { value: "6" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save longest time" }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(args(save)[0]).toBe(6);
     unmount();
     render(<MaxMonthsPanel months={12} canEdit={false} save={save} />);
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save longest time" })).toBeNull();
   });
 });

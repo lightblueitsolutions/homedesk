@@ -180,6 +180,8 @@ test("Order rules: the cancel time and the completion rule each save on their ow
   const { ctx, page } = await ownerPage(browser, baseURL!);
   try {
     await page.goto("/settings/jobs");
+    // The section that shows last is there, so the count below looks at the whole page.
+    await expect(page.getByRole("button", { name: "Save longest time" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
     await page.getByRole("textbox", { name: "Time" }).fill("4:15 AM");
     await page.getByRole("button", { name: "Save cancel time" }).click();

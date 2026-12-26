@@ -348,7 +348,7 @@
     "hint": "How long a recurring order may run before the customer is asked again.",
     "maxMonths": "Longest time, in months",
     "maxMonthsHint": "From 1 to 60. It counts for new recurring orders and for a new last day; those already running keep theirs.",
-    "save": "Save"
+    "save": "Save longest time"
   },
   "errors": {
     "not_signed_in": "Please sign in again.",
