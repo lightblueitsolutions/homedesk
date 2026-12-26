@@ -163,6 +163,8 @@ export interface Sheet {
     is_number_pending: boolean;
     is_deferred: boolean;
     defer_reason: string | null;
+    defer_reason_text?: string | null;
+    defer_offer?: string | null;
     call_back_on: string | null;
     trip_id: string | null;
     order_source: string;
@@ -331,6 +333,12 @@ export const ERROR_KEYS = [
   "category_name_invalid",
   "category_name_taken",
   "category_last_active",
+  // The order page's own actions and "Other" when keeping for later (DL-5901..5906).
+  "note_required",
+  "note_too_long",
+  "photo_in_use",
+  "photo_last_needed",
+  "defer_words_required",
   "failed",
 ] as const;
 export type JobsErrorKey = (typeof ERROR_KEYS)[number];

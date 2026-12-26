@@ -549,3 +549,68 @@ describe("Edit request (DL-5419)", () => {
     expect(screen.queryByRole("button", { name: "Edit request" })).toBeNull();
   });
 });
+
+describe("what the order page tells the people handling it (M4B)", () => {
+  const extras = {
+    flags: [{ flag_type_id: id(40), name: "Gate locked", tone: "danger" as const }],
+    notes: [],
+    removable_files: [id(50)],
+    is_customer_paying_delivery: false,
+    history: [],
+  };
+  it("shows the customer's flags", () => {
+    show(sheet(), { extras });
+    expect(screen.getByText("Gate locked")).toBeTruthy();
+  });
+  it("shows why an order is kept for later and what was offered", () => {
+    show(
+      sheet(
+        {},
+        {
+          is_deferred: true,
+          defer_reason: "other",
+          defer_reason_text: "Waiting for salary",
+          defer_offer: "Free delivery",
+          call_back_on: "2026-12-30",
+        },
+      ),
+    );
+    expect(screen.getByText("Other · Waiting for salary")).toBeTruthy();
+    expect(screen.getByText("Free delivery")).toBeTruthy();
+  });
+  it("offers to remove only a photo this person may take away, with a reason", async () => {
+    const removeFile = vi.fn(async () => ({ ok: true as const, data: null }));
+    const file = { purpose: "job_photo", file_name: "a.jpg", storage_path: "x", at: "" };
+    show(
+      sheet({
+        files: [
+          { ...file, id: id(50) },
+          { ...file, id: id(51) },
+        ],
+      }),
+      {
+        extras,
+        actions: { ...actionsOf(), removeFile },
+      },
+    );
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    const box = screen.getByRole("dialog");
+    fireEvent.change(within(box).getByRole("textbox"), { target: { value: "Wrong order" } });
+    await act(async () => fireEvent.click(within(box).getByRole("button", { name: "Remove" })));
+    expect(removeFile).toHaveBeenCalledWith(
+      { attachmentId: id(50), reason: "Wrong order" },
+      expect.any(String),
+    );
+  });
+  it("tells staff about the extra charge only while no delivery fee is on", () => {
+    const words = /Do not pay the driver any extra charge/;
+    const { unmount } = show(sheet({}, { external_driver_id: id(30) }), { extras });
+    expect(screen.getByText(words)).toBeTruthy();
+    unmount();
+    show(sheet({}, { external_driver_id: id(30) }), {
+      extras: { ...extras, is_customer_paying_delivery: true },
+    });
+    expect(screen.queryByText(words)).toBeNull();
+  });
+});

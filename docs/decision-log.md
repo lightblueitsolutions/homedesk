@@ -8151,6 +8151,55 @@ Decision: The press is kept and acts once, as soon as the page can. The same sma
 Decided by: Builder (asked for by the lead of the finish plan)
 Tier: B · Affects: every button; src/core/ui/early-input.ts, src/app/globals.css · Supersedes: the last sentence of DL-3000 ("Not covered: switches and buttons") and "Only switches" in DL-5505: any other button keeps its press too, and lets it go when the page has changed by its turn
 
+## DL-5901 · 26 Dec 2026
+
+Question: Phase 1 section 7.4 promises internal notes on an order. Who reads and writes them, and can one be taken away?
+Decision: Everyone who may see the order reads its notes and may add one, up to 1,000 characters, at the desk and on the phone. A note is never changed. Its writer may remove it within 24 hours; the Super Admin and the manager of the branch may remove any. Removing asks for a reason and moves the note to the recycle bin list; the order's history tells who wrote, who removed and why, without the words of the note. The customer never sees a note. When a customer's details are erased, the words of the notes on their orders go too.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: public.job_notes, public.order_action, public.job_extras, order page, field order page · Supersedes: none
+
+## DL-5902 · 26 Dec 2026
+
+Question: The history of an order named what changed, not from what to what. The activity log leaves typed words out on purpose. How is the full history of sections 7.4 and 7.8 shown?
+Decision: The old and the new words of what is needed, the time asked for, the note on a proof and the workspace's own details are kept beside the order, not in the activity log, and only for people who may see the order. The history on the order page is one list, newest at the end: stages, edits with old and new value, people put on and taken off, notes, files, messages, payments. Payment lines, a payment that was less than the bill, and photos of the bill show only to those who may see the order's money. These rows cannot be changed or deleted; erasing a customer's details blanks the words, the reasons typed for taking a note or a photo away included, and keeps the fact; a change made after that keeps no words. Changes made before this went live show that a part was changed, without the words, because they were never kept. What is needed stays readable on the order itself after an erase, as before (DL-077).
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: public.job_value_changes, app.job_history_rows, order page · Supersedes: none
+
+## DL-5903 · 26 Dec 2026
+
+Question: Who sees a customer's flags, such as "Difficult address", while handling an order?
+Decision: Everyone who may see the order, at the top of the order page and of the driver's page. Flags that were taken off or switched off do not show.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-01 · Affects: public.job_extras, order page, field order page · Supersedes: none
+
+## DL-5904 · 26 Dec 2026
+
+Question: An order kept for later kept its reason and offer, but no page showed them, and "Other" could be chosen without a word. What now?
+Decision: The order page says why the order is kept, the words typed, and the offer that was made. "Other" needs words, on the screen and in the database.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: app.jobs_create_entry, New entry, order page · Supersedes: none
+
+## DL-5905 · 26 Dec 2026
+
+Question: Who may take a wrong photo off an order (section 7.9)?
+Decision: The person who added it, while the order is still open; after that the manager of the branch for as long as they may correct a finished order, and the Super Admin at any time; on a cancelled order both, at any time. A reason is needed, and it stays out of the activity log. A photo that one of the order's details uses is refused. So is the only photo that a completed order's proof or an approved check rests on: the right one is added first. The file is only marked as removed and stands in the recycle bin list, so it can be found again until the clean-up rule of the company deletes it.
+Decided by: Builder
+Tier: C (compliance data) · Card: TC-P22M4-01 · Affects: public.order_action, order page · Supersedes: none
+
+## DL-5906 · 26 Dec 2026
+
+Question: Where does "Do not pay the driver any extra charge" stand?
+Decision: On the delivery slip, on the dispatch page and at the end of the dispatch message, when the driver is from outside and the customer pays no delivery fee. When a delivery fee is on the order, the customer does pay for the delivery, so the line is left out everywhere.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: app.job_customer_pays_delivery, app.msg_open_template, delivery slip, dispatch page · Supersedes: none
+
+## DL-5907 · 26 Dec 2026
+
+Question: An outside driver has no sign-in, so there is nothing to follow on a map, yet the dispatch message promised it. What does the message say?
+Decision: For an outside driver the sentence with the tracking link is left out, and the driver's own name stands where a member of staff's name would.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: app.msg_open_template · Supersedes: none
+
 ## DL-5935 · 26 Dec 2026
 
 Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?
