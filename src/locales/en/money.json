@@ -219,6 +219,8 @@
     "title": "Day-end close",
     "openDay": "Closing {day}",
     "closedDay": "{day} is closed",
+    "closedToday": "Today is closed",
+    "countsFor": "Money recorded now counts for {day}.",
     "behind": "This is an earlier day. Its expected cash is what was recorded that day; money recorded now counts for today.",
     "checklist": "Confirm the day",
     "outWithStaff": "Orders still out with staff: {count}",

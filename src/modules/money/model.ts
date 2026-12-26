@@ -524,6 +524,18 @@ export interface DayClosePreview {
   recent_closes: Array<{ day: string; difference: number }>;
 }
 
+/**
+ * The day the close page opens on when none was chosen (DL-5711): the first day still to close, but
+ * never a day to come. Once today is closed that is today itself, shown as closed.
+ */
+export async function openDayClose(
+  read: (day: string | null) => Promise<DayClosePreview | null>,
+  day: string | null,
+): Promise<DayClosePreview | null> {
+  const p = await read(day);
+  return p && day === null && p.day > p.today ? read(p.today) : p;
+}
+
 /** The groups a person confirms one by one before a day closes (docs/bills-and-day-close.md). */
 export const DAY_GROUPS = [
   "orders",

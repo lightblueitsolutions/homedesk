@@ -111,6 +111,9 @@ export function DayCloseScreen({
   };
 
   const day = formats.day;
+  // A day to come cannot be closed, so it is never offered (DL-5711).
+  const lastDay = p && p.open_day > p.today ? p.today : (p?.open_day ?? "");
+  const isTodayClosed = Boolean(p?.closed) && p?.day === p?.today;
   const c = p?.checklist ?? {};
   const expected = Number(c.expected_desk_cash ?? 0);
   const countedOk = /^0+(\.0{1,2})?$/.test(counted.trim()) || parseAmount(counted) !== null;
@@ -168,9 +171,9 @@ export function DayCloseScreen({
             <Input
               type="date"
               value={p.day}
-              max={p.open_day}
+              max={lastDay}
               onChange={(e) => {
-                if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))
+                if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && e.target.value <= lastDay)
                   void choose(branchId, e.target.value);
               }}
             />
@@ -188,10 +191,15 @@ export function DayCloseScreen({
       ) : (
         <>
           <h2 ref={heading} tabIndex={-1} className="money-big">
-            {p.closed
-              ? t("money.close.closedDay", { day: day(p.day) })
-              : t("money.close.openDay", { day: day(p.day) })}
+            {isTodayClosed
+              ? t("money.close.closedToday")
+              : p.closed
+                ? t("money.close.closedDay", { day: day(p.day) })
+                : t("money.close.openDay", { day: day(p.day) })}
           </h2>
+          {isTodayClosed ? (
+            <p className="money-muted">{t("money.close.countsFor", { day: day(p.open_day) })}</p>
+          ) : null}
           {p.closed || errors.includes("failed") ? <MoneyErrors errors={errors} /> : null}
           {!p.closed && p.day < p.today ? (
             <p className="money-note money-note--bad">{t("money.close.behind")}</p>
@@ -315,7 +323,7 @@ export function DayCloseScreen({
                 {t("money.close.closeButton", { day: day(p.day) })}
               </ActionButton>
             </form>
-          ) : p.open_day !== p.day ? (
+          ) : p.open_day <= p.today && p.open_day !== p.day ? (
             <Button
               variant="secondary"
               disabled={loading}

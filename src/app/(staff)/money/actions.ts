@@ -9,6 +9,7 @@ import { serverKeyClient, userClient } from "@/core/auth/supabase";
 import {
   errorKeysFrom,
   isDay,
+  openDayClose,
   isUuid,
   parseAmount,
   type Attempt,
@@ -181,10 +182,11 @@ export async function loadDayClose(input: unknown): Promise<DayClosePreview | nu
   const a = asRecord(input);
   if (!a || !isUuid(a.branchId)) return null;
   if (a.day !== null && a.day !== undefined && !isDay(a.day)) return null;
-  return read<DayClosePreview>("money_day_close_preview", {
-    p_branch_id: a.branchId,
-    p_day: a.day ?? null,
-  });
+  return openDayClose(
+    (day) =>
+      read<DayClosePreview>("money_day_close_preview", { p_branch_id: a.branchId, p_day: day }),
+    isDay(a.day) ? a.day : null,
+  );
 }
 
 // ---------------------------------------------------------------- the bill

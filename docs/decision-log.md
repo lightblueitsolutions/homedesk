@@ -7436,6 +7436,13 @@ Decision: Pay Later is followed order by order. Money that comes in, and a write
 Decided by: Ibrahim (approved on 26 Dec 2026, card cmsg_018iPxArNKZrka8CPzWioQG1ABjLQhvQsQQZrbvxYUvbvL, first line), after reviews of the same day. Before this the customer's whole balance was used, so one order's payment or write-off could clear another order's debt and be given back as well.
 Tier: C (money) · Card: TC-P22M3-06 · Affects: cancelling, payment corrections, refunds, points and prepaid give-back, Balance due · Supersedes: DL-704 and DL-705 on how much is taken off, nothing else
 
+## DL-5711 · 26 Dec 2026
+
+Question: Once today was closed, the day-end close page opened on tomorrow, with a Close button that could only answer "That day has not started yet." What should it show?
+Decision: Today, as "Today is closed", with the figures that were kept and one line that says which day money recorded now counts for. A day to come is never offered: not by the page, not by a button, not by the date box. When several earlier days are still open, the page opens on the first of them, as before. Only the screen changes; the database refused such a close already.
+Decided by: Builder (part of the approved day-end close)
+Tier: C (money screen) · Card: TC-P22M3-04 · Affects: Day-end close page · Supersedes: none
+
 ## DL-5721 · 26 Dec 2026
 
 Question: How does a location close its day?
