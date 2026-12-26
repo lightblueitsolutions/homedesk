@@ -2,6 +2,7 @@
 // rows), so the person maps columns and sees a preview before anything is sent. The server checks
 // every row again. No library: CSV reuses the customers import's reader, and an .xlsx file is a zip
 // of XML parts that the browser unzips itself (DecompressionStream, Chrome and Safari).
+import { columnIndex, decodeXml, textOf, unzip } from "@/core/files/zip";
 import { esc, parseCsv } from "@/modules/customers/lib/csv";
 import { normalisePhone, isCompleteMobile } from "@/modules/customers/lib/phone";
 
@@ -234,101 +235,6 @@ export function buildLeadErrorCsv(
 
 // ------------------------------------------------------------------------------------ xlsx
 
-/** The files inside a zip, by name, as raw bytes (stored or deflated entries). */
-export async function unzip(buf: ArrayBuffer): Promise<Map<string, Uint8Array>> {
-  const bytes = new Uint8Array(buf);
-  const view = new DataView(buf);
-  // End of central directory: signature 0x06054b50, searched from the end (comment up to 64 KB).
-  let eocd = -1;
-  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i -= 1) {
-    if (view.getUint32(i, true) === 0x06054b50) {
-      eocd = i;
-      break;
-    }
-  }
-  if (eocd < 0) throw new Error("not_a_zip");
-  const count = view.getUint16(eocd + 10, true);
-  let p = view.getUint32(eocd + 16, true);
-  const out = new Map<string, Uint8Array>();
-  const decoder = new TextDecoder();
-  for (let n = 0; n < count; n += 1) {
-    if (view.getUint32(p, true) !== 0x02014b50) throw new Error("bad_zip");
-    const method = view.getUint16(p + 10, true);
-    const size = view.getUint32(p + 20, true);
-    const nameLen = view.getUint16(p + 28, true);
-    const extraLen = view.getUint16(p + 30, true);
-    const commentLen = view.getUint16(p + 32, true);
-    const local = view.getUint32(p + 42, true);
-    const name = decoder.decode(bytes.subarray(p + 46, p + 46 + nameLen));
-    p += 46 + nameLen + extraLen + commentLen;
-    if (
-      !/^xl\/(sharedStrings\.xml|workbook\.xml|worksheets\/sheet\d+\.xml|_rels\/workbook\.xml\.rels)$/.test(
-        name,
-      )
-    )
-      continue;
-    const lNameLen = view.getUint16(local + 26, true);
-    const lExtraLen = view.getUint16(local + 28, true);
-    const start = local + 30 + lNameLen + lExtraLen;
-    const raw = bytes.subarray(start, start + size);
-    if (method === 0) out.set(name, raw);
-    else if (method === 8) out.set(name, await inflateRaw(raw));
-    else throw new Error("zip_method");
-  }
-  return out;
-}
-
-async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
-  const source = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(data);
-      controller.close();
-    },
-  });
-  const out = source.pipeThrough(
-    new DecompressionStream("deflate-raw") as unknown as ReadableWritablePair<
-      Uint8Array,
-      Uint8Array
-    >,
-  );
-  const chunks: Uint8Array[] = [];
-  const reader = out.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-  }
-  const all = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
-  let p = 0;
-  for (const c of chunks) {
-    all.set(c, p);
-    p += c.length;
-  }
-  return all;
-}
-
-const decodeXml = (s: string) =>
-  s.replace(/&(lt|gt|amp|quot|apos|#\d+|#x[0-9a-fA-F]+);/g, (_, e: string) => {
-    if (e === "lt") return "<";
-    if (e === "gt") return ">";
-    if (e === "amp") return "&";
-    if (e === "quot") return '"';
-    if (e === "apos") return "'";
-    return String.fromCodePoint(e[1] === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
-  });
-
-/** The text of every <t> inside an element (rich text runs are joined). */
-const textOf = (xml: string) =>
-  [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => decodeXml(m[1] ?? "")).join("");
-
-/** Column letters of a cell reference ("C12") as a zero-based index. */
-function columnIndex(ref: string): number {
-  const letters = /^[A-Z]+/.exec(ref)?.[0] ?? "A";
-  let n = 0;
-  for (const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64);
-  return n - 1;
-}
-
 /** An Excel number as text the way a person typed it: no ".0", no exponent for phone numbers. */
 function numberText(v: string): string {
   const n = Number(v);
@@ -339,7 +245,11 @@ function numberText(v: string): string {
 
 /** The first worksheet of an .xlsx file as rows of text cells. Blank rows are skipped. */
 export async function parseXlsx(buf: ArrayBuffer): Promise<string[][]> {
-  const files = await unzip(buf);
+  const files = await unzip(buf, (name) =>
+    /^xl\/(sharedStrings\.xml|workbook\.xml|worksheets\/sheet\d+\.xml|_rels\/workbook\.xml\.rels)$/.test(
+      name,
+    ),
+  );
   const text = (name: string) => {
     const f = files.get(name);
     return f ? new TextDecoder().decode(f) : null;

@@ -5,7 +5,7 @@ Built only after the 25 Dec 2026 audit repairs are finished ("fix the repair and
 ## Phase 2 (DL-5304), in this order
 
 1. Reports with PDF and Excel downloads (step 11: report catalogue and custom report), large ones prepared in the background with the empty `export_jobs` table (audit PERF-01).
-2. Reconciliation, month-end statement and morning briefing (step 12).
+2. Month-end statement and morning briefing (step 12). Bill matching is built (DL-6000); its download comes with the reports work.
 3. Recurring orders (step 4).
 4. Incentive disputes and overrides, recurring incentive (step 7).
 5. Next-step panel (8), win-back list, scorecards and leaderboards (9).

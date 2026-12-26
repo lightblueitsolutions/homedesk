@@ -5,6 +5,12 @@
 - A switch pressed in the first moment after a page opens, before the page's code is running, did nothing and had to be pressed again. The press is now kept and the switch turns as soon as the page is ready (DL-5505).
 - On a computer, everything below the page title jumped up by 4 to 56 dots while the page started, so a press could land beside the button. The page now has its final layout from the start (DL-5505).
 
+## Bill matching (26 Dec 2026)
+
+- New page Money, Match bills: a Super Admin, Branch Manager or Cashier chooses a location, up to a year of dates and the bill list of the billing software (Excel .xlsx or CSV). It shows which bills match, where the amount differs, what is only on one side, what is repeated in the file and what could not be read. No bill and no order is changed (DL-6000).
+- The file stays on the person's own device. HomeDesk keeps the file's name and the bill number, amount and date of each line, for those who may match bills in that location (DL-6001).
+- What is unclear in a file is left unread and named, never guessed (DL-6002).
+
 ## Bills, balance due and the day-end close (26 Dec 2026)
 
 - Product deliveries: the office enters the bill before the order leaves; without a bill or "No invoice" it stays. In service workspaces the person who did the work still enters it before completing (DL-5701, DL-5702).
