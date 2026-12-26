@@ -14,7 +14,7 @@ import {
   Icon,
   Input,
   PageHeader,
-  RowToggle,
+  Toggle,
   Select,
   type Column,
 } from "@/core/ui";
@@ -181,9 +181,9 @@ export function WorkspacesScreen({
       key: "is_pending_leads_on",
       header: t("settings.workspaces.pendingLeads"),
       render: (w) => (
-        <RowToggle
+        <Toggle
           checked={w.is_pending_leads_on}
-          rowLabel={`${w.display_name}: ${t("settings.workspaces.pendingLeads")}`}
+          ariaLabel={`${w.display_name}: ${t("settings.workspaces.pendingLeads")}`}
           onChange={(n) => void patch(w, { is_pending_leads_on: n })}
         />
       ),
@@ -194,9 +194,9 @@ export function WorkspacesScreen({
       render: (w) =>
         w.is_pending_leads_on ? (
           <div className="settings-inline">
-            <RowToggle
+            <Toggle
               checked={w.is_pending_reminder_on}
-              rowLabel={`${w.display_name}: ${t("settings.workspaces.reminders")}`}
+              ariaLabel={`${w.display_name}: ${t("settings.workspaces.reminders")}`}
               onChange={(n) => void patch(w, { is_pending_reminder_on: n })}
             />
             {w.is_pending_reminder_on ? (
@@ -221,9 +221,9 @@ export function WorkspacesScreen({
       key: "is_verification_required",
       header: t("settings.workspaces.verification"),
       render: (w) => (
-        <RowToggle
+        <Toggle
           checked={w.is_verification_required}
-          rowLabel={`${w.display_name}: ${t("settings.workspaces.verification")}`}
+          ariaLabel={`${w.display_name}: ${t("settings.workspaces.verification")}`}
           onChange={(n) => void patch(w, { is_verification_required: n })}
         />
       ),
@@ -232,9 +232,9 @@ export function WorkspacesScreen({
       key: "is_advance_payment_default",
       header: t("settings.workspaces.advancePayment"),
       render: (w) => (
-        <RowToggle
+        <Toggle
           checked={w.is_advance_payment_default}
-          rowLabel={`${w.display_name}: ${t("settings.workspaces.advancePayment")}`}
+          ariaLabel={`${w.display_name}: ${t("settings.workspaces.advancePayment")}`}
           onChange={(n) => void patch(w, { is_advance_payment_default: n })}
         />
       ),
@@ -243,9 +243,9 @@ export function WorkspacesScreen({
       key: "is_active",
       header: t("settings.common.active"),
       render: (w) => (
-        <RowToggle
+        <Toggle
           checked={w.is_active}
-          rowLabel={`${w.display_name}: ${t("settings.common.active")}`}
+          ariaLabel={`${w.display_name}: ${t("settings.common.active")}`}
           onChange={(n) => void patch(w, { is_active: n })}
         />
       ),

@@ -20,6 +20,9 @@ export const NAV_ITEM_MODULES: Readonly<Record<string, SwitchableModule>> = {
   "settings-delivery-offers": "loyalty",
   // Membership packages and the prepaid balance are Loyalty & Offers too (Phase 3 module 2).
   "settings-memberships": "loyalty",
+  // Referrals and what promoters are paid for them, too (Phase 3 section 7).
+  "settings-referrals": "loyalty",
+  "earnings-promoter-pay": "loyalty",
   appointments: "appointments",
   // Campaign results and the points and voucher reports are Loyalty & Offers (Phase 3 module 7).
   "reports-points": "loyalty",
@@ -36,6 +39,8 @@ export const ROUTE_MODULES: ReadonlyArray<readonly [string, SwitchableModule]> =
   ["/settings/vouchers", "loyalty"],
   ["/settings/delivery-offers", "loyalty"],
   ["/settings/memberships", "loyalty"],
+  ["/settings/referrals", "loyalty"],
+  ["/earnings/promoter-pay", "loyalty"],
   ["/appointments", "appointments"],
   ["/reports/points", "loyalty"],
   ["/reports/vouchers", "loyalty"],

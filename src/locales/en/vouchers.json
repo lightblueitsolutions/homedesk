@@ -95,6 +95,21 @@
     "save": "Save voucher",
     "saved": "Saved."
   },
+  "tell": {
+    "label": "Tell the staff about this flash sale",
+    "hintAll": "Everybody gets an announcement when you save.",
+    "hintSome": "The staff of the {locs} above get an announcement when you save.",
+    "words": "What the staff read",
+    "wordsHint": "The voucher's name is the title. Change the words if you like.",
+    "what": "{what}.",
+    "min": "For a bill of {amount} or more.",
+    "code": "Code: {code}.",
+    "audience": "For: {audience}.",
+    "when": "{days}, {from} to {to}.",
+    "ends": "The sale ends on {date}.",
+    "done": "The staff have been told.",
+    "failed": "The voucher is saved, but the staff were not told. Send it from Announcements."
+  },
   "days": {
     "1": "Mon",
     "2": "Tue",
@@ -130,6 +145,25 @@
     "automatic": "Automatic",
     "vip": "VIP customer",
     "ends": "Ends {time}"
+  },
+  "gifts": {
+    "title": "Vouchers given",
+    "gave": "Given with this order",
+    "reason": {
+      "referral": "Welcome reward from {job}",
+      "late": "For the late delivery of {job}"
+    },
+    "here": {
+      "referral": "The customer was given {name} as a welcome reward with {job}.",
+      "late": "The customer was given {name} for the late delivery of {job}."
+    },
+    "code": "Code {code}",
+    "until": "Until {date}",
+    "minimumShort": "Bill of {amount} or more",
+    "tell": "Tell the customer on WhatsApp",
+    "message": "Hello, you have {offer} on your next order, until {date}.",
+    "minimum": "It is for a bill of {amount} or more.",
+    "useCode": "Tell us the code {code} when you order."
   },
   "vip": {
     "title": "VIP",

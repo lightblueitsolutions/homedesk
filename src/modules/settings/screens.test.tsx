@@ -5,7 +5,12 @@ import { createMemorySettingsRepository, sampleSettingsStore } from "./data/memo
 import { StagesScreen } from "./components/StagesScreen";
 import { WorkspacesScreen } from "./components/WorkspacesScreen";
 import { WorkspaceScreen, clockText, hhmm } from "./components/WorkspaceScreen";
-import { QuickEntryScreen, TransportScreen, VehiclesScreen } from "./components/screens";
+import {
+  CustomFieldsScreen,
+  QuickEntryScreen,
+  TransportScreen,
+  VehiclesScreen,
+} from "./components/screens";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
@@ -172,6 +177,45 @@ describe("settings screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(ownBike()?.getAttribute("aria-checked")).toBe("true"));
     await waitFor(() => expect(screen.queryByText("Own bike switched off.")).toBeNull());
+  });
+
+  it("a switch is announced by what it does, never as a picked row", async () => {
+    wrap(<TransportScreen />);
+    await screen.findByRole("switch", { name: "Own bike: Active" });
+    expect(screen.queryByRole("switch", { name: /Select row/ })).toBeNull();
+  });
+
+  it("custom fields: Add stands beside the workspace it adds to, and saving says so", async () => {
+    wrap(<CustomFieldsScreen />);
+    const add = await screen.findByRole("button", { name: "Add field" });
+    const bar = add.closest(".settings-toolbar") as HTMLElement;
+    expect(within(bar).getByLabelText("Workspace")).toBeTruthy();
+    expect(screen.getByText(/can be switched off, not deleted/)).toBeTruthy();
+    fireEvent.click(add);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Label|Name/), {
+      target: { value: "Gate code" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(within(dialog).getByRole("button", { name: /Saving/ })).toBeTruthy();
+    await screen.findByText("Gate code");
+    expect(screen.getAllByRole("status").some((n) => n.textContent === "Saved.")).toBe(true);
+    expect(document.querySelector(".hd-saved-tick")).toBeTruthy();
+  });
+
+  it("custom fields: without a working workspace it says what to do first", async () => {
+    const store = sampleSettingsStore();
+    store.workspaces = store.workspaces!.map((w) => ({ ...w, is_active: false }));
+    render(
+      <SettingsProvider repository={createMemorySettingsRepository(store)}>
+        <CustomFieldsScreen />
+      </SettingsProvider>,
+    );
+    const note = await screen.findByText(/Switch on a workspace first/);
+    expect(within(note).getByRole("link").getAttribute("href")).toBe("/settings/workspaces");
+    expect((screen.getByRole("button", { name: "Add field" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 
   it("vehicles: a duplicate number written another way is refused", async () => {

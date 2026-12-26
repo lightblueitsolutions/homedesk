@@ -79,6 +79,10 @@ language sql as $$ select pg_temp.count_of(p_board, p_key) - pg_temp.count_of((s
 -- before it, so a run in the first minutes after midnight still sees them as today's.
 \set sod 'date_trunc(''day'', now() at time zone ''Asia/Kolkata'') at time zone ''Asia/Kolkata'''
 
+-- The seed dates its orders on the day it ran. A run that passes midnight in India between the seed
+-- and this file would see them as yesterday's, so this file puts them on its own day.
+update public.jobs set requested_on = :today where tenant_id = :tenant_a and job_number in ('PD-900001', 'PD-900002');
+
 -- The pharmacy workspace gets a Verification stage (the company can add one in settings).
 insert into public.workspace_stages (tenant_id, workspace_id, name, tag, sort_order)
 values (:tenant_a, :ws_pd, 'Prescription check', 'verification', 5);
@@ -363,6 +367,23 @@ select is(pg_temp.sheet(:a_reception, :a_branch_child), null, 'nobody gets the s
 select is(pg_temp.sheet(:a_owner, :b_branch), null, 'nobody gets another company''s sheet');
 select is(pg_temp.sheet(:b_owner, :a_branch_parent), null, 'in either direction');
 select is(pg_temp.numbers(pg_temp.sheet(:b_owner, :b_branch)), 'TD-910001,TD-910002', 'company B sees its own sheet');
+
+-- ======================================================================== out now: also what is on its way (DL-6413)
+-- PD-910001 leaves with the driver. The order that is being done comes first, then the one on its way.
+select pg_temp.money_settle(:a_manager, pg_temp.job('PD-910001'));
+update public.jobs set stage_id = pg_temp.stage(:ws_pd, 'dispatched'), stage_changed_at = now(), dispatched_at = now()
+where id = pg_temp.job('PD-910001');
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, created_by)
+values (:tenant_a, pg_temp.job('PD-910001'), :a_field2, 'assigned', :a_manager);
+create temp table on_way as select pg_temp.board(:a_owner) as b;
+select is((select string_agg(x ->> 'job_number', ',' order by n)
+           from on_way, jsonb_array_elements(b -> 'out_now') with ordinality t(x, n)),
+          'PD-910002,PD-910001', 'out now also lists an order that has left and is on its way');
+select ok((select x ->> 'person_name' is not null and x -> 'point' = 'null'::jsonb
+           from on_way, jsonb_array_elements(b -> 'out_now') x where x ->> 'job_number' = 'PD-910001'),
+  'with who took it, and no place on the map until the phone sends one');
+select is((select string_agg(x ->> 'job_number', ',') from jsonb_array_elements(pg_temp.board(:b_owner) -> 'out_now') x),
+          'TD-910001', 'the other company''s list stays its own');
 
 select * from finish();
 rollback;

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isSmsConfigured } from "@/modules/sms/server/gateway";
-import type { LoyaltySettings, PointsCustomer, PointsForJob } from "../model";
+import type { LoyaltySettings, PointsCustomer, PointsEndingList, PointsForJob } from "../model";
 
 // Reads run as the signed-in person; the database decides what they may see (null = nothing).
 
@@ -35,6 +35,12 @@ export async function loadPointsCustomer(
 ): Promise<PointsCustomer | null> {
   const r = await db.rpc("points_customer", { p_customer_id: customerId });
   return r.error ? null : ((r.data as PointsCustomer | null) ?? null);
+}
+
+/** Who loses points within 7 days; null for people who may not see every customer's points. */
+export async function loadPointsEnding(db: SupabaseClient): Promise<PointsEndingList | null> {
+  const r = await db.rpc("points_expiring");
+  return r.error ? null : ((r.data as PointsEndingList | null) ?? null);
 }
 
 export async function loadPointsForJob(

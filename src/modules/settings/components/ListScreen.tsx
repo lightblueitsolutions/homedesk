@@ -2,8 +2,10 @@
 
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { t } from "@/core/i18n";
 import {
+  ActionButton,
   Button,
   Card,
   DataTable,
@@ -12,10 +14,10 @@ import {
   Icon,
   Input,
   PageHeader,
+  SavedSignal,
   Select,
   Toggle,
   ToggleList,
-  RowToggle,
   type Column,
 } from "@/core/ui";
 import {
@@ -117,6 +119,7 @@ export function ListScreen({
   const [branchOn, setBranchOn] = useState<Record<string, boolean>>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const [linksTick, setLinksTick] = useState(0);
   const linkTable = config.links?.table;
@@ -152,12 +155,14 @@ export function ListScreen({
     })();
   }, [config.fields, workspaceId, repo]);
 
+  const noWorkspace = config.scope === "workspace" && !workspaceId;
   const activeBranches = branches.rows.filter((b) => b.is_active);
   const blocked = config.addBlocked?.(rows) ?? null;
 
   const openForm = (row: Row | null) => {
     setEditing(row);
     setProblem(null);
+    setSaved(false);
     const base = row ? (config.fromRow ? config.fromRow(row) : { ...row }) : { ...config.defaults };
     setValues(base);
     const on: Record<string, boolean> = {};
@@ -174,6 +179,7 @@ export function ListScreen({
   };
 
   const save = async () => {
+    if (busy) return;
     for (const f of config.fields) {
       if (f.showIf && !f.showIf(values)) continue;
       const v = values[f.key];
@@ -201,6 +207,7 @@ export function ListScreen({
         if (config.links) await saveLinks(repo, config.links.table, created.id, branchOn);
       }
       setOpen(false);
+      setSaved(true);
       await reload();
       setLinksTick((n) => n + 1);
     } catch (e) {
@@ -248,10 +255,10 @@ export function ListScreen({
       key: "__active",
       header: t("settings.common.active"),
       render: (r: Row) => (
-        <RowToggle
+        <Toggle
           checked={Boolean(r[config.activeKey ?? "is_active"])}
           onChange={(n) => void toggleActive(r, n)}
-          rowLabel={String(r.name ?? r.label ?? r.id)}
+          ariaLabel={`${String(r.name ?? r.label ?? r.id)}: ${t("settings.common.active")}`}
         />
       ),
     },
@@ -272,28 +279,34 @@ export function ListScreen({
 
   return (
     <div className="settings-page">
-      <PageHeader
-        title={t(config.titleKey)}
-        breadcrumbs={[t(config.breadcrumbKey)]}
-        tabs={tabs}
-        actions={
-          <Button
-            variant="primary"
-            icon={<Icon name="plus" />}
-            disabled={Boolean(blocked)}
-            onClick={() => openForm(null)}
-          >
-            {t(config.addKey)}
-          </Button>
-        }
-      />
-      {config.scope === "workspace" ? (
-        <WorkspacePicker
-          workspaces={activeWorkspaces}
-          value={workspaceId}
-          onChange={setWorkspaceId}
-        />
+      <PageHeader title={t(config.titleKey)} breadcrumbs={[t(config.breadcrumbKey)]} tabs={tabs} />
+      {/* Add stands with its list, also on a wide screen: the top bar is too far from it. */}
+      <div className="settings-toolbar">
+        {config.scope === "workspace" ? (
+          <WorkspacePicker
+            workspaces={activeWorkspaces}
+            value={workspaceId}
+            onChange={setWorkspaceId}
+          />
+        ) : null}
+        <Button
+          variant="primary"
+          icon={<Icon name="plus" />}
+          disabled={Boolean(blocked) || noWorkspace}
+          onClick={() => openForm(null)}
+        >
+          {t(config.addKey)}
+        </Button>
+      </div>
+      {noWorkspace && !workspaces.loading ? (
+        <p className="settings-note">
+          {t("settings.common.noWorkspace")}{" "}
+          <Link href="/settings/workspaces" className="hd-focusable">
+            {t("settings.nav.workspaces")}
+          </Link>
+        </p>
       ) : null}
+      <p className="settings-note">{t("settings.common.offNotDeleted")}</p>
       {blocked ? <p className="settings-note">{t(blocked)}</p> : null}
       {error || workspaces.error ? (
         <p role="alert" className="settings-error">
@@ -306,6 +319,7 @@ export function ListScreen({
         </p>
       ) : null}
       <Card flush>
+        <SavedSignal show={saved} />
         <div className="settings-table">
           <DataTable
             columns={columns}
@@ -325,9 +339,9 @@ export function ListScreen({
             <Button variant="secondary" onClick={() => setOpen(false)}>
               {t("settings.common.cancel")}
             </Button>
-            <Button variant="primary" disabled={busy} onClick={() => void save()}>
+            <ActionButton variant="primary" doneLabel={false} busy={busy} onAction={save}>
               {t("settings.common.save")}
-            </Button>
+            </ActionButton>
           </>
         }
       >

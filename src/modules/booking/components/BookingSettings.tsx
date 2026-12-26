@@ -104,6 +104,7 @@ function BranchCard({
   const [madeAt, setMadeAt] = useState(branch.link?.code_made_at ?? null);
   const [wsIds, setWsIds] = useState<string[]>(branch.link?.workspace_ids ?? []);
   const [ahead, setAhead] = useState(String(branch.link?.booking_ahead_days ?? 14));
+  const [photosOn, setPhotosOn] = useState(branch.link?.photos_on ?? false);
   const [limit, setLimit] = useState(String(branch.link?.daily_limit_per_mobile ?? 3));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<BookingErrorKey | null>(null);
@@ -135,6 +136,7 @@ function BranchCard({
       workspaceIds: wsIds,
       aheadDays: a,
       dailyLimit: l,
+      photosOn,
     });
     setBusy(false);
     if (r.ok) {
@@ -203,6 +205,13 @@ function BranchCard({
         onChange={setOn}
         label={t("booking.settings.branchOn")}
         hint={t("booking.settings.branchOnHint")}
+      />
+      <Toggle
+        checked={photosOn}
+        disabled={busy}
+        onChange={setPhotosOn}
+        label={t("booking.settings.photosOn")}
+        hint={t("booking.settings.photosOnHint")}
       />
       <div className="bk-group">
         <p className="bk-label">{t("booking.settings.workspaces")}</p>

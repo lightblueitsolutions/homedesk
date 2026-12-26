@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { requireStaff } from "@/core/auth/access";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
+import { AiCanDo } from "@/modules/ai-assistant/components/AiCanDo";
 import { AiActivityTable } from "@/modules/ai-assistant/components/AiActivityTable";
 import { AiSwitch, CopyLink, DisconnectButton } from "@/modules/ai-assistant/components/AiForms";
 import {
@@ -105,6 +106,10 @@ export default async function MyAiAssistantPage({ searchParams }: { searchParams
             </div>
           </Card>
         ) : null}
+
+        <div className="aia-wide">
+          <AiCanDo />
+        </div>
 
         <div className="aia-wide">
           <Card

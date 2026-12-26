@@ -499,14 +499,27 @@ select ok((select s ->> 'token' from share) ~ '^[A-Za-z0-9_-]{43}$', 'Share wall
 select is((select count(*)::int from public.wallet_share_links where token_hash = app.auth_hash_token((select s ->> 'token' from share))), 1,
   'only its fingerprint is kept');
 select is((select s ->> 'mobile' from share), '+919811100071', 'the server gets the number for the WhatsApp link');
+-- Free delivery: one with no end, one until tomorrow, and two that count no more (DL-6416).
+insert into public.free_delivery_entitlements (tenant_id, customer_id, workspace_ids, ends_at, reason, request_key, created_by, created_at, removed_at, removed_by, removed_reason)
+select :tenant_a, (select c1 from mc), array[w::uuid], e, 'Test', gen_random_uuid(), :a_owner, now() - interval '3 days', r,
+       case when r is not null then :a_owner::uuid end, case when r is not null then 'Test' end
+from (values ('d1a00000-0000-4000-8000-000000000001', null::timestamptz, null::timestamptz),
+             ('d1a00000-0000-4000-8000-000000000002', now() + interval '1 day', null),
+             ('d1a00000-0000-4000-8000-000000000002', now() - interval '1 day', null),
+             ('d1a00000-0000-4000-8000-000000000001', null, now())) f(w, e, r);
 create temp table page as select public.wallet_shared((select s ->> 'token' from share)) as p;
 select is((select p ->> 'state' from page), 'ok', 'the link opens the page');
 select is((select p ->> 'name' from page), 'Meera', 'with the customer''s first name only');
 select is((select (p ->> 'prepaid_balance')::numeric from page), 400.00::numeric, 'the prepaid balance');
 select is((select jsonb_array_length(p -> 'memberships') from page), 2, 'the live memberships');
 select is((select array(select jsonb_object_keys(p) order by 1) from page),
-  array['company', 'currency', 'expires_at', 'free_delivery_until', 'memberships', 'name', 'pay_later', 'points',
+  array['company', 'currency', 'expires_at', 'free_delivery', 'free_delivery_until', 'memberships', 'name', 'pay_later', 'points',
         'prepaid_balance', 'state'], '[6.3] and nothing else');
+select is((select jsonb_agg(jsonb_build_object('w', f -> 'workspaces' ->> 0, 'n', f ->> 'ends_at' is null) order by f ->> 'ends_at' nulls first)
+           from page, jsonb_array_elements(p -> 'free_delivery') f),
+  (select jsonb_agg(jsonb_build_object('w', w.display_name, 'n', w.id = :ws_pd) order by w.id)
+   from public.workspaces w where w.id in (:ws_pd, :ws_ls)),
+  'free delivery with its workspaces, also the one with no end; ended and removed ones are not there');
 select is(public.wallet_shared((case when left((select s ->> 'token' from share), 1) = 'x' then 'y' else 'x' end)
   || substr((select s ->> 'token' from share), 2)) ->> 'state', 'not_found', 'a wrong code finds nothing');
 select is(public.wallet_shared('short') ->> 'state', 'not_found', 'nor a malformed one');

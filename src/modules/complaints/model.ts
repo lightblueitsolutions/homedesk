@@ -249,6 +249,14 @@ export const COMPLAINT_PHOTO_ACCEPT = Object.keys(COMPLAINT_PHOTO_EXTENSIONS).jo
 export const isAcceptedPhoto = (mime: string, size: number): boolean =>
   size > 0 && size <= COMPLAINT_PHOTO_MAX_BYTES && mime in COMPLAINT_PHOTO_EXTENSIONS;
 
+/** Why a picked file cannot be a complaint photo; null when it can. */
+export const photoRefusal = (file: { type: string; size: number }): "too_big" | "type" | null =>
+  file.size > COMPLAINT_PHOTO_MAX_BYTES
+    ? "too_big"
+    : isAcceptedPhoto(file.type, file.size)
+      ? null
+      : "type";
+
 export interface ComplaintPhoto {
   id: string;
   file_name: string | null;

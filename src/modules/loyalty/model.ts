@@ -134,6 +134,23 @@ export type EntryKind =
   | "reverse"
   | "correction_minus";
 
+/** Points that end within 7 days, and what is needed to remind the customer (DL-6418). */
+export interface PointsExpiring {
+  points: number;
+  on: string;
+  /** WhatsApp number, digits with the country code; null when there is none or it may not be seen. */
+  number: string | null;
+  /** The company's own words, filled in; null: the product's own words. */
+  text: string | null;
+  reminded_at: string | null;
+  reminded_by: string | null;
+}
+
+export interface PointsEndingList {
+  total: number;
+  customers: ({ id: string; name: string } & PointsExpiring)[];
+}
+
 export interface PointsCustomer {
   balance: number;
   available: number;
@@ -145,7 +162,7 @@ export interface PointsCustomer {
     expires_on: string | null;
     created_at: string;
   }[];
-  expiring: { points: number; on: string } | null;
+  expiring: PointsExpiring | null;
   entries: {
     id: string;
     kind: EntryKind;

@@ -16,6 +16,8 @@ import {
   saveVoucher,
   switchVoucher,
 } from "@/modules/vouchers/server/actions";
+import { loadAudience } from "@/modules/announcements/server/data";
+import { sendAnnouncement } from "@/modules/announcements/server/actions";
 import { VoucherScreen } from "@/modules/vouchers/ui/VoucherScreen";
 import "@/modules/vouchers/ui/vouchers.css";
 
@@ -35,10 +37,11 @@ export default async function VouchersSettingsPage() {
         <p>{t("vouchers.list.managersOnly")}</p>
       </>
     );
-  const [lists, money, named] = await Promise.all([
+  const [lists, money, named, audience] = await Promise.all([
     loadVoucherFormLists(db, me.tenantId),
     loadMoneySettings(db, me.tenantId),
     loadNamedMobiles(db, [...new Set(vouchers.flatMap((v) => v.named_customer_ids))]),
+    loadAudience(db),
   ]);
   return (
     <>
@@ -59,6 +62,7 @@ export default async function VouchersSettingsPage() {
           makeCoupons,
           downloadCodes: couponCodesCsv,
         }}
+        tellStaff={audience ? { audience, send: sendAnnouncement } : null}
       />
     </>
   );

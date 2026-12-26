@@ -145,3 +145,6 @@
   color: var(--brand-strong);
   font-weight: 600;
 }
+.pts-block {
+  display: block;
+}

@@ -15,13 +15,13 @@ import {
 } from "@/modules/jobs/direct-upload";
 import {
   COMPLAINT_PHOTO_ACCEPT,
-  COMPLAINT_PHOTO_MAX_BYTES,
-  isAcceptedPhoto,
+  photoRefusal,
   type ComplaintErrorKey,
   type ComplaintPhotos,
   type ComplaintsResult,
 } from "../model";
 import { ComplaintsErrors } from "./ComplaintsErrors";
+import { photoRefusalText } from "./photo-refusal";
 import "./complaints.css";
 
 export interface PhotoActions {
@@ -51,14 +51,14 @@ export function ComplaintPhotosPanel({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<ComplaintErrorKey[]>([]);
-  const [tooBig, setTooBig] = useState<string | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [reason, setReason] = useState("");
 
   const run = async (fn: () => Promise<ComplaintsResult<unknown>>) => {
     setBusy(true);
     setErrors([]);
-    setTooBig(null);
+    setRefused(null);
     const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
     setBusy(false);
     if (!r.ok) {
@@ -72,18 +72,9 @@ export function ComplaintPhotosPanel({
   const add = (file: File | undefined) => {
     if (input.current) input.current.value = "";
     if (!file) return;
-    if (file.size > COMPLAINT_PHOTO_MAX_BYTES) {
+    if (photoRefusal(file)) {
       setErrors([]);
-      setTooBig(
-        t("complaints.photos.tooBig", {
-          size: (file.size / (1024 * 1024)).toFixed(1),
-          mb: data.max_file_mb,
-        }),
-      );
-      return;
-    }
-    if (!isAcceptedPhoto(file.type, file.size)) {
-      setErrors(["file_type_invalid"]);
+      setRefused(photoRefusalText(file));
       return;
     }
     void run(() =>
@@ -170,9 +161,9 @@ export function ComplaintPhotosPanel({
         ) : !closed && data.photos.length >= data.max_photos ? (
           <p className="cmp-muted">{t("complaints.photos.full", { n: data.max_photos })}</p>
         ) : null}
-        {tooBig ? (
+        {refused ? (
           <p role="alert" className="cmp-error">
-            {tooBig}
+            {refused}
           </p>
         ) : null}
         {!removing ? <ComplaintsErrors errors={errors} /> : null}

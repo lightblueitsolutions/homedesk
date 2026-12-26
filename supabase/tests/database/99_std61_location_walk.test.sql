@@ -55,6 +55,14 @@ from o, public.payment_modes m where not o.is_done and m.tenant_id = :tenant_a a
 insert into public.voucher_uses (tenant_id, branch_id, voucher_id, job_id, customer_id, entry_kind, discount_amount, request_key, created_by)
 select :tenant_a, :a_branch_parent, v.id, o.id, o.customer_id, 'use', 5, gen_random_uuid(), :a_owner
 from o, (select id from public.vouchers where tenant_id = :tenant_a order by id limit 1) v where not o.is_done;
+-- A voucher given for a late delivery, still to be used, so the customer's gifts have something to show (DL-6419).
+with v as (
+  insert into public.vouchers (tenant_id, name, kind, value_amount, workspace_ids, branch_ids, how_applied, valid_from, valid_to, apply_role_ids, is_active, created_by)
+  select :tenant_a, 'Walk gift', 'flat_off', 41, (select array_agg(id) from public.workspaces where tenant_id = :tenant_a),
+         array[:a_branch_parent]::uuid[], 'staff_picks', now() - interval '1 day', now() + interval '30 days',
+         (select array_agg(id) from public.roles where tenant_id = :tenant_a), true, :a_owner returning id)
+insert into public.compensations (tenant_id, branch_id, job_id, customer_id, kind, voucher_id, late_minutes, status, decided_at)
+select :tenant_a, :a_branch_parent, o.id, o.customer_id, 'voucher', v.id, 30, 'given', now() from o, v where o.is_done;
 insert into public.attachments (tenant_id, job_id, purpose, storage_path, file_name, mime_type, size_bytes)
 select :tenant_a, o.id, 'job_photo', 'walk/' || o.id || '.jpg', 'walk.jpg', 'image/jpeg', 100 from o where not o.is_done;
 insert into public.branch_managers (tenant_id, branch_id, staff_id) values (:tenant_a, :a_branch_parent, :u_two);
@@ -325,7 +333,7 @@ select is((select string_agg(m.src, ' ' order by m.src) from (select distinct ar
           || 'reconciliation_uploads recurring_plans recycle_bin',
           'rows that no read shows (their table is walked above); all others do show without a limit');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'one'),
-          'customer_memberships_read (customer_memberships), pay_later_customer (jobs), pay_later_customer (payments), '
+          'customer_gifts (jobs), customer_memberships_read (customer_memberships), pay_later_customer (jobs), pay_later_customer (payments), '
           || 'points_customer (jobs), points_customer (point_entries), promoter_pay_list (jobs), promoter_pay_list '
           || '(promoter_pay_lines), promoter_pay_list (staff promoter pay)',
           'someone who works elsewhere is shown nothing of the clinic, except what follows a customer (DL-5244)');
@@ -340,9 +348,9 @@ select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'earnings' and area = 'earnings'),
           'driver_pay_job (driver_payouts), driver_pay_payouts (driver_payouts)', 'Staff pay off: only what an outside driver is paid, for whoever sends orders out');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'jobs' and area = 'jobs'),
-          'activity_log_page (jobs), activity_log_page (trips), dashboard_day (jobs), driver_pay_payouts (jobs), earnings_lines (jobs), '
-          || 'money_bills_to_check (jobs), money_day_close_preview (jobs), money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs)',
-          'Jobs off: only the order number beside a payment, points or pay, and on the day close (finished or not, DL-5721)');
+          'activity_log_page (jobs), activity_log_page (trips), customer_gifts (jobs), dashboard_day (jobs), driver_pay_payouts (jobs), earnings_lines (jobs), '
+          || 'money_bills_to_check (jobs), money_day_close_preview (jobs), money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs), vouchers_for_job (jobs)',
+          'Jobs off: only the order number beside a payment, points, a given voucher or pay, and on the day close (finished or not, DL-5721)');
 select is((select string_agg(who || ': ' || f || ' (' || src || ')', ', ' order by who, f, src) from shown
            where who = area and who in ('leads', 'field', 'messages', 'insights')),
           null, 'Leads, Field, Messages, Insights off: nothing');
