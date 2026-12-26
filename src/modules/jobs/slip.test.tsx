@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { PhoneMaskProvider } from "@/core/phone/PhoneMaskProvider";
+import { setBrowserPhoneMask } from "@/core/phone/mask";
 import { DeliverySlip, type SlipData } from "./components/DeliverySlip";
 import { FirstEntryForm, type EntryPayload } from "./components/FirstEntryForm";
 import { slipMapLink } from "@/modules/locate/model";
@@ -13,8 +15,8 @@ vi.mock("next/navigation", () => ({
 
 const formats = bindFormats(FALLBACK_REGIONAL);
 describe("slip helpers", () => {
-  it("says paid, collect with the balance, or amount not entered", () => {
-    expect(slipPayment(null)).toEqual({ kind: "not_entered" });
+  it("says paid, collect with the balance, amount not entered, or amount not shown", () => {
+    expect(slipPayment(null)).toEqual({ kind: "hidden" });
     expect(slipPayment({ grand_total: 0, paid: 0, balance_due: 0 })).toEqual({
       kind: "not_entered",
     });
@@ -362,5 +364,18 @@ describe("first entry", () => {
     await save();
     expect(errorOf(/^Requested/)).toContain("today or within 14 days");
     expect(errorOf(/^Call back on/)).toContain("call-back date");
+  });
+
+  it("keeps the full number on paper when the company hides numbers on screen (DL-3471)", () => {
+    const { container } = render(
+      <PhoneMaskProvider masked>
+        <DeliverySlip
+          formats={formats}
+          s={{ ...base, contactShared: true, mobile: "+919847012345" }}
+        />
+      </PhoneMaskProvider>,
+    );
+    setBrowserPhoneMask(false);
+    expect(container.textContent).toContain("+91 98470 12345");
   });
 });

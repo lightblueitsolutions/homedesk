@@ -1,6 +1,7 @@
 import { t } from "@/core/i18n";
 import type { Formats } from "@/core/regional/bound";
-import { formatDialNumber, telHref, type LocationKind, type SlipPayment } from "../model";
+import { formatPhone } from "@/core/phone";
+import { telHref, type LocationKind, type SlipPayment } from "../model";
 import { QrCode } from "./QrCode";
 
 export interface SlipData {
@@ -80,6 +81,11 @@ export function DeliverySlip({ s, formats }: { s: SlipData; formats: Formats }) 
               </span>
             ) : null}
           </>
+        ) : s.payment.kind === "hidden" ? (
+          <>
+            <strong>{t("jobs.slip.amountHidden")}</strong>
+            <span>{t("jobs.slip.amountHiddenNote")}</span>
+          </>
         ) : (
           <>
             <strong>{t("jobs.slip.notEntered")}</strong>
@@ -105,7 +111,8 @@ export function DeliverySlip({ s, formats }: { s: SlipData; formats: Formats }) 
         {mobile ? (
           <div>
             <dt>{t("jobs.slip.mobile")}</dt>
-            <dd className="jobs-slip__big jobs-slip__mono">{formatDialNumber(mobile)}</dd>
+            {/* In full even when the company hides numbers on screen: paper cannot call (DL-3471). */}
+            <dd className="jobs-slip__big jobs-slip__mono">{formatPhone(mobile)}</dd>
           </div>
         ) : null}
         {!s.contactShared && s.officePhone ? (

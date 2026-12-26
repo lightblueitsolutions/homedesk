@@ -1164,6 +1164,135 @@ try {
     `select count(*) from public.request_keys where request_key = '${k26}';`,
   );
   check(k26rows === "1", "one key record", k26rows);
+
+  // Race 27 (DL-5419): two walk-ins to one place turn out to be the same known customer, who has no
+  // address yet, at the same moment. Both orders keep the address, saved once.
+  const known27 = await one(
+    `insert into public.customers (tenant_id, name, mobile) values ('${tenantA}', 'Race Known', '+919811100927') returning id;`,
+  );
+  const walkIn = async (number) => {
+    const id = await one(
+      `insert into public.customers (tenant_id, name) values ('${tenantA}', 'Race Walk-in ${number}') returning id;`,
+    );
+    const job = await one(
+      `insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, is_number_pending, order_source,
+         needs_text, requested_on, stage_id, created_by, first_entry_by)
+       select '${tenantA}', 'd1b00000-0000-4000-8000-000000000001', s.workspace_id, 'PD-${number}', '${id}', true, 'phone', 'Race',
+         app.tenant_today('${tenantA}'), s.id, 'd1c00000-0000-4000-8000-000000000003', 'd1c00000-0000-4000-8000-000000000003'
+       from public.workspace_stages s
+       where s.workspace_id = 'd1a00000-0000-4000-8000-000000000001' and s.tag = 'new' order by s.sort_order limit 1
+       returning id;`,
+    );
+    await main.send(
+      `insert into public.customer_addresses (tenant_id, customer_id, address_text, pin_code) values ('${tenantA}', '${id}', '27 Race Road', '682020');
+       update public.jobs set address_id = (select a.id from public.customer_addresses a where a.customer_id = '${id}') where id = '${job}';`,
+    );
+    return job;
+  };
+  const w1 = await walkIn(950271);
+  const w2 = await walkIn(950272);
+  const number27 = (job) =>
+    jobsDoor(manager, "set_job_mobile", { job_id: job, mobile: "9811100927" });
+  const r27 = await hold(number27(w1), number27(w2));
+  check(r27.blocked, "race 27: the same number on a second order waits for the first");
+  check(!r27.bErr, "and is saved, not refused", r27.bErr?.message ?? "");
+  const n27 = await one(
+    `select count(distinct a.id) || ' ' || count(*) from public.jobs j join public.customer_addresses a on a.id = j.address_id
+     where j.id in ('${w1}', '${w2}') and a.customer_id = '${known27}';`,
+  );
+  check(n27 === "1 2", "both orders have the one saved address", n27);
+
+  // Race 28 (DL-5419): the known customer is joined to another one at that moment. The order goes to
+  // the one that is kept, never to the record that is gone.
+  const kept28 = await one(
+    `insert into public.customers (tenant_id, name) values ('${tenantA}', 'Race Kept') returning id;`,
+  );
+  const w3 = await walkIn(950281);
+  const r28 = await hold(
+    `update public.customers set status = 'merged', merged_into_customer_id = '${kept28}' where id = '${known27}';`,
+    number27(w3),
+  );
+  check(r28.blocked, "race 28: adding a number waits while its customer is joined to another");
+  check(!r28.bErr, "and is saved", r28.bErr?.message ?? "");
+  const n28 = await one(
+    `select (j.customer_id = '${kept28}' and a.customer_id = j.customer_id)::text from public.jobs j
+     join public.customer_addresses a on a.id = j.address_id where j.id = '${w3}';`,
+  );
+  check(n28 === "true", "the order and its address are with the customer that is kept", n28);
+
+  // Races 29 and 30 (DL-5419): the customer answers a location link, which holds the link and the address and
+  // then needs the order, while staff save the same order. The answer is never refused.
+  await main.send(
+    `update public.tenant_settings set is_location_link_on = true where tenant_id = '${tenantA}';`,
+  );
+  const link29 = async (code, job = w3) => {
+    await main.send(
+      `insert into public.location_requests (tenant_id, branch_id, job_id, address_id, customer_id, token_hash, channel, expires_at, attached_at)
+       select tenant_id, branch_id, id, address_id, customer_id, extensions.digest('${code}', 'sha256'), 'copy', now() + interval '1 hour', now()
+       from public.jobs where id = '${job}';`,
+    );
+    return `select public.locate_capture('${code}', '198.51.100.29'::inet, '{"latitude": 9.91, "longitude": 76.21}'::jsonb) ->> 'state';`;
+  };
+  const point29 = (code) =>
+    one(
+      `select captured_latitude::text from public.location_requests where token_hash = extensions.digest('${code}', 'sha256');`,
+    );
+
+  // 29: the driver completes with a note, which writes the order twice.
+  const code29 = "29".repeat(22);
+  const capture29 = await link29(code29);
+  const pid29 = await b.send("select pg_backend_pid();");
+  let err29 = null;
+  await a.send("begin;");
+  await a.send(`select 1 from public.jobs where id = '${w3}' for update;`);
+  await a.send(`update public.jobs set proof_note = 'Left at the gate' where id = '${w3}';`);
+  const answer29 = b.send(capture29).catch((e) => (err29 = e));
+  check(await waitsOnLock(pid29), "race 29: the customer's answer waits for the driver's save");
+  let driver29 = null;
+  await a
+    .send(`update public.jobs set needs_text = needs_text || '.' where id = '${w3}';`)
+    .catch((e) => (driver29 = e));
+  await a.send(driver29 ? "rollback;" : "commit;");
+  await answer29;
+  check(!driver29 && !err29, "and both are saved", (driver29 ?? err29)?.message ?? "");
+  check((await point29(code29)) === "9.910000", "with the customer's point");
+
+  // 30: the answer has the link and does not have the order yet when the desk sends a new link, changes the
+  // address, sets the point or adds the number. Taking the order and then waiting for the link would end in a deadlock.
+  // The number is a known customer's, so the order's address and its open link go to that customer.
+  const w4 = await walkIn(950301);
+  const deskActions = {
+    "sends a new link": `select public.locate_action('${manager}'::uuid, '198.51.100.9'::inet, 'new_link', '${JSON.stringify({ job_id: w4 })}'::jsonb) is not null;`,
+    "changes the address": jobsDoor(manager, "update_job_request", {
+      job_id: w4,
+      patch: { new_address: { address_text: "30 Race Road", pin_code: "682020" } },
+    }),
+    "sets the point": `select public.locate_action('${manager}'::uuid, '198.51.100.9'::inet, 'set_point', '${JSON.stringify({ job_id: w4, source: "pin", latitude: 9.92, longitude: 76.22 })}'::jsonb) is not null;`,
+    "adds the number": jobsDoor(manager, "set_job_mobile", { job_id: w4, mobile: "9811100927" }),
+  };
+  await b.send("select set_config('role', 'service_role', false);");
+  for (const [n30, [what, sql]] of Object.entries(deskActions).entries()) {
+    const code30 = `3${n30}`.repeat(22);
+    const capture30 = await link29(code30, w4);
+    await a.send("begin;");
+    await a.send(
+      `select 1 from public.location_requests where token_hash = extensions.digest('${code30}', 'sha256') for update;`,
+    );
+    let desk30 = null;
+    let answer30 = null;
+    const desk = b.send(sql).catch((e) => (desk30 = e));
+    await sleep(400);
+    await a.send(capture30).catch((e) => (answer30 = e));
+    await a.send(answer30 ? "rollback;" : "commit;");
+    await desk;
+    check(
+      !desk30 && !answer30,
+      `race 30: the desk ${what} while the customer answers, and both are saved`,
+      (answer30 ?? desk30)?.message ?? "",
+    );
+    check((await point29(code30)) === "9.910000", "with the customer's point");
+  }
+  await b.send("reset role;");
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

@@ -1,8 +1,10 @@
 # Google Play Console answers (HomeDesk Driver)
 
 Copy these into Play Console. Re-check them if the app changes. Privacy policy URL:
-`https://homedesk-gray.vercel.app/privacy` (use your own domain once HomeDesk has one; set
-`PRIVACY_CONTACT_EMAIL` in Vercel first so the page shows a contact address).
+`https://homedesk-gray.vercel.app/privacy` (use your own domain once HomeDesk has one; the page is
+the shared HomeDesk privacy notice, with a section on the driver app's location. Google Play
+expects the policy to name a privacy contact: it is still "to be added in the final version" on
+that page, so the lawyer-checked version must be live before you submit).
 
 ## App content > Data safety
 

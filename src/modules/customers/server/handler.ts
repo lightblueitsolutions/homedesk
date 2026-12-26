@@ -5,6 +5,7 @@
 import type { CustomersServer } from "../data/supabase";
 import { CustomersError, LAST_JOB_FILTERS, SORTS } from "../types";
 import { MAX_IMPORT_ROWS, type ImportRow } from "../lib/csv";
+import { maySetting } from "@/core/permissions/settings-access";
 
 export interface Who {
   tenantId: string;
@@ -260,7 +261,7 @@ export async function handleCustomers(
       case "flagTypes":
         return out(200, { rows: await repo.flagTypes() });
       case "saveFlagType": {
-        if (!allowed(who, "access.manage_settings")) return out(403, { error: "forbidden" });
+        if (!maySetting(who, "customer_flags", "manage")) return out(403, { error: "forbidden" });
         const input = pick(body.input, FLAG_TYPE_FIELDS);
         if (!input || !text(input.name, 60) || (input.id !== undefined && !isId(input.id)))
           return bad();
@@ -304,8 +305,10 @@ export async function handleCustomers(
         const rows = body.rows;
         if (!Array.isArray(rows) || rows.length > MAX_IMPORT_ROWS || !rows.every(obj)) return bad();
         if (typeof body.dryRun !== "boolean") return bad();
+        const branchId = body.branchId ?? null;
+        if (branchId !== null && !isId(branchId)) return bad();
         return out(200, {
-          result: await repo.importRows(rows as unknown as ImportRow[], body.dryRun),
+          result: await repo.importRows(rows as unknown as ImportRow[], body.dryRun, branchId),
         });
       }
       default:

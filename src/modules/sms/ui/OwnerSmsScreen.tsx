@@ -2,6 +2,7 @@
 
 import { Badge, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { displayPhone, isPhoneMaskOn } from "@/core/phone";
 import { isLow, maskMobile, type SmsCredits, type SmsMessage } from "../model";
 import { EntryList } from "./EntryList";
 import "./sms.css";
@@ -67,7 +68,8 @@ export function OwnerSmsScreen({
                   <li key={m.id} className="sms-row">
                     <div className="sms-row__main">
                       <span className="sms-row__title">
-                        {t(`sms.events.${m.event}`)} · {maskMobile(m.toMobile)}
+                        {t(`sms.events.${m.event}`)} ·{" "}
+                        {isPhoneMaskOn() ? displayPhone(m.toMobile) : maskMobile(m.toMobile)}
                       </span>
                       <span>{m.bodyShown}</span>
                       <span className="sms-muted">

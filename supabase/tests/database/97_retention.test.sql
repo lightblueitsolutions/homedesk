@@ -179,7 +179,8 @@ select is((select new_values ->> 'location_rows_deleted' from public.activity_lo
 select is((select actor_kind from public.activity_log
            where tenant_id = :tenant_a and action = 'platform.retention.run' order by created_at desc, id desc limit 1),
           'system', 'the summary is written by the system');
-select is((select count(*)::int from public.activity_log where tenant_id = :tenant_b and action = 'platform.retention.run'), 1,
+select is((select count(*)::int from public.activity_log where tenant_id = :tenant_b and action = 'platform.retention.run'
+             and created_at = now()), 1, -- this test's own run: the real nightly job may have left one too
           'company B gets its own summary');
 select ok((select new_values::text !~ 'customers/' from public.activity_log
            where tenant_id = :tenant_a and action = 'platform.retention.run' order by created_at desc, id desc limit 1),
