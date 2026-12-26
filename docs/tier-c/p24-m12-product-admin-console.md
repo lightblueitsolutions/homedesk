@@ -1,6 +1,6 @@
 # Tier C review cards: Product Admin Console (P24-M12)
 
-Ibrahim's console request of 26 Dec 2026, by section 24 of the SaaS standard 8.1. Decisions DL-5600 to DL-5609. One question covers all the cards. Nothing here changes an existing row except the last step of card 03.
+Ibrahim's console request of 26 Dec 2026, by section 24 of the SaaS standard 8.1. Decisions DL-5600 to DL-5611. One question covers all the cards. Nothing here changes an existing row except the last step of card 03.
 
 The old /platform pages stay until the owner has signed in to the console once; closing them has its own card.
 
@@ -99,10 +99,11 @@ a second entry. A message credit top-up can also say the amount and
 the reference.
 
 A subscription term entered by mistake can be cancelled with a reason.
-It stays on record as cancelled, and the company's end date is worked
-out again; if no term is left, the end date is empty. A term with a
+It stays on record as cancelled, on the company's page too, and the
+company's end date is worked out again; if no term is left, it is what
+it was before the first term, or empty if there was none. A term with a
 payment that still stands cannot be cancelled: reverse the payment
-first.
+first. The running term cannot be cancelled while a later one waits.
 
 What could go wrong
 - Someone types a card number as the reference.

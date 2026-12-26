@@ -39,5 +39,21 @@ export const cut = (typed: string, n: number): string =>
     .slice(0, n)
     .replace(/[\uD800-\uDBFF]$/, "");
 
+/** The part of an address that is counted, as app.console_net: an IPv6 visitor owns a whole /64. */
+export function network(ip: string | null): string | null {
+  if (!ip?.includes(":")) return ip;
+  const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (v4) return v4[1]!;
+  const [head = "", tail] = ip.split("::");
+  const parts = head.split(":");
+  const after = tail?.split(":") ?? [];
+  if (tail !== undefined) while (parts.length + after.length < 8) parts.push("0");
+  return [...parts, ...after]
+    .slice(0, 4)
+    .map((p) => parseInt(p || "0", 16).toString(16))
+    .join(":");
+}
+
 // One brake per server for every console sign-in step, in front of the database's own lock.
-export const attempts = new AttemptWindow(30);
+const attempts = new AttemptWindow(30);
+export const underLimit = (ip: string | null): boolean => attempts.allow(network(ip));

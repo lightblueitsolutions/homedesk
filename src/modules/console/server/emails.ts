@@ -25,9 +25,12 @@ export async function sendSignInCode(to: string, code: string): Promise<boolean>
 /** Sends every console email that is waiting. `site` is any address of this HomeDesk site. */
 export async function sendWaitingEmails(site: string): Promise<number> {
   const waiting = (await outbox("take")) as unknown as Waiting[];
-  // All together, each on its own: a slow or failing address holds up nobody else's email.
+  // Each on its own: a slow or failing address holds up nobody else's email. Five start in each
+  // second, because the email service takes 10 a second and staff sign-in codes use it too.
   const results = await Promise.all(
-    (Array.isArray(waiting) ? waiting : []).map(async (w) => {
+    (Array.isArray(waiting) ? waiting : []).map(async (w, n) => {
+      const second = Math.floor(n / 5);
+      if (second) await new Promise((done) => setTimeout(done, second * 1000));
       const message = await messageFor(w, site);
       const ok = message !== null && (await sendEmail({ to: w.to, ...message })).sent;
       await outbox(ok ? "sent" : "failed", w.id);

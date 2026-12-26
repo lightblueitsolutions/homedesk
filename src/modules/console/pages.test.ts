@@ -25,7 +25,10 @@ const COMPANY = {
   currency_code: "XAF",
   phone_country_code: "+237",
   time_zone: "Africa/Douala",
-  terms: [{ id: "t1", plan: "Old plan", term_start: "2026-01-11", term_end: "2027-01-10" }],
+  terms: [
+    { id: "t1", plan: "Old plan", term_start: "2026-01-11", term_end: "2027-01-10" },
+    { id: "t2", plan: "Core", term_start: "2025-01-11", term_end: "2026-01-10" },
+  ].map((x) => ({ ...x, status: x.id === "t1" ? "active" : "cancelled" })),
   modules: [],
   sms: { entries: [] },
 };
@@ -103,6 +106,31 @@ describe("what a form offers", () => {
 });
 
 describe("what a page says", () => {
+  it("keeps a cancelled term in the list, marked, with nothing left to change", async () => {
+    for (const path of [`company/${ORG}`, `company/${ORG}/term`]) {
+      const text = (await open(path)).top!.text.replace(/\s+/g, " ");
+      expect(text).toContain("11 Jan 2025 to 10 Jan 2026");
+      expect(text.match(/<td>Cancelled<\/td>/g)).toHaveLength(1);
+      expect([text.includes("term=t1"), text.includes("term=t2")]).toEqual([true, false]);
+    }
+    // The cancel form sent a second time is still known, so it is answered as saved; it is not shown.
+    const forms = (await open(`company/${ORG}/term`, "term=t2")).forms!;
+    expect(forms.map((f) => [f.id, Boolean(f.unseen)])).toEqual([
+      ["cancel_term", true],
+      ["add_term", false],
+    ]);
+  });
+
+  it("offers no form for a company that has been removed", async () => {
+    answers.company = { company: { ...COMPANY, status: "removed" }, plans: [] };
+    answers.payments = { company: { name: "Test Co", status: "removed" }, payments: [] };
+    for (const part of ["plan", "term", "payments", "state", "sms", "settings"]) {
+      const page = await open(`company/${ORG}/${part}`);
+      expect([part, page.forms ?? []]).toEqual([part, []]);
+      expect(page.top!.text).toContain("This company has been removed.");
+    }
+  });
+
   it("shows the same end date on the company's page as on the main table", async () => {
     answers.home = {
       total: 1,

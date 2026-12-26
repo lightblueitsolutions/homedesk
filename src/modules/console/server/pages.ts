@@ -203,13 +203,34 @@ const company =
     if (!d.company) return null;
     const page = show(d.company as Row, org, ask, d);
     if (!page || !what) return page;
+    const gone = (d.company as Row).status === "removed";
     return {
       ...page,
+      ...(gone ? { forms: [] } : {}),
       title: t("console.company.pageTitle", { page: C(`pages.${what}`), name: page.title }),
       top: html`<p>${link(`/company/${org}`, C("back"))}</p>
-        ${page.top}`,
+        ${gone ? say(t("console.errors.removed")) : null}${page.top}`,
     };
   };
+
+/** Every term, the cancelled ones too: they stay on record. */
+const termTable = (c: Row, org: string): Html =>
+  table(
+    [t("console.home.plan"), t("console.home.term"), t("console.home.status"), C("change")],
+    rowsOf(c.terms).map(
+      (x) =>
+        html`<tr>
+          <td>${orNull(x.plan)}</td>
+          <td>${term(x.term_start, x.term_end)}</td>
+          <td>${word("termStatus", text(x.status))}</td>
+          <td>
+            ${x.status === "active" ? link(`/company/${org}/term?term=${text(x.id)}`, C("change")) : null}
+          </td>
+        </tr>`,
+    ),
+    C("noTerms"),
+    C("terms"),
+  );
 
 const overview = company((c, org, _ask, d) => {
   const on = (m: Row) => t(m.is_on ? "console.on" : "console.off");
@@ -261,19 +282,7 @@ const overview = company((c, org, _ask, d) => {
         [C("created"), moment(c.created_at)],
       ])}
       <h2>${C("terms")}</h2>
-      ${table(
-        [t("console.home.plan"), t("console.home.term"), C("change")],
-        rowsOf(c.terms).map(
-          (x) =>
-            html`<tr>
-              <td>${orNull(x.plan)}</td>
-              <td>${term(x.term_start, x.term_end)}</td>
-              <td>${link(`/company/${org}/term?term=${text(x.id)}`, C("change"))}</td>
-            </tr>`,
-        ),
-        C("noTerms"),
-        C("terms"),
-      )}
+      ${termTable(c, org)}
       <h2>${C("modules")}</h2>
       ${table(
         [C("module"), C("now"), C("fromPlan"), C("override"), t("console.fields.reason")],
@@ -430,8 +439,7 @@ const plan = company((c, org, _ask, d) => {
 }, "plan");
 
 const terms = company((c, org, ask, d) => {
-  const all = rowsOf(c.terms);
-  const one = all.find((x) => x.id === ask.query.get("term"));
+  const one = rowsOf(c.terms).find((x) => x.id === ask.query.get("term"));
   const forms: FormSpec[] = [
     {
       id: "add_term",
@@ -469,25 +477,16 @@ const terms = company((c, org, ask, d) => {
         submit: C("cancelTerm"),
         fields: [chosen, reason()],
         next: () => `/company/${org}/term`,
+        // Known but not shown once the term is cancelled, so the form sent twice is answered twice.
+        unseen: one.status !== "active",
       },
     );
+    if (one.status !== "active") forms.shift();
   }
   return {
     title: text(c.name),
     data: d,
-    top: table(
-      [t("console.home.plan"), t("console.home.term"), C("change")],
-      all.map(
-        (x) =>
-          html`<tr>
-            <td>${orNull(x.plan)}</td>
-            <td>${term(x.term_start, x.term_end)}</td>
-            <td>${link(`/company/${org}/term?term=${text(x.id)}`, C("change"))}</td>
-          </tr>`,
-      ),
-      C("noTerms"),
-      C("terms"),
-    ),
+    top: termTable(c, org),
     forms,
   };
 }, "term");
@@ -540,6 +539,7 @@ const payments: Loader = async (ask, org) => {
         once(),
       ],
     });
+  const gone = (d.company as Row).status === "removed";
   return {
     title: t("console.company.pageTitle", {
       page: C("pages.payments"),
@@ -547,7 +547,7 @@ const payments: Loader = async (ask, org) => {
     }),
     data: d,
     top: html`<p>${link(`/company/${org}`, C("back"))}</p>
-      ${table(
+      ${gone ? say(t("console.errors.removed")) : null}${table(
         [
           "paidOn",
           "amount",
@@ -578,7 +578,7 @@ const payments: Loader = async (ask, org) => {
         P("none"),
         C("pages.payments"),
       )}`,
-    forms,
+    forms: gone ? [] : forms,
   };
 };
 
@@ -593,28 +593,25 @@ const state = company((c, org, _ask, d) => {
       ${C("stateNow", { state: word("status", orNull(c.status)) })}
       ${c.status === "scheduled_for_removal" ? link(`/company/${org}/remove`, C("pages.remove")) : null}
     </p>`,
-    forms:
-      c.status === "removed"
-        ? []
-        : [
-            {
-              id: "set_state",
-              action: "set_state",
-              org,
-              title: C("setState"),
-              intro: C("setStateHint"),
-              submit: C("setState"),
-              fields: [
-                {
-                  name: "status",
-                  label: C("moveTo"),
-                  type: "select",
-                  options: choose(pick("status", to)),
-                },
-                reason(C("reasonShown")),
-              ],
-            },
-          ],
+    forms: [
+      {
+        id: "set_state",
+        action: "set_state",
+        org,
+        title: C("setState"),
+        intro: C("setStateHint"),
+        submit: C("setState"),
+        fields: [
+          {
+            name: "status",
+            label: C("moveTo"),
+            type: "select",
+            options: choose(pick("status", to)),
+          },
+          reason(C("reasonShown")),
+        ],
+      },
+    ],
   };
 }, "state");
 

@@ -132,12 +132,14 @@ function show(
       // After a one-time link only the link is shown: the filled form would invite a second one.
       o.once
         ? null
-        : loaded.forms?.map((f) =>
-            form(f, {
-              fresh,
-              ...(o.form === f.id ? { typed: o.typed ?? {}, error: o.error ?? null } : {}),
-            }),
-          )
+        : loaded.forms
+            ?.filter((f) => !f.unseen)
+            .map((f) =>
+              form(f, {
+                fresh,
+                ...(o.form === f.id ? { typed: o.typed ?? {}, error: o.error ?? null } : {}),
+              }),
+            )
     }${loaded.bottom}`,
   });
 }

@@ -2,7 +2,8 @@
 -- The standard's "subscriptions" table (one row per term) is public.subscription_terms. Its "payments"
 -- table is the existing public.subscription_payments, which now also says which term, which plan and
 -- which currency. public.tenant_subscriptions stays: one row per company for its state, branches and
--- "paid until", which always equals the end of the last term once a company has terms.
+-- "paid until": once a company has terms that is the end of the last one, or the end date from before
+-- its first term while that is later (DL-5610).
 -- Changes no existing row.
 
 create table public.subscription_terms (

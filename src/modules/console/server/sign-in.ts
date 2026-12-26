@@ -20,7 +20,7 @@ import {
   type Visitor,
 } from "./door";
 import { sendSignInCode } from "./emails";
-import { attempts, cut, dropCookie, emailsAfter, go, setCookie, typedIn } from "./http";
+import { cut, dropCookie, emailsAfter, go, setCookie, typedIn, underLimit } from "./http";
 import { codesOnce } from "./pages";
 
 // Signing in to the console (standard 8.1 §24.4): email + Product ID + password, then the
@@ -103,7 +103,7 @@ async function codeArgs(v: Visitor, typed: string): Promise<Record<string, unkno
 
 /** The brake in front of the database. A try it stops is still counted for Console activity. */
 async function mayTry(v: Visitor, step: string): Promise<boolean> {
-  if (attempts.allow(v.ip)) return true;
+  if (underLimit(v.ip)) return true;
   await auth(v, "refused", { step }).catch(() => null);
   return false;
 }
@@ -248,7 +248,7 @@ const setUpSave: Run = async (request) => {
   const key = sealSecret();
   if (!key) throw new DoorClosed();
   if (!visitor.token) return deadLink();
-  if (!attempts.allow(visitor.ip)) return setUpPage(request, errorText("code"));
+  if (!underLimit(visitor.ip)) return setUpPage(request, errorText("code"));
   const open = await auth(visitor, "setup_open");
   const secret = open.outcome === "ok" ? unseal(String(open.secret_enc), key) : null;
   if (!secret) return deadLink();
@@ -337,18 +337,21 @@ export const SIGN_IN_PAGES: Record<string, { get: Run; post: Run }> = {
       const link = (await typedIn(request)).token ?? "";
       const key = sealSecret();
       if (!key) throw new DoorClosed();
+      const visitor = visitorOf(request, SETUP_COOKIE);
+      if (!underLimit(visitor.ip)) throw new DoorClosed();
       const token = newToken();
-      const out = await auth({ ...visitorOf(request), token: link }, "setup_start", {
+      const out = await auth({ ...visitor, token: link }, "setup_start", {
         new_hash: hash(token),
         secret_enc: seal(newTotpSecret(), key),
+        held_hash: visitor.token ? hash(visitor.token) : null,
       });
-      return out.outcome === "ok"
-        ? go("/set-up/details", setCookie(SETUP_COOKIE, token))
-        : // Its own page, so a newer link opened in the same window starts afresh. A browser that has
-          // pressed Start before simply goes on where it was.
-          go("/set-up/details");
+      if (out.outcome === "ok") return go("/set-up/details", setCookie(SETUP_COOKIE, token));
+      // This browser pressed Start on this very link before: it goes on where it was. Any other dead
+      // link has its own page, so a newer link opened in the same window starts afresh.
+      return go(out.outcome === "started" ? "/set-up/details" : "/set-up/used");
     },
   },
+  "set-up/used": { get: async () => deadLink(), post: notHere },
   "set-up/details": { get: (request) => setUpPage(request, null), post: setUpSave },
   "set-up/finish": { get: notHere, post: setUpFinish },
   "admins/codes-saved": {

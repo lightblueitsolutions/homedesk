@@ -41,4 +41,6 @@ export interface FormSpec {
   next?: (typed: Typed) => string;
   /** Runs something other than console_action (new backup codes). */
   run?: () => Promise<Out>;
+  /** Taken when it is sent, but not on the page: a form that has already done its work. */
+  unseen?: boolean;
 }

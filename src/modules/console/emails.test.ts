@@ -59,6 +59,27 @@ describe("waiting console emails", () => {
   });
 });
 
+describe("many waiting emails", () => {
+  it("leave at most 5 a second: the email service takes 10, and staff codes use it too", async () => {
+    vi.useFakeTimers();
+    waiting(
+      ...Array.from({ length: 12 }, (_, n) => ({ id: `${n}`, kind: "lock", to: `${n}@a.test` })),
+    );
+    // The first never answers in time: it holds up none of the others.
+    send.mockReturnValueOnce(new Promise((done) => setTimeout(() => done({ sent: true }), 9000)));
+    const all = sendWaitingEmails(SITE);
+    const sent = [];
+    for (const ms of [0, 1000, 1000]) {
+      await vi.advanceTimersByTimeAsync(ms);
+      sent.push(send.mock.calls.length);
+    }
+    expect(sent).toEqual([5, 10, 12]);
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(await all).toBe(12);
+    vi.useRealTimers();
+  });
+});
+
 describe("the every-minute job", () => {
   const run = (secret: string) =>
     GET(new Request(`${SITE}/api/cron/push`, { headers: { authorization: `Bearer ${secret}` } }));

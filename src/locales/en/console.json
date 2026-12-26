@@ -211,7 +211,7 @@
     "addTermHint": "To extend, add the next term. It starts the day after the current one ends. Terms may not overlap.",
     "changeTerm": "Change this term",
     "cancelTerm": "Cancel this term",
-    "cancelTermHint": "For a term entered by mistake: {term}. It stays on record as cancelled, and the end date is worked out again. With no term left there is no end date.",
+    "cancelTermHint": "For a term entered by mistake: {term}. It stays on record as cancelled, and the end date is worked out again. With no term left, the end date from before the first term comes back, or there is none. If a payment belongs to it, reverse the payment first.",
     "oldPlan": "{plan} (no longer offered)",
     "stateNow": "Current status: {state}.",
     "setState": "Change status",
@@ -240,8 +240,12 @@
     "who": "Recorded by",
     "none": "No payments yet.",
     "reverse": "Reverse a payment",
-    "reverseHint": "The payment stays on the list, marked as reversed. The end date does not move by itself: change or cancel the term if needed.",
+    "reverseHint": "The payment stays on the list, marked as reversed. The end date does not move by itself: change or cancel the term if needed. The company also stays active until its end date passes: suspend it yourself if it should stop sooner.",
     "which": "Payment"
+  },
+  "termStatus": {
+    "active": "Active",
+    "cancelled": "Cancelled"
   },
   "payStatus": {
     "recorded": "Received",
@@ -409,6 +413,7 @@
     "backupCodesReplaced": "New backup codes made",
     "setupSent": "Set-up link sent",
     "setupStarted": "Set-up link opened",
+    "setupRefused": "Dead set-up link opened",
     "setupFinished": "Sign-in set up",
     "adminAdded": "Product Admin added",
     "adminReset": "New set-up started",
@@ -527,7 +532,8 @@
     "cardNumber": "This looks like a card number. Give the payment reference only.",
     "decimals": "Use at most 2 decimals in an amount or a price.",
     "overlap": "These days overlap another term of this company.",
-    "shortens": "This would make the end date earlier. Add the running term first, then older ones.",
+    "laterTerm": "A later term is waiting. Cancel that one first, or change the days of this one.",
+    "paidLater": "Give the day it was paid: today or earlier.",
     "termPaid": "A payment belongs to this term. Reverse the payment first.",
     "noSmsAccount": "This company has no SMS account.",
     "removed": "This company has been removed.",

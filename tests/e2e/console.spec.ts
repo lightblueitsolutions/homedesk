@@ -89,6 +89,10 @@ async function setUp(email: string) {
   await late.getByRole("button", { name: "Start" }).click();
   await expect(late.locator("main")).toContainText("This link does not work");
   await other.close();
+  // The browser that pressed Start may press it again.
+  await page.goto("/sign-in");
+  await page.goto(link);
+  await page.getByRole("button", { name: "Start" }).click();
   await expect(
     page.getByRole("heading", { name: "1. Connect your authenticator app" }),
   ).toBeVisible();
@@ -321,7 +325,7 @@ test("a person's User ID is on their own profile and on the staff page", async (
   await visitor.dispose();
 });
 
-test("no file a visitor's browser can fetch holds the console's words or address", async () => {
+test("no file a visitor's browser can fetch holds the console's words", async () => {
   const words = JSON.parse(readFileSync("src/locales/en/console.json", "utf8")) as {
     signIn: { appHint: string };
     support: { intro: string };
@@ -547,6 +551,7 @@ test("every old platform function works here", async () => {
   await page.getByRole("link", { name: "Change" }).first().click();
   await send("Cancel this term", { Reason: "By mistake" });
   await expect(page.getByRole("button", { name: "Cancel this term" })).toHaveCount(0);
+  await expect(page.locator("tbody tr").first()).toContainText("Cancelled");
   await page.goto(`/company/${org}/payments`);
   const pay = {
     Amount: "15000.50",
@@ -624,6 +629,11 @@ test("every old platform function works here", async () => {
   });
   await page.goto(`/company/${org}`);
   await expect(page.locator("main")).toContainText("Removed");
+  for (const part of ["term", "payments", "settings"]) {
+    await page.goto(`/company/${org}/${part}`);
+    await expect(page.getByRole("alert")).toHaveText("This company has been removed.");
+    await expect(page.locator("main form")).toHaveCount(0);
+  }
 });
 
 test("Console activity shows it all and nobody can change it", async () => {

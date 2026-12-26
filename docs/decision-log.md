@@ -7389,7 +7389,7 @@ Tier: C (sign-in) · Card: its own, with that change · Affects: src/app/(platfo
 ## DL-5607 · 26 Dec 2026
 
 Question: A term, or a payment on the wrong company, was entered by mistake. Terms are never deleted. How is it put right?
-Decision: The console can cancel a term with a reason. The row stays, marked cancelled; "paid until" becomes the end of the last term that is left, and is empty when none is left. A term with a payment that still stands is refused: the payment is reversed first, so money always has its term. Adding a term that would make the end date earlier is refused too; making it earlier is done on purpose, by changing or cancelling a term. When a plan change is planned or taken back, every running and later term shows the plan of its own days. The console takes only days from 2000 to 2100 and plain amounts. An end date from before terms existed that is later than every term is still shown as the end date.
+Decision: The console can cancel a term with a reason. The row stays, marked cancelled; "paid until" becomes the end of the last term that is left; when none is left it is what it was before the first term (DL-5610). A term with a payment that still stands is refused: the payment is reversed first, so money always has its term. A new term never makes the end date earlier; that is done on purpose, by changing or cancelling a term. When a plan change is planned or taken back, every running and later term shows the plan of its own days. The console takes only days from 2000 to 2100 and plain amounts. An end date from before terms existed that is later than every term is still shown as the end date.
 Decided by: Builder, to the owner on the milestone card
 Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, the console's term page · Supersedes: none
 
@@ -7406,6 +7406,20 @@ Question: A company is on a plan, currency or phone code that is no longer on th
 Decision: What the company has stays on its list and stays chosen, a plan marked "no longer offered", so opening and saving a form never changes it unasked. The company may keep it; no other company can move to it.
 Decided by: Builder
 Tier: B · Card: none · Affects: the console's plan and settings pages · Supersedes: none
+
+## DL-5610 · 26 Dec 2026
+
+Question: Some companies had an end date before terms existed. What happens to it when terms are entered, changed or cancelled?
+Decision: It is written down when the company gets its first term (tenant_subscriptions.end_before_terms). The end date is the end of the last term, or that older date while it is later; when no term is left the older date is back. A term that had taken that day over and is then made shorter takes it along: the correction counts. The running term cannot be cancelled while a later one waits. A lower plan that waits for the day after a term moves with that day. While the old /platform page is open, its "Paid until" box is refused for a company that has terms. A cancelled term stays on the company's page, marked. A payment is recorded only once it has been made, so its day is today or earlier.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term and payment pages · Supersedes: DL-5607 only where the end date became empty
+
+## DL-5611 · 26 Dec 2026
+
+Question: Who may press Start on a set-up link that has been used, and what does the log say?
+Decision: Only the browser that pressed it before, on that same link, goes on where it was. Everyone else sees "This link does not work", and the log has a line saying whose link it was. A set-up already started is not ended by sending its email again. Resets take turns. Set-up counts under the same limit of tries a minute as the other sign-in steps, and an IPv6 network counts as one address there as it does in the database.
+Decided by: Builder
+Tier: C (sign-in) · Card: TC-P24M12-07, -08 · Affects: console_auth, console_outbox, the console's set-up pages · Supersedes: none
 
 ## DL-5410 · 26 Dec 2026
 
