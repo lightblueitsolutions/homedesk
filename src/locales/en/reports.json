@@ -77,6 +77,10 @@
       "title": "Pay Later dues",
       "about": "Every {customer} who owes on Pay Later today. The oldest unpaid bill decides the days."
     },
+    "month_statement": {
+      "title": "Month-end statement",
+      "about": "One month of one {loc}: billed, discounts, received, tips, cash, what is still owed, incentives and driver pay."
+    },
     "refunds_corrections": {
       "title": "Refunds and corrections",
       "about": "Every refund, and every correction of a payment, a tip or a bill, written in these days."

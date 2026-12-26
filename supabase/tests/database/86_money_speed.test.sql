@@ -211,6 +211,8 @@ union all select 'cashier', 'balance due and money to give back',
   pg_temp.ms_as(:a_cashier, format('select public.money_balance_due(%L)', :a_branch_parent))
 union all select 'cashier', 'day-end close preview',
   pg_temp.ms_as(:a_cashier, format('select public.money_day_close_preview(%L, %L)', :a_branch_parent, app.tenant_today(:tenant_a)))
+union all select 'cashier', 'month-end statement',
+  pg_temp.ms_as(:a_cashier, format('select public.report_month_statement(%L, %L, %L)', date_trunc('month', app.tenant_today(:tenant_a))::date, app.tenant_today(:tenant_a), :a_branch_parent))
 union all select 'cashier', 'one holder''s cash detail',
   pg_temp.ms_as(:a_cashier, format('select public.money_holder_detail(%L, %L, null)', :a_branch_parent, :a_field2))
 union all select 'cashier', 'read every day close',

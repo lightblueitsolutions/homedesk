@@ -1,6 +1,7 @@
 import type { Formats } from "@/core/regional/bound";
 import {
   cellText,
+  footOf,
   isNumeric,
   toNumber,
   type Cell,
@@ -60,7 +61,8 @@ export async function writeCsv(doc: FileDocument, f: Formats, sink: Sink): Promi
       if (!cells[0]) cells[0] = csvText(doc.words.total);
       foot += line(cells);
     }
-    foot += line([csvText(s.count === 0 ? doc.words.empty : doc.words.rows(s.count))]);
+    const under = footOf(s, doc.words);
+    if (under) foot += line([csvText(under)]);
     await sink(enc.encode(foot));
   }
   return rows;

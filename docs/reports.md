@@ -91,7 +91,19 @@ on Monday and sold on Tuesday.
 - Shared with roles of the same company. A reader sees their own rows and columns, not the owner's.
 - Only the person who made it changes or removes it.
 
-## 5. Measured with 100,000 orders
+## 5. Month-end statement (`99_m6_statement.test.sql`)
+
+- One month of one location, or of all locations of one type for a person who may compare them.
+- Every line is a figure of section 1 for those days. A line that opens a report has its number there.
+- Pay Later owed is what was added at the location and not paid back there. The Pay Later report shows the
+  whole company, because a customer has one balance.
+- "What is left" is Money in, less incentives, promoter pay and driver pay. It is not profit, and the
+  Super Admin can hide it. Files that hold it then stop opening.
+- Without the right to incentives or driver pay at every location shown, those lines and "what is left" are
+  not sent.
+- Incentives, driver pay and what is owed are shown as they stand today.
+
+## 6. Measured with 100,000 orders
 
 One company with 100,000 orders, bills and payments, asked for in a browser as the Owner on 26 Dec 2026, on
 a computer with a few processor cores (not the live site). An own report with all 17 columns of the orders:
