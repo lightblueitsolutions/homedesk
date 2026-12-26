@@ -133,6 +133,7 @@ select is(jsonb_array_length(v -> 'rows'), 0, 'and opens none') from part;
 \set board 'jsonb_build_object(''period'', ''week'', ''on'', pg_temp.d(current_setting(''m9.d'')::int), ''branch_id'', ''d1b00000-0000-4000-8000-000000000001'')'
 select is(pg_temp.read_as(:a_owner, format('select public.leaderboard(%L::jsonb)', :board)), null, 'off: nothing, also for the Owner');
 select is(pg_temp.read_as(:a_field1, format('select public.leaderboard(%L::jsonb)', :board)), null, 'and for staff');
+select is((pg_temp.card(:a_field2, :week) ->> 'finished_place')::int, 1, 'but your own card still says your own place');
 select is(pg_temp.act(:a_owner, 'save_settings', '{"delivery_weight": 50, "leaderboard": true}', 'scorecard_action'), 'ok', 'the Owner switches it on');
 create temp table lb as select pg_temp.read_as(:a_field2, format('select public.leaderboard(%L::jsonb)', :board)) as v;
 select is((select string_agg((r ->> 'place') || ' ' || (r ->> 'value'), ', ' order by n) from lb, jsonb_array_elements(v #> '{boards,finished}') with ordinality x(r, n)), '1 9, 1 9', 'orders finished: nine each, the same place');

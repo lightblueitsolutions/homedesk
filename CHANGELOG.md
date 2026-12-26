@@ -13,6 +13,7 @@
 
 ## Final checks of Phases 1 to 4 (26 Dec 2026)
 
+- The walks over every page and button as every role run in a third part of the browser checks (DL-6228).
 - One page lists every acceptance line with the test that proves it: `docs/acceptance/final-checks.md`. A test fails when a line loses its proof.
 - New walks try every page, link, address, read and action with two companies, and every permission by direct request. `scripts/money-coverage.mjs` measures how much of the database's money code the tests run.
 - Windows are named by their title for screen readers (DL-6221), and every button has the product's letters (DL-6223).

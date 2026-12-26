@@ -9552,3 +9552,10 @@ Question: Which day does a new colleague join on when nobody types one?
 Decision: The company's day, like every other day that is written on a record. From midnight to half past five in India it was the day before.
 Decided by: Builder, from the check of the hours around midnight (M13)
 Tier: B (database: one default) · Affects: app.admin_save_staff · Supersedes: none
+
+## DL-6228 · 27 Dec 2026
+
+Question: The final walks open every page and press every button as every role. Where do they run?
+Decision: In a third part of the browser checks, beside the two of DL-5263, on every pull request. "All gates" counts it like the others. Nothing is taken out of the other two.
+Decided by: Builder, within the approved split (TC-P22M4-26)
+Tier: C · Affects: .github/workflows/ci.yml, scripts/test-parts.mjs, playwright.config.ts · Supersedes: the number of parts in DL-5263

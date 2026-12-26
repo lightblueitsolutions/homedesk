@@ -6,7 +6,7 @@ import { appendFileSync, readdirSync } from "node:fs";
 
 export const DATABASE_DIR = "supabase/tests/database";
 export const DATABASE_PARTS = 3;
-export const BROWSER_PARTS = 2;
+export const BROWSER_PARTS = 3;
 
 // Seconds on GitHub, 26 Dec 2026, of the files that take more than 15. A name that is missing here
 // still runs: it counts as a short one. Only the balance between the parts depends on this list.
@@ -26,7 +26,10 @@ const SLOW = {
   "99_m7_recurring_speed.test.sql": 36,
   "99_m6_matching_speed.test.sql": 36,
   "99_console_terms_random.test.sql": 32,
+  "99_m13_company_walk.test.sql": 28,
+  "99_m13_permission_walk.test.sql": 28,
   "77_jobs_review_fixes.test.sql": 19,
+  "99_m13_builtin_roles.test.sql": 17,
   "95_leads_speed.test.sql": 16,
 };
 const secondsOf = (file) => SLOW[file] ?? (file.endsWith("_speed.test.sql") ? 60 : 1.5);
@@ -64,17 +67,19 @@ export function parsePart(text, parts) {
 }
 
 // The acceptance walks change data, so they come after the other browser tests of their part. The
-// widths go with them, because then both parts take about the same time.
+// widths go with them, because then these parts take about the same time. The final walks (M13: every
+// page and button as every role) take as long as a part of their own.
 const BROWSER_PLAN = {
   1: { gates: /e2e\/.*\.spec\.ts/, acceptance: null },
-  2: { gates: /widths\/.*\.spec\.ts/, acceptance: /acceptance\/.*\.spec\.ts/ },
+  2: { gates: /widths\/.*\.spec\.ts/, acceptance: /acceptance\/(?!m13-).*\.spec\.ts/ },
+  3: { gates: null, acceptance: /acceptance\/m13-.*\.spec\.ts/ },
 };
 const BROWSER_ALL = {
   gates: /(e2e|widths)\/.*\.spec\.ts/,
   acceptance: /acceptance\/.*\.spec\.ts/,
 };
 
-/** Which browser tests playwright.config.ts takes: everything, or one part ("1/2"). */
+/** Which browser tests playwright.config.ts takes: everything, or one part ("1/3"). */
 export function browserPlan(part = process.env.BROWSER_PART) {
   return part ? BROWSER_PLAN[parsePart(part, BROWSER_PARTS)] : BROWSER_ALL;
 }

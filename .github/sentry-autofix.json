@@ -53,8 +53,9 @@
   "watch_hours_after_merge": 24,
   "required_checks": [
     "Build, types, lint, tests",
-    "Browser gates and route-level G6 G7 (signed in for real), part 1 of 2",
-    "Browser gates and route-level G6 G7 (signed in for real), part 2 of 2",
+    "Browser gates and route-level G6 G7 (signed in for real), part 1 of 3",
+    "Browser gates and route-level G6 G7 (signed in for real), part 2 of 3",
+    "Browser gates and route-level G6 G7 (signed in for real), part 3 of 3",
     "Database gates (G5 G6 G7 G8), part 1 of 3",
     "Database gates (G5 G6 G7 G8), part 2 of 3",
     "Database gates (G5 G6 G7 G8), part 3 of 3",

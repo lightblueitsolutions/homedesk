@@ -1,0 +1,720 @@
+-- Every door into the database, with a request that is right in form (M13). Used by the tests that try
+-- a door with the other company's records and with one permission missing. Included after
+-- _fixtures.psql. Each try runs for real and is taken back at once, so tries never disturb each other.
+--
+--   pg_temp.fill(company, text)   puts that company's own records in the places marked @name
+--   pg_temp.try_it(person, sql)   runs it as that person: "did <what was written>|<answer>" or "refused <key>"
+--   doors                         door, action, args: every action of every door
+
+-- The same handful of orders in both companies: new, on the road, waiting for a yes, and so on.
+create temp table world (tenant uuid, name text, val text, primary key (tenant, name));
+do $$
+declare
+  c record;
+  v_id uuid;
+  v_base public.jobs;
+  s record;
+  v_n int := 0;
+  v_nobody uuid;
+begin
+  set local session_replication_role = replica;
+  for c in select * from (values
+      ('d1000000-0000-4000-8000-000000000000'::uuid, 'd1c00000-0000-4000-8000-000000000001'::uuid, 'd1c00000-0000-4000-8000-000000000006'::uuid),
+      ('e2000000-0000-4000-8000-000000000000'::uuid, 'e2c00000-0000-4000-8000-000000000001'::uuid, 'e2c00000-0000-4000-8000-000000000002'::uuid)) x(t, owner, field) loop
+    insert into world values (c.t, 'tenant', c.t::text), (c.t, 'owner', c.owner::text), (c.t, 'field', c.field::text);
+    select j.* into v_base from public.jobs j join public.workspaces w on w.id = j.workspace_id
+    where j.tenant_id = c.t and w.workspace_type = 'product_delivery' and j.completed_at is null and not j.is_pending_lead
+    order by j.trip_id nulls first, j.id limit 1;
+    insert into world values (c.t, 'branch', v_base.branch_id::text), (c.t, 'workspace', v_base.workspace_id::text), (c.t, 'customer', v_base.customer_id::text);
+    insert into public.workspace_stages (tenant_id, workspace_id, name, tag, sort_order, is_hidden) values (c.t, v_base.workspace_id, 'Door check', 'verification', 5, true);
+    insert into public.customers (tenant_id, mobile, name, source) values (c.t, null, 'Door No Number ' || left(c.t::text, 2), 'phone') returning id into v_nobody;
+    for s in select * from (values ('job', 'new'), ('job_road', 'in_progress'), ('job_check', 'verification'), ('job_done', 'completed'),
+                                   ('job_lead', null), ('job_ask', 'new'), ('job_plain', 'new'), ('job_sent', 'new'), ('job_no_mobile', 'new'),
+                                   ('job_slot', 'new'), ('job_paid', 'new'), ('job_voucher', 'new'), ('job_used', 'completed'), ('job_rated', 'completed'),
+                                   ('job_gone', 'cancelled'), ('job_new_person', 'new'), ('job_ready', 'in_progress'), ('job_friend', 'new')) y(name, tag) loop
+      v_id := gen_random_uuid();
+      v_n := v_n + 1;
+      insert into public.jobs select (jsonb_populate_record(v_base, jsonb_build_object(
+        'id', v_id, 'job_number', case left(c.t::text, 1) when 'd' then 'DA-' else 'DB-' end || lpad(v_n::text, 6, '0'), 'trip_id', null,
+        'stage_id', (select st.id from public.workspace_stages st where st.workspace_id = v_base.workspace_id and st.tag = s.tag order by st.sort_order limit 1),
+        'is_pending_lead', s.name = 'job_lead',
+        'started_at', case when s.tag in ('in_progress', 'completed') then now() - interval '20 minutes' end,
+        'dispatched_at', case when s.tag in ('in_progress', 'completed') or s.name = 'job_sent' then now() - interval '30 minutes' end,
+        'driver_staff_id', case when s.tag in ('in_progress', 'completed') or s.name = 'job_sent' then c.field end,
+        'created_by', c.owner, 'created_at', now(),
+        'customer_id', case when s.name = 'job_no_mobile' then v_nobody else v_base.customer_id end,
+        'address_id', case when s.name <> 'job_no_mobile' then v_base.address_id end,
+        'is_number_pending', s.name = 'job_no_mobile',
+        'completed_at', case when s.tag = 'completed' then now() end,
+        'completed_by', case when s.tag = 'completed' then c.field end,
+        'cancel_requested_at', case when s.name = 'job_ask' then now() end,
+        'cancel_requested_by', case when s.name = 'job_ask' then c.field end,
+        'cancelled_at', case when s.tag = 'cancelled' then now() end, 'cancelled_by', case when s.tag = 'cancelled' then c.owner end,
+        'cancel_reason', case when s.name in ('job_ask', 'job_gone') then 'not_reachable' end))).*;
+      insert into world values (c.t, s.name, v_id::text);
+      if s.name <> 'job_plain' then
+        insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date, request_key, created_by)
+        values (c.t, v_base.branch_id, v_id, v_id, 'invoice', 'M13-' || v_n, 500, app.money_open_date(c.t, v_base.branch_id), gen_random_uuid(), c.owner);
+      end if;
+    end loop;
+    insert into world select c.t, 'mode_cash', id::text from public.payment_modes where tenant_id = c.t and base_key = 'cash';
+    insert into world select c.t, 'stage_open', id::text from public.workspace_stages where workspace_id = v_base.workspace_id and tag not in ('new', 'completed', 'cancelled') order by sort_order limit 1;
+    insert into world select c.t, 'role', id::text from public.roles where tenant_id = c.t and not is_built_in order by created_at, id limit 1;
+    insert into world select c.t, 'cat_complaint', id::text from public.choice_lists where tenant_id = c.t and list_key = 'complaint_category' order by id limit 1;
+    insert into world select c.t, 'doc_type', id::text from public.choice_lists where tenant_id = c.t and list_key = 'staff_document_type' order by id limit 1;
+    insert into world select c.t, 'bill', id::text from public.invoice_rows where job_id = (select val::uuid from world w where w.tenant = c.t and w.name = 'job');
+    insert into world select c.t, 'staff_with_photo', staff_id::text from public.staff_photos where tenant_id = c.t limit 1;
+    insert into world values (c.t, 'plan_date', (app.tenant_today(c.t) + 10)::text), (c.t, 'plan_date2', (app.tenant_today(c.t) + 11)::text);
+    -- A recurring order that runs and one that is paused, and the calls and tasks that go with them.
+    for s in select * from (values ('plan_active', 'active'), ('plan_paused', 'paused')) y(name, tag) loop
+      v_id := gen_random_uuid();
+      insert into public.recurring_plans select (jsonb_populate_record(r, jsonb_build_object('id', v_id, 'status', s.tag, 'confirmed_at', now(), 'repeat_every', 1, 'repeat_unit', 'day',
+        'day_of_month', null, 'pause_kind', case when s.tag = 'paused' then 'person' end,
+        'next_on', case when s.tag = 'active' then app.tenant_today(c.t) + 10 end))).* from public.recurring_plans r where r.tenant_id = c.t order by r.created_at limit 1;
+      insert into world values (c.t, s.name, v_id::text);
+    end loop;
+    for s in select * from (values ('item_plan', 'recurring_confirm'), ('item_task', 'recurring_problem'), ('item_remind', 'reminder_plan_call'), ('item_call', 'next_step_call')) y(name, tag) loop
+      v_id := gen_random_uuid();
+      insert into public.follow_up_items (id, tenant_id, branch_id, kind, customer_id, workspace_id, recurring_plan_id, due_at, dedupe_key, created_by)
+      select v_id, c.t, v_base.branch_id, s.tag, v_base.customer_id, v_base.workspace_id,
+             case when s.name <> 'item_call' then (select val::uuid from world w where w.tenant = c.t and w.name = 'plan_active') end, now(), 'door-' || v_id, c.owner;
+      insert into world values (c.t, s.name, v_id::text);
+    end loop;
+    -- Somebody who left.
+    v_id := gen_random_uuid();
+    insert into public.staff_profiles select (jsonb_populate_record(sp, jsonb_build_object('id', v_id, 'user_number', null, 'username', 'door.gone' || v_n, 'mobile', '+9190000008' || v_n,
+      'status', 'disabled', 'disabled_at', now(), 'disabled_reason', 'Left', 'user_id', null))).* from public.staff_profiles sp where sp.id = c.field;
+    insert into world values (c.t, 'gone', v_id::text);
+    -- The field person is signed in on a phone.
+    v_id := gen_random_uuid();
+    insert into app_auth.sessions (session_id, user_id, kind, tenant_id, staff_id, needs_code) values (v_id, c.field, 'staff', c.t, c.field, false);
+    insert into world values (c.t, 'session', v_id::text);
+    -- Everything a company can switch on is on, so an action is not refused for being off.
+    update public.tenant_settings set is_offline_mode_on = true, is_booking_link_on = true, is_appointments_on = true, is_location_link_on = true,
+      is_bill_photo_check_on = true, is_pay_later_on = true, is_ai_connector_on = true, is_completion_assigned_only = false where tenant_id = c.t;
+    insert into public.loyalty_settings (tenant_id) values (c.t) on conflict do nothing;
+    update public.loyalty_settings set is_loyalty_on = true, is_referrals_on = true, min_redeem_points = 1, referrer_reward_points = 5 where tenant_id = c.t;
+    insert into public.sms_settings (tenant_id) values (c.t) on conflict do nothing;
+    update public.sms_settings set is_rating_link_by_sms = true, is_tracking_link_by_sms = true, is_mobile_change_otp = true, balance_credits = 100 where tenant_id = c.t;
+    delete from public.appointment_settings where workspace_id = v_base.workspace_id and branch_id = v_base.branch_id;
+    insert into public.appointment_settings (tenant_id, branch_id, workspace_id, is_slots_on, slot_minutes, jobs_per_slot, booking_ahead_days)
+    values (c.t, v_base.branch_id, v_base.workspace_id, true, 60, 20, 7);
+    update public.workspaces set is_team_allowed = true, team_split = 'set_percentages' where id = v_base.workspace_id;
+    update public.staff_profiles set email = 'door.' || username || '@homedesk.test' where tenant_id = c.t and id in (c.owner, c.field);
+    -- Cash with the field person, points for the customer, a card payment.
+    insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+    select c.t, v_base.branch_id, w.val::uuid, w.val::uuid, 'advance', m.id, true, 100, c.field, false, app.tenant_today(c.t), gen_random_uuid(), c.field
+    from world w, public.payment_modes m where w.tenant = c.t and w.name = 'job_paid' and m.tenant_id = c.t and m.base_key = 'cash';
+    insert into world select c.t, 'payment', p.id::text from public.payments p, world w where w.tenant = c.t and w.name = 'job_paid' and p.job_id = w.val::uuid;
+    insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, reason, business_date, request_key, created_by)
+    values (c.t, v_base.branch_id, v_base.customer_id, 'correction_plus', 500, 'Door', app.tenant_today(c.t), gen_random_uuid(), c.owner);
+    -- An outside driver took one order, and its pay is approved.
+    select gen_random_uuid() into v_id;
+    insert into public.jobs select (jsonb_populate_record(j, jsonb_build_object('id', v_id, 'job_number', case left(c.t::text, 1) when 'd' then 'DA-' else 'DB-' end || '900001', 'driver_staff_id', null, 'external_driver_id',
+      (select id from public.external_drivers where tenant_id = c.t order by created_at, id limit 1)))).* from public.jobs j, world w where w.tenant = c.t and w.name = 'job_done' and j.id = w.val::uuid;
+    insert into world values (c.t, 'job_outside', v_id::text);
+    for s in select * from (values ('pay_pending', 'calculated', 'job_road'), ('pay_approved', 'approved', 'job_used'), ('pay_settled', 'settled', 'job_rated')) y(name, tag, job) loop
+      v_id := gen_random_uuid();
+      insert into public.driver_payouts (id, tenant_id, branch_id, line_kind, external_driver_id, job_id, calculated_amount, status, approved_at, approved_by, settled_at, settled_by, reason, business_date, request_key, created_by)
+      select v_id, c.t, v_base.branch_id, 'payout', (select id from public.external_drivers where tenant_id = c.t order by created_at, id limit 1),
+        (select val::uuid from world w where w.tenant = c.t and w.name = s.job), 50, s.tag, case when s.tag <> 'calculated' then now() end, case when s.tag <> 'calculated' then c.owner end,
+        case when s.tag = 'settled' then now() end, case when s.tag = 'settled' then c.owner end, 'Door', app.tenant_today(c.t), gen_random_uuid(), c.owner;
+      insert into world values (c.t, s.name, v_id::text);
+    end loop;
+    -- An incentive in each state.
+    for s in select * from (values ('line_pending', 'pending_approval'), ('line_approved', 'approved'), ('line_mine', 'approved'), ('line_settled', 'settled')) y(name, tag) loop
+      v_id := gen_random_uuid();
+      insert into public.incentive_lines (id, tenant_id, branch_id, workspace_id, job_id, rule_id, staff_id, line_kind, amount, status, earned_on, settled_by, settled_at)
+      select v_id, c.t, v_base.branch_id, v_base.workspace_id, (select val::uuid from world w where w.tenant = c.t and w.name = 'job_done'), l.rule_id, case when s.name = 'line_mine' then c.owner else c.field end, l.line_kind, 40,
+             s.tag, app.tenant_today(c.t), case when s.tag = 'settled' then c.owner end, case when s.tag = 'settled' then now() end
+      from public.incentive_lines l where l.tenant_id = c.t limit 1;
+      insert into world values (c.t, s.name, v_id::text);
+    end loop;
+    -- A photo of each kind that somebody can take away.
+    for s in select * from (values ('photo_job', 'job_photo'), ('photo_check', 'checklist_photo'), ('photo_complaint', 'complaint_photo'), ('photo_bill', 'invoice_photo'),
+                                   ('photo_plan', 'plan_approval'), ('photo_check_id', 'verification_photo'), ('photo_upload', 'order_upload')) y(name, tag) loop
+      v_id := gen_random_uuid();
+      insert into public.attachments (id, tenant_id, job_id, purpose, storage_path, file_name, mime_type, size_bytes, created_by, checklist_item_id, complaint_id, recurring_plan_id)
+      values (v_id, c.t, case when s.name not in ('photo_complaint', 'photo_plan') then (select val::uuid from world w where w.tenant = c.t and w.name = case s.name when 'photo_check' then 'job_road' when 'photo_check_id' then 'job_check' else 'job' end) end,
+              s.tag, c.t || '/doors/' || v_id || '.jpg', 'door.jpg', 'image/jpeg', 1000, c.owner,
+              case when s.name = 'photo_check' then (select id from public.photo_checklist_items where tenant_id = c.t limit 1) end,
+              case when s.name = 'photo_complaint' then (select id from public.complaints where tenant_id = c.t limit 1) end,
+              case when s.name = 'photo_plan' then (select id from public.recurring_plans where tenant_id = c.t limit 1) end);
+      insert into storage.objects (bucket_id, name, metadata) values ('attachments', c.t || '/doors/' || v_id || '.jpg', '{"size": 1000}');
+      insert into world values (c.t, s.name, v_id::text);
+    end loop;
+    insert into world select c.t, 'plan_customer', customer_id::text from public.recurring_plans where tenant_id = c.t order by created_at, id limit 1;
+    insert into world select c.t, 'plan_edits', r.edits::text from public.recurring_plans r, world w where w.tenant = c.t and w.name = 'plan_active' and r.id = w.val::uuid;
+    -- The odds and ends some actions need to be there first.
+    insert into world select c.t, 'complaint_customer', customer_id::text from public.complaints where tenant_id = c.t order by created_at, id limit 1;
+    insert into world values (c.t, 'address', v_base.address_id::text);
+    insert into world select c.t, 'customer_mobile', mobile from public.customers where id = v_base.customer_id;
+    insert into world select c.t, 'transport', id::text from public.transport_options where tenant_id = c.t order by created_at, id limit 1;
+    insert into world select c.t, 'stage_check', id::text from public.workspace_stages where workspace_id = v_base.workspace_id and tag = 'in_progress' order by sort_order limit 1;
+    insert into world select c.t, 'stage_other', id::text from public.workspace_stages where workspace_id = v_base.workspace_id and tag = 'ready' and not is_hidden order by sort_order limit 1;
+    update public.photo_checklist_items set is_active = false where workspace_id = v_base.workspace_id;
+    v_id := gen_random_uuid();
+    insert into public.photo_checklist_items (id, tenant_id, workspace_id, stage_id, label, is_active, sort_order) values (v_id, c.t, v_base.workspace_id, (select val::uuid from world w where w.tenant = c.t and w.name = 'stage_check'), 'Door list', true, 1);
+    insert into world values (c.t, 'check_item', v_id::text);
+    v_id := gen_random_uuid();
+    insert into public.location_requests (id, tenant_id, branch_id, token_hash, channel, expires_at, max_uses, created_by) values (v_id, c.t, v_base.branch_id, extensions.digest(v_id::text, 'sha256'), 'copy', now() + interval '1 day', 3, c.owner);
+    insert into world values (c.t, 'locate_open', v_id::text);
+    v_id := gen_random_uuid();
+    insert into public.membership_packages select (jsonb_populate_record(m, jsonb_build_object('id', v_id, 'name', 'Door pack ' || v_n, 'kind', 'visit_bundle', 'price_amount', 500, 'visits', 5, 'prepaid_amount', null,
+      'valid_days', 90, 'visit_workspace_ids', array[v_base.workspace_id], 'is_active', true))).* from public.membership_packages m where m.tenant_id = c.t limit 1;
+    insert into world values (c.t, 'pack', v_id::text);
+    insert into public.customer_memberships (id, tenant_id, branch_id, customer_id, package_id, visit_workspace_ids, visits, price_amount, starts_on, ends_on, request_key, created_by)
+    values (v_nobody, c.t, v_base.branch_id, v_base.customer_id, v_id, array[v_base.workspace_id], 5, 500, app.tenant_today(c.t), app.tenant_today(c.t) + 90, gen_random_uuid(), c.owner);
+    insert into world values (c.t, 'member', v_nobody::text);
+    insert into public.membership_entries (tenant_id, branch_id, membership_id, entry_kind, visits, job_id, request_key, created_by)
+    select c.t, v_base.branch_id, v_nobody, 'visit_used', 1, w.val::uuid, gen_random_uuid(), c.owner from world w where w.tenant = c.t and w.name = 'job_used';
+    insert into world select c.t, 'template', id::text from public.message_templates where workspace_id = v_base.workspace_id and is_active and when_used = 'completed_rating' limit 1;
+    update public.branches set google_review_link = 'https://g.page/r/doortest/review' where id = v_base.branch_id;
+    v_id := gen_random_uuid();
+    insert into public.rating_links (id, tenant_id, job_id, branch_id, token_hash, expires_at, used_at) select v_id, c.t, w.val::uuid, v_base.branch_id, extensions.digest(v_id::text, 'sha256'), now() + interval '1 day', now() from world w where w.tenant = c.t and w.name = 'job_rated';
+    insert into public.ratings (tenant_id, job_id, branch_id, rating_link_id, workspace_type, product_stars, driver_stars)
+    select c.t, w.val::uuid, v_base.branch_id, v_id, 'product_delivery', 5, 5 from world w where w.tenant = c.t and w.name = 'job_rated';
+    for s in select * from (values ('handover_wait', c.field, c.owner), ('handover_mine', c.owner, c.field)) y(name, giver, taker) loop
+      v_id := gen_random_uuid();
+      insert into public.cash_handover_attempts (id, tenant_id, branch_id, from_staff_id, received_by_staff_id, expected_amount, counted_amount, expires_at, request_key, created_by)
+      values (v_id, c.t, v_base.branch_id, s.giver, s.taker, 10, 10, now() + interval '2 minutes', gen_random_uuid(), s.taker);
+      insert into app.cash_handover_codes (attempt_id, salt, code_hash) values (v_id, 'door', encode(extensions.digest('door:123456', 'sha256'), 'hex'));
+      insert into world values (c.t, s.name, v_id::text);
+    end loop;
+    v_id := gen_random_uuid();
+    insert into public.owner_handovers (id, tenant_id, from_staff_id, to_staff_id, kind, from_new_role_id, status, expires_at, created_by)
+    values (v_id, c.t, c.owner, c.field, 'transfer', (select val::uuid from world w where w.tenant = c.t and w.name = 'role'), 'confirming', now() + interval '1 day', c.owner);
+    insert into world values (c.t, 'owner_hand', v_id::text);
+    v_id := gen_random_uuid();
+    insert into public.staff_documents select (jsonb_populate_record(d, jsonb_build_object('id', v_id, 'storage_path', c.t || '/doors/' || v_id || '.jpg', 'mime_type', 'image/jpeg', 'size_bytes', 1000, 'removed_at', null))).*
+    from public.staff_documents d where d.tenant_id = c.t limit 1;
+    insert into storage.objects (bucket_id, name, metadata) values ('staff-documents', c.t || '/doors/' || v_id || '.jpg', '{"size": 1000}');
+    insert into world values (c.t, 'doc_there', v_id::text);
+    v_id := gen_random_uuid();
+    insert into public.vouchers select (jsonb_populate_record(v, jsonb_build_object('id', v_id, 'name', 'Door pick', 'kind', 'flat_off', 'value_amount', 10, 'max_discount_amount', null, 'how_applied', 'staff_picks', 'code', null, 'is_coupon', false,
+      'is_active', true, 'valid_from', now() - interval '1 day', 'valid_to', now() + interval '30 days', 'audience', 'everyone', 'min_invoice_amount', 0, 'weekdays', null, 'time_from', null, 'time_to', null,
+      'workspace_ids', array[v_base.workspace_id], 'branch_ids', array[v_base.branch_id], 'apply_role_ids', '{}'::uuid[], 'named_customer_ids', '{}'::uuid[]))).* from public.vouchers v where v.tenant_id = c.t limit 1;
+    insert into world values (c.t, 'voucher_pick', v_id::text);
+    insert into public.voucher_uses (tenant_id, branch_id, voucher_id, job_id, customer_id, entry_kind, discount_amount, request_key, created_by)
+    select c.t, v_base.branch_id, v_id, w.val::uuid, v_base.customer_id, 'use', 10, gen_random_uuid(), c.owner from world w where w.tenant = c.t and w.name = 'job_voucher';
+    -- Points paid for an order; a referral whose promoter is still to be paid; a paid advance on a cancelled order.
+    v_id := gen_random_uuid();
+    insert into public.payments (id, tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+    select v_id, c.t, v_base.branch_id, w.val::uuid, w.val::uuid, 'final', m.id, false, 20, c.owner, true, app.tenant_today(c.t), gen_random_uuid(), c.owner
+    from world w, public.payment_modes m where w.tenant = c.t and w.name = 'job_done' and m.tenant_id = c.t and m.base_key = 'loyalty_points';
+    insert into world values (c.t, 'points_payment', v_id::text);
+    insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+    select c.t, v_base.branch_id, w.val::uuid, w.val::uuid, 'advance', m.id, false, 50, c.owner, true, app.tenant_today(c.t), gen_random_uuid(), c.owner
+    from world w, public.payment_modes m where w.tenant = c.t and w.name = 'job_gone' and m.tenant_id = c.t and m.base_key = 'upi';
+    v_nobody := gen_random_uuid();
+    insert into public.customers (id, tenant_id, mobile, name, source) values (v_nobody, c.t, '+91900000098' || v_n % 10, 'Door Referred ' || left(c.t::text, 2), 'phone');
+    v_id := gen_random_uuid();
+    insert into public.referrals (id, tenant_id, branch_id, new_customer_id, promoter_id, first_job_id, status, rewarded_at, rewarded_job_id)
+    select v_id, c.t, v_base.branch_id, v_nobody, (select id from public.promoters where tenant_id = c.t order by created_at, id limit 1), w.val::uuid, 'rewarded', now(), w.val::uuid
+    from world w where w.tenant = c.t and w.name = 'job_used';
+    v_nobody := v_id;
+    v_id := gen_random_uuid();
+    insert into public.promoter_pay_lines select (jsonb_populate_record(l, jsonb_build_object('id', v_id, 'referral_id', v_nobody, 'status', 'approved', 'job_id', (select val from world w where w.tenant = c.t and w.name = 'job_used'),
+      'decided_at', now(), 'decided_by', c.owner, 'reject_reason', null, 'settled_at', null, 'settled_by', null))).* from public.promoter_pay_lines l where l.tenant_id = c.t limit 1;
+    insert into world values (c.t, 'promoter_approved', v_id::text);
+    -- A customer who never ordered, for the first order of somebody who was referred.
+    v_id := gen_random_uuid();
+    insert into public.customers (id, tenant_id, mobile, name, source) values (v_id, c.t, '+91900000099' || v_n % 10, 'Door New ' || left(c.t::text, 2), 'phone');
+    update public.jobs j set customer_id = v_id from world w where w.tenant = c.t and w.name = 'job_friend' and j.id = w.val::uuid;
+    v_id := gen_random_uuid();
+    insert into public.customers (id, tenant_id, mobile, name, source) values (v_id, c.t, '+91900000095' || v_n % 10, 'Door Newer ' || left(c.t::text, 2), 'phone');
+    update public.jobs j set customer_id = v_id from world w where w.tenant = c.t and w.name = 'job_new_person' and j.id = w.val::uuid;
+    -- A finished report file of the owner's own.
+    v_id := gen_random_uuid();
+    insert into public.export_jobs (id, tenant_id, kind, report_key, file_format, status, storage_path, ready_at, expires_at, request_key, created_by)
+    values (v_id, c.t, 'report', 'jobs_by_stage', 'csv', 'ready', c.t || '/doors/' || v_id || '.csv', now(), now() + interval '20 hours', gen_random_uuid(), c.owner);
+    insert into app.report_file_runs (export_id, session_id, base_key, rights) values (v_id, gen_random_uuid(), 'jobs_by_stage', '{"may": {}, "branch_ids": [], "staff_ids": []}');
+    insert into world values (c.t, 'file_ready', v_id::text);
+    -- Everybody on an order is on its list; one more outside driver's order with cash; a lead of the same customer; staff who are locked and suspended.
+    insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role)
+    select c.t, w.val::uuid, x.staff, x.r from world w, (values (c.owner, 'assigned'), (c.field, 'accompanying')) x(staff, r) where w.tenant = c.t and w.name ~ '^job';
+    v_id := gen_random_uuid();
+    insert into public.jobs select (jsonb_populate_record(j, jsonb_build_object('id', v_id, 'job_number', case left(c.t::text, 1) when 'd' then 'DA-' else 'DB-' end || '900002'))).* from public.jobs j, world w where w.tenant = c.t and w.name = 'job_outside' and j.id = w.val::uuid;
+    insert into world values (c.t, 'job_outside_paid', v_id::text);
+    update public.driver_payouts d set job_id = v_id from world w where w.tenant = c.t and w.name = 'pay_pending' and d.id = w.val::uuid;
+    insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount, collected_by_external_driver_id, is_desk_collection, business_date, request_key, created_by)
+    select c.t, v_base.branch_id, v_id, v_id, 'final', m.id, true, 60, (select id from public.external_drivers where tenant_id = c.t order by created_at, id limit 1), false, app.tenant_today(c.t), gen_random_uuid(), c.owner
+    from public.payment_modes m where m.tenant_id = c.t and m.base_key = 'cash';
+    v_id := gen_random_uuid();
+    insert into public.leads select (jsonb_populate_record(l, jsonb_build_object('id', v_id, 'status', 'new', 'mobile', (select mobile from public.customers where id = v_base.customer_id), 'branch_id', v_base.branch_id,
+      'converted_job_id', null, 'closed_at', null, 'customer_id', v_base.customer_id))).* from public.leads l where l.tenant_id = c.t limit 1;
+    insert into world values (c.t, 'lead_match', v_id::text);
+    for s in select * from (values ('person_locked', 'locked'), ('person_suspended', 'suspended'), ('person_second', 'active')) y(name, tag) loop
+      v_id := gen_random_uuid();
+      insert into public.staff_profiles select (jsonb_populate_record(sp, jsonb_build_object('id', v_id, 'user_number', null, 'username', 'door.' || s.tag || v_n, 'mobile', case s.tag when 'locked' then '+9190000007' when 'active' then '+9190000005' else '+9190000006' end || v_n, 'email', null,
+        'status', s.tag, 'suspended_at', case when s.tag = 'suspended' then now() end, 'user_id', null))).* from public.staff_profiles sp where sp.id = case s.tag when 'active' then c.owner else c.field end;
+      insert into public.staff_branches (tenant_id, staff_id, branch_id, is_active) values (c.t, v_id, v_base.branch_id, true);
+      insert into world values (c.t, s.name, v_id::text);
+    end loop;
+    update public.recurring_plans r set signed_by_staff_id = (select val::uuid from world w where w.tenant = c.t and w.name = 'gone') from world w where w.tenant = c.t and w.name = 'plan_active' and r.id = w.val::uuid;
+    delete from public.branch_hours where branch_id = v_base.branch_id;
+    insert into public.branch_hours (tenant_id, branch_id, weekday, is_open, opens_at, closes_at) select c.t, v_base.branch_id, d, true, '08:00', '20:00' from generate_series(1, 7) d;
+    delete from public.workspace_upload_rules where workspace_id = v_base.workspace_id;
+    insert into public.workspace_upload_rules (tenant_id, workspace_id, order_kind, is_on, max_files) select c.t, v_base.workspace_id, k, true, 5 from unnest(array['one_off', 'recurring']) k;
+    update public.payment_modes set is_active = true where tenant_id = c.t;
+    update public.workspace_custom_fields set required_before_stage_id = null where workspace_id = v_base.workspace_id;
+    insert into public.workspace_custom_fields (tenant_id, workspace_id, label, field_type, is_visible_to_field, is_active, sort_order) values (c.t, v_base.workspace_id, 'Door words', 'text', true, true, 99) returning id into v_id;
+    insert into world values (c.t, 'field_words', v_id::text);
+    insert into world select c.t, 'transport_own', id::text from public.transport_options where tenant_id = c.t and not is_external and not needs_driver and is_active limit 1;
+    v_id := gen_random_uuid();
+    insert into world select c.t, 'referral_waiting', gen_random_uuid()::text;
+    insert into public.customers (id, tenant_id, mobile, name, source) values (v_id, c.t, '+91900000096' || v_n % 10, 'Door Friend ' || left(c.t::text, 2), 'phone');
+    insert into public.referrals (id, tenant_id, branch_id, new_customer_id, promoter_id, first_job_id, status)
+    select x.val::uuid, c.t, v_base.branch_id, v_id, (select id from public.promoters where tenant_id = c.t order by created_at, id limit 1), w.val::uuid, 'waiting'
+    from world w, world x where w.tenant = c.t and w.name = 'job' and x.tenant = c.t and x.name = 'referral_waiting';
+    insert into public.attachments (tenant_id, job_id, purpose, storage_path, file_name, mime_type, size_bytes, created_by, checklist_item_id)
+    select c.t, w.val::uuid, 'checklist_photo', c.t || '/doors/list-' || w.name || '.jpg', 'door.jpg', 'image/jpeg', 1000, c.owner, x.val::uuid from world w, world x
+    where w.tenant = c.t and w.name in ('job_road', 'job_sent', 'job', 'job_ready') and x.tenant = c.t and x.name = 'check_item';
+    insert into storage.objects (bucket_id, name, metadata) select 'attachments', c.t || '/doors/list-' || n || '.jpg', '{"size": 1000}' from unnest(array['job_road', 'job_sent', 'job', 'job_ready']) n;
+    update public.attachments a set recurring_plan_id = w.val::uuid from world w, world x where w.tenant = c.t and w.name = 'plan_active' and x.tenant = c.t and x.name = 'photo_plan' and a.id = x.val::uuid;
+    insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+    select c.t, v_base.branch_id, x.j, x.j, 'final', m.id, true, 500, c.owner, true, app.tenant_today(c.t), gen_random_uuid(), c.owner
+    from public.payment_modes m, (select val::uuid as j from world w where w.tenant = c.t and w.name = 'job_ready') x where m.tenant_id = c.t and m.base_key = 'cash';
+    v_id := gen_random_uuid();
+    insert into public.vouchers select (jsonb_populate_record(v, jsonb_build_object('id', v_id, 'name', 'Door unused'))).* from public.vouchers v, world w where w.tenant = c.t and w.name = 'voucher_pick' and v.id = w.val::uuid;
+    insert into world values (c.t, 'voucher_unused', v_id::text);
+    v_id := gen_random_uuid();
+    insert into public.vouchers select (jsonb_populate_record(v, jsonb_build_object('id', v_id, 'name', 'Door coupon', 'is_coupon', true, 'how_applied', 'code'))).* from public.vouchers v, world w where w.tenant = c.t and w.name = 'voucher_pick' and v.id = w.val::uuid;
+    insert into world values (c.t, 'voucher_coupon', v_id::text);
+    v_nobody := gen_random_uuid();
+    insert into public.referrals (id, tenant_id, branch_id, new_customer_id, promoter_id, first_job_id, status, rewarded_at, rewarded_job_id)
+    select v_nobody, c.t, v_base.branch_id, (select customer_id from public.jobs j where j.id = w.val::uuid), (select id from public.promoters where tenant_id = c.t order by created_at, id limit 1), w.val::uuid, 'rewarded', now(), w.val::uuid
+    from world w where w.tenant = c.t and w.name = 'job_new_person';
+    v_id := gen_random_uuid();
+    insert into public.promoter_pay_lines select (jsonb_populate_record(l, jsonb_build_object('id', v_id, 'referral_id', v_nobody, 'status', 'pending_approval', 'job_id', (select val from world w where w.tenant = c.t and w.name = 'job_rated'),
+      'decided_at', null, 'decided_by', null))).* from public.promoter_pay_lines l, world w where w.tenant = c.t and w.name = 'promoter_approved' and l.id = w.val::uuid;
+    insert into world values (c.t, 'promoter_pending', v_id::text);
+    -- Somebody without orders, a payment kind nobody used, a file that waits to be removed.
+    v_id := gen_random_uuid();
+    insert into public.customers (id, tenant_id, mobile, name, source) values (v_id, c.t, '+919000000999', 'Door Free ' || left(c.t::text, 2), 'phone');
+    insert into world values (c.t, 'person_free', v_id::text);
+    v_id := gen_random_uuid();
+    insert into public.payment_modes (id, tenant_id, name, sort_order) values (v_id, c.t, 'Door mode', 99);
+    insert into world values (c.t, 'mode_card', v_id::text);
+    v_id := gen_random_uuid();
+    insert into public.file_removals (id, tenant_id, attachment_id, customer_id, bucket, storage_path) values (v_id, c.t, (select val::uuid from world w where w.tenant = c.t and w.name = 'photo_job'), v_base.customer_id, 'attachments', c.t || '/doors/going.jpg');
+    insert into world values (c.t, 'file_going', v_id::text);
+    insert into world select c.t, 'stages', array_agg(id order by sort_order desc)::text from public.workspace_stages where workspace_id = v_base.workspace_id and tag not in ('new', 'verification', 'completed', 'cancelled');
+    -- A next step to suggest after a new order, and points that end within the week.
+    v_id := gen_random_uuid();
+    insert into public.next_step_rules (id, tenant_id, workspace_id, name, shown_after, suggestion_text, is_only_without_active_plan, shown_from, created_by)
+    values (v_id, c.t, v_base.workspace_id, 'Door step', 'first_entry_saved', 'Ask the door', false, now() - interval '1 day', c.owner);
+    insert into world values (c.t, 'step_rule', v_id::text);
+    insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, expires_on, reason, business_date, request_key, created_by)
+    values (c.t, v_base.branch_id, v_base.customer_id, 'correction_plus', 900, app.tenant_today(c.t) + 3, 'Door', app.tenant_today(c.t), gen_random_uuid(), c.owner);
+    -- Somebody who said no to it, and a win-back call that was made.
+    insert into public.next_step_answers (tenant_id, branch_id, rule_id, customer_id, job_id, answer, action, shown_after, workspace_id, declined_reason, request_key, created_by)
+    select c.t, v_base.branch_id, v_id, v_base.customer_id, w.val::uuid, 'customer_declined', 'create_recurring_plan', 'first_entry_saved', v_base.workspace_id, 'price', gen_random_uuid(), c.owner
+    from world w where w.tenant = c.t and w.name = 'job_plain';
+    insert into public.follow_up_items (tenant_id, branch_id, kind, customer_id, workspace_id, due_at, dedupe_key, created_by, status, done_at, done_by, outcome)
+    values (c.t, v_base.branch_id, 'win_back', v_base.customer_id, v_base.workspace_id, now(), 'lapse:' || v_base.customer_id || '::2026-01-01', c.owner, 'done', now(), c.owner, 'not_interested');
+    -- A finished download of the whole company, and the password that asks for one.
+    v_id := gen_random_uuid();
+    insert into public.export_jobs (id, tenant_id, kind, file_format, status, storage_path, ready_at, expires_at, request_key, created_by)
+    values (v_id, c.t, 'owner_full_download', 'zip', 'ready', c.t || '/doors/' || v_id, now(), now() + interval '20 hours', gen_random_uuid(), c.owner);
+    insert into app.report_file_runs (export_id, session_id) values (v_id, gen_random_uuid());
+    insert into app.report_file_parts (export_id, part_no, path, bytes, row_count, files) values (v_id, 1, c.t || '/doors/' || v_id || '-1.zip', 10, 1, 0);
+    insert into world values (c.t, 'download_ready', v_id::text);
+    insert into app_auth.credentials as k (user_id, login_email, password_hash) values (c.owner, 'door.' || left(c.t::text, 2) || '@example.test', extensions.crypt('Door-Pass-1', extensions.gen_salt('bf', 4)))
+    on conflict (user_id) do update set password_hash = excluded.password_hash;
+    -- A disagreement about an incentive that nobody has decided yet.
+    v_id := gen_random_uuid();
+    insert into public.incentive_lines (id, tenant_id, branch_id, workspace_id, job_id, rule_id, staff_id, line_kind, amount, status, earned_on)
+    select v_id, c.t, v_base.branch_id, v_base.workspace_id, l.job_id, l.rule_id, c.field, l.line_kind, 40, 'approved', app.tenant_today(c.t) from public.incentive_lines l, world w
+    where w.tenant = c.t and w.name = 'line_approved' and l.id = w.val::uuid;
+    insert into public.incentive_disputes (tenant_id, branch_id, line_id, staff_id, reason, old_amount, request_key, created_by)
+    values (c.t, v_base.branch_id, v_id, c.field, 'Door', 40, gen_random_uuid(), c.field) returning id into v_id;
+    insert into world values (c.t, 'dispute_open', v_id::text);
+  end loop;
+  insert into public.sms_templates (event_key, dlt_template_id, body)
+  select e, '1234567890', 'HomeDesk door check {#url#} thank you' from unnest(array['rating_link', 'tracking_link']) e on conflict do nothing;
+  -- The seed writes the first company's rows while somebody of the second is signed in; the history says so.
+  update public.activity_log l set actor_user_id = null where l.actor_user_id in (select sp.id from public.staff_profiles sp where sp.tenant_id <> l.tenant_id);
+  set local session_replication_role = origin;
+  insert into world select w.tenant, 'figures', app.money_day_checklist(w.tenant, w.val::uuid, app.tenant_today(w.tenant)) ->> 'figures' from world w where w.name = 'branch';
+end;
+$$;
+
+-- "@job" and the like from the table above, "@today", "@tomorrow", "@new" (a fresh id), and "@<table>": that
+-- company's first row of a table.
+create function pg_temp.fill(p_tenant uuid, p_text text) returns text language plpgsql as $$
+declare
+  m text;
+  v text;
+begin
+  for m in select distinct x[1] from regexp_matches(p_text, '(?<![a-z0-9])@([a-z_0-9]+)', 'g') x order by 1 desc loop
+    v := case m when 'today' then app.tenant_today(p_tenant)::text when 'tomorrow' then (app.tenant_today(p_tenant) + 1)::text
+                when 'new' then gen_random_uuid()::text else (select w.val from world w where w.tenant = p_tenant and w.name = m) end;
+    if v is null then
+      execute format('select id::text from public.%I where tenant_id = $1 order by created_at, id limit 1', m) into v using p_tenant;
+      if v is null then raise exception 'nothing to put in the place of @%', m; end if;
+      insert into world values (p_tenant, m, v);
+    end if;
+    p_text := regexp_replace(p_text, '(?<![a-z0-9])@' || m || '(?![a-z_0-9])', v, 'g');
+  end loop;
+  return p_text;
+end;
+$$;
+
+-- What a try writes, noted by a trigger on every table that belongs to a company.
+create temp table wrote (tenant uuid, t text, what text, new_row text);
+create function pg_temp.note_write() returns trigger language plpgsql security definer as $$
+begin
+  if tg_op <> 'INSERT' then insert into pg_temp.wrote values ((to_jsonb(old) ->> 'tenant_id')::uuid, tg_table_name, lower(tg_op), null); end if;
+  if tg_op <> 'DELETE' then insert into pg_temp.wrote values ((to_jsonb(new) ->> 'tenant_id')::uuid, tg_table_name, lower(tg_op), to_jsonb(new)::text); end if;
+  return null;
+end;
+$$;
+do $$
+declare r record;
+begin
+  for r in select c.oid::regclass as t from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped
+           where c.relkind = 'r' and c.relnamespace in ('public'::regnamespace, 'app'::regnamespace, 'app_auth'::regnamespace) loop
+    execute format('create trigger zz_note_write after insert or update or delete on %s for each row execute function pg_temp.note_write()', r.t);
+  end loop;
+end;
+$$;
+
+-- Every id there is, with its company. The words of another company in an answer, or its ids in a
+-- row that was written, are what must never happen.
+create temp table ids (id text, tenant uuid, t text);
+create function pg_temp.take_ids() returns void language plpgsql as $$
+declare r record;
+begin
+  delete from ids;
+  for r in select c.oid::regclass as t from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped
+           join pg_attribute i on i.attrelid = c.oid and i.attname = 'id' and i.atttypid = 'uuid'::regtype
+           where c.relkind = 'r' and c.relnamespace in ('public'::regnamespace, 'app'::regnamespace, 'app_auth'::regnamespace) loop
+    execute format('insert into ids select id::text, tenant_id, %L from %s where tenant_id is not null', r.t, r.t);
+  end loop;
+  insert into ids select id::text, id, 'tenants' from public.tenants;
+  -- What a list or a report shows in place of an id: order numbers, numbers of bills, the mobiles and names of customers.
+  insert into ids select job_number, tenant_id, 'job number' from public.jobs;
+  insert into ids select invoice_number, tenant_id, 'bill number' from public.invoice_rows where invoice_number ~ '^M13-';
+  insert into ids select mobile, tenant_id, 'mobile' from public.customers where mobile is not null union select mobile, tenant_id, 'mobile' from public.staff_profiles where mobile is not null;
+  insert into ids select name, tenant_id, 'customer name' from public.customers where name like 'Door %' union select full_name, tenant_id, 'staff name' from public.staff_profiles where full_name ~ '^\S+ \S+$';
+  delete from ids where id in (select id from ids group by id having count(distinct tenant) > 1);
+end;
+$$;
+create index on ids (id);
+create function pg_temp.words(p_text text) returns setof text language sql stable as $$
+  select distinct x[1] from regexp_matches(p_text, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Z]{2,4}-[0-9]{6}|M13-[0-9]+|\+91[0-9]{10}|Door [A-Z][a-z]+(?: Number)? (?:d1|e2)|[A-Z][a-z]+ [A-Z][a-z]+', 'g') x $$;
+create function pg_temp.others_in(p_tenant uuid, p_text text) returns text language sql stable as $$
+  select string_agg(distinct i.t || ' ' || i.id, ', ') from pg_temp.words(p_text) u join ids i on i.id = u and i.tenant <> p_tenant $$;
+
+create function pg_temp.try_it(p_user uuid, p_role text, p_sql text) returns text language plpgsql as $$
+declare
+  v text;
+  v_mine uuid := (select sp.tenant_id from public.staff_profiles sp where sp.id = p_user);
+  v_hint text;
+  v_state text;
+begin
+  begin
+    perform pg_temp.login_as(p_user);
+    delete from wrote;
+    perform set_config('role', p_role, true);
+    execute replace(p_sql, '$session', quote_literal(current_setting('request.jwt.claims')::jsonb ->> 'session_id')) into v;
+    perform set_config('role', 'none', true);
+    raise exception using errcode = 'P0999', message = 'did ' || coalesce((
+      select string_agg(x.w, ' ' order by x.w) from (select distinct left(tenant::text, 2) || ':' || t || ':' || what as w from wrote) x), 'nothing')
+      || coalesce(' OTHERS ' || (select string_agg(distinct w.t || ' > ' || pg_temp.others_in(v_mine, w.new_row), '; ') from wrote w where w.tenant is not distinct from v_mine), '') || '|' || coalesce(v, '');
+  exception
+    when sqlstate 'P0999' then return sqlerrm;
+    when others then
+      get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
+      return format('refused %s %s|%s', v_state, coalesce(nullif(v_hint, ''), '-'), sqlerrm);
+  end;
+end;
+$$;
+
+create temp table doors (door text, action text, args text, primary key (door, action));
+\copy doors from stdin with (delimiter '|')
+access_action|unblock|{"staff_id":"@person_locked","reason":"Asked"}
+access_action|disable|{"staff_id":"@field","reason":"Left"}
+access_action|reenable|{"staff_id":"@gone","reason":"Back"}
+access_action|suspend|{"staff_id":"@field","reason":"Leave"}
+access_action|unsuspend|{"staff_id":"@person_suspended","reason":"Back"}
+access_action|force_password|{"staff_id":"@field","reason":"Asked"}
+access_action|cancel_force_password|{"staff_id":"@field","reason":"Asked"}
+access_action|sign_out_everywhere|{"staff_id":"@field","reason":"Asked"}
+access_action|link|{"staff_id":"@field","reason":"Asked"}
+admin_action|save_staff|{"staff_id":"@field","full_name":"Door Test","username":"door.changed","email":"door@homedesk.test","mobile":"9000000555","role_id":"@role","branch_ids":["@branch"],"joined_on":"2026-01-01","is_incentive_approval_needed":true}
+admin_action|save_my_details|{"full_name":"Door Test","mobile":"9000000556"}
+admin_action|save_my_new_order_alert|{"on":true}
+admin_action|copy_role|{"source_role_id":"@role","name":"Door copy"}
+admin_action|save_role|{"role_id":"@role","name":"Door role","is_active":true,"is_driver":false,"permissions":{"customers.view":"full"}}
+admin_action|save_branch|{"branch_id":"@branch","name":"Door branch","trade_name":"Door branch","type_label":"Clinic","address_line1":"9 East Road","city":"Kochi","state_code":"IN-KL","country_code":"IN","postal_code":"682009","phone":"4840000009","map_link":"https://www.google.com/maps?q=9.9312,76.2673","workspace_ids":["@workspace"],"manager_ids":[],"comparison_manager_ids":[],"head_staff_id":"@owner"}
+admin_action|save_company_settings|{"display_name":"Door company","customer_label_singular":"Patient","customer_label_plural":"Patients","front_desk_label":"Front desk","sign_in_method":"password","is_own_password_change_allowed":true,"idle_sign_out_minutes":90,"is_front_desk_hub_tenant_wide":false,"is_contact_sharing_on":true,"cash_overdue_after_hours":12,"external_driver_cash_limit_amount":5000,"cancellation_control":"any_staff_with_reason","currency_code":"INR","time_zone":"Asia/Kolkata","support_name":"Help","support_email":"help@door.test","support_phone":"+919800000001","country_code":"IN","time_format":"12h","date_format":"DD/MM/YYYY","number_format":"indian"}
+admin_action|save_branch_words|{"branch_label_singular":"Shop","branch_label_plural":"Shops","branch_head_label":"Shop head"}
+admin_action|change_branch_code_format|{"format":"alphabetic"}
+admin_action|save_branch_format|{"branch_id":"@branch","uses_own_format":false}
+admin_action|save_module_exclusions|{"staff_id":"@field","exclusions":[{"branch_id":"@branch","area":"money"}]}
+announcements_action|send|{"title":"Door","message":"Door test","branch_ids":["@branch"],"role_ids":null,"must_acknowledge":false,"show_from":null,"show_until":null}
+announcements_action|withdraw|{"announcement_id":"@announcements","id":"@announcements"}
+announcements_action|read|{"announcement_id":"@announcements","id":"@announcements"}
+announcements_action|acknowledge|{"announcement_id":"@announcements","id":"@announcements"}
+auto_close_action|save|{"is_on":true,"at":"23:50"}
+booking_action|save_company|{"appointments_on":true,"booking_link_on":true}
+booking_action|save_link|{"branch_id":"@branch","is_on":true,"workspace_ids":["@workspace"],"booking_ahead_days":7,"daily_limit_per_mobile":3}
+booking_action|new_code|{"branch_id":"@branch"}
+booking_action|save_appointments|{"branch_id":"@branch","workspace_id":"@workspace","is_slots_on":true,"slot_minutes":60,"jobs_per_slot":2,"booking_ahead_days":7}
+booking_action|book_slot|{"job_id":"@job","slot_starts_at":"@tomorrowT10:00:00+05:30"}
+booking_action|free_slot|{"job_id":"@job_slot"}
+branch_hours_action|save_week|{"branch_id":"@branch","days":[{"weekday":1,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":2,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":3,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":4,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":5,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":6,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":7,"is_open":true,"opens_at":"08:30","closes_at":"18:00"}]}
+branch_hours_action|add_holiday|{"branch_id":"@branch","holiday_on":"@tomorrow","name":"Door day"}
+branch_hours_action|remove_holiday|{"branch_id":"@branch","holiday_id":"@branch_holidays"}
+briefing_action|save|{"is_on":true,"at":"08:15"}
+complaint_photos_action|add|{"complaint_id":"@complaints","file_name":"a.jpg","mime_type":"image/jpeg","size_bytes":1000,"storage_path":"@tenant/customers/@complaint_customer/complaints/@complaints/@new.jpg"}
+complaint_photos_action|remove|{"attachment_id":"@photo_complaint","reason":"Wrong"}
+complaints_action|create_complaint|{"branch_id":"@branch","customer_id":"@customer","job_id":"@job_done","category_id":"@cat_complaint","priority":"normal","description":"Door test","assigned_staff_id":"@owner","request_key":"@new"}
+complaints_action|set_status|{"complaint_id":"@complaints","to_status":"in_progress","note":"Door","request_key":"@new"}
+complaints_action|add_note|{"complaint_id":"@complaints","note":"Door","request_key":"@new"}
+complaints_action|assign|{"complaint_id":"@complaints","staff_id":"@person_second","request_key":"@new"}
+complaints_action|save_settings|{"is_redo_driver_pay":true,"is_redo_incentive":true,"is_redo_invoice_needed":true,"to_bm_hours":5,"to_ow_hours":50}
+complaints_action|save_category|{"label":"Door kind","is_active":true,"sort_order":90}
+complaints_action|create_redo|{"job_id":"@job_done","requested_on":"@tomorrow","reason":"Door"}
+dashboard_action|set_role_key|{"role_id":"@role","key":"insights.view_dashboard","on":true}
+dashboard_action|create_viewer_role|{"name":"Door viewer","all_branches":false,"compare":false}
+delay_alerts_action|save_settings|{"id":"@delay_alert_settings","dispatch_within_minutes":30,"complete_within_minutes":90,"is_assigned_alerted":true,"is_branch_manager_alerted":true,"is_receptionist_alerted":false}
+driver_pay_action|save_profile|{"profile_id":"@payment_profiles","name":"Door profile","is_full_time":false,"is_tips_pass_through":true,"rules":[{"rule_type":"flat_per_delivery","amount":"30"}]}
+driver_pay_action|set_profile_active|{"profile_id":"@payment_profiles","is_active":false}
+driver_pay_action|assign_driver|{"profile_id":"@payment_profiles","external_driver_id":"@external_drivers","on":true}
+driver_pay_action|enter|{"job_id":"@job_outside","amount":"50","reason":"Door","request_key":"@new"}
+driver_pay_action|override|{"payout_id":"@pay_pending","amount":"55","reason":"Door"}
+driver_pay_action|approve|{"payout_ids":["@pay_pending"]}
+driver_pay_action|settle|{"payout_ids":["@pay_approved"]}
+driver_pay_action|correct|{"payout_id":"@pay_settled","amount":"5","direction":"plus","reason":"Door","request_key":"@new"}
+driver_pay_action|record_tip|{"job_id":"@job_done","amount":"10","payment_mode_id":"@mode_cash","reference":null,"request_key":"@new"}
+earnings_action|save_rule|{"rule_name":"Door rule","workspace_ids":["@workspace"],"who_earns":"job_team","basis":"flat_per_job","flat_amount":"10","active_from":"2026-01-01","is_all_branches":false,"branch_ids":["@branch"],"is_all_roles":false,"role_ids":["@role"]}
+earnings_action|set_rule_active|{"rule_id":"@incentive_rules","is_active":false}
+earnings_action|approve_lines|{"line_ids":["@line_pending"]}
+earnings_action|reject_lines|{"line_ids":["@line_pending"],"reason":"Door"}
+earnings_action|settle_lines|{"line_ids":["@line_approved"],"note":"Door","total":"40.00"}
+earnings_action|set_job_shares|{"job_id":"@job","shares":[{"staff_id":"@owner","share_percent":"50"},{"staff_id":"@field","share_percent":"50"}]}
+earnings_action|dispute_line|{"line_id":"@line_mine","reason":"Door"}
+earnings_action|decide_dispute|{"dispute_id":"@dispute_open","decision":"keep","note":"Door"}
+earnings_action|correct_line|{"line_id":"@line_settled","amount":"5","reason":"Door"}
+earnings_action|correct_team|{"job_id":"@job_done","assigned_staff_id":"@owner","accompanying_staff_ids":[],"lead_worker_id":null,"reason":"Door"}
+earnings_action|continue_plan|{"plan_id":"@plan_active","pay_to_staff_id":"@owner","ends_on":"@plan_date","reason":"Door"}
+field_action|dispatch|{"job_id":"@job","dispatch":{"assigned_staff_id":"@field","transport_option_id":"@transport_own"},"move":true}
+field_action|add_driver|{"job_id":"@job","name":"Door Driver","phone":"9000000557","vehicle_number":"KL07AB1234"}
+field_action|start|{"job_id":"@job_sent"}
+field_action|complete|{"job_id":"@job_ready","proof_note":"Door"}
+field_action|tracking_link|{"job_id":"@job_road"}
+field_action|location|{"job_id":"@job_road","latitude":9.95,"longitude":76.27,"accuracy_m":10}
+field_action|consent|{"consent":true}
+field_action|history_setting|{"keep":true}
+field_extras_action|save_pincodes|{"branch_id":"@branch","codes":["682001","682002"]}
+field_extras_action|log_outside_area|{"job_ids":["@job"],"pin_code":"999999","reason":"Door"}
+field_extras_action|checklist_save|{"workspace_id":"@workspace","stage_id":"@stage_check","label":"Door photo","is_active":true,"sort_order":9}
+field_extras_action|checklist_photo_add|{"job_id":"@job_road","item_id":"@check_item","file_name":"a.jpg","mime_type":"image/jpeg","size_bytes":1000,"storage_path":"@tenant/customers/@customer/jobs/@job_road/@new.jpg"}
+field_extras_action|checklist_photo_remove|{"attachment_id":"@photo_check","reason":"Door"}
+field_extras_action|staff_photo_set|{"staff_id":"@field","mime_type":"image/jpeg","data":"/9j/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
+field_extras_action|staff_photo_remove|{"staff_id":"@staff_with_photo"}
+incentive_calculator_action|save_settings|{"is_on":true}
+jobs_action|create_first_entry|{"entry":{"branch_id":"@branch","workspace_ids":["@workspace"],"customer_id":"@customer","mobile":"@customer_mobile","address_id":"@address","needs_text":"Door","requested_on":"@today","order_source":"phone","duplicate_reason":"Door"}}
+jobs_action|create_quick_entry|{"button_id":"@quick_entry_buttons","branch_id":"@branch","mobile":"9000000558","customer_name":"Door"}
+jobs_action|confirm_pending_lead|{"job_id":"@job_lead"}
+jobs_action|move_job_stage|{"job_id":"@job","stage_id":"@stage_other","reason_text":"Door"}
+jobs_action|decide_verification|{"job_id":"@job_check","approve":true,"note":"Door"}
+jobs_action|cancel_job|{"job_id":"@job","reason":"other","reason_text":"Door"}
+jobs_action|cancel_job_category|{"job_id":"@job","category_id":"@job_cancel_categories","reason_text":"Door"}
+jobs_action|set_lead_location|{"job_id":"@job_lead","kind":"map_link","link":"https://maps.app.goo.gl/abcdef123"}
+jobs_action|save_cancel_category|{"category":{"name":"Door reason","is_active":true,"is_text_required":false,"sort_order":90}}
+jobs_action|decide_cancellation|{"job_id":"@job_ask","approve":true,"note":"Door"}
+jobs_action|set_job_dispatch|{"job_id":"@job","dispatch":{"assigned_staff_id":"@field","transport_option_id":"@transport_own"}}
+jobs_action|update_job_request|{"job_id":"@job","patch":{"needs_text":"Door needs"}}
+jobs_action|set_job_mobile|{"job_id":"@job_no_mobile","mobile":"9000000559"}
+jobs_action|set_job_custom_value|{"job_id":"@job","field_id":"@field_words","value":"Door","reason":"Door"}
+jobs_action|add_job_attachment|{"job_id":"@job","purpose":"job_photo","storage_path":"@tenant/customers/@customer/jobs/@job/@new.jpg","file_name":"a.jpg","mime_type":"image/jpeg","size_bytes":1000}
+jobs_action|restore_recycle_bin_item|{"item_id":"@recycle_bin"}
+jobs_action|save_job_settings|{"auto_cancel_at":"04:00","is_completion_assigned_only":false}
+leads_action|add_lead|{"branch_id":"@branch","mobile":"9000000560","name":"Door","source":"other","workspace_id":"@workspace","owner_staff_id":"@owner"}
+leads_action|import_leads|{"branch_id":"@branch","batch_id":"@new","source":"import","workspace_id":"@workspace","owner_staff_ids":["@owner"],"rr_offset":0,"rows":[{"row":1,"mobile":"9000000561","name":"Door"}]}
+leads_action|update_lead|{"lead_id":"@leads","branch_id":"@branch","mobile":"9000000562","name":"Door","source":"other","workspace_id":"@workspace","owner_staff_id":"@owner"}
+leads_action|assign_leads|{"lead_ids":["@leads"],"owner_staff_id":"@owner"}
+leads_action|record_call|{"lead_id":"@leads","outcome":"no_answer","request_key":"@new"}
+leads_action|convert_lead|{"lead_id":"@lead_match","job_id":"@job","request_key":"@new"}
+leads_action|item_call|{"item_id":"@item_call","outcome":"no_answer","request_key":"@new"}
+leads_action|convert_item|{"item_id":"@item_call","job_id":"@job","request_key":"@new"}
+leads_action|assign_item|{"item_id":"@item_call","staff_id":"@owner"}
+leads_action|save_win_back|{"lapse_days":45,"per_workspace":true}
+locate_action|new_link|{"branch_id":"@branch","channel":"whatsapp","job_id":"@job"}
+locate_action|attach|{"request_id":"@locate_open","job_ids":["@job_plain"]}
+locate_action|set_point|{"job_id":"@job","latitude":9.95,"longitude":76.27,"source":"pin"}
+locate_action|revoke|{"request_id":"@locate_open"}
+locate_action|save_settings|{"on":true,"hours":24,"uses":3}
+memberships_action|save_package|{"id":"@membership_packages","name":"Door pack","kind":"visit_bundle","price":"500","visits":5,"valid_days":90,"visit_workspace_ids":["@workspace"],"is_active":true}
+memberships_action|sell|{"branch_id":"@branch","customer_id":"@customer","package_id":"@pack","lines":[{"payment_mode_id":"@mode_cash","amount":"500"}],"request_key":"@new"}
+memberships_action|use_visit|{"job_id":"@job_done","membership_id":"@member","request_key":"@new"}
+memberships_action|return_visit|{"job_id":"@job_used","membership_id":"@member","reason":"Door","request_key":"@new"}
+memberships_action|extend|{"membership_id":"@customer_memberships","new_ends_on":"2027-12-31","reason":"Door","request_key":"@new"}
+memberships_action|share_wallet|{"customer_id":"@customer","request_key":"@new"}
+messaging_action|open_template|{"job_id":"@job_done","template_id":"@template"}
+messaging_action|send_rating_link|{"job_id":"@job_done"}
+messaging_action|open_google_review|{"job_id":"@job_rated"}
+messaging_action|save_rating_settings|{"settings":{"google_review_prompt_after":"any_rating","is_rating_request_sent":true,"rating_visibility":"by_role"}}
+messaging_action|set_review_link|{"branch_id":"@branch","link":"https://g.page/r/doortest/review"}
+messaging_action|save_channels|{"in_app":true,"push":false}
+messaging_action|save_event_channel|{"event_key":"jobs.new_job","channel":"push","is_on":true}
+messaging_action|save_template|{"event_key":"jobs.job_assigned","channel":"in_app","body":"Order {job_number}"}
+money_action|add_invoice_row|{"job_id":"@job_plain","amount":"100","invoice_number":"DOOR-1","request_key":"@new"}
+money_action|correct_invoice_row|{"row_id":"@bill","amount":"10","direction":"minus","reason":"Door","request_key":"@new"}
+money_action|set_invoice_number|{"row_id":"@bill","invoice_number":"DOOR-2"}
+money_action|mark_no_invoice|{"job_id":"@job_plain","reason":"Door","request_key":"@new"}
+money_action|set_delivery_fee|{"job_id":"@job","is_customer_paying":true,"amount":"20","request_key":"@new"}
+money_action|record_payment|{"job_id":"@job","kind":"advance","amount":"50","payment_mode_id":"@mode_cash","request_key":"@new"}
+money_action|correct_payment|{"payment_id":"@payment","amount":"5","direction":"minus","reason":"Door","request_key":"@new"}
+money_action|start_handover|{"branch_id":"@branch","from_staff_id":"@field","counted_amount":"10","request_key":"@new"}
+money_action|confirm_handover|{"attempt_id":"@handover_mine","code":"123456"}
+money_action|cancel_handover|{"attempt_id":"@handover_wait"}
+money_action|record_driver_handover|{"branch_id":"@branch","external_driver_id":"@external_drivers","amount":"10","request_key":"@new"}
+money_action|reverse_handover|{"handover_id":"@cash_handovers","amount":"1","reason":"Door","request_key":"@new"}
+money_action|close_day|{"branch_id":"@branch","business_date":"@today","counted_amount":"0","difference_reason":"Door","groups":{"orders":{"ok":true},"billed":{"ok":true},"received":{"ok":true},"tips":{"ok":true},"handed_over":{"ok":true},"held":{"ok":true},"receivables":{"ok":true}},"figures":"@figures","request_key":"@new"}
+money_action|override_driver_limit|{"job_id":"@job","external_driver_id":"@external_drivers","reason":"Door"}
+money_action|set_payment_choice|{"job_id":"@job","is_advance":true}
+money_action|complete_and_collect|{"job_id":"@job_road","payments":[{"payment_mode_id":"@mode_cash","amount":"500"}],"expected_balance":"500","request_key":"@new"}
+money_action|add_bill_photo|{"job_id":"@job","file_name":"a.jpg","mime_type":"image/jpeg","size_bytes":1000,"storage_path":"@tenant/customers/@customer/jobs/@job/@new.jpg"}
+money_action|remove_bill_photo|{"attachment_id":"@photo_bill","reason":"Door"}
+money_action|check_bill_photo|{"attachment_id":"@photo_bill","answer":"matches","read_amount":"500","number_seen":true}
+money_action|bill_photo_looked_at|{"attachment_id":"@photo_bill"}
+money_action|set_day_close_alert|{"at":"22:00"}
+month_statement_action|save_left|{"is_shown":true}
+offers_action|set_urgent|{"job_id":"@job","is_urgent":true,"request_key":"@new"}
+offers_action|add_free_delivery|{"customer_id":"@customer","ends_at":"2027-06-30","reason":"Door","workspace_ids":["@workspace"],"request_key":"@new"}
+offers_action|remove_free_delivery|{"entitlement_id":"@free_delivery_entitlements","reason":"Door"}
+offers_action|approve_compensation|{"compensation_id":"@compensations","reason":"Door"}
+offers_action|decline_compensation|{"compensation_id":"@compensations","reason":"Door"}
+offers_action|save_settings|{"workspace_id":"@workspace","compensation_kind":"points","compensation_points":10,"needs_approval":true,"promised_minutes":60,"urgent_surcharge_amount":"30"}
+offline_action|sync|{"client_change_id":"@new","owner_staff_id":"@owner","kind":"note","job_id":"@job_road","changed_offline_at":"@todayT00:00:01Z","note":"Door","base_note":null}
+offline_action|review_conflict|{"conflict_id":"@offline_conflicts"}
+offline_action|save_settings|{"is_on":true}
+order_action|add_note|{"job_id":"@job","body":"Door"}
+order_action|remove_note|{"note_id":"@job_notes","reason":"Door"}
+order_action|remove_file|{"attachment_id":"@photo_job","reason":"Door"}
+order_uploads_action|add|{"job_id":"@job","file_name":"a.jpg","mime_type":"image/jpeg","size_bytes":1000,"storage_path":"@tenant/customers/@customer/jobs/@job/@new.jpg"}
+order_uploads_action|remove|{"attachment_id":"@photo_upload","reason":"Door"}
+owner_handover_action|start|{"to_staff_id":"@field","kind":"transfer","from_new_role_id":"@role"}
+owner_handover_action|resend_from|{"handover_id":"@owner_hand"}
+owner_handover_action|confirm_from|{"handover_id":"@owner_hand","code":"123456"}
+owner_handover_action|send_to|{"handover_id":"@owner_hand"}
+owner_handover_action|confirm_to|{"handover_id":"@owner_hand","code":"123456"}
+owner_handover_action|cancel|{"handover_id":"@owner_hand"}
+pay_later_action|set_limit|{"customer_id":"@customer","limit":"900"}
+pay_later_action|record_settlement|{"customer_id":"@customer","branch_id":"@branch","amount":"1","payment_mode_id":"@mode_cash","collected_by_staff_id":"@owner","request_key":"@new"}
+pay_later_action|write_off|{"customer_id":"@customer","amount":"1","reason":"Door","request_key":"@new"}
+pay_later_action|open_reminder|{"customer_id":"@customer"}
+pay_later_action|save_settings|{"is_on":true,"default_limit":"1000"}
+points_action|save_settings|{"is_loyalty_on":true,"earn_percent":"1","expiry_months":12,"is_earn_on_pay_later":true,"is_voucher_with_points":true,"min_redeem_points":10,"no_earn_workspace_ids":[]}
+points_action|send_code|{"job_id":"@job","request_key":"@new"}
+points_action|redeem|{"job_id":"@job","points":10,"no_sms":true,"request_key":"@new"}
+points_action|give_back|{"payment_id":"@points_payment","points":1,"reason":"Door","request_key":"@new"}
+points_action|correct|{"customer_id":"@customer","points":5,"direction":"plus","reason":"Door","request_key":"@new"}
+points_action|advance_to_points|{"job_id":"@job_gone","points":1,"reason":"Door","request_key":"@new"}
+points_action|note_reminder|{"customer_id":"@customer","request_key":"@new"}
+company_download_action|ask|{"password":"Door-Pass-1"}
+company_download_action|open|{"id":"@download_ready","part":1}
+company_download_action|send_code|{"email_ready":true}
+next_step_action|answer|{"job_id":"@job","rule_id":"@step_rule","answer":"not_now"}
+next_step_action|save_rule|{"id":"@step_rule","workspace_id":"@workspace","name":"Door step","suggestion_text":"Ask the other door","shown_after":"first_entry_saved","action":"none","only_without_plan":false,"is_active":true}
+scorecard_action|save_settings|{"delivery_weight":40,"leaderboard":true}
+reconciliation_action|compare|{"branch_id":"@branch","from":"@today","to":"@today","file_name":"a.csv","column_map":{"number":"No","amount":"Amt","date":null},"rows":[[2,"X","1",null]]}
+reconciliation_action|file|{"id":"@reconciliation_uploads","format":"csv"}
+recurring_action|create|{"plan_type":"standing_order","customer_id":"@customer","workspace_id":"@workspace","branch_id":"@branch","address_id":"@address","repeat_every":7,"repeat_unit":"day","first_on":"@tomorrow","ends_on":"@plan_date2","days_ahead":1,"needs_text":"Door","expected_amount":"100","signed_by_staff_id":"@owner"}
+recurring_action|edit|{"plan_id":"@plan_active","edits":@plan_edits,"needs_text":"Door","reason":"Door"}
+recurring_action|skip_date|{"plan_id":"@plan_active","original_on":"@plan_date","reason":"Door"}
+recurring_action|change_date|{"plan_id":"@plan_active","original_on":"@plan_date","new_on":"@plan_date2","reason":"Door"}
+recurring_action|pause|{"plan_id":"@plan_active","reason":"Door"}
+recurring_action|resume|{"plan_id":"@plan_paused","reason":"Door"}
+recurring_action|cancel|{"plan_id":"@recurring_plans","reason":"Door"}
+recurring_action|call|{"plan_id":"@plan_active","item_id":"@item_remind","outcome":"no_answer"}
+recurring_action|item_done|{"item_id":"@item_task","outcome":"done"}
+recurring_action|message|{"plan_id":"@plan_active","item_id":null,"event":"plan_confirmed"}
+recurring_action|file_add|{"plan_id":"@recurring_plans","file_name":"a.jpg","mime_type":"image/jpeg","size_bytes":1000,"storage_path":"@tenant/customers/@plan_customer/plans/@recurring_plans/@new.jpg"}
+recurring_action|file_done|{"plan_id":"@plan_active","attachment_id":"@photo_plan"}
+recurring_action|file_remove|{"plan_id":"@plan_active","attachment_id":"@photo_plan","reason":"Door"}
+recurring_action|set_max_months|{"months":12}
+referrals_action|save_settings|{"is_referrals_on":true,"new_customer_reward":"points","new_customer_reward_points":10,"promoter_pay_amount":"20","referrer_reward_points":10}
+referrals_action|save_promoter|{"id":"@promoters","name":"Door Promoter","mobile":"9000000563","is_active":true}
+referrals_action|record|{"job_id":"@job_friend","promoter_id":"@promoters"}
+referrals_action|cancel|{"referral_id":"@referral_waiting","reason":"Door"}
+referrals_action|approve|{"line_ids":["@promoter_pending"],"reason":"Door"}
+referrals_action|reject|{"line_ids":["@promoter_pending"],"reason":"Door"}
+referrals_action|settle|{"line_ids":["@promoter_approved"],"note":"Door"}
+reports_action|save_own|{"name":"Door lines","base":"incentive_lines","columns":["rule","amount"],"filters":{},"shared_role_ids":["@role"]}
+reports_action|remove_own|{"id":"@saved_reports"}
+reports_action|download|{"key":"jobs_by_stage","format":"csv","filters":{"branch_id":"@branch"}}
+reports_action|open_file|{"id":"@file_ready"}
+retention_action|preview|{"photo_months":12,"location_history_days":30}
+retention_action|save_settings|{"photo_months":12,"location_history_days":30}
+sign_in_action|end_session|{"session_id":"@session"}
+sign_in_action|end_my_others|{}
+sign_in_action|save_rules|{"idle_sign_out_minutes":120,"daily_sign_out_time":null}
+sign_in_action|role_two_factor|{"role_id":"@role","mode":"optional","methods":["app"],"remember_days":7}
+sign_in_action|staff_two_factor|{"staff_id":"@field","is_on":true,"is_locked":false}
+sign_in_action|reset_two_factor|{"staff_id":"@field"}
+sign_in_action|my_two_factor|{"on":false}
+sign_in_action|my_authenticator|{"secret_enc":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","step":1}
+sign_in_action|my_backup_codes|{"hashes":["0000000000000000000000000000000000000000000000000000000000000000","0000000000000000000000000000000000000000000000000000000000000001","0000000000000000000000000000000000000000000000000000000000000002","0000000000000000000000000000000000000000000000000000000000000003","0000000000000000000000000000000000000000000000000000000000000004","0000000000000000000000000000000000000000000000000000000000000005","0000000000000000000000000000000000000000000000000000000000000006","0000000000000000000000000000000000000000000000000000000000000007","0000000000000000000000000000000000000000000000000000000000000008","0000000000000000000000000000000000000000000000000000000000000009"]}
+sign_in_action|my_username|{"username":"door.person"}
+sign_in_action|mobile_sign_in|{"on":true}
+sms_options_action|cancel_send_code|{"job_id":"@job"}
+sms_options_action|cancel_with_code|{"job_id":"@job","reason":"other","reason_text":"Door","code":"1234"}
+sms_options_action|mobile_send_code|{"customer_id":"@customer","new_mobile":"9000000564"}
+sms_options_action|change_mobile|{"customer_id":"@customer","new_mobile":"9000000564","reason":"Door","no_sms":true}
+sms_options_action|rating_sms|{"job_id":"@job_done","request_key":"@new","link_base":"https://homedesk.test"}
+sms_options_action|tracking_sms|{"job_id":"@job_road","request_key":"@new","link_base":"https://homedesk.test"}
+sms_options_action|save_settings|{"is_mobile_change_otp":true,"is_rating_link_by_sms":true,"is_tracking_link_by_sms":true}
+staff_documents_action|add|{"staff_id":"@field","document_type_id":"@doc_type","document_number":"D1","expires_on":"2028-01-01","mime_type":"image/jpeg","size_bytes":1000}
+staff_documents_action|update|{"document_id":"@doc_there","document_type_id":"@doc_type","document_number":"D2","expires_on":"2028-01-01"}
+staff_documents_action|remove|{"document_id":"@doc_there","reason":"Door"}
+staff_documents_action|open|{"document_id":"@doc_there"}
+staff_documents_action|type_save|{"label":"Door type","is_active":true,"sort_order":90}
+vouchers_action|save|{"id":"@voucher_unused","name":"Door voucher","kind":"flat_off","value":"10","how_applied":"staff_picks","valid_from":"2026-01-01T00:00:00Z","valid_to":"2027-12-31T00:00:00Z","workspace_ids":["@workspace"],"branch_ids":["@branch"],"apply_role_ids":["@role"],"audience":"named","named_customer_ids":["@customer"]}
+vouchers_action|switch|{"id":"@vouchers","is_active":false}
+vouchers_action|make_coupons|{"voucher_id":"@voucher_coupon","count":3}
+vouchers_action|apply|{"job_id":"@job","voucher_id":"@voucher_unused","bill_amount":"500","request_key":"@new"}
+vouchers_action|remove|{"job_id":"@job_voucher","reason":"Door","request_key":"@new"}
+vouchers_action|set_vip|{"customer_id":"@customer","is_vip":true}
+vouchers_action|vip_settings|{"auto_vip_sales_amount":"10000"}
+\.
+
+-- The functions that change something and that a signed-in person calls without a door.
+insert into doors values
+  ('direct', 'anonymise_customer', 'p_customer_id => ''@person_free'', p_reason => ''Asked'', p_confirm => ''REMOVE'''),
+  ('direct', 'change_customer_mobile', 'p_customer_id => ''@person_free'', p_new_mobile => ''9123400998'', p_reason => ''Asked'''),
+  ('direct', 'merge_customers', 'p_keep_id => ''@customer'', p_merge_id => ''@person_free'', p_reason => ''Same person'''),
+  ('direct', 'create_customer', 'p_mobile => ''9000000997'', p_name => ''Door'', p_preferred_branch_id => ''@branch'''),
+  ('direct', 'import_customers', 'p_rows => ''[{"mobile": "9123400996", "name": "Door"}]'', p_dry_run => false, p_branch_id => ''@branch'''),
+  ('direct', 'delete_payment_mode', 'p_id => ''@mode_card'', p_reason => ''Not used'''),
+  ('direct', 'confirm_file_removal', 'p_id => ''@file_going'''),
+  ('direct', 'reopen_late_file_removals', 'p_customer_id => ''@customer'''),
+  ('direct', 'reorder_workspace_stages', 'p_workspace_id => ''@workspace'', p_stage_ids => ''@stages'''),
+  ('direct', 'save_terminology', 'p_words => ''{"customer_label_singular":"Guest","customer_label_plural":"Guests","front_desk_label":"Desk","branch_label_singular":"Shop","branch_label_plural":"Shops","branch_head_label":"Shop head"}'''),
+  ('direct', 'set_role_ai_assistant', 'p_role_id => ''@role'', p_on => true'),
+  ('direct', 'set_workspace_delivered_column', 'p_workspace_id => ''@workspace'', p_on => true'),
+  ('direct', 'set_ai_assistant_access', 'p_on => true'),
+  ('direct', 'set_company_display', 'p_mask_phones => true'),
+  ('direct', 'set_my_ai_access', 'p_on => true'),
+  ('direct', 'set_my_landing_page', 'p_key => null'),
+  ('direct', 'set_my_rail_tone', 'p_tone => ''light'''),
+  ('direct', 'push_register', 'p_endpoint => ''https://push.door.test/1'', p_p256dh => repeat(''A'', 87), p_auth => repeat(''A'', 22), p_label => ''Door'''),
+  ('direct', 'my_session_end', 'p_reason => ''signed_out''');
+
+-- The call of one action as the server makes it, with one company's records in it.
+create function pg_temp.door_sql(p_door text, p_action text, p_args text, p_tenant uuid) returns text language sql as $$
+  select case when p_door = 'direct' then format('select public.%s(%s)::text', p_action, a)
+    when p_door = 'access_action'
+    then format('select public.access_action($session, ''198.18.0.10'', %L, (%L::jsonb ->> ''staff_id'')::uuid, %L::jsonb ->> ''reason'')::text', p_action, a, a)
+    else format('select public.%I($session, ''198.18.0.10'', %L, %L::jsonb)::text', p_door, p_action, a) end
+  from (select pg_temp.fill(p_tenant, p_args) as a) x
+$$;
+
+-- The same call with one of its records taken from another company.
+create function pg_temp.door_sql_with(p_door text, p_action text, p_args text, p_tenant uuid, p_other uuid, p_token text) returns text language sql as $$
+  select pg_temp.door_sql(p_door, p_action, regexp_replace(p_args, '(?<![a-z0-9])@' || p_token || '(?![a-z_0-9])', pg_temp.fill(p_other, '@' || p_token), 'g'), p_tenant) $$;

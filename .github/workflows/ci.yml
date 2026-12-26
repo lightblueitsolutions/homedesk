@@ -86,7 +86,7 @@ jobs:
         run: node scripts/check-bundle-size.mjs 430
 
   browser:
-    name: Browser gates and route-level G6 G7 (signed in for real), part ${{ matrix.part }} of 2
+    name: Browser gates and route-level G6 G7 (signed in for real), part ${{ matrix.part }} of 3
     needs: checks
     if: github.event_name == 'push' || (github.event.pull_request.draft == false && needs.checks.outputs.docs_only != 'true')
     runs-on: ubuntu-latest
@@ -94,11 +94,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3]
     outputs:
       listed: ${{ steps.found.outputs.listed }}
       ran_1: ${{ steps.ran.outputs.ran_1 }}
       ran_2: ${{ steps.ran.outputs.ran_2 }}
+      ran_3: ${{ steps.ran.outputs.ran_3 }}
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       EMAIL_PROVIDER: test-outbox
@@ -164,7 +165,7 @@ jobs:
         run: npm run test:e2e:guard
       - name: G6 G7 G9 G10 G11 G12 Browser and route tests (sign-in, separation, permissions, widths, accessibility, shell)
         env:
-          BROWSER_PART: ${{ matrix.part }}/2
+          BROWSER_PART: ${{ matrix.part }}/3
           BROWSER_RESULT: ${{ runner.temp }}/browser.json
         run: npx playwright test --trace off
       - name: Which test files this part ran
