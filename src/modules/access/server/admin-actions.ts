@@ -14,6 +14,7 @@ import {
   type BranchCodeFormat,
 } from "../admin-model";
 import { keyedDoor } from "@/core/idempotency/server";
+import { userClient } from "@/core/auth/supabase";
 import type { AddressParts } from "@/core/address/model";
 
 // Server actions for the company admin screens. Same design as the login module's account actions
@@ -286,7 +287,6 @@ export interface CompanySettingsInput {
   frontDeskLabel: string;
   signInMethod: "password" | "password_email_otp" | "email_otp";
   isOwnPasswordChangeAllowed: boolean;
-  idleSignOutMinutes: number;
   isFrontDeskHubTenantWide: boolean;
   isContactSharingOn: boolean;
   cashOverdueAfterHours: number;
@@ -303,6 +303,21 @@ export interface CompanySettingsInput {
   numberFormat: string;
   /** Registered address (standard 2.3); all parts empty while the company has none yet. */
   registeredAddress: AddressParts;
+}
+
+/** The company's stored automatic sign-out (read as the signed-in person), or null. */
+async function storedIdleMinutes(): Promise<number | null> {
+  const me = await getAccess();
+  if (!me || me.kind !== "staff") return null;
+  const { data } = await (
+    await userClient()
+  )
+    .from("tenant_settings")
+    .select("idle_sign_out_minutes")
+    .eq("tenant_id", me.tenantId)
+    .maybeSingle();
+  const v = (data as { idle_sign_out_minutes?: unknown } | null)?.idle_sign_out_minutes;
+  return Number.isInteger(v) ? (v as number) : null;
 }
 
 export async function saveCompanySettings(
@@ -335,12 +350,15 @@ export async function saveCompanySettings(
       : "";
   if (
     Object.values(strings).some((v) => v === null) ||
-    !Number.isInteger(a.idleSignOutMinutes) ||
     !Number.isInteger(a.cashOverdueAfterHours) ||
     !/^\d{1,7}(\.\d{1,2})?$/.test(limit)
   ) {
     return invalid();
   }
+  // Automatic sign-out moved to Sign-in Rules (DL-3141): the stored value passes through, and one
+  // sent by a tab opened before the move is ignored.
+  const idle = await storedIdleMinutes();
+  if (idle === null) return invalid();
   // The company sign-in method is retired (standard 6.1 §5.7, DL-3120): two-factor is set per role,
   // where the email-sending check now lives (DL-3125). The stored value passes through unchanged.
   return call(
@@ -348,7 +366,7 @@ export async function saveCompanySettings(
     {
       ...strings,
       is_own_password_change_allowed: a.isOwnPasswordChangeAllowed === true,
-      idle_sign_out_minutes: a.idleSignOutMinutes,
+      idle_sign_out_minutes: idle,
       is_front_desk_hub_tenant_wide: a.isFrontDeskHubTenantWide === true,
       is_contact_sharing_on: a.isContactSharingOn !== false,
       cash_overdue_after_hours: a.cashOverdueAfterHours,

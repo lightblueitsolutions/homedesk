@@ -18,6 +18,15 @@
 - People who were here before get their User ID, and earlier payments their term, in a separate later step.
 - The old platform pages stay until the owner's first console sign-in (DL-5606).
 
+## Sign-in rules have their own page (26 Dec 2026)
+
+- Settings has a page "Sign-in Rules" for the Super Admin: the automatic sign-out time and sign-in with a mobile number moved there from Organisation Profile, beside an optional daily sign-out time and the list of everyone's signed-in devices (DL-3140, DL-3141, DL-3142).
+- The list of signed-in devices says so when it could not be read, instead of looking empty.
+
+## Pick a location once, in the top bar (26 Dec 2026)
+
+- People who work in two or more locations get a location picker in the top bar (in the left menu on smaller screens). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked location, the clock follows it, and the choice is remembered on that device (DL-3460, DL-3461).
+
 ## Email goes out through Zoho CPaaS (26 Dec 2026)
 
 - HomeDesk's emails are sent by Zoho CPaaS (India) instead of Resend, from the same address. Nothing of Resend is left in the code (DL-6500).
@@ -27,10 +36,6 @@
 ## Merging customers with a map point (26 Dec 2026)
 
 - Two customers can be merged also when an address of theirs has a map point (DL-5422).
-
-## Pick a location once, in the top bar (26 Dec 2026)
-
-- People who work in two or more locations get a location picker in the top bar (in the left menu on smaller screens). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked location, the clock follows it, and the choice is remembered on that device (DL-3460, DL-3461).
 
 ## Phone numbers can be hidden on screen (26 Dec 2026)
 

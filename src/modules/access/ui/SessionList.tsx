@@ -29,17 +29,19 @@ export interface SessionRow {
  * signed out; the database checks who may end which one again.
  */
 export function SessionList({
-  rows,
+  rows: loaded,
   showNames = false,
   endOne,
   endOthers,
 }: {
-  rows: SessionRow[];
+  /** null: the list could not be read just now. */
+  rows: SessionRow[] | null;
   showNames?: boolean;
   endOne: (sessionId: string) => Promise<AdminResult<{ ended: number }>>;
   endOthers?: () => Promise<AdminResult<{ ended: number }>>;
 }) {
   const router = useRouter();
+  const rows = loaded ?? [];
   const [confirm, setConfirm] = useState<SessionRow | "others" | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -62,7 +64,11 @@ export function SessionList({
           {message}
         </p>
       ) : null}
-      {rows.length === 0 ? <p className="hd-sessions__note">{t("access.sessions.none")}</p> : null}
+      {rows.length === 0 ? (
+        <p className="hd-sessions__note">
+          {t(loaded ? "access.sessions.none" : "access.sessions.notRead")}
+        </p>
+      ) : null}
       <ul className="hd-sessions__list">
         {rows.map((r) => {
           const Glyph = r.isAssistant ? Bot : /Android|iOS/.test(r.device) ? Smartphone : Monitor;
@@ -142,7 +148,12 @@ export function SessionList({
           {confirm === "others"
             ? t("access.sessions.confirmOthers")
             : confirm
-              ? t("access.sessions.confirmOne", { device: confirm.device })
+              ? t("access.sessions.confirmOne", {
+                  device:
+                    showNames && confirm.staffName
+                      ? `${confirm.staffName} · ${confirm.isAssistant ? t("access.sessions.assistant") : confirm.device}`
+                      : confirm.device,
+                })
               : null}
         </p>
       </Dialog>
