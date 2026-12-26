@@ -75,6 +75,11 @@ select is(pg_temp.dispatch('delivery'), 'ok', 'sent again after one of the team 
 select is(pg_temp.crew('visit'), 'assigned', 'that person is not kept');
 rollback to left_branch;
 update public.staff_branches set is_active = true where staff_id = :a_verifier;
+savepoint blocked;
+update public.staff_profiles set status = 'locked' where id = :a_verifier;
+select is(pg_temp.dispatch('delivery'), 'ok', 'sent again after the sign-in of one of the team was blocked');
+select is(pg_temp.crew('visit'), 'assigned', 'that person is not kept either');
+rollback to blocked;
 savepoint external_only;
 select is(pg_temp.dispatch('delivery', jsonb_build_object('assigned_staff_id', null, 'external_driver_id', 'd1f10000-0000-4000-8000-000000000001',
   'transport_option_id', (select o.id from public.transport_options o where o.tenant_id = :tenant_a and o.is_active and o.is_external order by o.sort_order limit 1))),

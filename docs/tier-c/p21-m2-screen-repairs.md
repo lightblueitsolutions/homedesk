@@ -199,7 +199,8 @@ What changes
    stops it. That order goes with the assigned person alone.
 2. When the order that goes out takes no team, the other order keeps its
    own team and lead worker, except people who no longer work at the
-   branch. If only an external driver goes, nobody stays on it.
+   branch or whose sign-in is blocked, as dispatch itself refuses them.
+   If only an external driver goes, nobody stays on it.
 3. A workspace that uses a lead worker can send out an order without
    choosing one. Until now that ended in an error.
 
