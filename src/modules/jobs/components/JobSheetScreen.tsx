@@ -43,6 +43,7 @@ import { JobNotesPanel, type JobNoteActions } from "./JobNotesPanel";
 import { RemoveDialog } from "./RemoveDialog";
 import { OrderTimers, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
+import type { MissedKind } from "../entry-extras";
 import {
   EditRequestDialog,
   type RequestParts,
@@ -133,6 +134,8 @@ export function JobSheetScreen({
   sheet,
   serverTime,
   created,
+  missed = [],
+  unlinked = null,
   can,
   actions,
   money,
@@ -154,6 +157,10 @@ export function JobSheetScreen({
   /** The company's phone country code, for the number box (standard 12.4). */
   countryCode?: string;
   created: number;
+  /** What of a new entry could not be saved with it (DL-5918). */
+  missed?: MissedKind[];
+  /** The page of the lead this order was made from and could not be linked to (DL-603). */
+  unlinked?: string | null;
   can: SheetPermissions;
   actions: JobSheetActions;
   /** The money module's payment panel (Phase 1 section 9.1), when the person may see it. */
@@ -340,6 +347,24 @@ export function JobSheetScreen({
           <p className="jobs-notice" role="status">
             {t("jobs.sheet.created")}
           </p>
+        ) : null}
+        {missed.length ? (
+          <p className="jobs-notice jobs-notice--warn" role="alert">
+            {t("jobs.sheet.missed", {
+              what: new Intl.ListFormat("en-GB", { type: "conjunction" }).format(
+                missed.map((k) => t(`jobs.sheet.missedKind.${k}`)),
+              ),
+            })}{" "}
+            {created > 1 ? t("jobs.sheet.missedTrip") : ""}
+          </p>
+        ) : null}
+        {unlinked ? (
+          <div className="jobs-notice jobs-notice--warn" role="alert">
+            {t("jobs.sheet.unlinked")}{" "}
+            <Link className="jobs-link-button jobs-link-button--quiet" href={unlinked}>
+              {t("jobs.sheet.openUnlinked")}
+            </Link>
+          </div>
         ) : null}
         {heldUp ? (
           <div className="jobs-notice jobs-notice--warn" role="alert">

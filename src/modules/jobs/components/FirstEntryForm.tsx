@@ -17,6 +17,7 @@ import {
 import { t } from "@/core/i18n";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { ExistingCustomerCard, MobileLookup } from "@/modules/customers/components/MobileLookup";
+import { OpenOrders } from "@/modules/customers/components/OpenOrders";
 import {
   AddressFields,
   addressProblems,
@@ -52,6 +53,14 @@ import { DuplicateWarning } from "./DuplicateWarning";
 import { OutsideAreaWarning } from "@/modules/field-extras/ui/OutsideAreaWarning";
 import type { FieldExtrasResult, PinState } from "@/modules/field-extras/model";
 import { ErrorList } from "./ErrorList";
+import { EntryFieldBox, EntryPhotos, EntrySlot } from "./EntryExtrasParts";
+import {
+  fieldProblem,
+  photoRoom,
+  saveExtras,
+  type EntryExtraActions,
+  type EntryExtras,
+} from "../entry-extras";
 import { ReferredByPicker } from "@/modules/referrals/components/ReferredByPicker";
 import type { ReferrerMatch } from "@/modules/referrals/model";
 import { PaymentChoice } from "@/modules/money/components/CollectDialog";
@@ -101,7 +110,7 @@ const HOLDER = "holder";
 const NEW_PERSON = "new";
 
 type Created = {
-  jobs: Array<{ id: string; job_number: string }>;
+  jobs: Array<{ id: string; job_number: string; workspace_id?: string }>;
   /** Where to go after saving, when the caller (for example a lead's convert) says so. */
   next?: string;
 };
@@ -178,6 +187,8 @@ export function FirstEntryForm(props: {
   >;
   /** Customer location by link (DL-1202): the company switch and its phone country code. */
   locate?: { on: boolean; countryCode: string };
+  /** The workspace's own details, photos and the time slot, saved right after the orders (DL-5918). */
+  extras?: EntryExtraActions;
 }) {
   return (
     <CustomersProvider viewer={props.viewer}>
@@ -206,6 +217,7 @@ function EntryForm({
   logOutsideArea,
   locate,
   viewer,
+  extras,
 }: Parameters<typeof FirstEntryForm>[0]) {
   const router = useRouter();
   const [referred, setReferred] = useState(false);
@@ -265,11 +277,20 @@ function EntryForm({
   const [freeWs, setFreeWs] = useState<string[]>([]);
   /** The location link sent during this entry, tied to its orders once saved (DL-1202). */
   const [locateRequest, setLocateRequest] = useState<string | null>(null);
+  const [filled, setFilled] = useState<EntryExtras>({
+    values: {},
+    files: {},
+    photos: [],
+    slots: {},
+  });
+  /** A slot belongs to one location and one day: a change of either asks for it again. */
+  const forgetSlots = () => setFilled((f) => ({ ...f, slots: {} }));
   // Workspaces not offered at the chosen branch are switched off.
   const changeBranch = (id: string) => {
     setBranchId(id);
     // A location link belongs to one branch: a new branch needs a new link (review S3).
     setLocateRequest(null);
+    forgetSlots();
     setChosen((c) =>
       c.filter((w) => workspaces.some((x) => x.id === w && x.branchIds.includes(id))),
     );
@@ -339,6 +360,17 @@ function EntryForm({
         : "mobile_invalid";
   const dateProblem = !requestedOn || requestedOn < today || requestedOn > lastDay;
   const callBackProblem = deferred && (!callBack || callBack < today);
+  const ownFields = extras ? chosenWs.flatMap((w) => w.fields ?? []) : [];
+  const room = photoRoom(chosenWs, filled);
+  const fieldsWrong = room < 0 || ownFields.some((f) => fieldProblem(f, filled.values[f.id]));
+  // A request that waits for the customer has no time yet, so no slot is held for it.
+  const slotted =
+    extras && !deferred ? chosenWs.filter((w) => (w.slotBranchIds ?? []).includes(branchId)) : [];
+  const slots = Object.fromEntries(
+    slotted.flatMap((w) => (filled.slots[w.id] ? [[w.id, filled.slots[w.id]!]] : [])),
+  );
+  // The slot is the time: once every order has one, the free-text window has nothing to say.
+  const allSlotted = chosenWs.length > 0 && chosenWs.every((w) => slots[w.id]);
   const deferWordsProblem = deferred && deferReason === "other" && !deferText.trim();
   const locationKinds = LOCATION_KINDS.filter(
     (k) => k !== "none" && (k !== "location_link" || locate?.on),
@@ -359,7 +391,7 @@ function EntryForm({
     isAtCustomerHome: atHome,
     orderSource: source,
     requestedOn,
-    requestedWindow: window_.trim() || null,
+    requestedWindow: allSlotted ? null : window_.trim() || null,
     needsText: needs.trim(),
     isDeferred: deferred,
     deferReason: deferred ? deferReason : null,
@@ -457,6 +489,15 @@ function EntryForm({
       }).catch(() => null);
       referralSaved = Boolean(saved?.ok);
     }
+    // The workspace's own details, the photos and the slot, on the orders that now exist.
+    const missed = extras
+      ? await saveExtras(
+          extras,
+          r.data.jobs.map((j) => ({ ...j, workspace_id: j.workspace_id ?? chosenWs[0]?.id })),
+          chosenWs,
+          { ...filled, slots },
+        )
+      : { kinds: [], jobId: null };
     // Anything refused after the orders saved (urgent, referral, payment choice) goes to the job
     // sheet, which says so for each (DL-863, DL-1425); otherwise a lead conversion returns to
     // where it came from.
@@ -466,8 +507,13 @@ function EntryForm({
       choiceSaved ? "" : "&payment=not_saved",
       advanceSaved ? "" : "&advance=not_saved",
     ].join("");
-    if (notSaved && first)
-      router.push(`/jobs/${first.id}?created=${r.data.jobs.length}${notSaved}`);
+    const missedNote = missed.kinds.length ? `&missed=${missed.kinds.join(",")}` : "";
+    // With only details, photos or a slot missing, the order they are missing on opens.
+    const openId = notSaved ? first?.id : missed.jobId;
+    // A lead that could not be linked to its order (DL-603) is said there too.
+    const from = r.data.next ? `&from=${encodeURIComponent(r.data.next)}` : "";
+    if (openId)
+      router.push(`/jobs/${openId}?created=${r.data.jobs.length}${notSaved}${missedNote}${from}`);
     else if (r.data.next) router.push(r.data.next);
     else if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
     else setBusy(false);
@@ -479,6 +525,7 @@ function EntryForm({
       dateProblem ||
       callBackProblem ||
       deferWordsProblem ||
+      fieldsWrong ||
       Object.keys(addrProblems).length ||
       nameMissing ||
       personMissing ||
@@ -551,6 +598,7 @@ function EntryForm({
             />
           )}
           {card && !numberPending ? <ExistingCustomerCard card={card} /> : null}
+          {card && !numberPending ? <OpenOrders customerId={card.id} /> : null}
           {card && !numberPending ? (
             <Field label={t("jobs.entry.whoFor")} hint={t("jobs.entry.whoForHint")}>
               <Segmented<string>
@@ -829,12 +877,17 @@ function EntryForm({
                 min={today}
                 max={lastDay}
                 value={requestedOn}
-                onChange={(e) => setRequestedOn(e.target.value)}
+                onChange={(e) => {
+                  setRequestedOn(e.target.value);
+                  forgetSlots();
+                }}
               />
             </Field>
-            <Field label={t("jobs.entry.window")} hint={t("jobs.entry.windowHint")}>
-              <Input value={window_} maxLength={80} onChange={(e) => setWindow(e.target.value)} />
-            </Field>
+            {allSlotted ? null : (
+              <Field label={t("jobs.entry.window")} hint={t("jobs.entry.windowHint")}>
+                <Input value={window_} maxLength={80} onChange={(e) => setWindow(e.target.value)} />
+              </Field>
+            )}
             <Field label={t("jobs.entry.source")}>
               <Select
                 value={source}
@@ -850,6 +903,73 @@ function EntryForm({
             )}
             isoDate={requestedOn}
           />
+          {extras
+            ? slotted.map((w) => (
+                <EntrySlot
+                  key={w.id}
+                  title={
+                    chosenWs.length > 1
+                      ? t("jobs.entry.slotFor", { workspace: w.name })
+                      : t("jobs.entry.slot")
+                  }
+                  branchId={branchId}
+                  workspaceId={w.id}
+                  day={dateProblem ? "" : requestedOn}
+                  value={filled.slots[w.id]}
+                  load={extras.loadSlots}
+                  onPick={(startsAt) =>
+                    setFilled((f) => {
+                      const next = { ...f.slots };
+                      if (startsAt) next[w.id] = startsAt;
+                      else delete next[w.id];
+                      return { ...f, slots: next };
+                    })
+                  }
+                />
+              ))
+            : null}
+          {extras
+            ? chosenWs.map((w) =>
+                w.fields?.length ? (
+                  <div key={w.id} role="group" aria-label={w.name} className="jobs-entry__own">
+                    <h3 className="jobs-entry__own-title">
+                      {t("jobs.entry.details", { workspace: w.name })}
+                    </h3>
+                    <div className="cust-form-grid">
+                      {w.fields.map((f) => (
+                        <EntryFieldBox
+                          key={f.id}
+                          field={f}
+                          value={filled.values[f.id]}
+                          file={filled.files[f.id]}
+                          photoFits={room > 0}
+                          showProblems={showProblems}
+                          onChange={(value) =>
+                            setFilled((x) => ({ ...x, values: { ...x.values, [f.id]: value } }))
+                          }
+                          onFile={(file) =>
+                            setFilled((x) => {
+                              const files = { ...x.files };
+                              if (file) files[f.id] = file;
+                              else delete files[f.id];
+                              return { ...x, files };
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : null,
+              )
+            : null}
+          {extras && chosenWs.length ? (
+            <EntryPhotos
+              photos={filled.photos}
+              room={room}
+              orders={chosenWs.length}
+              onChange={(photos) => setFilled((f) => ({ ...f, photos }))}
+            />
+          ) : null}
           <Toggle
             checked={deferred}
             onChange={setDeferred}

@@ -170,6 +170,12 @@ describe("one Dispatch action (it always needs a person)", () => {
     );
   });
 
+  it("says where an order came from when it could not be linked (DL-603)", () => {
+    const back = `/leads/${id(5)}?unlinked=lead_closed&job=${id(1)}`;
+    show(sheet(), { unlinked: back });
+    expect(screen.getByRole("link", { name: "See why" }).getAttribute("href")).toBe(back);
+  });
+
   it("is one tap when the person and the transport are already chosen, as on a trip", async () => {
     const move = vi.fn(async () => ({ ok: true as const, data: undefined }));
     show(sheet({ team: crew }, { transport_option_id: id(61) }), {

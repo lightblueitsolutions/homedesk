@@ -4,6 +4,11 @@
 
 - The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
 
+## A new entry holds everything the caller says (26 Dec 2026)
+
+- The workspace's own details, up to five photos and a free time slot can be given while the entry is written (DL-5918).
+- A known mobile shows its open orders at once (DL-5919).
+
 ## The search at the top finds orders (26 Dec 2026)
 
 - By order number or bill number, for everybody, each within what they may see anyway (DL-5916).

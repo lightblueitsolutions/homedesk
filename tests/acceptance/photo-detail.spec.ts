@@ -71,11 +71,11 @@ test("a photo detail is filled at the desk, then replaced on the phone", async (
        where v.job_id = '${id}' and f.label = '${LABEL}'`,
     );
 
-  const box = page.locator(".jobs-field", { hasText: LABEL });
+  const box = page.locator(".jobs-field", { hasText: LABEL }).filter({ visible: true });
 
   await test.step("at the desk", async () => {
     await expect(box).toContainText("No photo yet");
-    await page.getByLabel(LABEL, { exact: true }).setInputFiles(png);
+    await box.locator('input[type="file"]').setInputFiles(png);
     await expect(box).toContainText("Photo added");
     expect(saved()).toContain("image/png");
     for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "order page");

@@ -104,6 +104,7 @@ import { ReferralJobCard } from "@/modules/referrals/components/ReferralJobCard"
 import type { JobReferral } from "@/modules/referrals/model";
 import { cancelReferral, findReferrer, recordReferral } from "../../referrals/actions";
 import { Card } from "@/core/ui";
+import { missedKinds, unlinkedFrom } from "@/modules/jobs/entry-extras";
 import { JobSlotPanel } from "@/modules/booking/components/JobSlotPanel";
 import { loadJobAppointment } from "@/modules/booking/server/data";
 import { todayIn } from "@/modules/booking/model";
@@ -129,6 +130,8 @@ export default async function JobSheetPage({
     referral?: string;
     urgent?: string;
     advance?: string;
+    missed?: string;
+    from?: string;
   }>;
 }) {
   const me = await requireStaff();
@@ -139,6 +142,8 @@ export default async function JobSheetPage({
     referral: referralFlag,
     urgent: urgentFlag,
     advance: advanceFlag,
+    missed,
+    from,
   } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
@@ -228,6 +233,8 @@ export default async function JobSheetPage({
               serverTime={new Date().toISOString()}
               countryCode={settings.countryCode}
               created={Math.min(10, Math.max(0, Number(created) || 0))}
+              missed={missedKinds(missed)}
+              unlinked={unlinkedFrom(from)}
               categories={categories}
               collect={collect}
               codeCancel={

@@ -840,6 +840,26 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   column-gap: var(--space-4);
 }
+.jobs-entry__own {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.jobs-entry__own-title {
+  margin: 0;
+  font-size: 1rem;
+}
+.jobs-entry__photo-label {
+  margin-right: var(--space-2);
+}
+.jobs-entry__photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
 .jobs-entry__actions {
   position: sticky;
   bottom: 0;

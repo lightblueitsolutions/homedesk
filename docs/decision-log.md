@@ -8256,6 +8256,20 @@ Decision: A fourth choice in the filter row of the board, "No mobile yet", with 
 Decided by: Builder
 Tier: B · Affects: workspace board · Supersedes: none
 
+## DL-5918 · 26 Dec 2026
+
+Question: How do photos, the workspace's own details and a time slot come with a new entry (Phase 1 section 7.2, Phase 3 section 9.2)?
+Decision: They are filled on the entry and saved right after the orders exist, each through the same checked door the order page uses. All of them are optional there: a detail that is needed for a later step still stops that step. Anything refused never undoes the order; the order page then says what is missing. On a trip the photos go on every order, because each workspace works from its own; five photos in all for each order, a photo detail included. A slot is not offered for a customer who is not ready yet, and once every order has a slot the free-text time window is left out.
+Decided by: Builder
+Tier: B · Affects: new entry, lead and follow-up conversion, order page · Supersedes: none
+
+## DL-5919 · 26 Dec 2026
+
+Question: How are the open orders of a known mobile shown on a new entry (Phase 1 section 7.2)?
+Decision: Under the customer's card: up to five, newest first, with the count of all. Only orders the person may see. A link opens the order in a new tab, so a half-filled entry is never lost. If they cannot be read, nothing shows and the entry goes on.
+Decided by: Builder
+Tier: B · Affects: new entry · Supersedes: none
+
 ## DL-5935 · 26 Dec 2026
 
 Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?

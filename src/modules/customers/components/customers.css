@@ -226,6 +226,11 @@
   border-radius: var(--radius-md);
   background: var(--brand-soft);
 }
+.cust-open-orders {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
 .cust-existing__head {
   display: flex;
   flex-wrap: wrap;
