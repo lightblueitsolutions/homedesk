@@ -60,6 +60,7 @@ export function StaffForm({
   phoneCountryCode,
   save,
   roleAreas,
+  isFrontDeskHub = false,
   saveExclusions,
 }: {
   initial: StaffFormInitial | null;
@@ -83,6 +84,8 @@ export function StaffForm({
   save: WithKey<(input: StaffInput) => Promise<AdminResult<{ staff_id: string }>>>;
   /** Standard 6.4: each role's areas that a location can switch off (role id -> areas). */
   roleAreas?: Record<string, ExcludableArea[]>;
+  /** One front desk handles the orders of every location (DL-5923). */
+  isFrontDeskHub?: boolean;
   /** Standard 6.4: saves the per-location limits after the person is saved. */
   saveExclusions?: WithKey<(input: ExclusionsInput) => Promise<AdminResult<{ staff_id: string }>>>;
 }) {
@@ -122,9 +125,17 @@ export function StaffForm({
   // is never limited, so the panel does not show for it.
   const areas = roleId && !isOwnerLikeRole(roleId, roles) ? (roleAreas?.[roleId] ?? []) : [];
   const limitBranches = branches.filter((b) => branchIds.includes(b.id));
-  const showLimits = Boolean(saveExclusions) && areas.length > 0 && limitBranches.length > 0;
+  // One front desk for every location: the orders of the other locations can be closed too (DL-5923).
+  const otherBranches =
+    isFrontDeskHub && areas.includes("jobs")
+      ? branches.filter((b) => !branchIds.includes(b.id))
+      : [];
+  const showLimits =
+    Boolean(saveExclusions) && areas.length > 0 && limitBranches.length + otherBranches.length > 0;
   const activeExclusions = exclusions.filter(
-    (e) => branchIds.includes(e.branchId) && areas.includes(e.area),
+    (e) =>
+      (branchIds.includes(e.branchId) && areas.includes(e.area)) ||
+      (e.area === "jobs" && otherBranches.some((b) => b.id === e.branchId)),
   );
   const hadExclusions = (initial?.exclusions?.length ?? 0) > 0;
 
@@ -340,6 +351,7 @@ export function StaffForm({
       {showLimits ? (
         <LocationLimits
           branches={limitBranches}
+          ordersOnly={otherBranches}
           areas={areas}
           value={activeExclusions}
           onChange={setExclusions}

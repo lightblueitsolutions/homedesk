@@ -80,7 +80,15 @@ export function FieldCashScreen({
     const r = await run(() => actions.confirm({ attemptId: waiting.attempt_id, code }));
     if (!r) return;
     if (r.outcome === "confirmed") {
-      setNote({ tone: "ok", text: t("money.field.done", { amount: money(r.amount) }) });
+      setNote({
+        tone: "ok",
+        text: t("money.field.done", {
+          amount: money(r.amount),
+          from: r.from_name,
+          to: r.to_name,
+          time: formats.time(r.confirmed_at),
+        }),
+      });
     } else if (r.outcome === "wrong_code") {
       setNote({ tone: "bad", text: t("money.field.wrongCode", { count: r.tries_left }) });
     } else {

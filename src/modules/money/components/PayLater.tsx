@@ -62,6 +62,7 @@ export function PayLaterListScreen({
   showSettings,
   load,
   remind,
+  payOff,
 }: {
   initial: PayLaterList;
   currency: string;
@@ -69,6 +70,12 @@ export function PayLaterListScreen({
   showSettings: boolean;
   load: (input: { search: string | null; owingOnly: boolean }) => Promise<PayLaterList | null>;
   remind: PayLaterActions["remind"];
+  /** For a person who may take payments (P2-080): read the customer, then the same settlement as
+   * on the customer's page. Absent, the list has no Record settlement. */
+  payOff?: {
+    open: (customerId: string) => Promise<PayLaterCustomer | null>;
+    settle: PayLaterActions["settle"];
+  };
 }) {
   const formats = useFormats();
   const [list, setList] = useState(initial);
@@ -76,8 +83,21 @@ export function PayLaterListScreen({
   const [owingOnly, setOwingOnly] = useState(true);
   const [busy, setBusy] = useState(false);
   const [reminding, setReminding] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [settling, setSettling] = useState<PayLaterCustomer | null>(null);
+  const [refused, setRefused] = useState(false);
   const money = (n: number) => formats.money(n, currency);
   const now = Date.parse(serverNow);
+
+  const startPayOff = async (customerId: string) => {
+    if (!payOff || opening) return;
+    setOpening(customerId);
+    setRefused(false);
+    const customer = await payOff.open(customerId).catch(() => null);
+    setOpening(null);
+    if (customer?.can.settle) setSettling(customer);
+    else setRefused(true);
+  };
 
   const reload = async (nextSearch: string, nextOwing: boolean) => {
     setBusy(true);
@@ -133,6 +153,7 @@ export function PayLaterListScreen({
           }}
         />
       </form>
+      {refused ? <MoneyErrors errors={["not_allowed"]} /> : null}
       {list.rows.length === 0 ? (
         <p className="money-muted">
           {search ? t("money.payLater.noMatch") : t("money.payLater.nobodyOwes")}
@@ -159,16 +180,39 @@ export function PayLaterListScreen({
                   {t("money.payLater.limit")} <span className="money-mono">{money(r.limit)}</span>
                   {r.has_own_limit ? "" : ` (${t("money.payLater.companyDefault")})`}
                 </p>
-                {r.balance > 0 && r.mobile ? (
-                  <Button variant="secondary" onClick={() => setReminding(r.customer_id)}>
-                    {t("money.payLater.remind")}
-                  </Button>
-                ) : null}
+                <div className="money-actions">
+                  {r.balance > 0 && payOff ? (
+                    <Button
+                      variant="secondary"
+                      disabled={opening !== null}
+                      onClick={() => void startPayOff(r.customer_id)}
+                    >
+                      {t("money.payLater.settle")}
+                    </Button>
+                  ) : null}
+                  {r.balance > 0 && r.mobile ? (
+                    <Button variant="secondary" onClick={() => setReminding(r.customer_id)}>
+                      {t("money.payLater.remind")}
+                    </Button>
+                  ) : null}
+                </div>
               </div>
             </li>
           ))}
         </ul>
       )}
+      {settling && payOff ? (
+        <SettleDialog
+          data={settling}
+          money={money}
+          customerName={list.rows.find((r) => r.customer_id === settling.customer_id)?.name ?? null}
+          onClose={() => {
+            setSettling(null);
+            void reload(search, owingOnly);
+          }}
+          action={payOff.settle}
+        />
+      ) : null}
       {reminding ? (
         <ReminderDialog
           customerId={reminding}
@@ -409,11 +453,14 @@ function LimitDialog({
 function SettleDialog({
   data,
   money,
+  customerName,
   onClose,
   action,
 }: {
   data: PayLaterCustomer;
   money: (n: number) => string;
+  /** Named when the window opens from a list of customers. */
+  customerName?: string | null;
   onClose: () => void;
   action: PayLaterActions["settle"];
 }) {
@@ -435,7 +482,14 @@ function SettleDialog({
     <Dialog
       open
       title={t("money.payLater.settle")}
-      description={t("money.payLater.settleHelp", { amount: money(data.balance) })}
+      description={
+        customerName
+          ? t("money.payLater.settleHelpNamed", {
+              name: customerName,
+              amount: money(data.balance),
+            })
+          : t("money.payLater.settleHelp", { amount: money(data.balance) })
+      }
       onClose={onClose}
       footer={
         <DialogFooter

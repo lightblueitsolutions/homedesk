@@ -21,6 +21,7 @@
     "ratingLinkReplaced": "An older rating link was replaced by a newer one.",
     "replaceTitle": "Send a new link?",
     "replaceRating": "A rating link was sent on {sent}. Sending again makes a new link, and the earlier link stops working for the customer.",
+    "extraCharge": "Do not pay the driver any extra charge.",
     "replaceTracking": "A tracking link is live for this order. Sending again makes a new tracking link, and the earlier link stops working for the customer.",
     "replaceGo": "Send a new link",
     "replaceCancel": "Cancel",
@@ -152,6 +153,8 @@
     "failed": "Push could not be switched on. Please try again.",
     "on": "Push notifications are on for this device.",
     "off": "Push notifications are off for this device.",
+    "newOrders": "A phone alert for every new order",
+    "newOrdersHint": "Switch this on to be alerted for every new order, on each device where push notifications are on. Alerts that your company sends to everybody still come.",
     "companyOff": "Your company has switched browser push off. Alerts still show on the bell in HomeDesk."
   },
   "ratings": {
@@ -327,6 +330,7 @@
       "jobs": {
         "new_job": "New order",
         "booking_request": "Booking-link request",
+        "callback_due": "Call-back due today",
         "pending_lead_waiting": "Pending lead waiting",
         "pending_lead_reminder": "Pending lead reminder",
         "verification_needed": "Verification needed",

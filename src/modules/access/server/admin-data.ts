@@ -1,5 +1,6 @@
 import "server-only";
 import { fromColumns, type AddressParts } from "@/core/address/model";
+import { getAccess } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { areaOf, EXCLUDABLE_AREAS, type ExcludableArea } from "@/core/permissions/catalogue";
 import {
@@ -65,13 +66,22 @@ export async function loadRoles(db?: Db): Promise<RoleInfo[]> {
   }));
 }
 
+/**
+ * The person's own locations. With one front desk for every location (DL-5923) the row rules also
+ * give the names of the others, which are for orders only, so they are left out here.
+ */
 export async function loadBranches(db?: Db): Promise<BranchInfo[]> {
   const client = db ?? (await userClient());
+  const me = await getAccess();
+  const mine = me?.kind === "staff" ? new Set(me.branchIds) : null;
   const { data } = await client
     .from("branches")
     .select("id, name, parent_branch_id, type_label, is_active, branch_code")
     .order("name");
-  return ((data ?? []) as Array<Record<string, unknown>>).map((b) => ({
+  const rows = ((data ?? []) as Array<Record<string, unknown>>).filter(
+    (b) => !mine || mine.has(b.id as string),
+  );
+  return rows.map((b) => ({
     id: b.id as string,
     name: b.name as string,
     parentBranchId: (b.parent_branch_id as string | null) ?? null,
@@ -299,12 +309,14 @@ export async function loadTenantBasics(tenantId: string): Promise<{
   phoneCountryCode: string;
   signInMethod: string;
   displayName: string;
+  /** One front desk handles the orders of every location (DL-5923). */
+  isFrontDeskHub: boolean;
 }> {
   const db = await userClient();
   const [s, tnt] = await Promise.all([
     db
       .from("tenant_settings")
-      .select("time_zone, phone_country_code, sign_in_method")
+      .select("time_zone, phone_country_code, sign_in_method, is_front_desk_hub_tenant_wide")
       .eq("tenant_id", tenantId)
       .maybeSingle(),
     db.from("tenants").select("display_name").eq("id", tenantId).maybeSingle(),
@@ -314,6 +326,7 @@ export async function loadTenantBasics(tenantId: string): Promise<{
     phoneCountryCode: (s.data?.phone_country_code as string) ?? "+91",
     signInMethod: (s.data?.sign_in_method as string) ?? "password",
     displayName: (tnt.data?.display_name as string) ?? "",
+    isFrontDeskHub: s.data?.is_front_desk_hub_tenant_wide === true,
   };
 }
 
@@ -372,6 +385,8 @@ export interface BranchDetail {
   addressParts: AddressParts;
   mapLink: string | null;
   latitude: number | null;
+  /** The exact place of the map link, or only the centre of the PIN code (DL-5925). */
+  locationSource: "map_link" | "pincode_centre" | null;
   longitude: number | null;
   pinCode: string;
   phone: string;
@@ -399,12 +414,14 @@ export interface BranchDetail {
 }
 
 export async function loadBranchDetail(branchId: string): Promise<BranchDetail | null> {
+  const me = await getAccess();
+  if (me?.kind === "staff" && !me.branchIds.includes(branchId)) return null;
   const db = await userClient();
   const [b, ws, mgrs] = await Promise.all([
     db
       .from("branches")
       .select(
-        "id, name, trade_name, type_label, parent_branch_id, address, address_line1, address_line2, address_line3, city, state_code, country_code, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
+        "id, name, trade_name, type_label, parent_branch_id, address, address_line1, address_line2, address_line3, city, state_code, country_code, map_link, latitude, longitude, location_source, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
       )
       .eq("id", branchId)
       .maybeSingle(),
@@ -431,6 +448,7 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     addressParts: fromColumns(r as Parameters<typeof fromColumns>[0]),
     mapLink: (r.map_link as string | null) ?? null,
     latitude: r.latitude === null ? null : Number(r.latitude),
+    locationSource: (r.location_source as BranchDetail["locationSource"]) ?? null,
     longitude: r.longitude === null ? null : Number(r.longitude),
     pinCode: (r.pin_code as string | null) ?? "",
     phone: r.phone as string,
