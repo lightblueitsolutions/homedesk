@@ -57,6 +57,27 @@ export interface BoardJob {
   delay_limit_minutes?: number | null;
 }
 
+/** An order the search at the top found (public.find_orders, DL-5916). */
+export interface FoundOrder {
+  id: string;
+  job_number: string;
+  /** The bill numbers that matched; null when the order's own number did. */
+  bill_numbers: string | null;
+  customer_name: string | null;
+  workspace_name: string;
+  branch_name: string;
+  stage_name: string | null;
+  is_pending_lead: boolean;
+  is_cancelled: boolean;
+  is_completed: boolean;
+  needs_text: string | null;
+  requested_on: string | null;
+}
+export interface FoundOrders {
+  rows: FoundOrder[];
+  has_more: boolean;
+}
+
 /** How the delivery location came at first entry (DL-321). Fixed once the first entry is done. */
 export const LOCATION_KINDS = ["map_link", "location_link", "whatsapp", "typed", "none"] as const;
 export type LocationKind = (typeof LOCATION_KINDS)[number];
@@ -582,6 +603,8 @@ export function telHref(mobile: string, countryCode: string): string {
 export interface BoardFilters {
   delayedOnly: boolean;
   myOnly: boolean;
+  /** Only orders that still have no mobile number (Phase 1 section 7.1, DL-5917). */
+  noMobileOnly?: boolean;
 }
 
 /** A job is delayed when its clock has run past its limit. Delivered orders never are. */
@@ -596,6 +619,8 @@ export interface BoardView {
   columns: Array<BoardColumn & { kind: "first" | "middle" | "delivered" }>;
   /** How many open orders are delayed (before the filters), for the summary. */
   delayedCount: number;
+  /** How many open orders, leads included, still have no mobile number. */
+  noMobileCount: number;
 }
 
 /**
@@ -606,7 +631,10 @@ export interface BoardView {
 export function boardView(board: Board, filters: BoardFilters, nowMs: number): BoardView {
   const mine = (j: BoardJob) =>
     !filters.myOnly || (!!board.me_staff_id && j.assigned_staff_id === board.me_staff_id);
-  const shown = (j: BoardJob) => mine(j) && (!filters.delayedOnly || isDelayed(j, nowMs));
+  const shown = (j: BoardJob) =>
+    mine(j) &&
+    (!filters.delayedOnly || isDelayed(j, nowMs)) &&
+    (!filters.noMobileOnly || j.is_number_pending);
   const base = groupBoard(board);
   const delayFirst = (jobs: BoardJob[]) => [
     ...jobs.filter((j) => isDelayed(j, nowMs)),
@@ -632,6 +660,7 @@ export function boardView(board: Board, filters: BoardFilters, nowMs: number): B
     pending: base.pending,
     columns,
     delayedCount: board.jobs.filter((j) => isDelayed(j, nowMs)).length,
+    noMobileCount: board.jobs.filter((j) => j.is_number_pending).length,
   };
 }
 
