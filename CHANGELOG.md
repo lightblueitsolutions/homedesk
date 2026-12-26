@@ -11,6 +11,10 @@
 - One order of a trip can go out with a team or a lead worker, also when another order of the trip takes none (DL-5421).
 - A company at its plan's branch limit reads the limit (DL-5416). The sign-in pages carry one line with the maker's name (DL-5418).
 
+## The date beside the clock is the company's choice (26 Dec 2026)
+
+- Settings, Organisation Profile has a switch "Show the date beside the clock", for the Super Admin. Companies that exist today keep the date; new companies start without it (DL-3401).
+
 ## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)
 
 - Every sign-out (with the reason, such as signed out, idle or ended by the Owner) and every failed sign-in (wrong password, wrong code, too many codes) is now in the activity log (DL-3500 to DL-3502).

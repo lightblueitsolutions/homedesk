@@ -7413,3 +7413,32 @@ Question: A trip can hold orders of different workspaces. Dispatching one order 
 Decision: Those of the order that is dispatched. Another order whose workspace takes no team goes with the assigned person alone. When the dispatched order takes no team, none could be chosen, so another order keeps those of its team who are still active staff of its branch; when only an external driver goes, with nobody assigned, it keeps nobody, as before. Another order keeps its own lead worker while that person is still on it and no other one was chosen for it. Where both take a team, what was chosen counts for both, no team too. A workspace that uses a lead worker can also be dispatched without choosing one; that ended in an error. As before, the other orders keep their own stage.
 Decided by: Builder
 Tier: C (database) · Card: TC-P21M2-10 · Affects: public.set_job_dispatch · Supersedes: none
+
+## DL-3400 · 12 Dec 2026
+
+Question: The top-bar clock always showed India time (Asia/Kolkata) whatever the company's time zone (standard 6.1 audit, section 9.4 bug). How is it fixed?
+Decision: The staff layout reads the company's regional settings once (getRegionalSettings, shared with the page) and passes time zone, 12/24-hour clock and date format to the clock. The browser's own time zone is never used. The clock still ticks in the browser with no server calls and stays desktop only (Ibrahim's answer 7, recorded exception). Once the top-bar branch picker exists (section 9.2), the open branch's own time zone wins.
+Update 26 Dec 2026: the time zone and formats now reach the clock through the shared company formats (DL-5380), so only the date switch is passed to it.
+Decided by: Builder (standard 6.1 section 9.4)
+Tier: B · Affects: Top bar · Supersedes: none
+
+## DL-3401 · 12 Dec 2026
+
+Question: Standard 9.4 makes the date beside the clock a company setting, default off. HomeDesk has always shown it. What happens to existing companies?
+Decision: New companies start off. Companies that exist on 12 Dec 2026 keep it on until their Owner switches it off, so nobody's screen changes without their say. The switch is "Screen display" on Settings > Company (Owner only); it moves with that page when Settings is restructured (section 8).
+Decided by: Builder (Ibrahim: keep data and current behaviour; standard default for new companies)
+Tier: C (TC-P10M94-01) · Affects: Company settings, top bar · Supersedes: none
+
+## DL-3402 · 12 Dec 2026
+
+Question: Where does the new switch save, given that other standard 6.1 work rewrites the big company-settings save at the same time?
+Decision: Its own small database door, set_company_display, Owner only, running as the person so row rules apply; the tenant_settings activity trigger records the change. Later screen display switches (phone masking, section 12.6) join the same door.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
+
+## DL-3403 · 12 Dec 2026
+
+Question: The one-time-key list of functions (standard 1.3) is a fixed list that several pieces of work extend at once. How is a name added without dropping another's?
+Decision: The migration reads the list that is live and appends the new name, so it keeps whatever is there whatever order migrations land in. Any later rewrite of app.request_key_rpc_functions must keep set_company_display.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
