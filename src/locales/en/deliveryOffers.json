@@ -40,9 +40,8 @@
     "freeDelivery": "Free delivery: no delivery fee on this bill.",
     "promise": "Promised within {minutes} min of Dispatched.",
     "compTitle": "Late-delivery compensation",
-    "late": "Completed {h} h {m} min late.",
-    "lateMinutes": "Completed {m} min late.",
-    "compPoints": "{points} points",
+    "late": "Completed {length} late.",
+    "compPoints": "{points} {points|point|points}",
     "compVoucher": "Voucher: {name}",
     "status": {
       "suggested": "Waiting for approval",

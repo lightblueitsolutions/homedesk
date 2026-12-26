@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Badge, Icon, PageHeader, Select } from "@/core/ui";
 import { ActionButton, Toggle, toast, useSoftNavigate } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Segmented } from "@/modules/customers/components/Segmented";
 import {
   boardView,
@@ -21,8 +22,9 @@ import {
   type QuickButton,
   type WorkspaceOption,
 } from "../model";
-import { LiveTimer, ServerClock, useServerNow } from "./LiveTimer";
+import { OrderTimers, ServerClock, useServerNow } from "./LiveTimer";
 import { PendingLeadCard, type PendingLeadActions } from "./PendingLeadCard";
+import { QuickIcon } from "./QuickIcon";
 import { QuickEntryDialog } from "./QuickEntryDialog";
 import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
@@ -73,7 +75,6 @@ export function WorkspaceHome({
   workspaceId,
   branchId,
   initialBoard,
-  timeZone,
   canCreate,
   canConfirm,
   canCancel = false,
@@ -88,7 +89,6 @@ export function WorkspaceHome({
   workspaceId: string;
   branchId: string | null;
   initialBoard: Board;
-  timeZone: string;
   canCreate: boolean;
   canConfirm: boolean;
   canCancel?: boolean;
@@ -202,7 +202,6 @@ export function WorkspaceHome({
                 job={j}
                 rank={i + 1}
                 workspaceName={workspace.name}
-                timeZone={timeZone}
                 countryCode={countryCode}
                 canConfirm={canConfirm}
                 canCancel={canCancel}
@@ -280,7 +279,7 @@ export function WorkspaceHome({
                 data-colour={b.colour}
                 onClick={() => setQuick(b)}
               >
-                <Icon name="bolt" size={16} />
+                <QuickIcon name={b.icon} />
                 <span>{b.label}</span>
               </button>
             ))}
@@ -333,7 +332,16 @@ function initials(name: string): string {
  * line, the customer's name, what is needed, both live timers as two tiles, and a footer with who
  * it is assigned to and its other tags.
  */
-function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean }) {
+function JobCard({
+  job,
+  delayed = false,
+  delivered = false,
+}: {
+  job: BoardJob;
+  delayed?: boolean;
+  delivered?: boolean;
+}) {
+  const formats = useFormats();
   const hasFooter = !!job.assigned_name || job.cancel_requested || job.is_deferred || !!job.trip_id;
   return (
     <li
@@ -365,8 +373,12 @@ function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean })
       </p>
       <p className="jobs-card__needs">{job.needs_text}</p>
       <div className="jobs-card__timers">
-        <LiveTimer since={job.entered_at} label={t("jobs.card.sinceEntry")} />
-        <LiveTimer since={job.stage_changed_at} label={t("jobs.card.inStage")} />
+        {/* A delivered order entered its last stage when it was completed. */}
+        <OrderTimers
+          enteredAt={job.entered_at}
+          stageChangedAt={job.stage_changed_at}
+          endedAt={delivered ? job.stage_changed_at : null}
+        />
       </div>
       {hasFooter ? (
         <div className="jobs-card__tags">
@@ -385,7 +397,7 @@ function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean })
           ) : null}
           {job.is_deferred ? (
             <Badge tone="warn" glyph={<Icon name="clock" size={12} />}>
-              {t("jobs.card.deferred", { date: job.call_back_on ?? "" })}
+              {t("jobs.card.deferred", { date: formats.day(job.call_back_on) })}
             </Badge>
           ) : null}
           {job.trip_id ? (
@@ -403,7 +415,7 @@ function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean })
  * The workspace board (Ibrahim, 1 Dec 2026): one column per stage in the workspace's own order, the
  * first stage larger because it holds the first entries, and a Delivered column at the end that the
  * Owner can switch off. One single-choice filter row above it, then the pending-lead strip; every
- * card shows both live timers.
+ * open card shows both live timers, and a delivered one the time it took.
  */
 function BoardArea({
   board,
@@ -482,7 +494,12 @@ function BoardArea({
             ) : (
               <ul className="jobs-stage__list">
                 {c.jobs.map((j) => (
-                  <JobCard key={j.id} job={j} delayed={isDelayed(j, now)} />
+                  <JobCard
+                    key={j.id}
+                    job={j}
+                    delayed={isDelayed(j, now)}
+                    delivered={c.kind === "delivered"}
+                  />
                 ))}
               </ul>
             )}

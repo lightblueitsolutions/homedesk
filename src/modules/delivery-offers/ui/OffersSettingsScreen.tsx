@@ -17,6 +17,7 @@ import {
   type WorkspaceOffers,
 } from "../model";
 import { OffersErrors, Segmented, useOffersAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Save = (patch: SettingsPatch) => Promise<OffersResult>;
 
@@ -30,6 +31,7 @@ function WorkspaceCard({
   save: WithKey<Save>;
 }) {
   const router = useRouter();
+  const formats = useFormats();
   const [form, setForm] = useState<SettingsPatch>({
     workspaceId: ws.workspace_id,
     promisedMinutes: String(ws.promised_minutes),
@@ -88,7 +90,7 @@ function WorkspaceCard({
           label={t("deliveryOffers.settings.promised")}
           hint={t("deliveryOffers.settings.promisedHint", {
             min: PROMISE_RANGE[0],
-            max: PROMISE_RANGE[1].toLocaleString("en-IN"),
+            max: formats.count(PROMISE_RANGE[1]),
           })}
         >
           <Input

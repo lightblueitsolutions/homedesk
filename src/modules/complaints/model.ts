@@ -220,15 +220,6 @@ export function escalationLevel(
   return null;
 }
 
-/** "3 h 20 min", "2 d 4 h": how long a complaint has waited, for the list. */
-export function waitedText(fromIso: string, nowMs: number): { key: string; n: number; m?: number } {
-  const mins = Math.max(0, Math.floor((nowMs - Date.parse(fromIso)) / 60000));
-  if (mins < 60) return { key: "minutes", n: mins };
-  const hours = Math.floor(mins / 60);
-  if (hours < 48) return { key: "hours", n: hours, m: mins % 60 };
-  return { key: "days", n: Math.floor(hours / 24), m: hours % 24 };
-}
-
 /** A fresh key for one save, so pressing the button twice makes one complaint. */
 export function newKey(): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;

@@ -46,7 +46,6 @@ export default async function JobsHomePage({
       workspaceId={workspace.id}
       branchId={branchId}
       initialBoard={board}
-      timeZone={ctx.settings.timeZone}
       canCreate={can(me, "jobs.create_first_entry")}
       canConfirm={can(me, "jobs.move_stage")}
       canCancel={can(me, "jobs.cancel")}

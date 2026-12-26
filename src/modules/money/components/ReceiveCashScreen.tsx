@@ -4,9 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActionButton, Badge, Button, Icon, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDateTime } from "@/modules/customers/components/format";
 import {
-  formatMoney,
   parseAmount,
   secondsLeft,
   type Attempt,
@@ -18,6 +16,7 @@ import {
 } from "../model";
 import { AmountField } from "./PaymentPanel";
 import { MoneyErrors, newKey, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface ReceiveActions {
   list: (branchId: string) => Promise<ReceiveList | null>;
@@ -55,21 +54,20 @@ export function ReceiveCashScreen({
   initialBranchId,
   initialList,
   currency,
-  timeZone,
   actions,
 }: {
   branches: MoneyBranch[];
   initialBranchId: string;
   initialList: ReceiveList | null;
   currency: string;
-  timeZone: string;
   actions: ReceiveActions;
 }) {
+  const formats = useFormats();
   const [branchId, setBranchId] = useState(initialBranchId);
   const [list, setList] = useState(initialList);
   const [who, setWho] = useState<Who | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
 
   const reload = useCallback(
     async (id = branchId) => {
@@ -115,7 +113,6 @@ export function ReceiveCashScreen({
           branchId={branchId}
           who={who}
           money={money}
-          timeZone={timeZone}
           actions={actions}
           onDone={(text) => {
             setDone(text);
@@ -194,7 +191,6 @@ function HandoverFlow({
   branchId,
   who,
   money,
-  timeZone,
   actions,
   onDone,
   onBack,
@@ -202,11 +198,11 @@ function HandoverFlow({
   branchId: string;
   who: Who;
   money: (n: number) => string;
-  timeZone: string;
   actions: ReceiveActions;
   onDone: (text: string) => void;
   onBack: () => void;
 }) {
+  const formats = useFormats();
   const [detail, setDetail] = useState<HolderDetail | null>(null);
   const [counted, setCounted] = useState("");
   const [key, setKey] = useState(newKey);
@@ -313,7 +309,7 @@ function HandoverFlow({
             <li key={h.payment_id} className="money-item">
               <div className="money-item__main">
                 <span className="money-mono">{h.job_number}</span>
-                <span className="money-muted">{formatDateTime(h.collected_at, timeZone)}</span>
+                <span className="money-muted">{formats.dateTime(h.collected_at)}</span>
                 <span className="money-amount">{money(h.amount)}</span>
               </div>
             </li>

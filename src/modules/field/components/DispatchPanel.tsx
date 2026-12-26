@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import {
   ActionButton,
   Button,
@@ -24,7 +25,10 @@ import {
   DriverLimitDialog,
   type PaymentPanelActions,
 } from "@/modules/money/components/PaymentPanel";
-import { formatMoney, type DriverLimitInfo } from "@/modules/money/model";
+import type { DriverLimitInfo } from "@/modules/money/model";
+import { fillFirst } from "@/modules/jobs/components/CustomField";
+import { fieldBoxId, type SheetField } from "@/modules/jobs/model";
+import "@/modules/jobs/components/jobs.css";
 import "./field.css";
 
 /**
@@ -35,13 +39,12 @@ import "./field.css";
  */
 export function DispatchPanel({
   options,
-  timeZone,
   countMap,
   driverLimit,
   trackingSms,
+  missing = [],
 }: {
   options: DispatchOptions;
-  timeZone: string;
   countMap: () => Promise<void>;
   /** Only for the Owner and the branch's managers: the money module's "allow above the cash limit" step. */
   driverLimit?: {
@@ -53,7 +56,10 @@ export function DispatchPanel({
   trackingSms?:
     | ((input: { jobId: string; requestKey: string }) => Promise<SmsOptionResult<{ sent: true }>>)
     | null;
+  /** The order's own details that must be filled before it goes out, so a refusal can name them. */
+  missing?: SheetField[];
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [, refreshAndWait] = useRefreshAndWait();
   const o = options;
@@ -168,7 +174,19 @@ export function DispatchPanel({
       {o.job.trip_id ? <p className="field-hint">{t("field.dispatch.trip")}</p> : null}
       {error ? (
         <p className="field-note field-note--error" role="alert">
-          {t(`field.errors.${error}`)}
+          {error === "fields_missing" && missing[0] ? (
+            <>
+              {fillFirst(missing)}{" "}
+              <Link
+                className="jobs-link-button jobs-link-button--quiet"
+                href={`/jobs/${o.job.id}#${fieldBoxId(missing[0].id)}`}
+              >
+                {t("field.dispatch.fillNow")}
+              </Link>
+            </>
+          ) : (
+            t(`field.errors.${error}`)
+          )}
           {error === "driver_cash_limit" && driverLimit ? (
             <>
               {" "}
@@ -183,7 +201,7 @@ export function DispatchPanel({
         <DriverLimitDialog
           jobId={o.job.id}
           info={driverLimit.info}
-          money={(n) => formatMoney(n, driverLimit.currency)}
+          money={(n) => formats.money(n, driverLimit.currency)}
           initialDriverId={
             driverLimit.info.drivers.some((d) => d.id === external) ? external : undefined
           }
@@ -424,12 +442,7 @@ export function DispatchPanel({
             <p className="field-hint">
               {o.location
                 ? t("field.dispatch.lastSeen", {
-                    time: new Intl.DateTimeFormat("en-US", {
-                      hour: "numeric",
-                      minute: "2-digit",
-                      hour12: true,
-                      timeZone,
-                    }).format(new Date(o.location.recorded_at)),
+                    time: formats.time(o.location.recorded_at),
                   })
                 : t("field.dispatch.mapNone")}
             </p>

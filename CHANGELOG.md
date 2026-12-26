@@ -1,5 +1,36 @@
 # Change log
 
+## One way to print dates, times and lengths of time (26 Dec 2026)
+
+- Orders, the board, New entry, leads, Today and the field pages print dates and times in the company's own format, and an order's pages in its branch's own. Long waits read "13 d 23 h" instead of "335 h 21 min" (DL-5410).
+
+## Photo details (26 Dec 2026)
+
+- A company's own detail that holds a photo can be filled, on the order page and on the phone (DL-5409).
+
+## Delivery slip, workspaces and Quick Entry icons (26 Dec 2026)
+
+- The delivery slip sends the driver to the address's exact point, corrections included, and prints words for a location link instead of a code (DL-5407).
+- Settings > Workspaces says when a workspace is not switched on anywhere yet (DL-5408).
+- Quick Entry buttons show the icon chosen for them in Settings.
+
+## Counts and names read right (25 Dec 2026)
+
+- "1 person", "1 lead", "1 order": every counted word agrees with its number, on every screen and in every notification (DL-5406).
+- LIGHT BLUE IT SOLUTIONS is written the same way everywhere, and the Plans page says that prices are not set yet.
+- On the field staff's cards each timer's label stands above its value instead of running into it.
+
+## New entry form and the waiting-order alert (26 Dec 2026)
+
+- New entry: every required box shows its own error when you save, the mobile number included, and the first one comes into view. The location message names every choice on offer (DL-5404).
+- The waiting-order alert stays away on every page after Dismiss, until the next reminder. The red count and the sound are unchanged (DL-5405).
+
+## Order steps (26 Dec 2026)
+
+- An order that is ready to go out has one Dispatch button. It asks for the person when nobody is on the order, and sends it out in one tap when the crew is already chosen. The plain "Move to Dispatched" button, refused without a person, is gone (DL-5401).
+- When a step is refused because a detail is empty, the message names the detail and its box opens, on the order page, on the dispatch panel and on the field person's phone (DL-5402).
+- The timers stop when an order is completed or cancelled. The order page, the Delivered column and the phone show one figure, the total time the order took (DL-5403).
+
 ## Failures are noticed, and phone alerts can go out (25 Dec 2026)
 
 - A scheduled job that fails, stops or goes quiet is now written down and reported, instead of ending as "succeeded" (DL-5210 to DL-5213).

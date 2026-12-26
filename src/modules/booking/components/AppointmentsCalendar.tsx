@@ -8,6 +8,7 @@ import { addDays, type CalendarDay } from "../model";
 import type { AppointmentPlace } from "../server/data";
 import { loadCalendar } from "../server/actions";
 import "./booking.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 const DAYS = 7;
 
@@ -25,6 +26,7 @@ export function AppointmentsCalendar({
   today: string;
   timeZone: string;
 }) {
+  const formats = useFormats();
   const [place, setPlace] = useState(
     places[0] ? `${places[0].branch_id}|${places[0].workspace_id}` : "",
   );
@@ -48,14 +50,6 @@ export function AppointmentsCalendar({
   }, [place, from]);
 
   if (!places.length) return <p className="bk-muted">{t("booking.calendar.none")}</p>;
-
-  const dayName = (d: string) =>
-    new Intl.DateTimeFormat("en-IN", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      timeZone: "UTC",
-    }).format(new Date(`${d}T00:00:00Z`));
 
   return (
     <div className="bk-cal">
@@ -95,8 +89,8 @@ export function AppointmentsCalendar({
           aria-busy={loading}
         >
           {days.map((d) => (
-            <section key={d.day} className="bk-cal__day" aria-label={dayName(d.day)}>
-              <p className="bk-cal__dayname">{dayName(d.day)}</p>
+            <section key={d.day} className="bk-cal__day" aria-label={formats.weekday(d.day)}>
+              <p className="bk-cal__dayname">{formats.weekday(d.day)}</p>
               {d.slots.length === 0 ? (
                 <p className="bk-muted">{t("booking.calendar.closed")}</p>
               ) : (
@@ -107,7 +101,7 @@ export function AppointmentsCalendar({
                     data-full={s.booked >= s.capacity}
                   >
                     <div className="bk-cal__slothead">
-                      <span>{s.label}</span>
+                      <span>{formats.time(s.starts_at)}</span>
                       <span>
                         {t("booking.calendar.booked", { booked: s.booked, capacity: s.capacity })}
                       </span>

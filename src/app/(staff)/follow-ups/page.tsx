@@ -20,11 +20,6 @@ export default async function FollowUpsPage() {
   if (!viewer.works && !viewer.manages && !viewer.desk) redirect("/");
   const list = await loadFollowUps(db, false);
   return (
-    <FollowUpScreen
-      initial={list}
-      timeZone={viewer.timeZone}
-      countryCode={viewer.countryCode}
-      refresh={refreshFollowUps}
-    />
+    <FollowUpScreen initial={list} countryCode={viewer.countryCode} refresh={refreshFollowUps} />
   );
 }

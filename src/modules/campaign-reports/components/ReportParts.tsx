@@ -7,13 +7,13 @@ import { SoftFilterForm } from "./SoftFilterForm";
 import { Field } from "@/modules/customers/components/Field";
 import {
   downloadHref,
-  formatDayLabel,
   quickRanges,
   reportHref,
   type ReportBase,
   type ReportFilters,
   type ReportKey,
 } from "../model";
+import type { Formats } from "@/core/regional/bound";
 
 /** The three reports side by side, so a person can move between them without the menu. */
 export function ReportTabs({ current, filters }: { current: ReportKey; filters: ReportFilters }) {
@@ -47,10 +47,12 @@ export function ReportFilterBar({
   report,
   path,
   filters,
+  formats,
 }: {
   report: ReportBase;
   path: string;
   filters: ReportFilters;
+  formats: Formats;
 }) {
   const ranges = quickRanges(report.today);
   return (
@@ -91,8 +93,8 @@ export function ReportFilterBar({
       </ul>
       <p className="cr-muted">
         {t("campaignReports.common.showing", {
-          from: formatDayLabel(report.from),
-          to: formatDayLabel(report.to),
+          from: formats.day(report.from),
+          to: formats.day(report.to),
           branch:
             report.branches.find((b) => b.id === report.branch_id)?.name ??
             t("campaignReports.common.allBranches"),

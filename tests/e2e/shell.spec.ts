@@ -8,7 +8,7 @@ test.describe("staff shell", () => {
     await page.goto("/");
     await expect(page.getByRole("navigation").first()).toBeVisible();
     const clock = page.getByRole("timer");
-    await expect(clock).toContainText(/\d{2}:\d{2}:\d{2} (AM|PM)/);
+    await expect(clock).toContainText(/\d{1,2}:\d{2}:\d{2} (AM|PM)/);
     const first = await clock.textContent();
     await expect.poll(async () => clock.textContent(), { timeout: 4000 }).not.toBe(first);
     await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();

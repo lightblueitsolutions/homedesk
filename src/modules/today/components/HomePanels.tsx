@@ -5,14 +5,13 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import Link from "next/link";
 import { Icon } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime, formatShortDate } from "@/core/dates";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { useServerNow } from "@/modules/jobs/components/LiveTimer";
 import {
   PendingLeadCard,
   type PendingLeadActions,
 } from "@/modules/jobs/components/PendingLeadCard";
 import type { CancelCategory, JobsErrorKey } from "@/modules/jobs/model";
-import { formatMoney } from "@/modules/money/model";
 import {
   initials,
   onTimePercent,
@@ -67,9 +66,7 @@ export function HomePanels({
     <div className="today-home">
       {showTop ? (
         <div className="today-home__grid today-home__grid--main">
-          {showLeads ? (
-            <LeadsPanel panels={panels} board={board} lead={lead} onChanged={onChanged} />
-          ) : null}
+          {showLeads ? <LeadsPanel panels={panels} lead={lead} onChanged={onChanged} /> : null}
           {panels.delayed !== null ? (
             <DelayedPanel jobs={panels.delayed} branchId={branchId} />
           ) : null}
@@ -91,7 +88,7 @@ export function HomePanels({
         <div className="today-home__grid today-home__grid--main">
           {outNow}
           {panels.announcements !== null ? (
-            <AnnouncementsPanel list={panels.announcements} timeZone={board.time_zone} />
+            <AnnouncementsPanel list={panels.announcements} />
           ) : null}
         </div>
       ) : null}
@@ -131,12 +128,10 @@ export function PanelHead({
 
 function LeadsPanel({
   panels,
-  board,
   lead,
   onChanged,
 }: {
   panels: Panels;
-  board: Board;
   lead: {
     canConfirm: boolean;
     canCancel: boolean;
@@ -145,8 +140,9 @@ function LeadsPanel({
   };
   onChanged: (notice: string | null, errors?: JobsErrorKey[]) => void;
 }) {
+  const formats = useFormats();
   const leads = panels.leads ?? [];
-  const autoCancel = panels.autoCancelAt ? clockOf(panels.autoCancelAt) : null;
+  const autoCancel = panels.autoCancelAt ? formats.clock(panels.autoCancelAt) : null;
   const actions = lead.actions;
   return (
     <section
@@ -180,7 +176,6 @@ function LeadsPanel({
                   job={l.job}
                   rank={i + 1}
                   workspaceName={l.workspace_name}
-                  timeZone={board.time_zone}
                   countryCode={panels.countryCode}
                   canConfirm={lead.canConfirm}
                   canCancel={lead.canCancel}
@@ -211,6 +206,7 @@ function DelayedPanel({
   jobs: NonNullable<Panels["delayed"]>;
   branchId: string | null;
 }) {
+  const formats = useFormats();
   const now = useServerNow();
   const first = jobs[0];
   return (
@@ -255,10 +251,14 @@ function DelayedPanel({
                     </span>
                     <span className="today-home__row-end">
                       <b className="today-home__late" suppressHydrationWarning>
-                        {t("today.home.lateBy", { time: shortSpan(overdueMs(j, now)) })}
+                        {t("today.home.lateBy", {
+                          time: formats.duration(overdueMs(j, now) / 60_000),
+                        })}
                       </b>
                       <span className="today-home__row-meta">
-                        {t("today.home.limit", { minutes: j.delay_limit_minutes ?? 0 })}
+                        {t("today.home.limit", {
+                          time: formats.duration(j.delay_limit_minutes ?? 0),
+                        })}
                       </span>
                     </span>
                     <Icon name="chevronRight" size={16} />
@@ -279,6 +279,7 @@ function DelayedPanel({
 }
 
 function Figures({ board, panels }: { board: Board; panels: Panels }) {
+  const formats = useFormats();
   const orders = panels.orders;
   const today = orders?.[orders.length - 1]?.count ?? 0;
   const lastWeek = orders?.[0]?.count ?? 0;
@@ -286,11 +287,7 @@ function Figures({ board, panels }: { board: Board; panels: Panels }) {
   const onTime = panels.workspaces ? onTimePercent(panels.workspaces) : null;
   const open = panels.workspaces?.reduce((n, w) => n + w.open, 0) ?? 0;
   const late = panels.delayed?.length ?? 0;
-  const weekday = orders
-    ? new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(
-        new Date(`${orders[0]!.day}T12:00:00Z`),
-      )
-    : "";
+  const weekday = orders ? formats.weekdayName(orders[0]!.day) : "";
   const tiles = [
     orders ? (
       <Figure
@@ -339,11 +336,11 @@ function Figures({ board, panels }: { board: Board; panels: Panels }) {
       <Figure
         key="cash"
         label={t("today.home.cashWithStaff")}
-        value={formatMoney(board.cash.total, board.currency)}
+        value={formats.money(board.cash.total, board.currency)}
         note={
           board.cash.overdue > 0
             ? t("today.home.cashOverdue", {
-                amount: formatMoney(board.cash.overdue, board.currency),
+                amount: formats.money(board.cash.overdue, board.currency),
               })
             : t("today.home.cashPeople", { count: board.cash.staff_count })
         }
@@ -493,13 +490,8 @@ function WorkspacesPanel({
   );
 }
 
-function AnnouncementsPanel({
-  list,
-  timeZone,
-}: {
-  list: NonNullable<Panels["announcements"]>;
-  timeZone: string;
-}) {
+function AnnouncementsPanel({ list }: { list: NonNullable<Panels["announcements"]> }) {
+  const formats = useFormats();
   return (
     <section className="today-home__panel" aria-labelledby="today-home-ann">
       <PanelHead
@@ -528,10 +520,7 @@ function AnnouncementsPanel({
                     {t("today.home.announcementNew")}
                   </span>
                 )}
-                <span className="today-home__row-meta" suppressHydrationWarning>
-                  {formatShortDate(new Date(a.showFrom), timeZone)} ·{" "}
-                  {formatClockTime(new Date(a.showFrom), timeZone).replace(/:\d{2} /, " ")}
-                </span>
+                <span className="today-home__row-meta">{formats.dateTime(a.showFrom)}</span>
               </span>
               <b className="today-home__row-name">{a.title}</b>
             </Link>
@@ -540,21 +529,4 @@ function AnnouncementsPanel({
       </div>
     </section>
   );
-}
-
-/** "03:00:00" → "3:00 AM". */
-function clockOf(hms: string): string {
-  const [h = 0, m = 0] = hms.split(":").map(Number);
-  const hour = h % 12 || 12;
-  return `${hour}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
-
-/** "45 min", "2 h 05 min": how long past the limit, for the delayed list. */
-function shortSpan(ms: number): string {
-  const minutes = Math.max(0, Math.floor(ms / 60_000));
-  if (minutes < 60) return t("today.home.minutes", { count: minutes });
-  return t("today.home.hoursMinutes", {
-    hours: Math.floor(minutes / 60),
-    minutes: String(minutes % 60).padStart(2, "0"),
-  });
 }

@@ -17,6 +17,7 @@ import type {
 } from "../model";
 import { addDays, todayIn } from "../model";
 import "./booking.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Step = "mobile" | "code" | "form" | "thanks" | "limit" | "call" | "off" | "not_found";
 
@@ -55,6 +56,7 @@ export function BookingPage({
   view: Partial<PublicView>;
   timeZone: string;
 }) {
+  const formats = useFormats();
   const initial: Step = state === "open" ? (view.sms_ready ? "mobile" : "call") : state;
   const [step, setStep] = useState<Step>(initial);
   const [mobile, setMobile] = useState("");
@@ -231,8 +233,8 @@ export function BookingPage({
               {t("booking.public.reference", { job: done.job })}
               <br />
               {done.slot
-                ? t("booking.public.whenSlot", { day: done.day, slot: done.slot })
-                : t("booking.public.whenDay", { day: done.day })}
+                ? t("booking.public.whenSlot", { day: formats.day(done.day), slot: done.slot })
+                : t("booking.public.whenDay", { day: formats.day(done.day) })}
             </p>
             {info && (info.requests_left ?? 0) > 1 ? (
               <button type="button" className="bk-secondary" onClick={() => void loadInfo()}>

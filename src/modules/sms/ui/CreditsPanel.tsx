@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useMemo, type ComponentProps } from "react";
 import { ActionButton, Badge, Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -15,9 +15,11 @@ import {
   type SmsResult,
 } from "../model";
 import type { CorrectInput, TopUpInput } from "../server/platform-actions";
-import { EntryList, credits as fmtCredits } from "./EntryList";
+import { EntryList } from "./EntryList";
 import { SmsErrors } from "./Feedback";
 import "./sms.css";
+import { FALLBACK_REGIONAL } from "@/core/regional/bound";
+import { RegionalProvider, useFormats } from "@/core/regional/RegionalProvider";
 
 type Save = (i: TopUpInput) => Promise<SmsResult<{ entry_id: string; balance: number }>>;
 type Fix = (i: CorrectInput) => Promise<SmsResult<{ entry_id: string; balance: number }>>;
@@ -118,27 +120,21 @@ function CorrectForm({
   );
 }
 
-/**
- * Super admin, on a company's page: its SMS balance, a top-up form and the credit ledger with a
- * "Correct" control per entry (section 3.2). The database checks again that only the super admin
- * adds credits, and that the balance never goes below zero.
- */
-export function CreditsPanel({
+function Panel({
   tenantId,
   initial,
-  timeZone,
   topUp,
   correct,
   readOnly = false,
 }: {
   tenantId: string;
   initial: SmsCredits | null;
-  timeZone: string;
   topUp: Save;
   correct: Fix;
   /** Support (Phase 4 section 3.1): balance and ledger only, no top-up or correct controls. */
   readOnly?: boolean;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
@@ -161,7 +157,7 @@ export function CreditsPanel({
     setAmount("");
     setNote("");
     setKey(crypto.randomUUID());
-    setSaved(t("sms.topUp.saved", { balance: fmtCredits(r.data.balance) }));
+    setSaved(t("sms.topUp.saved", { balance: formats.count(r.data.balance) }));
     router.refresh();
   };
 
@@ -171,11 +167,11 @@ export function CreditsPanel({
       <dl className="sms-facts">
         <div>
           <dt>{t("sms.balance")}</dt>
-          <dd>{fmtCredits(initial.balance)}</dd>
+          <dd>{formats.count(initial.balance)}</dd>
         </div>
         <div>
           <dt>{t("sms.lastTopUp")}</dt>
-          <dd>{fmtCredits(initial.lastTopUp)}</dd>
+          <dd>{formats.count(initial.lastTopUp)}</dd>
         </div>
       </dl>
       {initial.balance === 0 ? (
@@ -214,7 +210,6 @@ export function CreditsPanel({
       <h3 className="sms-panel__title">{t("sms.ledger.title")}</h3>
       <EntryList
         entries={initial.entries}
-        timeZone={timeZone}
         action={
           readOnly
             ? undefined
@@ -229,5 +224,25 @@ export function CreditsPanel({
         }
       />
     </div>
+  );
+}
+
+/**
+ * Super admin, on a company's page: its SMS balance, a top-up form and the credit ledger with a
+ * "Correct" control per entry (section 3.2). The database checks again that only the super admin
+ * adds credits, and that the balance never goes below zero.
+ */
+export function CreditsPanel({
+  timeZone,
+  ...rest
+}: ComponentProps<typeof Panel> & {
+  /** The company's. The console itself has no company formats around it. */
+  timeZone: string;
+}) {
+  const settings = useMemo(() => ({ ...FALLBACK_REGIONAL, timeZone }), [timeZone]);
+  return (
+    <RegionalProvider settings={settings}>
+      <Panel {...rest} />
+    </RegionalProvider>
   );
 }

@@ -7,11 +7,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ActionButton, Badge, PageHeader, toast, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { formatDialNumber, telHref } from "@/modules/jobs/model";
 import {
   MAX_UNANSWERED,
-  formatDay,
-  formatWhen,
   type FollowUpItem,
   type FollowUpList,
   type FollowUpRow,
@@ -32,12 +31,10 @@ const kindLabel = (kind: string) => t(`leads.followUps.kinds.${kind}`);
  */
 export function FollowUpScreen({
   initial,
-  timeZone,
   countryCode,
   refresh,
 }: {
   initial: FollowUpList;
-  timeZone: string;
   countryCode: string;
   refresh: (mine: boolean) => Promise<FollowUpList | null>;
 }) {
@@ -97,12 +94,7 @@ export function FollowUpScreen({
           aria-busy={busy || undefined}
         >
           {list.rows.map((r) => (
-            <FollowUpCard
-              key={`${r.kind}-${r.id}`}
-              row={r}
-              timeZone={timeZone}
-              countryCode={countryCode}
-            />
+            <FollowUpCard key={`${r.kind}-${r.id}`} row={r} countryCode={countryCode} />
           ))}
         </ul>
       )}
@@ -110,18 +102,11 @@ export function FollowUpScreen({
   );
 }
 
-function FollowUpCard({
-  row,
-  timeZone,
-  countryCode,
-}: {
-  row: FollowUpRow;
-  timeZone: string;
-  countryCode: string;
-}) {
+function FollowUpCard({ row, countryCode }: { row: FollowUpRow; countryCode: string }) {
+  const formats = useFormats();
   const when = /^\d{4}-\d{2}-\d{2}$/.test(row.due_at)
-    ? formatDay(row.due_at, timeZone)
-    : formatWhen(row.due_at, timeZone);
+    ? formats.date(row.due_at)
+    : formats.dateTime(row.due_at);
   const open =
     row.kind === "lead"
       ? t("leads.followUps.openLead")
@@ -187,6 +172,7 @@ export function ItemCallScreen({
   countryCode: string;
   save: WithKey<(input: OutcomeInput & { itemId: string }) => Promise<LeadsResult<unknown>>>;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   return (
     <div className="leads leads--call">
@@ -199,7 +185,7 @@ export function ItemCallScreen({
         {item.mobile ? <DialNumber mobile={item.mobile} countryCode={countryCode} /> : null}
         <dl className="leads-facts">
           <dt>{t("leads.followUps.due")}</dt>
-          <dd>{formatWhen(item.due_at, timeZone)}</dd>
+          <dd>{formats.dateTime(item.due_at)}</dd>
           {item.workspace_name ? (
             <>
               <dt>{t("leads.fields.workspace")}</dt>
@@ -238,7 +224,7 @@ export function ItemCallScreen({
           }}
         />
       ) : null}
-      <CallHistory calls={item.calls} timeZone={timeZone} />
+      <CallHistory calls={item.calls} />
     </div>
   );
 }

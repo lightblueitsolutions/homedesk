@@ -1,0 +1,409 @@
+import { FALLBACK_REGIONAL } from "@/core/regional/bound";
+import { RegionalProvider } from "@/core/regional/RegionalProvider";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { Toaster, toast } from "@/core/ui/toast";
+import { JobSheetScreen } from "./components/JobSheetScreen";
+import { missingFields, type Sheet, type SheetField, type SheetStage } from "./model";
+
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => ({
+    storage: { from: () => ({ uploadToSignedUrl: async () => ({ error: null }) }) },
+  }),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const stage = (n: number, name: string, tag: SheetStage["tag"], is_hidden = false) => ({
+  id: id(n),
+  name,
+  tag,
+  colour: null,
+  sort_order: n,
+  is_hidden,
+});
+const field = (n: number, over: Partial<SheetField>): SheetField => ({
+  id: id(n),
+  label: `Detail ${n}`,
+  type: "text",
+  options: null,
+  required_before_stage_id: null,
+  value: null,
+  ...over,
+});
+const sheet = (over: Partial<Sheet> = {}, job: Partial<Sheet["job"]> = {}): Sheet =>
+  ({
+    job: {
+      id: id(1),
+      job_number: "PD-000001",
+      branch_id: id(90),
+      workspace_id: id(70),
+      customer_id: id(80),
+      stage_id: id(10),
+      is_pending_lead: false,
+      is_number_pending: false,
+      is_deferred: false,
+      defer_reason: null,
+      call_back_on: null,
+      trip_id: null,
+      order_source: "phone",
+      requested_on: "2026-11-22",
+      requested_window: null,
+      needs_text: "Box",
+      created_at: "2026-11-22T10:00:00Z",
+      stage_changed_at: "2026-11-22T10:30:00Z",
+      cancel_requested_at: null,
+      cancel_reason: null,
+      cancel_reason_text: null,
+      cancelled_at: null,
+      completed_at: null,
+      verification_decision: null,
+      person_id: null,
+      location_kind: "none",
+      location_link: null,
+      driver_staff_id: null,
+      external_driver_id: null,
+      transport_option_id: null,
+      ...job,
+    },
+    person: null,
+    people: [],
+    cancel_category: null,
+    external_driver: null,
+    workspace: {
+      id: id(70),
+      name: "Delivery",
+      type: "product_delivery",
+      proof_of_delivery: "none",
+      is_team_allowed: false,
+      is_lead_worker_used: false,
+    },
+    branch_name: "Main",
+    customer: { id: id(80), name: "Asha", mobile: "+919847012345", status: "active" },
+    address: null,
+    stages: [
+      stage(10, "New", "new"),
+      stage(11, "Packing", "ready"),
+      stage(12, "Sent out", "dispatched"),
+      stage(14, "Done", "completed"),
+    ],
+    history: [],
+    team: [],
+    fields: [],
+    files: [],
+    trip_jobs: [],
+    completion_blockers: [],
+    can_edit: true,
+    ...over,
+  }) as Sheet;
+
+const ok = vi.fn(async () => ({ ok: true as const, data: undefined }));
+const show = (s: Sheet, over: Partial<React.ComponentProps<typeof JobSheetScreen>> = {}) => {
+  render(<Toaster />);
+  return render(page(s, over));
+};
+const page = (s: Sheet, over: Partial<React.ComponentProps<typeof JobSheetScreen>> = {}) => (
+  <JobSheetScreen
+    sheet={s}
+    serverTime="2026-11-23T10:00:00Z"
+    created={0}
+    can={{ move: true, cancel: true, approveCancel: false, verify: false, dispatch: true }}
+    actions={actionsOf()}
+    {...over}
+  />
+);
+
+afterEach(() => {
+  act(() => toast.clear());
+  window.location.hash = "";
+});
+
+describe("one Dispatch action (it always needs a person)", () => {
+  it("opens the dispatch panel and never offers a move to the dispatched stage", () => {
+    show(sheet());
+    expect(screen.queryByRole("button", { name: "Move to Sent out" })).toBeNull();
+    const links = screen.getAllByRole("link", { name: "Dispatch" });
+    expect(links).toHaveLength(1);
+    expect(links[0]!.getAttribute("href")).toBe(`/jobs/${id(1)}/dispatch`);
+    expect(screen.getByRole("button", { name: "Move to Packing" })).toBeTruthy();
+  });
+
+  const crew = [{ staff_id: id(60), role: "assigned", is_lead_worker: false, name: "Anu" }];
+
+  it("is one tap when the person and the transport are already chosen, as on a trip", async () => {
+    const move = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    show(sheet({ team: crew }, { transport_option_id: id(61) }), {
+      actions: { ...actionsOf(), move },
+    });
+    expect(screen.queryByRole("link", { name: "Dispatch" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Change staff" }).getAttribute("href")).toBe(
+      `/jobs/${id(1)}/dispatch`,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Dispatch" }));
+    });
+    expect(move).toHaveBeenCalledWith(
+      { jobId: id(1), stageId: id(12), reason: null },
+      expect.any(String),
+    );
+  });
+
+  it("keeps the plain move to a later stage of the same kind", () => {
+    const stages = [...sheet().stages, stage(13, "At door", "dispatched")];
+    const { unmount } = show(sheet({ stages }));
+    expect(screen.getAllByRole("link", { name: "Dispatch" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Move to At door" })).toBeNull();
+    unmount();
+    show(sheet({ stages, team: crew }, { stage_id: id(12), transport_option_id: id(61) }));
+    expect(screen.getByRole("button", { name: "Move to At door" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Dispatch" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Change staff" })).toHaveLength(1);
+  });
+
+  it("is not offered to someone who may not dispatch", () => {
+    show(sheet(), {
+      can: { move: true, cancel: true, approveCancel: false, verify: false, dispatch: false },
+    });
+    expect(screen.queryByRole("link", { name: "Dispatch" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Move to Sent out" })).toBeNull();
+  });
+});
+
+describe("the timer stops when the order ends", () => {
+  // The page is opened a day later (serverTime above); the order took 42 minutes.
+  const end = "2026-11-22T10:42:00Z";
+
+  it("shows how long a completed order took", () => {
+    show(sheet({}, { stage_id: id(14), completed_at: end, stage_changed_at: end }));
+    expect(screen.getByText("Total time").parentElement!.textContent).toContain("42m 00s");
+    expect(screen.queryByText("Since entry")).toBeNull();
+    expect(screen.queryByText("In this stage")).toBeNull();
+  });
+
+  it("does the same for a cancelled order", () => {
+    show(sheet({}, { cancelled_at: end, stage_changed_at: end }));
+    expect(screen.getByText("Total time").parentElement!.textContent).toContain("42m 00s");
+  });
+
+  it("keeps both timers running while the order is open", () => {
+    show(sheet());
+    expect(screen.getByText("Since entry").parentElement!.textContent).toContain("1d 00h 00m");
+    expect(screen.getByText("In this stage").parentElement!.textContent).toContain("23h 30m 00s");
+  });
+});
+
+describe("an order read again while its page is open", () => {
+  const weight = (value: unknown) =>
+    sheet({
+      fields: [field(20, { label: "Weight", type: "number", value } as Partial<SheetField>)],
+    });
+  const box = () => screen.getByLabelText("Weight") as HTMLInputElement;
+  const reread = (first: unknown, then: unknown, type?: string) => {
+    const { rerender } = render(page(weight(first)));
+    if (type !== undefined) fireEvent.change(box(), { target: { value: type } });
+    rerender(page(weight(then)));
+  };
+
+  it("shows the value the office filled, and does not ask why it is being cleared", () => {
+    reread(null, 12);
+    expect(box().value).toBe("12");
+    expect(screen.queryByText("Why is this being cleared?")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
+  it("keeps what the person is typing", () => {
+    reread(null, 12, "15");
+    expect(box().value).toBe("15");
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+
+  it("settles on the saved value after the person's own save", () => {
+    reread(null, 12, "12.0");
+    expect(box().value).toBe("12");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+});
+
+describe("a detail that holds a photo", () => {
+  const photo = (value: string | null) =>
+    sheet({
+      fields: [
+        field(20, { label: "Meter", type: "photo", value, required_before_stage_id: id(11) }),
+      ],
+      files: value
+        ? ([
+            { id: value, purpose: "job_photo", file_name: "m.jpg", storage_path: "t/m.jpg" },
+          ] as never)
+        : [],
+    });
+  const file = new File(["x"], "m.jpg", { type: "image/jpeg" });
+  const choose = (chosen = file) =>
+    act(async () => {
+      fireEvent.change(screen.getByLabelText("Meter"), { target: { files: [chosen] } });
+    });
+
+  it("sends the photo to the order, then saves it as the detail", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.test");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "k");
+    const prepareUpload = vi.fn(async () => ({
+      ok: true as const,
+      data: { attachmentId: id(77), path: "p", token: "t" },
+    }));
+    const setValue = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload, setValue } });
+    expect(screen.getByText("No photo yet")).toBeTruthy();
+    await choose();
+    expect(prepareUpload).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: id(1), purpose: "job_photo", fileName: "m.jpg" }),
+      expect.any(String),
+    );
+    expect(setValue).toHaveBeenCalledWith(
+      { jobId: id(1), fieldId: id(20), value: id(77), reason: null },
+      expect.any(String),
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it("saves nothing when the photo is refused, and says why", async () => {
+    const prepareUpload = vi.fn(async () => ({
+      ok: false as const,
+      errors: ["photo_limit" as const],
+    }));
+    const setValue = vi.fn();
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload, setValue } });
+    await choose();
+    expect(setValue).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("up to 5 photos");
+  });
+
+  it("takes the photo off again when the detail is refused, but not when the answer got lost", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.test");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "k");
+    const prepareUpload = vi.fn(async () => ({
+      ok: true as const,
+      data: { attachmentId: id(77), path: "p", token: "t" },
+    }));
+    const abandonUpload = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    const setValue = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, errors: ["failed"] })
+      .mockResolvedValueOnce({ ok: false, errors: ["edit_closed"] });
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload, abandonUpload, setValue } });
+    await choose();
+    expect(abandonUpload).not.toHaveBeenCalled();
+    await choose();
+    expect(setValue).toHaveBeenCalledTimes(2);
+    expect(abandonUpload).toHaveBeenCalledWith(id(77), expect.any(String));
+    vi.unstubAllEnvs();
+  });
+
+  it("says the size and type limits before anything is sent", async () => {
+    const prepareUpload = vi.fn();
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload } });
+    expect(screen.getByLabelText("Meter").closest(".jobs-field")!.textContent).toContain(
+      "up to 5 MB",
+    );
+    const big = new File(["x"], "big.jpg", { type: "image/jpeg" });
+    Object.defineProperty(big, "size", { value: 5 * 1024 * 1024 + 1 });
+    await choose(big);
+    expect(screen.getByRole("alert").textContent).toContain("larger than allowed");
+    await choose(new File(["x"], "m.pdf", { type: "application/pdf" }));
+    expect(screen.getByText(/Choose a photo/)).toBeTruthy();
+    expect(prepareUpload).not.toHaveBeenCalled();
+  });
+
+  it("opens the saved photo", async () => {
+    const fileLink = vi.fn(async () => null);
+    show(photo(id(77)), { actions: { ...actionsOf(), fileLink } });
+    const box = screen.getByText("Photo added").parentElement!;
+    fireEvent.click(within(box).getByRole("button", { name: "View" }));
+    expect(fileLink).toHaveBeenCalledWith("t/m.jpg");
+  });
+});
+
+describe("a missing detail is named and its box opens", () => {
+  const s = sheet({
+    fields: [
+      field(20, { label: "Weight", type: "number", required_before_stage_id: id(11) }),
+      field(21, { label: "Slot", required_before_stage_id: id(14) }),
+    ],
+    completion_blockers: ["fields_missing"],
+  });
+  const refuse = vi.fn(async () => ({ ok: false as const, errors: ["fields_missing" as const] }));
+
+  it("names what is missing for the stage that was tapped, and puts the cursor in the box", async () => {
+    show(s, { actions: { ...actionsOf(), move: refuse } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Move to Packing" }));
+    });
+    expect(screen.getByRole("alert").textContent).toContain("Needed first: Weight.");
+    expect(document.activeElement).toBe(screen.getByLabelText("Weight"));
+    expect(screen.getByText("Needed for the next step.")).toBeTruthy();
+  });
+
+  it("names every detail the order still needs in the list before completing", () => {
+    show(s);
+    expect(screen.getByText("Needed first: Weight, Slot.")).toBeTruthy();
+  });
+
+  it("opens the box when the page is opened at it", () => {
+    window.location.hash = `#job-field-${id(21)}`;
+    show(s);
+    expect(document.activeElement).toBe(screen.getByLabelText("Slot"));
+  });
+
+  it("follows the database's rule: filled details, later stages and hidden stages ask nothing", () => {
+    const x = sheet({
+      stages: [...sheet().stages, stage(13, "Old", "in_progress", true)],
+      fields: [
+        field(20, { required_before_stage_id: id(11), value: false, type: "toggle" }),
+        field(21, { required_before_stage_id: id(11), value: 0, type: "number" }),
+        field(22, { required_before_stage_id: id(11), value: "  " }),
+        field(23, { required_before_stage_id: id(14) }),
+        field(24, { required_before_stage_id: id(13) }),
+        field(25, {}),
+      ],
+    });
+    expect(missingFields(x, id(12)).map((f) => f.id)).toEqual([id(22)]);
+    expect(missingFields(x, id(14)).map((f) => f.id)).toEqual([id(22), id(23)]);
+  });
+});
+
+function actionsOf() {
+  return {
+    confirm: ok,
+    move: ok,
+    cancel: ok,
+    decideCancel: ok,
+    decideVerification: ok,
+    setMobile: ok,
+    setValue: ok,
+    prepareUpload: vi.fn(),
+    abandonUpload: ok,
+    fileLink: vi.fn(),
+  };
+}
+
+describe("dates on the order page", () => {
+  it("follow the company's own zone, clock and date style (DL-5410)", () => {
+    const s = sheet({
+      history: [{ event: "job_created", at: "2026-11-23T20:05:00Z" }] as never,
+      job: {
+        ...sheet().job,
+        requested_on: "2026-11-24",
+        is_deferred: true,
+        call_back_on: "2026-11-25",
+      },
+    });
+    const settings = {
+      ...FALLBACK_REGIONAL,
+      timeZone: "Europe/Berlin",
+      dateFormat: "DD.MM.YYYY",
+      timeFormat: "24h",
+    } as const;
+    render(<RegionalProvider settings={settings}>{page(s)}</RegionalProvider>);
+    expect(screen.getByText("23.11.2026, 21:05")).toBeTruthy();
+    expect(screen.getByText(/^24\.11\.2026/)).toBeTruthy();
+    expect(screen.getByText("25.11.2026")).toBeTruthy();
+  });
+});

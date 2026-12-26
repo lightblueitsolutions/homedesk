@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { ExternalLink, MapPin } from "lucide-react";
 import { ActionButton, Badge, Button, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import {
   coordsText,
   pointMapsUrl,
@@ -28,11 +29,9 @@ const REFRESH_FOR_MS = 30 * 60_000;
  */
 export function JobLocationPanel({
   data: initial,
-  timeZone,
   variant = "desk",
 }: {
   data: JobLocation;
-  timeZone: string;
   variant?: "desk" | "phone";
 }) {
   const linkId = useId();
@@ -65,14 +64,8 @@ export function JobLocationPanel({
   }, [open, waitingSince, reload]);
 
   const shown = pinning ? (draft ?? data.point) : data.point;
-  const time = (iso: string) =>
-    new Intl.DateTimeFormat("en-IN", {
-      timeZone,
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(iso));
+  const formats = useFormats();
+  const time = formats.dateTime;
 
   const run = async (
     action: "set_point" | "revoke",
