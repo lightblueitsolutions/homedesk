@@ -82,6 +82,26 @@ test("a photo detail is filled at the desk, then replaced on the phone", async (
   });
   const first = saved();
 
+  await test.step("one of the photos of an order that has its five", async () => {
+    sql(
+      `insert into public.attachments (tenant_id, customer_id, job_id, purpose, storage_path, file_name, mime_type, size_bytes)
+       select a.tenant_id, a.customer_id, a.job_id, a.purpose, a.storage_path || n, 'more' || n || '.png', a.mime_type, a.size_bytes
+       from public.attachments a, generate_series(2, 5) n where a.id = (select value_attachment_id from public.job_custom_values where job_id = '${id}')`,
+    );
+    await page.reload();
+    const list = page.getByRole("combobox", { name: LABEL });
+    await untilLive(list);
+    await expect(box).toContainText("has all 5 of its photos");
+    await list.selectOption({ label: "Photo 3, more3.png" });
+    await expect.poll(saved).not.toBe(first);
+    for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "full order");
+    // Room again for the phone's own photo below.
+    sql(
+      `update public.attachments set deleted_at = now(), delete_reason = 'Test' where job_id = '${id}' and file_name like 'more%' and file_name <> 'more3.png'`,
+    );
+  });
+  const second = saved();
+
   await test.step("on the phone of the person it went out with", async () => {
     await page.getByRole("link", { name: "Dispatch", exact: true }).click();
     await page
@@ -101,7 +121,7 @@ test("a photo detail is filled at the desk, then replaced on the phone", async (
     // A file chosen before the page's code runs is lost.
     await untilLive(fp.getByLabel(LABEL, { exact: true }));
     await fp.getByLabel(LABEL, { exact: true }).setInputFiles(png);
-    await expect.poll(saved).not.toBe(first);
+    await expect.poll(saved).not.toBe(second);
     for (const width of [320, 360, 390]) await expectNoSidewaysScroll(fp, width, "field job");
     await field.close();
   });
