@@ -1,9 +1,16 @@
+import { FALLBACK_REGIONAL } from "@/core/regional/bound";
+import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Toaster, toast } from "@/core/ui/toast";
 import { JobSheetScreen } from "./components/JobSheetScreen";
 import { missingFields, type Sheet, type SheetField, type SheetStage } from "./model";
 
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => ({
+    storage: { from: () => ({ uploadToSignedUrl: async () => ({ error: null }) }) },
+  }),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -99,7 +106,6 @@ const page = (s: Sheet, over: Partial<React.ComponentProps<typeof JobSheetScreen
   <JobSheetScreen
     sheet={s}
     serverTime="2026-11-23T10:00:00Z"
-    timeZone="Asia/Kolkata"
     created={0}
     can={{ move: true, cancel: true, approveCancel: false, verify: false, dispatch: true }}
     actions={actionsOf()}
@@ -218,6 +224,103 @@ describe("an order read again while its page is open", () => {
   });
 });
 
+describe("a detail that holds a photo", () => {
+  const photo = (value: string | null) =>
+    sheet({
+      fields: [
+        field(20, { label: "Meter", type: "photo", value, required_before_stage_id: id(11) }),
+      ],
+      files: value
+        ? ([
+            { id: value, purpose: "job_photo", file_name: "m.jpg", storage_path: "t/m.jpg" },
+          ] as never)
+        : [],
+    });
+  const file = new File(["x"], "m.jpg", { type: "image/jpeg" });
+  const choose = (chosen = file) =>
+    act(async () => {
+      fireEvent.change(screen.getByLabelText("Meter"), { target: { files: [chosen] } });
+    });
+
+  it("sends the photo to the order, then saves it as the detail", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.test");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "k");
+    const prepareUpload = vi.fn(async () => ({
+      ok: true as const,
+      data: { attachmentId: id(77), path: "p", token: "t" },
+    }));
+    const setValue = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload, setValue } });
+    expect(screen.getByText("No photo yet")).toBeTruthy();
+    await choose();
+    expect(prepareUpload).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: id(1), purpose: "job_photo", fileName: "m.jpg" }),
+      expect.any(String),
+    );
+    expect(setValue).toHaveBeenCalledWith(
+      { jobId: id(1), fieldId: id(20), value: id(77), reason: null },
+      expect.any(String),
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it("saves nothing when the photo is refused, and says why", async () => {
+    const prepareUpload = vi.fn(async () => ({
+      ok: false as const,
+      errors: ["photo_limit" as const],
+    }));
+    const setValue = vi.fn();
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload, setValue } });
+    await choose();
+    expect(setValue).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("up to 5 photos");
+  });
+
+  it("takes the photo off again when the detail is refused, but not when the answer got lost", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.test");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "k");
+    const prepareUpload = vi.fn(async () => ({
+      ok: true as const,
+      data: { attachmentId: id(77), path: "p", token: "t" },
+    }));
+    const abandonUpload = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    const setValue = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, errors: ["failed"] })
+      .mockResolvedValueOnce({ ok: false, errors: ["edit_closed"] });
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload, abandonUpload, setValue } });
+    await choose();
+    expect(abandonUpload).not.toHaveBeenCalled();
+    await choose();
+    expect(setValue).toHaveBeenCalledTimes(2);
+    expect(abandonUpload).toHaveBeenCalledWith(id(77), expect.any(String));
+    vi.unstubAllEnvs();
+  });
+
+  it("says the size and type limits before anything is sent", async () => {
+    const prepareUpload = vi.fn();
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload } });
+    expect(screen.getByLabelText("Meter").closest(".jobs-field")!.textContent).toContain(
+      "up to 5 MB",
+    );
+    const big = new File(["x"], "big.jpg", { type: "image/jpeg" });
+    Object.defineProperty(big, "size", { value: 5 * 1024 * 1024 + 1 });
+    await choose(big);
+    expect(screen.getByRole("alert").textContent).toContain("larger than allowed");
+    await choose(new File(["x"], "m.pdf", { type: "application/pdf" }));
+    expect(screen.getByText(/Choose a photo/)).toBeTruthy();
+    expect(prepareUpload).not.toHaveBeenCalled();
+  });
+
+  it("opens the saved photo", async () => {
+    const fileLink = vi.fn(async () => null);
+    show(photo(id(77)), { actions: { ...actionsOf(), fileLink } });
+    const box = screen.getByText("Photo added").parentElement!;
+    fireEvent.click(within(box).getByRole("button", { name: "View" }));
+    expect(fileLink).toHaveBeenCalledWith("t/m.jpg");
+  });
+});
+
 describe("a missing detail is named and its box opens", () => {
   const s = sheet({
     fields: [
@@ -280,3 +383,27 @@ function actionsOf() {
     fileLink: vi.fn(),
   };
 }
+
+describe("dates on the order page", () => {
+  it("follow the company's own zone, clock and date style (DL-5410)", () => {
+    const s = sheet({
+      history: [{ event: "job_created", at: "2026-11-23T20:05:00Z" }] as never,
+      job: {
+        ...sheet().job,
+        requested_on: "2026-11-24",
+        is_deferred: true,
+        call_back_on: "2026-11-25",
+      },
+    });
+    const settings = {
+      ...FALLBACK_REGIONAL,
+      timeZone: "Europe/Berlin",
+      dateFormat: "DD.MM.YYYY",
+      timeFormat: "24h",
+    } as const;
+    render(<RegionalProvider settings={settings}>{page(s)}</RegionalProvider>);
+    expect(screen.getByText("23.11.2026, 21:05")).toBeTruthy();
+    expect(screen.getByText(/^24\.11\.2026/)).toBeTruthy();
+    expect(screen.getByText("25.11.2026")).toBeTruthy();
+  });
+});

@@ -8,6 +8,7 @@ import {
   newBackupCodes,
   normaliseCode,
   termLength,
+  momentText,
 } from "./model";
 
 describe("console dates and terms (standard 8.1 §24.6)", () => {
@@ -80,5 +81,12 @@ describe("addresses in emails and links", () => {
     expect(companyOrigin("not a url", "https://product.admin.console.homedesk.in")).toBe(
       "https://homedesk.in",
     );
+  });
+});
+
+describe("times", () => {
+  it("say their day, the clock and that they are UTC, whatever the computer's own zone", () => {
+    expect(momentText("2026-12-26T01:02:03+00:00")).toBe("26 Dec 2026, 01:02 UTC");
+    expect(momentText("2026-12-26T01:02:03+05:30")).toBe("25 Dec 2026, 19:32 UTC");
   });
 });

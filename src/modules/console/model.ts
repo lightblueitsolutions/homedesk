@@ -1,7 +1,14 @@
 import { randomInt } from "node:crypto";
 import { CONSOLE_PREFIX } from "@/core/auth/console-address";
+import { formatDate, formatTime } from "@/core/regional/formats";
 
 // Small rules of the Product Admin Console: dates, terms, money, backup codes and addresses.
+
+/**
+ * The console's one style (DL-5605): it shows companies of every country side by side, so its times
+ * are in UTC and say so, and its dates name the month.
+ */
+const STYLE = { timeZone: "UTC", dateFormat: "D MMM YYYY", timeFormat: "24h" } as const;
 
 const DAY_MS = 86_400_000;
 const dayOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -9,12 +16,13 @@ const dayOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
 /** "2027-01-05" as "5 Jan 2027". A day has no time zone, so nothing moves. */
 export function dayText(iso: string | null | undefined): string | null {
   if (!iso) return null;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(dayOf(iso));
+  return formatDate(dayOf(iso), STYLE);
+}
+
+/** A moment as "26 Dec 2026, 01:02 UTC". */
+export function momentText(iso: string | number): string {
+  const at = new Date(iso);
+  return `${formatDate(at, STYLE)}, ${formatTime(at, STYLE)} UTC`;
 }
 
 /** Whole months when the term ends the day before the same day of a later month, else days. */

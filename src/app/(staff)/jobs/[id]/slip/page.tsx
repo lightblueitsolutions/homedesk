@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
+import { getFormats } from "@/core/regional/server";
 import { userClient } from "@/core/auth/supabase";
 import { isUuid, slipPayment } from "@/modules/jobs/model";
 import { loadSettings, loadSheet } from "@/modules/jobs/server/data";
@@ -118,7 +119,6 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
     driver,
     appUrl: `${siteOrigin(await headers())}/field/jobs/${job.id}`,
     printedAt: new Date(),
-    timeZone: settings.timeZone,
   };
   return (
     <div className="jobs-slip-page">
@@ -129,7 +129,7 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
         <PrintButton label={t("jobs.slip.print")} />
       </div>
       <p className="jobs-slip-noprint jobs-muted">{t("jobs.slip.printHint")}</p>
-      <DeliverySlip s={data} />
+      <DeliverySlip s={data} formats={await getFormats(me.tenantId, job.branch_id)} />
     </div>
   );
 }

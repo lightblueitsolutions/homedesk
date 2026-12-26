@@ -51,7 +51,7 @@ describe("waiting console emails", () => {
     send.mockResolvedValueOnce({ sent: true }).mockResolvedValueOnce({ sent: false });
     expect(await sendWaitingEmails(SITE)).toBe(0);
     expect(send.mock.calls.map((c) => c[0].to)).toEqual(["one@example.test", "two@example.test"]);
-    expect(send.mock.calls[0]![0].text).toContain("2026-12-26 01:02 UTC");
+    expect(send.mock.calls[0]![0].text).toContain("26 Dec 2026, 01:02 UTC");
     expect(outbox).toHaveBeenLastCalledWith("failed", "2");
   });
 });

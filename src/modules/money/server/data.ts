@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MoneyBranch } from "../model";
+import { dayIn } from "@/core/regional/days";
 
 export interface MoneySettings {
   currency: string;
@@ -37,11 +38,4 @@ export async function loadMoneyBranches(db: SupabaseClient): Promise<MoneyBranch
 }
 
 /** Today in the company's time zone, as YYYY-MM-DD. */
-export function todayIn(timeZone: string, now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
+export const todayIn = (timeZone: string, now = new Date()): string => dayIn(timeZone, now);

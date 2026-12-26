@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
 import { PageHeader, StatTile } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatMoney } from "@/modules/money/model";
 import {
-  formatCount,
-  formatPoints,
   kindLabel,
   type CampaignsReport,
   type LeadCampaignRow,
@@ -19,6 +16,7 @@ import {
   ReportTabs,
   type ReportColumn,
 } from "./ReportParts";
+import type { Formats } from "@/core/regional/bound";
 
 /**
  * Report 28: campaign results (DL-1490, DL-1494): offers, lead campaigns and referrals, each on its
@@ -27,12 +25,14 @@ import {
 export function CampaignsScreen({
   report,
   filters,
+  formats,
 }: {
   report: CampaignsReport;
   filters: ReportFilters;
+  formats: Formats;
 }) {
   const k = "campaignReports.campaigns";
-  const fmt = (v: number) => formatMoney(v, report.currency);
+  const fmt = (v: number) => formats.money(v, report.currency);
   const ref = report.referrals;
 
   const offerCols: ReportColumn<OfferResultRow>[] = [
@@ -42,13 +42,13 @@ export function CampaignsScreen({
       key: "net",
       header: t(`${k}.offers.netUses`),
       numeric: true,
-      cell: (r) => formatCount(r.net_uses),
+      cell: (r) => formats.count(r.net_uses),
     },
     {
       key: "customers",
       header: t(`${k}.offers.customers`),
       numeric: true,
-      cell: (r) => formatCount(r.customers),
+      cell: (r) => formats.count(r.customers),
     },
     { key: "sales", header: t(`${k}.offers.sales`), numeric: true, cell: (r) => fmt(r.sales) },
     {
@@ -73,20 +73,25 @@ export function CampaignsScreen({
       key: "leads",
       header: t(`${k}.leads.leads`),
       numeric: true,
-      cell: (r) => formatCount(r.leads),
+      cell: (r) => formats.count(r.leads),
     },
     {
       key: "converted",
       header: t(`${k}.leads.converted`),
       numeric: true,
-      cell: (r) => formatCount(r.converted),
+      cell: (r) => formats.count(r.converted),
     },
-    { key: "open", header: t(`${k}.leads.open`), numeric: true, cell: (r) => formatCount(r.open) },
+    {
+      key: "open",
+      header: t(`${k}.leads.open`),
+      numeric: true,
+      cell: (r) => formats.count(r.open),
+    },
     {
       key: "closed",
       header: t(`${k}.leads.closed`),
       numeric: true,
-      cell: (r) => formatCount(r.closed),
+      cell: (r) => formats.count(r.closed),
     },
     {
       key: "rate",
@@ -108,7 +113,12 @@ export function CampaignsScreen({
         actions={<DownloadButton report={report} filters={filters} reportKey="campaigns" />}
         tabs={<ReportTabs current="campaigns" filters={filters} />}
       />
-      <ReportFilterBar report={report} path="/reports/campaigns" filters={filters} />
+      <ReportFilterBar
+        report={report}
+        path="/reports/campaigns"
+        filters={filters}
+        formats={formats}
+      />
       <p className="cr-muted">{t(`${k}.intro`)}</p>
 
       {report.offers.has_data ? (
@@ -123,7 +133,7 @@ export function CampaignsScreen({
               ? [
                   t("campaignReports.common.totalRow"),
                   "",
-                  formatCount(report.offers.totals.net_uses),
+                  formats.count(report.offers.totals.net_uses),
                   "",
                   fmt(report.offers.totals.sales),
                   fmt(report.offers.totals.discount),
@@ -149,8 +159,8 @@ export function CampaignsScreen({
             report.lead_campaigns.rows.length > 1
               ? [
                   t("campaignReports.common.totalRow"),
-                  formatCount(report.lead_campaigns.totals.leads),
-                  formatCount(report.lead_campaigns.totals.converted),
+                  formats.count(report.lead_campaigns.totals.leads),
+                  formats.count(report.lead_campaigns.totals.converted),
                   "",
                   "",
                   "",
@@ -172,22 +182,22 @@ export function CampaignsScreen({
           <EmptyState>{t(`${k}.referrals.emptyPeriod`)}</EmptyState>
         ) : (
           <div className="cr-tiles">
-            <StatTile label={t(`${k}.referrals.total`)} value={formatCount(ref.total)} />
-            <StatTile label={t(`${k}.referrals.waiting`)} value={formatCount(ref.waiting)} />
-            <StatTile label={t(`${k}.referrals.rewarded`)} value={formatCount(ref.rewarded)} />
-            <StatTile label={t(`${k}.referrals.cancelled`)} value={formatCount(ref.cancelled)} />
+            <StatTile label={t(`${k}.referrals.total`)} value={formats.count(ref.total)} />
+            <StatTile label={t(`${k}.referrals.waiting`)} value={formats.count(ref.waiting)} />
+            <StatTile label={t(`${k}.referrals.rewarded`)} value={formats.count(ref.rewarded)} />
+            <StatTile label={t(`${k}.referrals.cancelled`)} value={formats.count(ref.cancelled)} />
             <StatTile
               label={t(`${k}.referrals.fromCustomers`)}
-              value={formatCount(ref.from_customers)}
+              value={formats.count(ref.from_customers)}
             />
             <StatTile
               label={t(`${k}.referrals.fromPromoters`)}
-              value={formatCount(ref.from_promoters)}
+              value={formats.count(ref.from_promoters)}
             />
             <StatTile label={t(`${k}.referrals.sales`)} value={fmt(ref.sales)} />
             <StatTile
               label={t(`${k}.referrals.rewardPoints`)}
-              value={formatPoints(ref.reward_points)}
+              value={formats.points(ref.reward_points)}
             />
           </div>
         )}

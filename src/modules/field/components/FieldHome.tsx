@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Badge, Tabs } from "@/core/ui";
 import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
-import { formatDay, formatTime, routeUrl, type FieldHomeData } from "../model";
+import { routeUrl, type FieldHomeData } from "../model";
 import "./field.css";
 
 /**
@@ -13,7 +14,8 @@ import "./field.css";
  * progress first, then the rest in order, each with its two live timers (Ibrahim's requirement 4).
  * The one main action at the bottom opens the whole route in the phone's maps app.
  */
-export function FieldHome({ data, timeZone }: { data: FieldHomeData; timeZone: string }) {
+export function FieldHome({ data }: { data: FieldHomeData }) {
+  const formats = useFormats();
   const [tab, setTab] = useState("upcoming");
   const route = routeUrl(data.upcoming);
   return (
@@ -42,13 +44,11 @@ export function FieldHome({ data, timeZone }: { data: FieldHomeData; timeZone: s
             <ol className="field-list">
               {data.upcoming.map((c, i) => (
                 <li key={c.id}>
-                  <Link
-                    href={`/field/jobs/${c.id}`}
-                    className="field-card"
-                    aria-label={t("field.home.open", { number: c.job_number })}
-                  >
+                  <Link href={`/field/jobs/${c.id}`} className="field-card">
                     <span className="field-card__top">
-                      <span className="field-card__number">{c.job_number}</span>
+                      <span className="field-card__number">
+                        <span className="hd-sr-only">{t("field.home.open")}</span> {c.job_number}
+                      </span>
                       {c.stage_tag === "in_progress" ? (
                         <Badge tone="brand">{t("field.home.now")}</Badge>
                       ) : i === 0 || (i === 1 && data.upcoming[0]?.stage_tag === "in_progress") ? (
@@ -66,7 +66,7 @@ export function FieldHome({ data, timeZone }: { data: FieldHomeData; timeZone: s
                     ) : null}
                     <span className="field-card__line field-card__muted">
                       {c.workspace} ·{" "}
-                      {t("field.home.requested", { day: formatDay(c.requested_on, timeZone) })}
+                      {t("field.home.requested", { day: formats.day(c.requested_on) })}
                       {c.requested_window ? ` · ${c.requested_window}` : ""}
                     </span>
                     <span className="field-card__timers">
@@ -86,18 +86,16 @@ export function FieldHome({ data, timeZone }: { data: FieldHomeData; timeZone: s
             <ol className="field-list">
               {data.completed_today.map((c) => (
                 <li key={c.id}>
-                  <Link
-                    href={`/field/jobs/${c.id}`}
-                    className="field-card"
-                    aria-label={t("field.home.open", { number: c.job_number })}
-                  >
+                  <Link href={`/field/jobs/${c.id}`} className="field-card">
                     <span className="field-card__top">
-                      <span className="field-card__number">{c.job_number}</span>
+                      <span className="field-card__number">
+                        <span className="hd-sr-only">{t("field.home.open")}</span> {c.job_number}
+                      </span>
                     </span>
                     <span className="field-card__name">{c.customer_name}</span>
                     <span className="field-card__line field-card__muted">
                       {c.workspace} ·{" "}
-                      {t("field.home.completedAt", { time: formatTime(c.completed_at, timeZone) })}
+                      {t("field.home.completedAt", { time: formats.time(c.completed_at) })}
                     </span>
                   </Link>
                 </li>

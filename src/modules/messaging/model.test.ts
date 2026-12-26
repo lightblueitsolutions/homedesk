@@ -14,8 +14,11 @@ import {
   validStars,
   waUrl,
 } from "./model";
+import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
 import { t } from "@/core/i18n";
 import { en } from "@/locales/en/index.generated";
+
+const formats = bindFormats(FALLBACK_REGIONAL);
 
 describe("fillLinks", () => {
   it("fills the tracking and rating links the server builds", () => {
@@ -117,28 +120,45 @@ describe("bell text", () => {
       "loyalty.compensation_waiting",
     ];
     for (const e of events) {
-      const { key, vars } = bellText({
-        event_key: e,
-        params: { job_number: "PD-000001", stars: 2, minutes: 10 },
-      });
+      const { key, vars } = bellText(
+        {
+          event_key: e,
+          params: { job_number: "PD-000001", stars: 2, minutes: 10 },
+        },
+        formats,
+      );
       expect(key).toBe(`messaging.events.${e}`);
       expect(t(key, vars)).not.toBe(key);
     }
   });
 
   it("shows the pending lead's job number", () => {
-    const { key, vars } = bellText({
-      event_key: "jobs.pending_lead_waiting",
-      params: { job_number: "PD-000123", workspace: "Pharmacy delivery" },
-    });
+    const { key, vars } = bellText(
+      {
+        event_key: "jobs.pending_lead_waiting",
+        params: { job_number: "PD-000123", workspace: "Pharmacy delivery" },
+      },
+      formats,
+    );
     expect(t(key, vars)).toContain("PD-000123");
   });
 
+  it("writes a long wait in hours, not in hundreds of minutes", () => {
+    const { key, vars } = bellText(
+      { event_key: "jobs.pending_lead_reminder", params: { minutes: 185, job_number: "PD-1" } },
+      formats,
+    );
+    expect(t(key, vars)).toContain("after 3 h 5 min");
+  });
+
   it("a low rating alert names the job and never the stars (review B1)", () => {
-    const { key, vars } = bellText({
-      event_key: "messaging.low_rating",
-      params: { job_number: "PD-000123" },
-    });
+    const { key, vars } = bellText(
+      {
+        event_key: "messaging.low_rating",
+        params: { job_number: "PD-000123" },
+      },
+      formats,
+    );
     const text = t(key, vars);
     expect(text).toContain("PD-000123");
     expect(text).not.toMatch(/star/i);
@@ -154,9 +174,11 @@ describe("bell text", () => {
   });
 
   it("an unknown event still reads as a notification", () => {
-    const { key } = bellText({ event_key: "jobs.something_new", params: {} });
+    const { key } = bellText({ event_key: "jobs.something_new", params: {} }, formats);
     expect(t(key)).not.toBe(key);
-    expect(bellText({ event_key: "BAD KEY", params: {} }).key).toBe("messaging.events.fallback");
+    expect(bellText({ event_key: "BAD KEY", params: {} }, formats).key).toBe(
+      "messaging.events.fallback",
+    );
   });
 
   it("says how long ago", () => {

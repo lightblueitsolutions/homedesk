@@ -3,6 +3,7 @@ import { CONSOLE_HEADERS } from "@/core/auth/console-address";
 import { t } from "@/core/i18n";
 import words from "@/locales/en/console.json";
 import { html, raw, type Html } from "./html";
+import { momentText } from "./model";
 import type { Field, FormSpec, Option } from "./forms";
 
 // How every console page looks (standard 8.1 §24.9): system font, black on white, the browser's own
@@ -34,7 +35,6 @@ if(b.dataset.save!==undefined){var a=document.createElement("a");a.href=URL.crea
 });
 document.addEventListener("submit",function(e){var f=e.target;if(f.dataset.sent){e.preventDefault();return}f.dataset.sent="1"});
 addEventListener("pageshow",function(){document.querySelectorAll("form").forEach(function(f){delete f.dataset.sent})});
-document.querySelectorAll("time").forEach(function(x){x.textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short"}).format(new Date(x.dateTime))});
 addEventListener("hashchange",function(){location.reload()});
 var h=document.getElementById("from-link");if(h&&location.hash.length>1){h.value=location.hash.slice(1);history.replaceState(null,"",location.pathname)}`;
 
@@ -123,9 +123,7 @@ export const say = (text: string | null | undefined): Html | null =>
 
 export const moment = (iso: unknown): Html | string =>
   typeof iso === "string" && iso
-    ? html`<time datetime="${iso}"
-        >${new Date(iso).toISOString().slice(0, 16).replace("T", " ")} UTC</time
-      >`
+    ? html`<time datetime="${iso}">${momentText(iso)}</time>`
     : t("console.notSet");
 
 export const copy = (text: string, what: string): Html =>

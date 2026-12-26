@@ -45,6 +45,8 @@ describe("the Product Admin Console address", () => {
     "/link/abc",
     "/api/version",
     "/manifest.webmanifest",
+    "/api/cron/backup",
+    "/api/health",
   ])("every path on it goes to the console alone, never to a company page: %s", async (path) => {
     const res = await visit(CONSOLE, path);
     expect(new URL(res.headers.get("x-middleware-rewrite")!).pathname).toBe(
@@ -61,6 +63,9 @@ describe("the Product Admin Console address", () => {
     "api/version",
     "api/auth/sign-in",
     "api/cron/file-removals",
+    "api/cron/backup",
+    "api/cron/job-health",
+    "api/health",
     "manifest.webmanifest",
     "sw.js",
     "product-console",
@@ -107,6 +112,12 @@ describe("the Product Admin Console address", () => {
     expect(runs(CONSOLE)).toBe(true);
     expect(runs(`${CONSOLE.toUpperCase()}`)).toBe(true);
     expect(runs("www.homedesk.in")).toBe(path === "/" || path === "/sign-in");
+  });
+
+  it("leaves the nightly backup to its own route on the company address", async () => {
+    const res = await visit("www.homedesk.in", "/api/cron/backup");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
   });
 
   it("does not depend on capitals, a port or a closing dot", async () => {

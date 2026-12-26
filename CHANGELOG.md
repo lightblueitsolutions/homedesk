@@ -7,6 +7,14 @@
 - Every staff map counts towards a company's map use (DL-5605).
 - The old platform pages stay until the owner's first console sign-in (DL-5606).
 
+## One way to print dates, times and lengths of time (26 Dec 2026)
+
+- Orders, the board, New entry, leads, Today and the field pages print dates and times in the company's own format, and an order's pages in its branch's own. Long waits read "13 d 23 h" instead of "335 h 21 min" (DL-5410).
+
+## Photo details (26 Dec 2026)
+
+- A company's own detail that holds a photo can be filled, on the order page and on the phone (DL-5409).
+
 ## Delivery slip, workspaces and Quick Entry icons (26 Dec 2026)
 
 - The delivery slip sends the driver to the address's exact point, corrections included, and prints words for a location link instead of a code (DL-5407).

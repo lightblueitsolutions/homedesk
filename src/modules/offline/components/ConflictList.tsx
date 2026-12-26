@@ -9,6 +9,7 @@ import { t } from "@/core/i18n";
 import { Button, Card } from "@/core/ui";
 import { reasonKey } from "../model";
 import "./offline.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface ConflictRow {
   id: string;
@@ -34,13 +35,13 @@ type Review = (
 function describe(
   v: Record<string, unknown>,
   kind: ConflictRow["change_kind"],
-  currency: string,
+  money: (amount: string) => string,
 ): string {
   if (typeof v.refused === "string")
     return t("offline.conflicts.value.refused", { reason: t(reasonKey(v.refused)) });
   if (kind === "payment")
     return t("offline.conflicts.value.payment", {
-      amount: `${currency} ${String(v.amount ?? "")}`.trim(),
+      amount: v.amount ? money(String(v.amount)) : "",
       kind: String(v.payment_kind ?? ""),
     });
   if (kind === "note") return t("offline.conflicts.value.note", { note: String(v.note ?? "") });
@@ -50,27 +51,20 @@ function describe(
 export function ConflictList({
   rows,
   showReviewed,
-  timeZone,
   currency,
   review,
 }: {
   rows: ConflictRow[];
   showReviewed: boolean;
-  timeZone: string;
   currency: string;
   review: WithKey<Review>;
 }) {
   const router = useRouter();
+  const formats = useFormats();
+  const money = (amount: string) => formats.money(amount, currency);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const time = (iso: string) =>
-    new Date(iso).toLocaleString("en-IN", {
-      timeZone,
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-    });
+  const time = (iso: string) => formats.dateTime(iso);
   const mark = async (id: string) => {
     setBusy(id);
     setError(null);
@@ -110,11 +104,11 @@ export function ConflictList({
             <div className="offline-conflict__pair">
               <div className="offline-conflict__side">
                 <strong>{t("offline.conflicts.lost")}</strong>
-                <p>{describe(r.overwritten, r.change_kind, currency)}</p>
+                <p>{describe(r.overwritten, r.change_kind, money)}</p>
               </div>
               <div className="offline-conflict__side">
                 <strong>{t("offline.conflicts.won")}</strong>
-                <p>{describe(r.winning, r.change_kind, currency)}</p>
+                <p>{describe(r.winning, r.change_kind, money)}</p>
               </div>
             </div>
             <div>

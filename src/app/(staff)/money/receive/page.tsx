@@ -38,7 +38,6 @@ export default async function ReceiveCashPage() {
       initialBranchId={first?.id ?? ""}
       initialList={list}
       currency={settings.currency}
-      timeZone={settings.timeZone}
       actions={{
         list: loadReceiveList,
         detail: loadHolderDetail,

@@ -1,5 +1,6 @@
 // Leads & Follow-ups (Phase 2 section 4, Module 10). Types, choices and checks shared by the
 // screens, the server actions and the tests. The database checks every rule again.
+import { isoToZoned } from "@/core/regional/days";
 
 export const LEAD_SOURCES = ["import", "campaign", "walk_in_enquiry", "referral", "other"] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
@@ -224,78 +225,7 @@ export function outcomeNeeds(outcome: CallOutcome): { nextCall: boolean; reason:
 /** Whether a call outcome counts as unanswered (adds one attempt). */
 export const isUnanswered = (o: AnyOutcome): boolean => o === "no_answer" || o === "not_reachable";
 
-/**
- * A date-time typed in a `datetime-local` field ("2026-11-24T10:30"), read in the company's time
- * zone, as an ISO instant. Null when empty or not a real time.
- */
-export function zonedToIso(local: string, timeZone: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local.trim());
-  if (!m) return null;
-  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
-  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
-  if (Number.isNaN(asUtc)) return null;
-  // The zone's offset at that moment: format the UTC guess in the zone and compare.
-  const offsetAt = (ms: number) => {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).formatToParts(new Date(ms));
-    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-    return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute")) - ms;
-  };
-  const guess = asUtc - offsetAt(asUtc);
-  const exact = asUtc - offsetAt(guess);
-  const check = new Date(exact);
-  return Number.isNaN(check.getTime()) ? null : check.toISOString();
-}
-
-/** An instant as a `datetime-local` value in the company's time zone. */
-export function isoToZoned(iso: string, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(new Date(iso));
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
-}
-
 /** "Tomorrow at this time", as a `datetime-local` value, for the next call field. */
 export function tomorrowLocal(now: Date, timeZone: string): string {
   return isoToZoned(new Date(now.getTime() + 24 * 3600 * 1000).toISOString(), timeZone);
-}
-
-/** Date and time for lists, e.g. "24 Nov, 10:30 AM", in the company's time zone. */
-export function formatWhen(iso: string, timeZone: string): string {
-  const d = new Date(iso);
-  const day = new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(
-    d,
-  );
-  const time = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(d);
-  return `${day}, ${time}`;
-}
-
-/** A day as "24 Nov 2026" (dates without a time, such as a call-back day). */
-export function formatDay(iso: string, timeZone: string): string {
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: /^\d{4}-\d{2}-\d{2}$/.test(iso) ? "UTC" : timeZone,
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(d);
 }

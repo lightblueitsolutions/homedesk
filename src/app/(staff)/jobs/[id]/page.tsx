@@ -4,6 +4,7 @@ import { t } from "@/core/i18n";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { moduleOn } from "@/core/auth/company-plan";
+import { BranchFormats } from "@/core/regional/BranchFormats";
 import { isUuid } from "@/modules/jobs/model";
 import { loadSettings, loadSheet } from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
@@ -173,191 +174,187 @@ export default async function JobSheetPage({
       ? { panel: bill, payment, currency: money.currency, action: completeAndCollect }
       : null;
   return (
-    <div className="app-stack">
-      <JobSheetScreen
-        sheet={sheet}
-        serverTime={new Date().toISOString()}
-        timeZone={settings.timeZone}
-        countryCode={settings.countryCode}
-        created={Math.min(10, Math.max(0, Number(created) || 0))}
-        categories={categories}
-        collect={collect}
-        codeCancel={
-          smsOptions.cancelByCode
-            ? { sendCode: sendCancelCode, cancelWithCode, askManager: cancelWithCategory }
-            : null
-        }
-        can={{
-          move: can(me, "jobs.move_stage"),
-          cancel: can(me, "jobs.cancel"),
-          approveCancel: can(me, "jobs.approve_cancellation"),
-          verify: can(me, "jobs.approve_verification"),
-          dispatch: can(me, "jobs.dispatch"),
-        }}
-        uploads={
-          <>
-            {/* The customer's location point, changeable at any time (DL-1203). */}
-            {place?.hasAddress ? (
-              <JobLocationPanel data={place} timeZone={settings.timeZone} />
-            ) : null}
-            <OrderUploadsPanel
+    <BranchFormats tenantId={me.tenantId} branchId={sheet.job.branch_id}>
+      <div className="app-stack">
+        <JobSheetScreen
+          sheet={sheet}
+          serverTime={new Date().toISOString()}
+          countryCode={settings.countryCode}
+          created={Math.min(10, Math.max(0, Number(created) || 0))}
+          categories={categories}
+          collect={collect}
+          codeCancel={
+            smsOptions.cancelByCode
+              ? { sendCode: sendCancelCode, cancelWithCode, askManager: cancelWithCategory }
+              : null
+          }
+          can={{
+            move: can(me, "jobs.move_stage"),
+            cancel: can(me, "jobs.cancel"),
+            approveCancel: can(me, "jobs.approve_cancellation"),
+            verify: can(me, "jobs.approve_verification"),
+            dispatch: can(me, "jobs.dispatch"),
+          }}
+          uploads={
+            <>
+              {/* The customer's location point, changeable at any time (DL-1203). */}
+              {place?.hasAddress ? <JobLocationPanel data={place} /> : null}
+              <OrderUploadsPanel
+                jobId={id}
+                data={(uploads.data as OrderUploads | null) ?? null}
+                actions={{
+                  prepare: prepareOrderUpload,
+                  abandon: abandonOrderUpload,
+                  remove: removeOrderFile,
+                  fileLink,
+                }}
+              />
+            </>
+          }
+          checklist={
+            <PhotoChecklistPanel
               jobId={id}
-              data={(uploads.data as OrderUploads | null) ?? null}
+              data={checklist}
               actions={{
-                prepare: prepareOrderUpload,
-                abandon: abandonOrderUpload,
-                remove: removeOrderFile,
-                fileLink,
+                prepare: prepareChecklistPhoto,
+                abandon: abandonChecklistPhoto,
+                remove: removeChecklistPhoto,
               }}
             />
-          </>
-        }
-        checklist={
-          <PhotoChecklistPanel
-            jobId={id}
-            data={checklist}
-            actions={{
-              prepare: prepareChecklistPhoto,
-              abandon: abandonChecklistPhoto,
-              remove: removeChecklistPhoto,
-            }}
-          />
-        }
-        money={
-          <>
-            {/* Loyalty and offers parts are left out when the Loyalty module is off (DL-1519). */}
-            {loyaltyOn && offers ? (
-              <JobOffersCard
-                data={offers}
-                currency={money.currency}
-                urgentNotSaved={urgentFlag === "not_saved"}
-                actions={{ setUrgent, decideCompensation }}
-              />
-            ) : null}
-            {bill ? (
-              <PaymentPanel
-                panel={bill}
-                currency={money.currency}
-                timeZone={money.timeZone}
-                payment={payment}
-                choiceNotSaved={paymentFlag === "not_saved"}
-                freeDelivery={offers?.free_delivery ?? false}
-                actions={{
-                  setPaymentChoice,
-                  addInvoiceRow,
-                  correctInvoiceRow,
-                  setInvoiceNumber,
-                  markNoInvoice,
-                  setDeliveryFee,
-                  recordPayment,
-                  correctPayment,
-                  overrideDriverLimit,
-                }}
-              />
-            ) : null}
-            {loyaltyOn && vouchers ? (
-              <VoucherJobCard
-                // A fresh key after each save resets the form to what the database now holds.
-                key={JSON.stringify(vouchers)}
-                jobId={id}
-                data={vouchers}
-                currency={money.currency}
-                actions={{ apply: applyVoucher, remove: removeVoucher }}
-              />
-            ) : null}
-            {loyaltyOn && visits ? (
-              <VisitJobCard
-                // A fresh key after each save resets the card to what the database now holds.
-                key={JSON.stringify(visits)}
-                jobId={id}
-                data={visits}
-                visit={membershipVisit}
-              />
-            ) : null}
-            {loyaltyOn && bill && points ? (
-              <PointsJobCard
-                // A fresh key after each save resets the form to what the database now holds.
-                key={JSON.stringify([bill.totals.balance_due, points])}
-                jobId={id}
-                data={points}
-                due={Number(bill.totals.balance_due)}
-                open={bill.job_status === "open"}
-                actions={{
-                  sendCode: sendPointsCode,
-                  redeem: redeemPoints,
-                  giveBack: can(me, "money.make_correction") ? givePointsBack : null,
-                  advance:
-                    can(me, "money.record_payment") && bill.job_status === "cancelled"
-                      ? advanceToPoints
-                      : null,
-                }}
-              />
-            ) : null}
-            {earnings ? (
-              <EarningsJobPanel
-                // A fresh key after each save resets the share boxes to what the database now holds.
-                key={JSON.stringify(earnings.shares?.team ?? [])}
-                jobId={id}
-                data={earnings}
-                currency={money.currency}
-                setShares={setJobShares}
-              />
-            ) : null}
-            {referred ? (
-              <ReferralJobCard
-                countryCode={settings.countryCode}
-                jobId={id}
-                data={referred}
-                notSaved={referralFlag === "not_saved"}
-                timeZone={settings.timeZone}
-                actions={{ find: findReferrer, record: recordReferral, cancel: cancelReferral }}
-              />
-            ) : null}
-            {pay ? (
-              <DriverPayJobCard
-                data={pay}
-                currency={money.currency}
-                actions={{ recordTip, override: overridePayout }}
-              />
-            ) : null}
-          </>
-        }
-        actions={{
-          confirm: confirmLead,
-          move: moveStage,
-          cancel: cancelWithCategory,
-          decideCancel: decideCancellation,
-          decideVerification,
-          setMobile: setJobMobile,
-          setValue: setCustomValue,
-          prepareUpload: prepareJobFile,
-          abandonUpload: abandonJobFile,
-          fileLink,
-        }}
-      />
-      {appointment?.slots_on ? (
-        // Appointments add-on (Phase 3 section 9.2): the job's time slot.
-        <Card title={t("booking.job.title")}>
-          <JobSlotPanel
-            jobId={id}
-            initial={appointment}
-            today={todayIn(settings.timeZone)}
-            canChange={can(me, "jobs.create_first_entry") || can(me, "jobs.move_stage")}
-          />
-        </Card>
-      ) : null}
-      {messages ? (
-        <MessagesPanel
-          jobId={id}
-          panel={messages}
-          timeZone={settings.timeZone}
-          actions={{ openTemplate, sendRatingLink, openGoogleReview }}
-          ratingSms={smsOptions.ratingBySms ? sendRatingSms : null}
+          }
+          money={
+            <>
+              {/* Loyalty and offers parts are left out when the Loyalty module is off (DL-1519). */}
+              {loyaltyOn && offers ? (
+                <JobOffersCard
+                  data={offers}
+                  currency={money.currency}
+                  urgentNotSaved={urgentFlag === "not_saved"}
+                  actions={{ setUrgent, decideCompensation }}
+                />
+              ) : null}
+              {bill ? (
+                <PaymentPanel
+                  panel={bill}
+                  currency={money.currency}
+                  payment={payment}
+                  choiceNotSaved={paymentFlag === "not_saved"}
+                  freeDelivery={offers?.free_delivery ?? false}
+                  actions={{
+                    setPaymentChoice,
+                    addInvoiceRow,
+                    correctInvoiceRow,
+                    setInvoiceNumber,
+                    markNoInvoice,
+                    setDeliveryFee,
+                    recordPayment,
+                    correctPayment,
+                    overrideDriverLimit,
+                  }}
+                />
+              ) : null}
+              {loyaltyOn && vouchers ? (
+                <VoucherJobCard
+                  // A fresh key after each save resets the form to what the database now holds.
+                  key={JSON.stringify(vouchers)}
+                  jobId={id}
+                  data={vouchers}
+                  currency={money.currency}
+                  actions={{ apply: applyVoucher, remove: removeVoucher }}
+                />
+              ) : null}
+              {loyaltyOn && visits ? (
+                <VisitJobCard
+                  // A fresh key after each save resets the card to what the database now holds.
+                  key={JSON.stringify(visits)}
+                  jobId={id}
+                  data={visits}
+                  visit={membershipVisit}
+                />
+              ) : null}
+              {loyaltyOn && bill && points ? (
+                <PointsJobCard
+                  // A fresh key after each save resets the form to what the database now holds.
+                  key={JSON.stringify([bill.totals.balance_due, points])}
+                  jobId={id}
+                  data={points}
+                  due={Number(bill.totals.balance_due)}
+                  open={bill.job_status === "open"}
+                  actions={{
+                    sendCode: sendPointsCode,
+                    redeem: redeemPoints,
+                    giveBack: can(me, "money.make_correction") ? givePointsBack : null,
+                    advance:
+                      can(me, "money.record_payment") && bill.job_status === "cancelled"
+                        ? advanceToPoints
+                        : null,
+                  }}
+                />
+              ) : null}
+              {earnings ? (
+                <EarningsJobPanel
+                  // A fresh key after each save resets the share boxes to what the database now holds.
+                  key={JSON.stringify(earnings.shares?.team ?? [])}
+                  jobId={id}
+                  data={earnings}
+                  currency={money.currency}
+                  setShares={setJobShares}
+                />
+              ) : null}
+              {referred ? (
+                <ReferralJobCard
+                  countryCode={settings.countryCode}
+                  jobId={id}
+                  data={referred}
+                  notSaved={referralFlag === "not_saved"}
+                  actions={{ find: findReferrer, record: recordReferral, cancel: cancelReferral }}
+                />
+              ) : null}
+              {pay ? (
+                <DriverPayJobCard
+                  data={pay}
+                  currency={money.currency}
+                  actions={{ recordTip, override: overridePayout }}
+                />
+              ) : null}
+            </>
+          }
+          actions={{
+            confirm: confirmLead,
+            move: moveStage,
+            cancel: cancelWithCategory,
+            decideCancel: decideCancellation,
+            decideVerification,
+            setMobile: setJobMobile,
+            setValue: setCustomValue,
+            prepareUpload: prepareJobFile,
+            abandonUpload: abandonJobFile,
+            fileLink,
+          }}
         />
-      ) : null}
-      {complaintPanel ? (
-        <JobComplaintsPanel data={complaintPanel} createRedo={createRedoVisit} />
-      ) : null}
-    </div>
+        {appointment?.slots_on ? (
+          // Appointments add-on (Phase 3 section 9.2): the job's time slot.
+          <Card title={t("booking.job.title")}>
+            <JobSlotPanel
+              jobId={id}
+              initial={appointment}
+              today={todayIn(settings.timeZone)}
+              canChange={can(me, "jobs.create_first_entry") || can(me, "jobs.move_stage")}
+            />
+          </Card>
+        ) : null}
+        {messages ? (
+          <MessagesPanel
+            jobId={id}
+            panel={messages}
+            actions={{ openTemplate, sendRatingLink, openGoogleReview }}
+            ratingSms={smsOptions.ratingBySms ? sendRatingSms : null}
+          />
+        ) : null}
+        {complaintPanel ? (
+          <JobComplaintsPanel data={complaintPanel} createRedo={createRedoVisit} />
+        ) : null}
+      </div>
+    </BranchFormats>
   );
 }

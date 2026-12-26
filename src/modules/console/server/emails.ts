@@ -1,7 +1,7 @@
 import "server-only";
 import { sendEmail } from "@/core/auth/email";
 import { t } from "@/core/i18n";
-import { consoleOrigin } from "../model";
+import { consoleOrigin, momentText } from "../model";
 import { hash, newToken, outbox } from "./door";
 
 // The console's emails, all through the one shared sender. Only the set-up email carries a link.
@@ -12,9 +12,6 @@ interface Waiting {
   details: { ip?: string | null; at?: string } | null;
   to: string[];
 }
-
-const when = (iso: string | undefined): string =>
-  `${new Date(iso ?? Date.now()).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 export async function sendSignInCode(to: string, code: string): Promise<boolean> {
   const sent = await sendEmail({
@@ -51,7 +48,10 @@ async function messageFor(w: Waiting, site: string) {
       text: t("console.email.setupText", { link: `${consoleOrigin(site)}/set-up#${token}` }),
     };
   }
-  const facts = { at: when(w.details?.at), ip: w.details?.ip ?? t("console.unknown") };
+  const facts = {
+    at: momentText(w.details?.at ?? Date.now()),
+    ip: w.details?.ip ?? t("console.unknown"),
+  };
   return w.kind === "lock"
     ? { subject: t("console.email.lockSubject"), text: t("console.email.lockText", facts) }
     : { subject: t("console.email.backupSubject"), text: t("console.email.backupText", facts) };
