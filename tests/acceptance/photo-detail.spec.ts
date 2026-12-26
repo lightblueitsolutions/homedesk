@@ -80,7 +80,6 @@ test("a photo detail is filled at the desk, then replaced on the phone", async (
     expect(saved()).toContain("image/png");
     for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "order page");
   });
-  const first = saved();
 
   await test.step("one of the photos of an order that has its five", async () => {
     const files = page.locator(".jobs-upload");
