@@ -14,6 +14,7 @@ import {
   parseAmount,
   type Attempt,
   type BalanceDue,
+  type BillToCheck,
   type CashOverview,
   type ConfirmOutcome,
   DAY_GROUPS,
@@ -141,10 +142,22 @@ export async function loadCashOverview(branchId: unknown): Promise<CashOverview 
   return read<CashOverview>("money_cash_overview", { p_branch_id: branchId ?? null });
 }
 
+/** Photos of one location that read as another amount than their bill (DL-5734); empty while the check is off. */
+export async function loadBillsToCheck(branchId: unknown): Promise<BillToCheck[]> {
+  if (!isUuid(branchId)) return [];
+  return (await read<BillToCheck[]>("money_bills_to_check", { p_branch_id: branchId })) ?? [];
+}
+
 /** Who still owes at one location, and what the company owes back (DL-5706). */
-export async function loadBalanceDue(branchId: unknown): Promise<BalanceDue | null> {
+export async function loadBalanceDue(
+  branchId: unknown,
+): Promise<{ list: BalanceDue; toCheck: BillToCheck[] } | null> {
   if (!isUuid(branchId)) return null;
-  return read<BalanceDue>("money_balance_due", { p_branch_id: branchId });
+  const [list, toCheck] = await Promise.all([
+    read<BalanceDue>("money_balance_due", { p_branch_id: branchId }),
+    loadBillsToCheck(branchId),
+  ]);
+  return list ? { list, toCheck } : null;
 }
 
 /**

@@ -472,6 +472,15 @@ select distinct on (o.tenant_id) o.tenant_id, o.branch_id, o.job_id, coalesce(j.
        o.created_at::date, gen_random_uuid(), o.created_by
 from public.cash_limit_overrides o join public.jobs j on j.id = o.job_id
 where o.reason = 'Fixture: only driver free' order by o.tenant_id, o.created_at;
+-- One bill photo with its answer per tenant (DL-5734): one paisa more on the photo than on the bill.
+with photo as (
+  insert into public.attachments (tenant_id, customer_id, job_id, purpose, storage_path, file_name, mime_type, size_bytes, created_by)
+  select s.tenant_id, j.customer_id, j.id, 'invoice_photo',
+         s.tenant_id || '/customers/' || j.customer_id || '/jobs/' || j.id || '/' || gen_random_uuid() || '.jpg', 'bill.jpg', 'image/jpeg', 1000, s.created_by
+  from public.short_payments s join public.jobs j on j.id = s.job_id where s.reason = 'Fixture: paid less'
+  returning id, tenant_id, job_id, created_by)
+insert into public.bill_photo_checks (tenant_id, branch_id, job_id, attachment_id, answer, bill_amount, read_amount, created_by)
+select p.tenant_id, j.branch_id, p.job_id, p.id, 'differs', 0, 0.01, p.created_by from photo p join public.jobs j on j.id = p.job_id;
 -- Field module (step 7): one latest location point, one tracking link and one map-usage row per
 -- tenant, written as the database owner (users have no write rights on these tables), so the
 -- separation checks have rows to probe in both tenants. The link codes are test-only.
