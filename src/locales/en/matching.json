@@ -89,6 +89,16 @@
     "older": "Older",
     "nothing": "Nothing was compared"
   },
+  "file": {
+    "title": "Bill matching",
+    "download": "Download the whole result",
+    "making": "Making…",
+    "notAllowed": "You may not download this result.",
+    "compared": "{file}, matched {when} by {who}",
+    "summary": "Result",
+    "result": "Result",
+    "count": "Bills"
+  },
   "result": {
     "title": "Bills of {from} to {to}",
     "missing": "This result does not exist, or you may not see it.",
@@ -129,7 +139,8 @@
       "date": "Bill date",
       "lines": "Line in the file",
       "order": "Order",
-      "note": "Note"
+      "note": "Note",
+      "written": "Number in HomeDesk"
     },
     "cancelled": "cancelled",
     "sum": "Sum of {count} {count|order|orders}",

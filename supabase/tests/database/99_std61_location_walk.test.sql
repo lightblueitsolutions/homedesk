@@ -326,7 +326,8 @@ select is((select string_agg(f, ' ' order by f) from (
           'access_role_two_factor access_sessions ai_activity appointment_free_slots appointment_places appointments_calendar '
           || 'customer_list_extras dashboard_access money_attempt my_ai_menu my_landing_path my_password_recovery '
           || 'my_suspended_company offers_free_delivery_for organisation_ids own_report_list own_report_run owner_handover_mine pay_later_settings platform_tenant_list platform_tenant_modules platform_users_list '
-          || 'report_files route_batch_candidates sign_in_rules staff_document_views', 'reads that give this person an empty answer, so the walk says nothing about them either');
+          -- reconciliation_may_download answers only yes or no; its own test is in 99_m6_matching_file.
+          || 'reconciliation_may_download report_files route_batch_candidates sign_in_rules staff_document_views', 'reads that give this person an empty answer, so the walk says nothing about them either');
 select is((select string_agg(m.src, ' ' order by m.src) from (select distinct area, src from marks) m
            where not exists (select 1 from shown s where s.who = 'two' and s.area = m.area and s.src = m.src)),
           'appointment_slots incentive_disputes job_assignments job_stage_history location_points membership_entries message_log '

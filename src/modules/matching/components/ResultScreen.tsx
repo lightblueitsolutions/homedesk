@@ -12,7 +12,9 @@ import {
   type ResultRow,
   type Upload,
 } from "../model";
+import { differenceOf, linesText, noteText } from "../texts";
 import { Pages } from "./Pages";
+import { ResultDownload } from "./ResultDownload";
 
 const LINES_SHOWN = 10;
 
@@ -27,12 +29,14 @@ export function ResultScreen({
   rows,
   page,
   formats: f,
+  mayDownload = false,
 }: {
   upload: Upload;
   kind: ResultKind;
   rows: ResultRow[];
   page: number;
   formats: Formats;
+  mayDownload?: boolean;
 }) {
   const address = `/money/matching/${u.id}`;
   const totals: Record<ResultKind, ReactNode> = {
@@ -84,6 +88,7 @@ export function ResultScreen({
           </p>
         ) : null}
       </div>
+      {mayDownload ? <ResultDownload id={u.id} from={u.compared_from} to={u.compared_to} /> : null}
       {openCount(u) === 0 && u.matched_count > 0 ? (
         <p className="match-good" role="status">
           {t("matching.result.allMatch", {
@@ -163,16 +168,7 @@ function Rows({
   };
   const lines: Column = {
     key: "lines",
-    cell: (r) => {
-      const all = r.file_lines ?? (r.file_row_number ? [r.file_row_number] : []);
-      const text = all.slice(0, LINES_SHOWN).join(", ");
-      return all.length > LINES_SHOWN
-        ? t("matching.result.moreLines", {
-            lines: text,
-            count: f.count(all.length - LINES_SHOWN),
-          })
-        : text;
-    },
+    cell: (r) => linesText(r, LINES_SHOWN, f),
   };
   const date: Column = { key: "date", cell: (r) => f.day(r.billing_on) };
   const billing: Column = { key: "billing", numeric: true, cell: (r) => money(r.billing_amount) };
@@ -191,11 +187,7 @@ function Rows({
   const difference: Column = {
     key: "difference",
     numeric: true,
-    cell: (r) => (
-      <span className="match-strong">
-        {f.money(Number(r.billing_amount ?? 0) - Number(r.homedesk_amount ?? 0))}
-      </span>
-    ),
+    cell: (r) => <span className="match-strong">{f.money(differenceOf(r))}</span>,
   };
   const order: Column = {
     key: "order",
@@ -220,14 +212,7 @@ function Rows({
   };
   const note: Column = {
     key: "note",
-    cell: (r) =>
-      r.problem
-        ? t(`matching.result.unread.${r.problem}`)
-        : r.hint
-          ? t(`matching.result.hints.${r.hint}`, {
-              value: (r.hint === "other_date" ? f.day(r.hint_value) : r.hint_value) ?? "",
-            })
-          : null,
+    cell: (r) => noteText(r, f),
   };
   const columns: Record<ResultKind, Column[]> = {
     matched: [number, date, billing, order],

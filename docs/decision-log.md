@@ -8710,3 +8710,10 @@ Question: What waits for other parts?
 Decision: "Bills to check" comes with the bills part and has its place on the page, under the days not closed. "Plans ending this week" comes with the plans part. Email uses the same dispatcher once email works; nothing is built twice for it.
 Decided by: Builder, from the owner's plan
 Tier: B · Card: none · Affects: /briefing · Supersedes: none
+
+## DL-6003 · 26 Dec 2026
+
+Question: How is a matching result downloaded, and by whom?
+Decision: The result page has PDF, Excel and CSV. The file holds the whole result: a table with the count and money of each kind, then every line of every kind, in the location's formats. It is written by the three writers of the reports (DL-5840), so text that a spreadsheet would run as a formula stays text. It is made at once instead of in the background: a result never changes, the file has at most 20,000 lines (more can only come from bills that are only in HomeDesk), and the lines are read in pieces. A file is sent only when it is complete. Downloading needs "Upload bills for matching" and "Download all reports", both at that location, so only the Super Admin by default; and Insights in the company's plan, as for every report file. Each download is in the activity log with the dates, the kind of file and the number of lines.
+Decided by: Builder
+Tier: C · Card: TC-P22M6-01 · Affects: public.reconciliation_action, public.reconciliation_may_download, src/modules/matching, src/app/api/matching · Supersedes: none
