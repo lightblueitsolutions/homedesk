@@ -302,8 +302,10 @@ select is(pg_temp.open_now('Evening', jsonb_build_object('weekdays', array[(extr
 select is(pg_temp.open_now('Evening', jsonb_build_object('time_from', '00:00',
   'time_to', to_char(date_trunc('minute', pg_temp.local_now()), 'HH24:MI'))), null,
   'a sale ending at this minute still takes this minute (19:00 is in a 17:00 to 19:00 sale)');
-select is(pg_temp.open_now('Evening', jsonb_build_object('time_from', '00:00',
-  'time_to', to_char(date_trunc('minute', pg_temp.local_now()) - interval '1 minute', 'HH24:MI'))), 'voucher_wrong_hour',
+-- (In the first minute of the day no sale can have ended today: there the sale starts in one minute.)
+select is(pg_temp.open_now('Evening', case when pg_temp.local_now()::time < '00:01'
+  then jsonb_build_object('time_from', '00:01', 'time_to', '23:59')
+  else jsonb_build_object('time_from', '00:00', 'time_to', to_char(pg_temp.local_now() - interval '1 minute', 'HH24:MI')) end), 'voucher_wrong_hour',
   'one minute after the end is refused (19:01) [5.4]');
 select is(pg_temp.open_now('Evening', jsonb_build_object('valid_to', now() - interval '1 second')), 'voucher_ended', 'after its end date');
 select is(pg_temp.vo(:a_owner, 'switch', jsonb_build_object('id', pg_temp.vid('Evening'), 'is_active', false)), 'ok', 'switched off');

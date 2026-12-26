@@ -15,7 +15,15 @@ import {
   Toggle,
   isSavedNote,
 } from "@/core/ui";
-import type { CompletionRule, Stage, Workspace } from "../types";
+import {
+  proofRules,
+  teamSplits,
+  type CompletionRule,
+  type ProofRule,
+  type Stage,
+  type TeamSplit,
+  type Workspace,
+} from "../types";
 import { sortStages } from "../validation";
 import { REMINDER_MINUTES } from "./WorkspacesScreen";
 import { StagesScreen } from "./StagesScreen";
@@ -153,13 +161,21 @@ export function WorkspaceScreen({
       ) : section === "payment" ? (
         <Payment workspace={workspace} stages={stagesRows.rows} isOwner={isOwner} onSave={patch} />
       ) : (
-        <Rules
-          key={workspace.pending_auto_cancel_at ?? "company"}
-          workspace={workspace}
-          company={company}
-          isOwner={isOwner}
-          onSave={patch}
-        />
+        <>
+          <Rules
+            key={workspace.pending_auto_cancel_at ?? "company"}
+            workspace={workspace}
+            company={company}
+            isOwner={isOwner}
+            onSave={patch}
+          />
+          <ProofAndTeam
+            key={`lead-${workspace.lead_worker_share_percent}`}
+            workspace={workspace}
+            isOwner={isOwner}
+            onSave={patch}
+          />
+        </>
       )}
     </div>
   );
@@ -451,6 +467,110 @@ function Rules({
           checked={workspace.is_verification_required}
           onChange={(n) => void onSave({ is_verification_required: n })}
         />
+        {!isOwner ? <p className="settings-note">{t("settings.workspace.ownerOnly")}</p> : null}
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * What field staff must add to complete an order, and who works on it together (Phase 1 section 5.1,
+ * DL-5920, DL-5921). The Super Admin's; the pay rules count for orders finished after the change.
+ */
+function ProofAndTeam({
+  workspace,
+  isOwner,
+  onSave,
+}: {
+  workspace: Workspace;
+  isOwner: boolean;
+  onSave: (c: Partial<Workspace>) => Promise<void>;
+}) {
+  const saved = String(workspace.lead_worker_share_percent);
+  const [percent, setPercent] = useState(saved);
+  const isPercent = /^\d{1,3}$/.test(percent) && Number(percent) <= 100;
+  return (
+    <Card title={t("settings.workspace.teamTitle")}>
+      <div className="settings-form settings-form--narrow">
+        <Field
+          id="wt-proof"
+          label={t("settings.workspace.proof")}
+          hint={t("settings.workspace.proofHint")}
+        >
+          <Select
+            id="wt-proof"
+            disabled={!isOwner}
+            value={workspace.proof_of_delivery}
+            onChange={(e) => void onSave({ proof_of_delivery: e.target.value as ProofRule })}
+            options={proofRules.map((v) => ({
+              value: v,
+              label: t(`settings.workspace.proofRules.${v}`),
+            }))}
+          />
+        </Field>
+        <Toggle
+          label={t("settings.workspace.team")}
+          hint={t("settings.workspace.teamHint")}
+          checked={workspace.is_team_allowed}
+          disabled={!isOwner}
+          onChange={(n) => void onSave({ is_team_allowed: n })}
+        />
+        {workspace.is_team_allowed ? (
+          <>
+            <Toggle
+              label={t("settings.workspace.lead")}
+              hint={t("settings.workspace.leadHint")}
+              checked={workspace.is_lead_worker_used}
+              disabled={!isOwner}
+              onChange={(n) => void onSave({ is_lead_worker_used: n })}
+            />
+            {workspace.is_lead_worker_used ? (
+              <div className="settings-inline">
+                <Field
+                  id="wt-percent"
+                  label={t("settings.workspace.leadPercent")}
+                  hint={t("settings.workspace.leadPercentHint")}
+                  error={isPercent ? undefined : t("settings.workspace.leadPercentInvalid")}
+                >
+                  <Input
+                    id="wt-percent"
+                    inputMode="numeric"
+                    maxLength={3}
+                    disabled={!isOwner}
+                    value={percent}
+                    onChange={(e) => setPercent(e.target.value.trim())}
+                  />
+                </Field>
+                <ActionButton
+                  doneLabel={false}
+                  variant="secondary"
+                  disabled={!isOwner || !isPercent || Number(percent) === Number(saved)}
+                  onAction={() => onSave({ lead_worker_share_percent: Number(percent) })}
+                >
+                  {t("settings.workspace.save")}
+                </ActionButton>
+              </div>
+            ) : (
+              <Field
+                id="wt-split"
+                label={t("settings.workspace.split")}
+                hint={t("settings.workspace.splitHint")}
+              >
+                <Select
+                  id="wt-split"
+                  disabled={!isOwner}
+                  value={workspace.team_split}
+                  onChange={(e) => void onSave({ team_split: e.target.value as TeamSplit })}
+                  options={teamSplits.map((v) => ({
+                    value: v,
+                    label: t(`settings.workspace.splits.${v}`),
+                  }))}
+                />
+              </Field>
+            )}
+            <p className="settings-note">{t("settings.workspace.teamPayNote")}</p>
+          </>
+        ) : null}
         {!isOwner ? <p className="settings-note">{t("settings.workspace.ownerOnly")}</p> : null}
       </div>
     </Card>

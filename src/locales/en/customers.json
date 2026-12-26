@@ -113,6 +113,8 @@
     "viaMerged": "Found through an older number merged into this record.",
     "lastJob": "Last job {date}",
     "noJobs": "No jobs yet",
+    "openOrders": "{count} open {count|job|jobs}",
+    "openOrdersMore": "and {count} more",
     "open": "Open {labelLower}"
   },
   "create": {
@@ -174,9 +176,97 @@
     "mobileHint": "Changed only with Change mobile.",
     "addressesTitle": "Addresses",
     "notesTitle": "Notes",
-    "photosTitle": "Photos",
-    "historyTitle": "Jobs and history",
-    "historyLater": "Open jobs, past jobs, payments and ratings appear here once the jobs and money screens are connected."
+    "photosTitle": "Photos"
+  },
+  "history": {
+    "failed": "The history could not be loaded.",
+    "again": "Try again",
+    "more": "Show more",
+    "shown": "{shown} of {total} shown",
+    "newestOnly": "The newest {shown} of {total} are shown.",
+    "orders": "Jobs",
+    "ordersNone": "No jobs that you can see.",
+    "openCount": "{count} open {count|job|jobs}, {total} in all",
+    "asked": "For {day}",
+    "entered": "Entered {day}",
+    "payments": "Payments",
+    "paymentsNone": "No payments that you can see.",
+    "paidTotal": "Received in all",
+    "paidTotalHint": "Without tips, points, prepaid balance and what is still on Pay Later.",
+    "takenBy": "Taken by {name}",
+    "kind": {
+      "advance": "Advance",
+      "final": "Payment",
+      "refund": "Money returned",
+      "correction_plus": "Corrected up",
+      "correction_minus": "Corrected down",
+      "pay_later": "Put on Pay Later",
+      "pay_later_settlement": "Pay Later settled",
+      "tip": "Tip",
+      "membership_sale": "Membership"
+    },
+    "ratings": "Ratings",
+    "ratingsNone": "No ratings yet.",
+    "record": "Changes to this record",
+    "createdBy": "Added on {time} by {name}",
+    "createdOn": "Added on {time}",
+    "system": "HomeDesk",
+    "someone": "A colleague",
+    "line": {
+      "customer": {
+        "added": "Record added",
+        "changed": "Changed: {fields}",
+        "merged": "Another record was merged into this one",
+        "anonymised": "Personal details removed"
+      },
+      "address": {
+        "added": "Address added",
+        "changed": "Address changed: {fields}",
+        "removed": "Address removed",
+        "restored": "Address restored from the recycle bin"
+      },
+      "flag": {
+        "added": "Flag added: {name}",
+        "removed": "Flag removed: {name}",
+        "changed": "Flag changed: {name}"
+      },
+      "note": {
+        "added": "Note added",
+        "changed": "Note edited",
+        "removed": "Note removed",
+        "restored": "Note restored from the recycle bin"
+      },
+      "person": {
+        "added": "Person under this number added",
+        "changed": "Person under this number changed: {fields}",
+        "removed": "Person under this number removed",
+        "restored": "Person under this number brought back"
+      },
+      "photo": {
+        "added": "Photo added",
+        "changed": "Photo changed",
+        "removed": "Photo removed",
+        "restored": "Photo restored from the recycle bin"
+      }
+    },
+    "field": {
+      "name": "name",
+      "mobile": "mobile",
+      "alternate_phone": "alternate phone",
+      "gender": "gender",
+      "date_of_birth": "date of birth",
+      "preferred_branch_id": "preferred {loc}",
+      "source": "source",
+      "is_vip": "VIP",
+      "label": "address name",
+      "address": "address",
+      "pin_code": "PIN code",
+      "landmark": "landmark",
+      "map_link": "map link",
+      "is_default": "main address",
+      "relation": "relation",
+      "body": "words"
+    }
   },
   "flags": {
     "title": "Flags",

@@ -370,7 +370,29 @@
     "autoCancelOwn": "A time for this workspace",
     "autoCancelTime": "Time for this workspace",
     "save": "Save changes",
-    "active": "Active"
+    "active": "Active",
+    "teamTitle": "Proof and team",
+    "proof": "Proof of delivery",
+    "proofHint": "What field staff must add before they can complete an order.",
+    "proofRules": {
+      "none": "Not needed",
+      "photo": "A photo",
+      "photo_or_note": "A photo or a note"
+    },
+    "team": "Several staff on one order",
+    "teamHint": "On: other staff can go along with the assigned person. Off: one person for each order.",
+    "lead": "Use a lead worker",
+    "leadHint": "On: the lead worker gets their own share of the incentive. The assigned person leads until you choose another when you assign the order.",
+    "leadPercent": "Lead worker's share (percent)",
+    "leadPercentHint": "The others share the rest equally.",
+    "leadPercentInvalid": "Give a whole number from 0 to 100.",
+    "split": "How the team shares the incentive",
+    "splitHint": "With set shares, the percentages are set on each order.",
+    "splits": {
+      "equal": "Equal shares",
+      "set_percentages": "Set shares for each order"
+    },
+    "teamPayNote": "A change to these shares counts for orders finished after it."
   },
   "screens6": {
     "menuLabel": "Settings menu",

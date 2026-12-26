@@ -47,6 +47,8 @@ export async function loadWorkspaceNames(db: SupabaseClient, tenantId: string): 
 export async function loadVoucherFormLists(
   db: SupabaseClient,
   tenantId: string,
+  /** The person's own locations: the row rules may also name others, for orders (DL-5923). */
+  branchIds: readonly string[],
 ): Promise<{
   workspaces: Named[];
   branches: Named[];
@@ -59,7 +61,7 @@ export async function loadVoucherFormLists(
   ]);
   return {
     workspaces,
-    branches: rowsOr<Named>(b, "branches"),
+    branches: rowsOr<Named>(b, "branches").filter((x) => branchIds.includes(x.id)),
     roles: rowsOr<Named & { base_key: string | null }>(r, "roles"),
   };
 }

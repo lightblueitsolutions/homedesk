@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Card, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import {
   PRIORITIES,
@@ -12,6 +13,7 @@ import {
   type ComplaintOptions,
   type ComplaintsResult,
   type Option,
+  type OrderPick,
   type Priority,
 } from "../model";
 import type { NewComplaintInput } from "../server/actions";
@@ -44,6 +46,7 @@ export function NewComplaintScreen({
   initialOptions,
   optionsFor,
   searchCustomers,
+  customerOrders,
   submit,
 }: {
   context: NewComplaintContext;
@@ -52,11 +55,13 @@ export function NewComplaintScreen({
   initialOptions: ComplaintOptions | null;
   optionsFor: (branchId: string) => Promise<ComplaintOptions | null>;
   searchCustomers: (q: string) => Promise<CustomerPick[]>;
+  customerOrders: (customerId: string) => Promise<OrderPick[]>;
   submit: (
     i: NewComplaintInput,
   ) => Promise<ComplaintsResult<{ id: string; complaint_number: string }>>;
 }) {
   const router = useRouter();
+  const formats = useFormats();
   const key = useRef(newKey());
   const [customer, setCustomer] = useState<CustomerPick | null>(context.customer);
   const [query, setQuery] = useState("");
@@ -70,14 +75,35 @@ export function NewComplaintScreen({
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<ComplaintErrorKey[]>([]);
   const fromJob = Boolean(context.job);
+  // The customer's orders, and the one the complaint is about when it is about one (P3-117).
+  const [orders, setOrders] = useState<{ customerId: string; rows: OrderPick[] } | null>(null);
+  const [jobId, setJobId] = useState("");
+  const customerId = customer?.id ?? null;
+  const orderPicks = orders && orders.customerId === customerId ? orders.rows : [];
+  const order = orderPicks.find((o) => o.id === jobId) ?? null;
+  // An order says where it happened.
+  const where = order?.branch_id ?? branchId;
+
+  useEffect(() => {
+    if (fromJob || !customerId) return;
+    let live = true;
+    void customerOrders(customerId)
+      .catch(() => [])
+      .then((rows) => {
+        if (live) setOrders({ customerId, rows });
+      });
+    return () => {
+      live = false;
+    };
+  }, [fromJob, customerId, customerOrders]);
 
   // A different branch has its own people to give the complaint to.
   const loaded = useRef(initialBranchId);
   useEffect(() => {
-    if (fromJob || !branchId || branchId === loaded.current) return;
-    loaded.current = branchId;
+    if (fromJob || !where || where === loaded.current) return;
+    loaded.current = where;
     let live = true;
-    void optionsFor(branchId).then((o) => {
+    void optionsFor(where).then((o) => {
       if (!live) return;
       setOptions(o);
       setStaffId(o?.default_staff_id ?? "");
@@ -88,7 +114,7 @@ export function NewComplaintScreen({
     return () => {
       live = false;
     };
-  }, [branchId, fromJob, optionsFor]);
+  }, [where, fromJob, optionsFor]);
 
   // Search for the customer after a pause in typing.
   useEffect(() => {
@@ -114,8 +140,8 @@ export function NewComplaintScreen({
     const r = await submit({
       requestKey: key.current,
       customerId: customer.id,
-      branchId: fromJob ? null : branchId,
-      jobId: context.job?.id ?? null,
+      branchId: fromJob || order ? null : branchId,
+      jobId: context.job?.id ?? order?.id ?? null,
       ratingId: context.ratingId,
       categoryId,
       priority,
@@ -127,7 +153,7 @@ export function NewComplaintScreen({
     router.push(`/complaints/${r.data.id}`);
   };
 
-  const canPickBranch = !fromJob && branches.length > 1;
+  const canPickBranch = !fromJob && !order && branches.length > 1;
 
   return (
     <div className="cmp">
@@ -144,7 +170,13 @@ export function NewComplaintScreen({
                     {customer.mobile ? ` · ${displayPhone(customer.mobile)}` : ""}
                   </span>
                   {context.customer || fromJob ? null : (
-                    <Button variant="ghost" onClick={() => setCustomer(null)}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setCustomer(null);
+                        setJobId("");
+                      }}
+                    >
                       {t("complaints.new.changeCustomer")}
                     </Button>
                   )}
@@ -187,6 +219,22 @@ export function NewComplaintScreen({
           {context.job ? (
             <Field label={t("complaints.fields.job")}>
               <span>{context.job.job_number}</span>
+            </Field>
+          ) : orderPicks.length ? (
+            <Field label={t("complaints.fields.job")} hint={t("complaints.new.jobHint")}>
+              <Select
+                value={jobId}
+                onChange={(e) => setJobId(e.target.value)}
+                options={[
+                  { value: "", label: t("complaints.new.noJob") },
+                  ...orderPicks.map((o) => ({
+                    value: o.id,
+                    label: [o.job_number, o.workspace_name, formats.date(o.created_at)]
+                      .filter(Boolean)
+                      .join(" · "),
+                  })),
+                ]}
+              />
             </Field>
           ) : null}
           {canPickBranch ? (

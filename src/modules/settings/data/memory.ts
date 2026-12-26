@@ -153,6 +153,11 @@ const workspaceRuleDefaults = {
   is_field_payment_allowed: true,
   pending_auto_cancel_at: null,
   is_advance_hold_dispatch: false,
+  proof_of_delivery: "none",
+  is_team_allowed: true,
+  is_lead_worker_used: false,
+  lead_worker_share_percent: 50,
+  team_split: "equal",
 };
 
 /** Like the database: workspace names (any case) and prefixes are unique within the company. */

@@ -158,15 +158,15 @@ export async function freeJobSlot(
   return call("free_slot", { job_id: jobId }, requestKey);
 }
 
-/** Free slots of a day for a branch and workspace the person sees (reads as the person). */
+/** Free slots of a day for a branch and workspace the person sees (reads as the person). Null: not known. */
 export async function loadFreeSlots(
   branchId: string,
   workspaceId: string,
   day: string,
-): Promise<Array<FreeSlot & { free: number }>> {
-  if (!isUuid(branchId) || !isUuid(workspaceId) || !isIsoDay(day)) return [];
+): Promise<Array<FreeSlot & { free: number }> | null> {
+  if (!isUuid(branchId) || !isUuid(workspaceId) || !isIsoDay(day)) return null;
   const me = await getAccess();
-  if (!me || me.kind !== "staff") return [];
+  if (!me || me.kind !== "staff") return null;
   const { data, error } = await (
     await userClient()
   ).rpc("appointment_free_slots", {
@@ -174,7 +174,7 @@ export async function loadFreeSlots(
     p_workspace_id: workspaceId,
     p_day: day,
   });
-  return error || !Array.isArray(data) ? [] : (data as Array<FreeSlot & { free: number }>);
+  return error || !Array.isArray(data) ? null : (data as Array<FreeSlot & { free: number }>);
 }
 
 /** The calendar of a branch and workspace (reads as the person; row level security applies). */

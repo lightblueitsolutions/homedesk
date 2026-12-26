@@ -1500,6 +1500,67 @@ try {
   );
   check(self37.waited, "the switch waits for the Super Admin's own number being saved");
   check(self37.two.endsWith("on=false people=2"), "and is then answered", self37.two);
+
+  // Race 38: two people each start an order of one trip. Starting is about one order: the second never waits
+  // for the first, so they cannot end up waiting for each other (DL-5910). Sending out takes them all.
+  const field = await session("d1c00000-0000-4000-8000-000000000007");
+  const trip38 = JSON.parse(
+    await one(
+      `select ${jobsDoor(manager, "create_first_entry", {
+        entry: {
+          branch_id: "d1b00000-0000-4000-8000-000000000001",
+          workspace_ids: [
+            "d1a00000-0000-4000-8000-000000000001",
+            "d1a00000-0000-4000-8000-000000000002",
+          ],
+          mobile: "9811100937",
+          customer_name: "Asha Example",
+          order_source: "phone",
+          needs_text: "Two boxes",
+          new_address: { address_text: "37 Race Road", pin_code: "682020" },
+        },
+      })
+        .replace(/^select /, "")
+        .replace(/ is not null;$/, "")} #> '{data,jobs}';`,
+    ),
+  )
+    .map((x) => x.id)
+    .sort();
+  // A product order leaves only with its bill, or with the mark "No invoice" (DL-5701).
+  for (const job of trip38)
+    await one(
+      `select public.money_action('${manager}'::uuid, '198.51.100.9'::inet, 'mark_no_invoice',
+         '${JSON.stringify({ job_id: job, reason: "Race", request_key: crypto.randomUUID() })}'::jsonb) is not null;`,
+    );
+  for (const job of trip38)
+    await one(
+      `update public.jobs set is_pending_lead = false, stage_id = (select s.id from public.workspace_stages s
+         where s.workspace_id = jobs.workspace_id and s.tag = 'dispatched' and not s.is_hidden order by s.sort_order limit 1),
+         dispatched_at = now() where id = '${job}' returning id;`,
+    );
+  await one(`insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role)
+             select '${tenantA}', j, 'd1c00000-0000-4000-8000-000000000007', 'assigned' from unnest(array['${trip38.join("','")}']::uuid[]) j returning job_id;`);
+  await main.send(`insert into public.job_custom_values (tenant_id, job_id, field_id, value_text, value_number, value_date, value_bool)
+             select j.tenant_id, j.id, f.id, case when f.field_type not in ('number', 'money', 'date', 'toggle') then 'Race' end,
+                    case when f.field_type in ('number', 'money') then 1 end, case when f.field_type = 'date' then current_date end,
+                    case when f.field_type = 'toggle' then true end
+             from public.jobs j join public.workspace_custom_fields f on f.workspace_id = j.workspace_id and f.is_active
+               and f.required_before_stage_id is not null
+             where j.id in ('${trip38.join("','")}');`);
+  const start = (job) =>
+    `select public.field_action('${field}'::uuid, '198.51.100.9'::inet, 'start', '${JSON.stringify({ job_id: job })}'::jsonb) is not null;`;
+  await a.send("begin;");
+  await a.send(`select 1 from public.jobs where id = '${trip38[0]}' for update;`);
+  await b.send("select set_config('role', 'service_role', false);");
+  await b.send("set lock_timeout = '3s';");
+  let err38 = null;
+  await b.send(start(trip38[1])).catch((e) => (err38 = e));
+  check(!err38, "race 38: starting one order of a trip does not wait for another", err38?.message);
+  await a.send(start(trip38[0])).catch((e) => (err38 = e));
+  await a.send(err38 ? "rollback;" : "commit;");
+  check(!err38, "and both orders are started", err38?.message ?? "");
+  await b.send("reset lock_timeout;");
+  await b.send("reset role;");
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);
