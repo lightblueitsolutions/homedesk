@@ -8157,3 +8157,10 @@ Question: What happens when a company switches mobile sign-in on while a number 
 Decision: It stays off, and the Super Admin sees the company's own people whose number must change, each with a link and one of two reasons: used for sign-in elsewhere, or shared with another person here. Nothing is said about the other person or company. Deactivated people do not count; suspended ones do, because they come back. The switch and every save that brings a number into use share one lock, so neither looks while the other is halfway. The setting itself can no longer be written past the switch. Numbers are compared in full, with their country code. A company that has it on already is not asked again, and switching it off never asks. A second person given a number their own colleague has is still saved while the switch is on: that is outside this card, and it takes the mobile sign-in only from people of the same company.
 Decided by: Ibrahim (card cmsg_018iPxArNKZrka8CPzWioQG1Vmihv7oh9kjG1KdjxLGoCr); who counts and the locks: Builder
 Tier: C (TC-P22M4-17) · Affects: Sign-in Rules, staff numbers · Supersedes: none
+
+## DL-5261 · 27 Dec 2026
+
+Question: How is the limit of 30 sign-in tries a minute held for the whole of HomeDesk, not by each server alone?
+Decision: One rule in the host's firewall, "Sign-in limit": at most 30 sign-in requests a minute from one internet address, all sign-in paths together, the console included. Pages, booking and customer links, the every-minute run, the sign of life of an open screen, signing out and Supabase's own email call are not counted. A refused person reads "Too many tries. Wait a minute." and nothing is locked. The limits inside the app stay, and their per-minute one now says the same words; it said "15 minutes", which was wrong. An office with one shared internet address shares the 30.
+Decided by: Ibrahim (card cmsg_018iPxArNKZrka8CPzWioQG1VmhFHtUwAW9vSpQzmZxQK8); the list of paths: Builder
+Tier: C (TC-P22M4-21) · Affects: every sign-in screen, My profile, Owner handover · Supersedes: the open firewall item in DL-030

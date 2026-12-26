@@ -1,5 +1,9 @@
 # Change log
 
+## Too many sign-in tries in a minute (27 Dec 2026)
+
+- After more than 30 sign-in tries a minute from one internet address the screen says "Too many tries. Wait a minute." (DL-5261).
+
 ## A press right after a page opens is not lost (26 Dec 2026)
 
 - A switch pressed in the first moment after a page opens, before the page's code is running, did nothing and had to be pressed again. The press is now kept and the switch turns as soon as the page is ready (DL-5505).

@@ -45,8 +45,14 @@ HomeDesk sends each password to the database once, as a function argument, so th
 
 Check these in the dashboard (Database, Settings) or with `show log_statement; show log_min_duration_statement;` before the pilot and after any support ticket that changes logging. If any of them was on while people signed in, treat it as an incident (docs/incidents.md).
 
-## Vercel firewall rate limit (before the pilot)
+## Vercel firewall rate limit
 
-Each password check costs about 45 ms of database CPU on purpose. The app already holds each visitor address to 30 sign-in requests a minute and each server instance to 4 password checks at once (`src/core/auth/throttle.ts`). Those limits live in each instance's memory, so add a platform-wide rule as well:
+Each password check costs about 45 ms of database CPU on purpose. The app already holds each visitor address to 30 sign-in requests a minute and each server instance to 4 password checks at once (`src/core/auth/throttle.ts`). Those limits live in each instance's memory, so one rule in the host's firewall is to count for all of them (TC-P22M4-21, DL-5261).
 
-- Vercel project `homedesk`, Firewall, add a rule: path starts with `/api/auth/` or equals `/api/me/password`, method POST, rate limit 30 requests per 60 seconds per IP, action: deny (429).
+- Where: Vercel, project `homedesk`, Firewall, custom rule "Sign-in limit".
+- State: not switched on yet (27 December 2026). The date goes here on the day it is.
+- What it counts: POST requests to the paths in `SIGN_IN_PATHS` (`src/core/auth/sign-in-paths.ts`), together, per internet address. The console uses the same paths.
+- The limit: 30 in 60 seconds, fixed window, key: IP address. Above it the answer is 429, and the screen says "Too many tries. Wait a minute."
+- Not counted, on purpose: pages, booking and customer links, the every-minute run, the sign of life of an open screen (`/api/auth/heartbeat`), signing out, and Supabase's own email call (`/api/auth/send-email`), which comes from a few shared addresses.
+- To switch it off: open the rule "Sign-in limit", turn it off, and publish. Touch no other rule. The limits inside the app stay on.
+- A new path under `/api/auth/` must be added to the list, and to the rule, or named there as not counted: a unit test fails until it is.
