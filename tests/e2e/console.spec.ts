@@ -266,6 +266,13 @@ async function send(
   await expect(page.locator("main")).toContainText(answer);
 }
 
+const place = {
+  "Its address, line 1": "12 MG Road",
+  City: "Kochi",
+  State: "IN-KL",
+  "Postal code": "682016",
+};
+
 test("creates a company, with a one-time link for its Super Admin", async () => {
   await page.goto("/new-company");
   await send(
@@ -279,6 +286,7 @@ test("creates a company, with a one-time link for its Super Admin", async () => 
       "Super Admin's name": "First Owner",
       "Super Admin's mobile": mobile,
       "Super Admin's email": owner,
+      ...place,
     },
     "Send this link now",
   );
@@ -295,6 +303,29 @@ test("creates a company, with a one-time link for its Super Admin", async () => 
   await page.getByRole("link", { name: "Open the company" }).click();
   org = at(page).split("/")[2]!;
   await expect(page.locator("main")).toContainText("Growth");
+  expect(
+    sql(
+      `select b.name || '|' || b.city || '|' || b.state_code from public.branches b join public.tenants t on t.id = b.tenant_id where t.organisation_id = '${org}'`,
+    ),
+  ).toBe(`${name}|Kochi|IN-KL`);
+  // An address that its country does not know: said before anything is sent.
+  await page.goto("/new-company");
+  await send(
+    "New company",
+    {
+      "Legal name": `${name} elsewhere`,
+      Country: "IN",
+      Plan: "growth",
+      "Locations allowed": "2",
+      "Last day of the first term": day(364),
+      "Super Admin's name": "First Owner",
+      "Super Admin's mobile": mobile,
+      "Super Admin's email": owner,
+      ...place,
+      "Postal code": "12",
+    },
+    "Give the postal code in the form the company's country uses",
+  );
   // The same person again: the reason is said, and nothing half-made stays.
   await page.goto("/new-company");
   await send(
@@ -308,6 +339,7 @@ test("creates a company, with a one-time link for its Super Admin", async () => 
       "Super Admin's name": "First Owner",
       "Super Admin's mobile": mobile,
       "Super Admin's email": owner,
+      ...place,
     },
     "This email already belongs to someone in HomeDesk",
   );
@@ -477,11 +509,14 @@ test("the main table: every company, the columns of 24.6 and nothing about its p
   // An end date within 30 days is red, and the filter finds it.
   await page.goto(`/company/${org}/term`);
   await page.getByRole("link", { name: "Change" }).click();
-  await send("Cancel this term", { Reason: "A shorter one for this test" });
-  // It stays on record, marked, with nothing left to change.
-  await expect(page.locator("tbody tr")).toContainText("Cancelled");
-  await expect(page.getByRole("link", { name: "Change" })).toHaveCount(0);
-  await send("Add a term", {
+  // The company was created with this term, so it needs one: changed, not cancelled.
+  await send(
+    "Cancel this term",
+    { Reason: "A shorter one for this test" },
+    "This company was created with a term and needs one.",
+  );
+  await expect(page.locator("tbody tr")).toContainText("Active");
+  await send("Change this term", {
     "First day": day(-20),
     "Last day": day(10),
     Reason: "Short term for the test",

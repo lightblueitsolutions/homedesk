@@ -55,7 +55,8 @@ begin
   v_out := public.platform_onboard_tenant((current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid, '1.2.3.4', jsonb_build_object(
     'request_key', gen_random_uuid(), 'legal_name', 'Random ' || p_n || ' Ltd', 'currency_code', 'INR', 'time_zone', 'Asia/Kolkata', 'phone_country_code', '+91',
     'plan_key', 'growth', 'allowed_branches', 2, 'paid_until', v_today + 1 + floor(random() * 400)::int,
-    'owner_name', 'Owner ' || p_n, 'owner_mobile', '98765' || (10000 + p_n), 'owner_email', 'owner' || p_n || '@test.invalid'));
+    'owner_name', 'Owner ' || p_n, 'owner_mobile', '98765' || (10000 + p_n), 'owner_email', 'owner' || p_n || '@test.invalid',
+  'location_address_line1', '1 Test Road', 'location_city', 'Kochi', 'location_state', 'IN-KL', 'location_postal_code', '682016'));
   v_id := (v_out ->> 'tenant_id')::uuid;
   if v_id is null then raise exception 'company % was not made: %', p_n, v_out; end if;
   -- It was made some time ago, in another moment than the steps that follow.
