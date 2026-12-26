@@ -748,6 +748,7 @@ export function JobSheetScreen({
               on: job.requested_on,
               window: job.requested_window,
               addressId: sheet.address?.id ?? null,
+              landmark: sheet.address?.landmark ?? null,
             }}
             isAddressHidden={Boolean(job.address_id) && !sheet.address}
             addresses={request.addresses}

@@ -17,7 +17,7 @@ declare
   v_id    uuid;
   -- A point somebody gave. The centre of a pin code area is worked out again by itself.
   v_given boolean;
-  -- Two saved places with these words and different landmarks: words without a landmark fit neither for sure.
+  -- More than one saved place with these words, told apart by the landmark or by having none.
   v_many  boolean;
   v_code  text;
 begin
@@ -30,7 +30,7 @@ begin
     return null;
   end if;
   v_given := v_a.latitude is not null and v_a.location_source is distinct from 'pincode_centre';
-  select count(distinct lower(a.landmark)) > 1 into v_many from public.customer_addresses a
+  select count(distinct coalesce(lower(a.landmark), '')) > 1 into v_many from public.customer_addresses a
   where a.tenant_id = p_tenant_id and a.customer_id = p_customer_id and a.deleted_at is null and a.erased_at is null
     and lower(a.address_text) = lower(v_a.address_text) and a.pin_code is not distinct from v_a.pin_code;
   -- Used only when nothing typed on the order would be lost. A point that only came from the same map link
@@ -157,7 +157,8 @@ begin
       order by j.id for update;
       perform 1 from public.location_requests r
       where r.tenant_id = v_tenant and r.revoked_at is null
-        and r.job_id in (select j.id from public.jobs j where j.tenant_id = v_tenant and (j.id = p_job_id or j.trip_id = v_trip))
+        and exists (select 1 from public.jobs j where j.tenant_id = v_tenant and (j.id = p_job_id or j.trip_id = v_trip)
+                      and (r.job_id = j.id or r.address_id = j.address_id))
       for update nowait;
       return;
     exception when lock_not_available then
@@ -241,7 +242,10 @@ begin
   if (p_patch ? 'needs_text' and v_seen ? 'needs_text' and v_seen ->> 'needs_text' is distinct from v_job.needs_text)
      or (p_patch ? 'requested_on' and v_seen ? 'requested_on' and (v_seen ->> 'requested_on')::date is distinct from v_job.requested_on)
      or (p_patch ? 'requested_window' and v_seen ? 'requested_window' and v_seen ->> 'requested_window' is distinct from v_job.requested_window)
-     or (v_has_address and v_seen ? 'address_id' and (v_seen ->> 'address_id')::uuid is distinct from v_job.address_id) then
+     or (v_has_address and v_seen ? 'address_id' and (v_seen ->> 'address_id')::uuid is distinct from v_job.address_id)
+     or (v_has_address and v_seen ? 'landmark' and v_job.address_id is not null
+         and v_seen ->> 'landmark' is distinct from (select a.landmark from public.customer_addresses a
+                                                     where a.tenant_id = v_job.tenant_id and a.id = v_job.address_id)) then
     perform app.jobs_fail('request_changed', 'Somebody changed this order in the meantime.');
   end if;
   if p_patch ? 'needs_text' then
@@ -474,5 +478,87 @@ begin
     'trip_count', (select count(*) from public.jobs t where t.tenant_id = v_job.tenant_id and v_job.trip_id is not null
                    and t.trip_id = v_job.trip_id)
   );
+end;
+$$;
+
+-- The point the customer sends is saved also while staff save the same order. The address was held harder than a
+-- change of its point needs, so a driver who completed with a note at that moment and the customer blocked each
+-- other. Only the kind of lock changes.
+create or replace function app.locate_apply(p_tenant_id uuid, p_address_id uuid, p_job_id uuid, p_branch_id uuid,
+                                            p_request_id uuid, p_source text, p_latitude numeric,
+                                            p_longitude numeric, p_accuracy integer, p_by uuid)
+returns boolean
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_addr public.customer_addresses;
+begin
+  select * into v_addr from public.customer_addresses a
+  where a.tenant_id = p_tenant_id and a.id = p_address_id
+  for no key update;
+  if v_addr.id is null or v_addr.erased_at is not null then
+    return false;
+  end if;
+  perform set_config('app.locate_point', 'on', true);
+  update public.customer_addresses a
+  set latitude = round(p_latitude, 6), longitude = round(p_longitude, 6),
+      location_source = case when p_source in ('customer_link', 'map_link') then p_source else 'pin' end
+  where a.tenant_id = p_tenant_id and a.id = p_address_id;
+  perform set_config('app.locate_point', '', true);
+  insert into public.location_changes (tenant_id, branch_id, address_id, customer_id, job_id, request_id, source,
+                                       latitude, longitude, accuracy_m, previous_latitude, previous_longitude,
+                                       changed_by, created_by)
+  values (p_tenant_id, p_branch_id, p_address_id, v_addr.customer_id, p_job_id, p_request_id, p_source,
+          round(p_latitude, 6), round(p_longitude, 6), p_accuracy, v_addr.latitude, v_addr.longitude, p_by, p_by);
+  return true;
+end;
+$$;
+
+-- The same when the desk sets the point: the links of the address are waited for before the order is held.
+create or replace function app.locate_set_point(v jsonb) returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_caller record;
+  v_job    public.jobs;
+  v_source text := v ->> 'source';
+  v_link   text := nullif(btrim(v ->> 'link'), '');
+  v_lat    numeric;
+  v_lng    numeric;
+begin
+  select * into v_caller from app.jobs_caller();
+  perform app.jobs_lock_with_links(nullif(v ->> 'job_id', '')::uuid, false);
+  v_job := app.jobs_load(nullif(v ->> 'job_id', '')::uuid);
+  if not app.jobs_can_edit(v_job) then
+    perform app.jobs_fail('not_allowed', 'You cannot change this order.', '42501');
+  end if;
+  if v_source = 'map_link' then
+    if v_link is null or char_length(v_link) > 2000 or not app.is_map_link(v_link) then
+      perform app.jobs_fail('location_link_invalid', 'Paste a Google Maps link.');
+    end if;
+    select c.latitude, c.longitude into v_lat, v_lng from app.coords_from_map_link(v_link) c;
+    if v_lat is null then
+      perform app.jobs_fail('locate_link_no_point', 'This link has no exact point. Drop a pin on the map instead.');
+    end if;
+  elsif v_source = 'pin' then
+    select p.latitude, p.longitude into v_lat, v_lng from app.locate_point_from(v) p;
+    if v_lat is null then
+      perform app.jobs_fail('value_invalid', 'Not valid.', '22023');
+    end if;
+  else
+    perform app.jobs_fail('value_invalid', 'Not valid.', '22023');
+  end if;
+  if not app.locate_apply(v_job.tenant_id, v_job.address_id, v_job.id, v_job.branch_id, null, v_source,
+                          v_lat, v_lng, null, v_caller.staff_id) then
+    perform app.jobs_fail('locate_no_address', 'This order has no address to locate.');
+  end if;
+  -- Staff gave the point: links still open for this address stop, so an old link opened later
+  -- cannot move it again (review S1).
+  update public.location_requests r set revoked_at = now(), revoked_by = v_caller.staff_id
+  where r.tenant_id = v_job.tenant_id and r.address_id = v_job.address_id and r.revoked_at is null
+    and r.expires_at > now() and r.use_count < r.max_uses;
+  return jsonb_build_object('latitude', round(v_lat, 6), 'longitude', round(v_lng, 6));
 end;
 $$;

@@ -28,7 +28,13 @@ const show = (over: Partial<React.ComponentProps<typeof EditRequestDialog>> = {}
     >
       <CustomersProvider viewer={sampleViewer}>
         <EditRequestDialog
-          request={{ needs: "Quick entry", on: "2026-11-20", window: null, addressId: null }}
+          request={{
+            needs: "Quick entry",
+            on: "2026-11-20",
+            window: null,
+            addressId: null,
+            landmark: null,
+          }}
           addresses={[]}
           today="2026-11-23"
           isDone={false}
@@ -92,7 +98,7 @@ describe("edit the request of an order", () => {
 
   it("switches to another saved address of the customer", async () => {
     const onSave = show({
-      request: { needs: "Box", on: "2026-11-23", window: null, addressId: "a1" },
+      request: { needs: "Box", on: "2026-11-23", window: null, addressId: "a1", landmark: null },
       addresses: [
         { id: "a1", text: "1 First Street" },
         { id: "a2", text: "2 Second Street" },
@@ -107,7 +113,7 @@ describe("edit the request of an order", () => {
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(
         { addressId: "a2" },
-        { needs: "Box", on: "2026-11-23", window: null, addressId: "a1" },
+        { needs: "Box", on: "2026-11-23", window: null, addressId: "a1", landmark: null },
       ),
     );
   });
@@ -121,7 +127,7 @@ describe("edit the request of an order", () => {
       >
         <CustomersProvider viewer={sampleViewer}>
           <EditRequestDialog
-            request={{ needs: "Box", on: "2026-11-23", window: null, addressId }}
+            request={{ needs: "Box", on: "2026-11-23", window: null, addressId, landmark: null }}
             addresses={[
               { id: "a1", text: "1 First Street" },
               { id: "a2", text: "2 Second Street" },

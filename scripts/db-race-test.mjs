@@ -1220,35 +1220,63 @@ try {
   );
   check(n28 === "true", "the order and its address are with the customer that is kept", n28);
 
-  // Race 29 (DL-5419): the customer answers a location link (which holds the link, then needs the order)
-  // while the desk changes the address. The answer always goes through; the desk waits a moment.
+  // Races 29 and 30 (DL-5419): the customer answers a location link, which holds the link and the address and
+  // then needs the order, while staff save the same order. The answer is never refused.
   await main.send(
-    `insert into public.location_requests (tenant_id, branch_id, job_id, address_id, customer_id, token_hash, channel, expires_at, attached_at)
-     select tenant_id, branch_id, id, address_id, customer_id, extensions.digest('race 29', 'sha256'), 'copy', now() + interval '1 hour', now()
-     from public.jobs where id = '${w3}';`,
+    `update public.tenant_settings set is_location_link_on = true where tenant_id = '${tenantA}';`,
   );
-  await a.send("begin;");
-  await a.send(`select 1 from public.location_requests where job_id = '${w3}' for update;`);
+  const link29 = async (code) => {
+    await main.send(
+      `insert into public.location_requests (tenant_id, branch_id, job_id, address_id, customer_id, token_hash, channel, expires_at, attached_at)
+       select tenant_id, branch_id, id, address_id, customer_id, extensions.digest('${code}', 'sha256'), 'copy', now() + interval '1 hour', now()
+       from public.jobs where id = '${w3}';`,
+    );
+    return `select public.locate_capture('${code}', '198.51.100.29'::inet, '{"latitude": 9.91, "longitude": 76.21}'::jsonb) ->> 'state';`;
+  };
+  const point29 = (code) =>
+    one(
+      `select captured_latitude::text from public.location_requests where token_hash = extensions.digest('${code}', 'sha256');`,
+    );
+
+  // 29: the driver completes with a note, which writes the order twice.
+  const code29 = "29".repeat(22);
+  const capture29 = await link29(code29);
+  const pid29 = await b.send("select pg_backend_pid();");
   let err29 = null;
+  await a.send("begin;");
+  await a.send(`update public.jobs set proof_note = 'Left at the gate' where id = '${w3}';`);
+  const answer29 = b.send(capture29).catch((e) => (err29 = e));
+  check(await waitsOnLock(pid29), "race 29: the customer's answer waits for the driver's save");
+  let driver29 = null;
+  await a
+    .send(`update public.jobs set needs_text = needs_text || '.' where id = '${w3}';`)
+    .catch((e) => (driver29 = e));
+  await a.send(driver29 ? "rollback;" : "commit;");
+  await answer29;
+  check(!driver29 && !err29, "and both are saved", (driver29 ?? err29)?.message ?? "");
+  check((await point29(code29)) === "9.910000", "with the customer's point");
+
+  // 30: the desk changes the address, adds a number or sets the point.
+  const code30 = "30".repeat(22);
+  const capture30 = await link29(code30);
+  await a.send("begin;");
+  await a.send(capture30);
+  let err30 = null;
   await b.send("select set_config('role', 'service_role', false);");
-  const desk29 = b
+  const desk30 = b
     .send(
       jobsDoor(manager, "update_job_request", {
         job_id: w3,
-        patch: { new_address: { address_text: "29 Race Road", pin_code: "682020" } },
+        patch: { new_address: { address_text: "30 Race Road", pin_code: "682020" } },
       }),
     )
-    .catch((e) => (err29 = e));
+    .catch((e) => (err30 = e));
   await sleep(500);
-  let answer29 = null;
-  await a
-    .send(`select 1 from public.jobs where id = '${w3}' for key share;`)
-    .catch((e) => (answer29 = e));
-  check(!answer29, "race 29: the customer's answer is never refused", answer29?.message ?? "");
   await a.send("commit;");
-  await desk29;
+  await desk30;
   await b.send("reset role;");
-  check(!err29, "and the desk's new address is saved after it", err29?.message ?? "");
+  check(!err30, "race 30: the desk's new address waits for the answer", err30?.message ?? "");
+  check((await point29(code30)) === "9.910000", "and the customer's point is saved");
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

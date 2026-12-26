@@ -346,6 +346,9 @@ select is((select count(*) from public.customer_addresses a join public.jobs j o
 select is(pg_temp.seen('stale', '{"requested_window": "4 to 6 PM"}',
   '{"needs_text": "Quick entry", "requested_window": null, "address_id": null}'), 'ok', 'a part nobody else touched is saved');
 select is(pg_temp.seen('stale', '{"requested_window": "8 PM"}', '{"requested_window": null}'), 'error request_changed', 'not over a newer time window');
+select is(pg_temp.seen('stale', '{"new_address": {"address_text": "1 A Road", "pin_code": "682001", "landmark": "Near temple"}}',
+  jsonb_build_object('address_id', (select address_id from public.jobs where id = (select id from t where k = 'stale')), 'landmark', 'Blue gate')),
+  'error request_changed', 'nor over a landmark that is not the one that was shown');
 select is(pg_temp.seen('stale', '{"needs_text": "Three"}', '{"needs_text": "Something else"}'), 'error request_changed', 'nor over newer words');
 select is(pg_temp.seen('stale', jsonb_build_object('requested_on', app.tenant_today(:tenant_a) + 2), jsonb_build_object('requested_on', app.tenant_today(:tenant_a) - 1)),
   'error request_changed', 'nor over a newer day');
@@ -408,7 +411,17 @@ select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id',
 select is((select coalesce(a.landmark, '-') || ' ' || a.location_source from public.jobs j join public.customer_addresses a on a.id = j.address_id
            where j.id = (select id from t where k = 'no mark')), '- pincode_centre', 'are not guessed to be one of the two');
 
--- The number of a customer who was joined to another one: the order goes to the one that is kept (also under a race: race 28).
+-- A place with a landmark and a plain one are two places: the plain words are the plain one.
+insert into t values ('plain a', pg_temp.bare('Quick Plain a')), ('plain b', pg_temp.bare('Quick Plain b')), ('plain c', pg_temp.bare('Quick Plain c'));
+select is(pg_temp.new_address('plain a', '7 Plain Road'), 'ok', 'a plain place');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'plain a'), 'mobile', '9811100002'));
+select is(pg_temp.new_address('plain b', '7 Plain Road', '{"landmark": "Temple", "map_link": "https://www.google.com/maps?q=9.911000,76.211000"}'), 'ok', 'one by the temple');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'plain b'), 'mobile', '9811100002'));
+select is(pg_temp.new_address('plain c', '7 Plain Road'), 'ok', 'the plain words again');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'plain c'), 'mobile', '9811100002'));
+select is((select address_id from public.jobs where id = (select id from t where k = 'plain c')),
+  (select address_id from public.jobs where id = (select id from t where k = 'plain a')), 'are the plain place, not the temple');
+
 -- A link given for the order is not written on a saved address that was only picked.
 insert into t values ('picked', pg_temp.bare('Quick Picked', 'https://www.google.com/maps?q=9.970000,76.270000'));
 select pg_temp.place('picked', '9 Office Lane', null, null, null);

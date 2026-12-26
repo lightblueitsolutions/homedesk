@@ -482,7 +482,8 @@ export async function updateJobRequest(input: unknown, requestKey: string): Prom
     typeof seen.needs !== "string" ||
     !isDate(seen.on) ||
     !(seen.window === null || typeof seen.window === "string") ||
-    !(seen.addressId === null || isUuid(seen.addressId))
+    !(seen.addressId === null || isUuid(seen.addressId)) ||
+    !(seen.landmark === null || typeof seen.landmark === "string")
   )
     return invalid();
   patch.seen = {
@@ -490,6 +491,7 @@ export async function updateJobRequest(input: unknown, requestKey: string): Prom
     requested_on: seen.on,
     requested_window: seen.window,
     address_id: seen.addressId,
+    landmark: seen.landmark,
   };
   return call(c, "update_job_request", { p_job_id: a.jobId, p_patch: patch }, requestKey);
 }

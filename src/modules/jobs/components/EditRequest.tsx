@@ -31,6 +31,7 @@ export interface RequestParts {
   on: string;
   window: string | null;
   addressId: string | null;
+  landmark: string | null;
 }
 
 export interface SavedAddress {
