@@ -81,11 +81,6 @@ export function MoneyChartsPanel({
     <div className="money-charts">
       <DailyBars charts={charts} currency={currency} />
       <PaidDonut charts={charts} currency={currency} customerPlural={customerPlural} />
-      {charts.partial || charts.tiles?.partial ? (
-        <p className="money-muted money-charts__note" role="status">
-          {t("money.charts.partial")}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -97,7 +92,7 @@ function DailyBars({ charts, currency }: { charts: MoneyCharts; currency: string
   const days = charts.days;
   const top = niceMax(Math.max(0, ...days.map((d) => Math.max(0, d.cash) + Math.max(0, d.other))));
   const guides = [1, 0.75, 0.5, 0.25, 0];
-  const hasMoney = days.some((d) => d.cash !== 0 || d.other !== 0);
+  const hasMoney = days.some((d) => d.cash !== 0 || d.other !== 0 || d.tips !== 0);
   const shown = active === null ? null : (days[active] ?? null);
 
   return (
@@ -173,6 +168,11 @@ function DailyBars({ charts, currency }: { charts: MoneyCharts; currency: string
                   <span>
                     {t("money.charts.total")} <b className="money-num">{money(shown.total)}</b>
                   </span>
+                  {shown.tips !== 0 ? (
+                    <span>
+                      {t("money.charts.tips")} <b className="money-num">{money(shown.tips)}</b>
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -182,6 +182,11 @@ function DailyBars({ charts, currency }: { charts: MoneyCharts; currency: string
               ))}
             </div>
           </div>
+          {charts.tips !== 0 ? (
+            <p className="money-muted">
+              {t("money.charts.tipsApart", { amount: money(charts.tips) })}
+            </p>
+          ) : null}
           <details className="money-chart__figures">
             <summary>{t("money.charts.figures")}</summary>
             <ul className="money-chart__figure-list">
@@ -189,10 +194,11 @@ function DailyBars({ charts, currency }: { charts: MoneyCharts; currency: string
                 <li key={d.date}>
                   <span className="money-strong">{dayLong(d.date)}</span>
                   <span>
-                    {t("money.charts.figureLine", {
+                    {t(d.tips !== 0 ? "money.charts.figureLineTips" : "money.charts.figureLine", {
                       cash: money(d.cash),
                       other: money(d.other),
                       total: money(d.total),
+                      tips: money(d.tips),
                     })}
                   </span>
                 </li>

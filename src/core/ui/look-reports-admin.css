@@ -156,20 +156,17 @@
 }
 
 /* The day / period pickers: a pill that fills with the logo blend when pressed. */
-:root .insights-seg,
+:root .insights-seg__item,
 :root .adm-seg button {
   border-color: var(--line);
 }
-:root .insights-seg {
+:root .insights-seg__item {
   border-radius: 11px;
 }
 :root .insights-seg__item {
   transition:
     background-color 0.15s,
     color 0.2s;
-}
-:root .insights-seg__item + .insights-seg__item {
-  border-left-color: var(--line);
 }
 :root .insights-seg__item:hover {
   background: var(--surface-hover);

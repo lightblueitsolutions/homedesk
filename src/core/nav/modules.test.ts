@@ -16,7 +16,8 @@ describe("module switch layer on the screens", () => {
     expect(routeModule("/settings/delivery-offers")).toBe("loyalty");
     expect(routeModule("/settings/memberships")).toBe("loyalty");
     expect(routeModule("/appointments")).toBe("appointments");
-    expect(routeModule("/reports/download")).toBe("loyalty");
+    expect(routeModule("/reports/points")).toBe("loyalty");
+    expect(routeModule("/reports")).toBeNull();
   });
 
   it("hides a menu row exactly when its page belongs to a switchable module", () => {

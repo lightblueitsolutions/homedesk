@@ -27,17 +27,21 @@ import { keyedDoor } from "@/core/idempotency/server";
 const asRecord = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
-/** The dashboard again, for the live refresh and the day and location pickers. A read only. */
+/** The dashboard again, for the live refresh and the pickers of days, location and workspace. A read only. */
 export async function refreshDashboard(input: unknown): Promise<Dashboard | null> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return null;
   const r = asRecord(input);
   if (!r) return null;
-  const day = r.day ?? null;
-  const branchId = r.branchId ?? null;
-  if (day !== null && !isDay(day)) return null;
-  if (branchId !== null && !isUuid(branchId)) return null;
-  return loadDashboard(await userClient(), day as string | null, branchId as string | null);
+  const q = { from: null, to: null, branchId: null, workspaceId: null, ...r };
+  for (const d of [q.from, q.to]) if (d !== null && !isDay(d)) return null;
+  for (const id of [q.branchId, q.workspaceId]) if (id !== null && !isUuid(id)) return null;
+  return loadDashboard(await userClient(), {
+    from: q.from,
+    to: q.to,
+    branchId: q.branchId,
+    workspaceId: q.workspaceId,
+  });
 }
 
 /** The roles and their dashboard keys, for the Owner. */

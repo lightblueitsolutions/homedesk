@@ -13,6 +13,8 @@ vi.mock("next/link", () => ({
 // Show changes the address without reloading the page (standard 8.1 section 25.6).
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
+vi.mock("@/modules/reports/server/actions", () => ({}));
+
 import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
 import { CampaignsScreen } from "./components/CampaignsScreen";
 import { PointsScreen } from "./components/PointsScreen";
@@ -35,6 +37,7 @@ const base = {
   time_zone: "Asia/Kolkata",
   currency: "INR",
   branch_id: null,
+  type_label: "Clinic",
   branches: [
     { id: "b1", name: "Clinic", type_label: "Clinic" },
     { id: "b2", name: "Centre", type_label: "Collection centre" },
@@ -120,13 +123,11 @@ describe("points report", () => {
     const { rerender } = render(
       <PointsScreen report={points()} filters={filters} formats={formats} />,
     );
-    expect(screen.getByRole("link", { name: "Download CSV" }).getAttribute("href")).toContain(
-      "/reports/download?report=points",
-    );
+    expect(screen.getByRole("button", { name: "Download" })).toBeTruthy();
     rerender(
       <PointsScreen report={points({ can_export: false })} filters={filters} formats={formats} />,
     );
-    expect(screen.queryByRole("link", { name: "Download CSV" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
   });
 
   it("lists the other two reports and marks this one", () => {
@@ -160,6 +161,32 @@ describe("points report", () => {
       />,
     );
     expect(screen.queryByLabelText("Location")).toBeNull();
+  });
+});
+
+describe("which locations are shown", () => {
+  const choices = () =>
+    within(screen.getByLabelText("Location"))
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+  it("offers the locations of one type together, never every type at once", () => {
+    const { container } = render(
+      <PointsScreen report={points()} filters={filters} formats={formats} />,
+    );
+    expect(choices()).toEqual(["All Clinic", "All Collection centre", "Clinic", "Centre"]);
+    expect((screen.getByLabelText("Location") as HTMLSelectElement).value).toBe("type:Clinic");
+    expect(container.textContent).toContain("· All Clinic");
+  });
+  it("offers single locations only to a person who may not compare them", () => {
+    render(
+      <PointsScreen
+        report={points({ can_compare: false, branch_id: "b1" })}
+        filters={filters}
+        formats={formats}
+      />,
+    );
+    expect(choices()).toEqual(["Clinic", "Centre"]);
+    expect((screen.getByLabelText("Location") as HTMLSelectElement).value).toBe("b1");
   });
 });
 
@@ -229,6 +256,28 @@ describe("offer usage report", () => {
     expect(screen.getByText("Percent off")).toBeTruthy();
   });
 
+  it("shows a long list in pages and says how many there are", () => {
+    const row = vouchers().rows[0]!;
+    const many = {
+      ...vouchers(),
+      rows: Array.from({ length: 120 }, (_, i) => ({ ...row, id: `v${i}` })),
+    };
+    const { container, rerender } = render(
+      <VouchersScreen report={many} filters={filters} formats={formats} />,
+    );
+    expect(container.querySelectorAll("tbody tr").length).toBe(100);
+    expect(screen.getByText("Rows 1 to 100 of 120")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Next rows" }).getAttribute("href")).toBe(
+      "/reports/vouchers?p=2",
+    );
+    rerender(<VouchersScreen report={many} filters={{ ...filters, page: 2 }} formats={formats} />);
+    expect(container.querySelectorAll("tbody tr").length).toBe(20);
+    expect(screen.getByRole("link", { name: "Previous rows" }).getAttribute("href")).toBe(
+      "/reports/vouchers",
+    );
+    expect(screen.queryByRole("link", { name: "Next rows" })).toBeNull();
+  });
+
   it("marks an offer past its end date", () => {
     const old = vouchers({
       rows: [
@@ -261,15 +310,6 @@ describe("offer usage report", () => {
   it("says when nothing was used in the period but offers exist", () => {
     render(<VouchersScreen report={vouchers({ rows: [] })} filters={filters} formats={formats} />);
     expect(screen.getByRole("status").textContent).toContain("No offer was used in this period");
-  });
-
-  it("warns when the list was cut at 500", () => {
-    render(
-      <VouchersScreen report={vouchers({ truncated: true })} filters={filters} formats={formats} />,
-    );
-    expect(
-      screen.getByText("Only the first 500 are shown. Narrow the dates or the location."),
-    ).toBeTruthy();
   });
 });
 

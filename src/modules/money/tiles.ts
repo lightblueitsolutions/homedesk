@@ -1,9 +1,27 @@
-// The four number tiles on the money overview (UI part C, DL-2180 to DL-2185): Recorded, Pay on
-// delivery and Advance taken are worked out here from the same payment rows as the pictures
-// (read as the signed-in person, narrowed to the overview's branches). Pay Later open comes from
-// the Pay Later list's own totals. Nothing new is stored; money is only added up.
+// The four number tiles on the money overview (UI part C, DL-2180 to DL-2185). Recorded, Pay on
+// delivery and Advance taken come added up by day from the shared money figures (DL-5853), the same
+// ones as the pictures, the reports and the day-end close. Pay Later open comes from the Pay Later
+// list's own totals. Nothing new is stored.
 
-import { addDays, type ChartPaymentRow } from "./charts";
+import { addDays } from "./charts";
+
+/** This month and the one before, added up by the database (public.money_overview_days). */
+export interface MonthFigures {
+  /** Days with payments only, from the first of last month to today. */
+  days: Array<{
+    business_date: string;
+    /** Money that came in, refunds and corrections taken off, tips not counted. */
+    received: number | string;
+    tips: number | string;
+    /** The part of it paid on or after delivery, and the part paid in advance. */
+    delivery: number | string;
+    advance: number | string;
+  }>;
+  /** Orders of this month whose payments of that kind, corrections included, are above zero. */
+  delivery_orders: number;
+  advance_orders: number;
+  paid_orders: number;
+}
 
 export interface MoneyTiles {
   /** YYYY-MM-DD: the first day of this month and today (company time zone). */
@@ -30,8 +48,6 @@ export interface MoneyTiles {
   advance: number;
   advanceDays: number[];
   advanceOrders: number;
-  /** True when the read stopped at its row limit: the tiles may show less than all (DL-2185). */
-  partial: boolean;
 }
 
 /** Pay Later totals for the tile: the whole company (Pay Later is not kept per branch). */
@@ -70,107 +86,42 @@ export function prevSameDayOf(day: string): string {
   return same < lastOfPrev ? same : lastOfPrev;
 }
 
-/** The earliest business day the tiles and the pictures need. */
-export const tilesFrom = (today: string) => prevMonthStartOf(today);
-
-type Kind =
-  | "advance"
-  | "final"
-  | "refund"
-  | "correction_plus"
-  | "correction_minus"
-  | "pay_later_settlement"
-  | "tip"
-  | "membership_sale";
-
 /**
- * Builds the three payment tiles from the rows of last month's start to today. `notMoney` are the
- * modes that bring no money in (Pay Later, points, prepaid balance; DL-5245): left out of every
- * figure. Recorded counts all other money, settled Pay Later balances and sold packages included.
- * Tips are added up on their own (DL-5250). An order counts while its payments of that kind,
- * corrections included, are above zero. `originals` are the kinds of older payments that rows here
- * correct, so a tip or advance of months ago put right today is still a tip or an advance.
+ * The three payment tiles: this month so far, day by day, and last month up to the same day. What
+ * counts as money received, a tip, paid on delivery or an advance is decided in the database.
  */
-export function buildMoneyTiles(
-  rows: ChartPaymentRow[],
-  today: string,
-  opts: {
-    partial?: boolean;
-    notMoney?: ReadonlySet<string>;
-    originals?: ReadonlyMap<string, string>;
-  } = {},
-): MoneyTiles {
+export function buildMoneyTiles(month: MonthFigures, today: string): MoneyTiles {
   const monthStart = monthStartOf(today);
   const prevStart = prevMonthStartOf(today);
   const prevSameDay = prevSameDayOf(today);
-  const dayCount = Number(today.slice(8, 10));
-  const index = (day: string) => Number(day.slice(8, 10)) - 1;
-
-  // A correction counts with the payment it corrects (an advance put right stays an advance).
-  const kindOf = new Map<string, Kind>(opts.originals as ReadonlyMap<string, Kind> | undefined);
-  for (const r of rows) if (r.id && r.kind) kindOf.set(r.id, r.kind as Kind);
-  const effective = (r: ChartPaymentRow): Kind | null => {
-    if (r.kind === "correction_plus" || r.kind === "correction_minus") {
-      return (r.corrects_payment_id && kindOf.get(r.corrects_payment_id)) || null;
-    }
-    return (r.kind as Kind | undefined) ?? null;
-  };
-
-  const recordedDays = Array.from({ length: dayCount }, () => 0);
-  const deliveryDays = Array.from({ length: dayCount }, () => 0);
-  const advanceDays = Array.from({ length: dayCount }, () => 0);
-  let recordedPrev = 0;
-  let tips = 0;
-  const deliveryJobs = new Map<string, number>();
-  const advanceJobs = new Map<string, number>();
-  const addTo = (m: Map<string, number>, job: string | undefined, amount: number) => {
-    if (job) m.set(job, (m.get(job) ?? 0) + amount);
-  };
-
-  for (const r of rows) {
-    if (opts.notMoney?.has(r.payment_mode_id)) continue;
-    const day = r.business_date;
-    const amount = num(r.signed_amount);
-    const kind = effective(r);
-    if (kind === "tip") {
-      if (day >= monthStart && day <= today) tips += amount;
-      continue;
-    }
-    if (day >= prevStart && day <= prevSameDay) recordedPrev += amount;
-    if (day < monthStart || day > today) continue;
-    const i = index(day);
-    recordedDays[i] = (recordedDays[i] ?? 0) + amount;
-    if (kind === "final") {
-      deliveryDays[i] = (deliveryDays[i] ?? 0) + amount;
-      addTo(deliveryJobs, r.job_id, amount);
-    } else if (kind === "advance") {
-      advanceDays[i] = (advanceDays[i] ?? 0) + amount;
-      addTo(advanceJobs, r.job_id, amount);
-    }
-  }
-
-  const paid = (m: Map<string, number>) =>
-    [...m].filter(([, amount]) => round2(amount) > 0).map(([job]) => job);
-  const deliveryPaid = paid(deliveryJobs);
-  const advancePaid = paid(advanceJobs);
   const sum = (xs: number[]) => round2(xs.reduce((a, v) => a + v, 0));
+  const byDate = new Map(month.days.map((d) => [d.business_date, d]));
+  const thisMonth = Array.from({ length: Number(today.slice(8, 10)) }, (_, i) =>
+    byDate.get(addDays(monthStart, i)),
+  );
+  const recordedDays = thisMonth.map((d) => round2(num(d?.received)));
+  const deliveryDays = thisMonth.map((d) => round2(num(d?.delivery)));
+  const advanceDays = thisMonth.map((d) => round2(num(d?.advance)));
   return {
     monthStart,
     today,
     prevStart,
     prevSameDay,
     recorded: sum(recordedDays),
-    tips: round2(tips),
-    recordedPrev: round2(recordedPrev),
-    recordedDays: recordedDays.map(round2),
+    tips: sum(thisMonth.map((d) => num(d?.tips))),
+    recordedPrev: sum(
+      month.days
+        .filter((d) => d.business_date >= prevStart && d.business_date <= prevSameDay)
+        .map((d) => num(d.received)),
+    ),
+    recordedDays,
     delivery: sum(deliveryDays),
-    deliveryDays: deliveryDays.map(round2),
-    deliveryOrders: deliveryPaid.length,
-    paidOrders: new Set([...deliveryPaid, ...advancePaid]).size,
+    deliveryDays,
+    deliveryOrders: month.delivery_orders,
+    paidOrders: month.paid_orders,
     advance: sum(advanceDays),
-    advanceDays: advanceDays.map(round2),
-    advanceOrders: advancePaid.length,
-    partial: Boolean(opts.partial),
+    advanceDays,
+    advanceOrders: month.advance_orders,
   };
 }
 

@@ -36,7 +36,6 @@ import {
 import { parseTimeOfDay } from "@/modules/jobs/model";
 import type { MoneyCharts } from "@/modules/money/charts";
 import { loadMoneyCharts } from "@/modules/money/server/charts";
-import { loadMoneySettings } from "@/modules/money/server/data";
 
 // Server actions for the money screens. Same design as the jobs actions (PR 5's one-call pattern):
 // each checks who is signed in and the shape of what the screen sent, then every change goes
@@ -162,20 +161,13 @@ export async function loadBalanceDue(
 
 /**
  * The money overview pictures for one branch or all the overview's branches (DL-2160). Same door
- * as the overview itself: "View all cash" is checked here, the branch list comes from the
- * overview's own read, and every payment row is read as the person under the table's row rules.
+ * as the overview itself: "View all cash" and the person's own branches, checked in the database.
  */
 export async function loadOverviewCharts(branchId: unknown): Promise<MoneyCharts | null> {
   if (branchId !== null && branchId !== undefined && !isUuid(branchId)) return null;
   const c = await ctx();
   if (!c || !can(c.me, "money.view_all_cash")) return null;
-  const overview = await c.db.rpc("money_cash_overview", { p_branch_id: null });
-  const branches = (overview.data as CashOverview | null)?.branches;
-  if (overview.error || !branches) return null;
-  const ids = branches.map((b) => b.id);
-  if (branchId && !ids.includes(branchId as string)) return null;
-  const settings = await loadMoneySettings(c.db, c.me.tenantId);
-  return loadMoneyCharts(c.db, branchId ? [branchId as string] : ids, settings.timeZone);
+  return loadMoneyCharts(c.db, (branchId as string | null | undefined) ?? null);
 }
 
 export async function loadDayClose(input: unknown): Promise<DayClosePreview | null> {

@@ -30,6 +30,11 @@ const securityHeaders = [
   },
 ];
 
+const REPORT_FILE_PARTS = [
+  "./src/modules/reports/files/fonts/*.ttf",
+  "./node_modules/harfbuzzjs/dist/*.wasm",
+];
+
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -39,6 +44,15 @@ const config: NextConfig = {
     NEXT_PUBLIC_BUILD_ID: buildId,
     // Error reports' environment: production, preview, staging or development (docs/sentry-setup.md).
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: reportEnvironment(process.env),
+  },
+  // The PDF writer's two helpers for scripts such as Malayalam and Arabic, and the letters
+  // themselves, are read from the disk of the server when a file needs them (DL-5843, DL-5844). They
+  // are named here so that they are there, and only for the runs that make files.
+  serverExternalPackages: ["harfbuzzjs", "bidi-js"],
+  outputFileTracingIncludes: {
+    "/api/cron/push": REPORT_FILE_PARTS,
+    "/reports/**": REPORT_FILE_PARTS,
+    "/today/**": REPORT_FILE_PARTS,
   },
   async headers() {
     // The Product Admin Console sends its own, stricter set (src/core/auth/console-address.ts).

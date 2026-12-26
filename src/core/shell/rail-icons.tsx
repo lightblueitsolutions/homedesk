@@ -1,5 +1,4 @@
 import {
-  Award,
   Banknote,
   BookUser,
   Calculator,
@@ -8,6 +7,7 @@ import {
   CalendarDays,
   ChartColumn,
   CircleAlert,
+  FileChartColumn,
   ClipboardList,
   CloudOff,
   Coins,
@@ -29,8 +29,6 @@ import {
   ScrollText,
   SquarePlus,
   Star,
-  Target,
-  Ticket,
   Trash2,
   Truck,
   Upload,
@@ -43,7 +41,6 @@ import { Icon, type IconName } from "@/core/ui";
 import { RAIL_ICON } from "@/core/nav/rail";
 
 const ICONS: Record<string, LucideIcon> = {
-  Award,
   Banknote,
   BookUser,
   Calculator,
@@ -52,6 +49,7 @@ const ICONS: Record<string, LucideIcon> = {
   CalendarDays,
   ChartColumn,
   CircleAlert,
+  FileChartColumn,
   ClipboardList,
   CloudOff,
   Coins,
@@ -73,8 +71,6 @@ const ICONS: Record<string, LucideIcon> = {
   ScrollText,
   SquarePlus,
   Star,
-  Target,
-  Ticket,
   Trash2,
   Truck,
   Upload,

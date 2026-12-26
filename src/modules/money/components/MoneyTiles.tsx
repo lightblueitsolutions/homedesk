@@ -56,31 +56,21 @@ export function MoneyTilesRow({
         label={t("money.tiles.recorded")}
         value={money(tiles.recorded)}
         note={
-          tiles.partial
-            ? t("money.tiles.partial")
-            : tiles.recordedPrev < 0
-              ? t("money.tiles.recordedPrevAmount", {
-                  month: prev,
-                  amount: money(tiles.recordedPrev),
-                })
-              : change === null
-                ? t("money.tiles.recordedNoPrev", { month: prev })
-                : change === 0
-                  ? t("money.tiles.recordedSame", { month: prev })
-                  : t(change > 0 ? "money.tiles.recordedUp" : "money.tiles.recordedDown", {
-                      percent: Math.abs(change),
-                      month: prev,
-                    })
+          tiles.recordedPrev < 0
+            ? t("money.tiles.recordedPrevAmount", {
+                month: prev,
+                amount: money(tiles.recordedPrev),
+              })
+            : change === null
+              ? t("money.tiles.recordedNoPrev", { month: prev })
+              : change === 0
+                ? t("money.tiles.recordedSame", { month: prev })
+                : t(change > 0 ? "money.tiles.recordedUp" : "money.tiles.recordedDown", {
+                    percent: Math.abs(change),
+                    month: prev,
+                  })
         }
-        tone={
-          tiles.partial
-            ? undefined
-            : change && change > 0
-              ? "up"
-              : change && change < 0
-                ? "down"
-                : undefined
-        }
+        tone={change && change > 0 ? "up" : change && change < 0 ? "down" : undefined}
         extra={tiles.tips ? t("money.tiles.tipsApart", { amount: money(tiles.tips) }) : undefined}
         viz={<Spark values={tiles.recordedDays} label={t("money.tiles.recordedTrend")} />}
       />,
@@ -94,11 +84,9 @@ export function MoneyTilesRow({
         label={t("money.tiles.delivery")}
         value={money(tiles.delivery)}
         note={
-          tiles.partial
-            ? t("money.tiles.partial")
-            : share === null
-              ? t("money.tiles.noOrders")
-              : t("money.tiles.deliveryShare", { percent: share })
+          share === null
+            ? t("money.tiles.noOrders")
+            : t("money.tiles.deliveryShare", { percent: share })
         }
         viz={<MiniBars values={tiles.deliveryDays} label={t("money.tiles.deliveryTrend")} />}
       />,
@@ -144,11 +132,7 @@ export function MoneyTilesRow({
         key="advance"
         label={t("money.tiles.advance")}
         value={money(tiles.advance)}
-        note={
-          tiles.partial
-            ? t("money.tiles.partial")
-            : t("money.tiles.advanceOrders", { count: tiles.advanceOrders })
-        }
+        note={t("money.tiles.advanceOrders", { count: tiles.advanceOrders })}
         viz={<MiniBars values={tiles.advanceDays} label={t("money.tiles.advanceTrend")} />}
       />,
     );
