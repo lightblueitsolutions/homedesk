@@ -43,7 +43,10 @@ export function withSupportFooter(text: string, support?: SupportFooter | null):
   })}`;
 }
 
-export type SendResult = { sent: true } | { sent: false; reason: "not_configured" | "failed" };
+export type SendResult =
+  | { sent: true }
+  /** `mayRetry`: every try was refused for now (too many requests, closed for a moment); it may go later. */
+  | { sent: false; reason: "not_configured" | "failed"; mayRetry?: boolean };
 
 export interface SendOptions {
   /** How long one try may take before it is given up (default 5 seconds). */
@@ -53,6 +56,11 @@ export interface SendOptions {
    * not stop a second copy: Zoho CPaaS has no one-time key (DL-6501).
    */
   reference?: string;
+  /**
+   * Never risk a second copy: stop at the first try that may have arrived (no answer, or a fault that
+   * does not say). For alerts, which the bell has anyway; a sign-in code keeps its second try.
+   */
+  oneCopy?: boolean;
   /** A short fixed word for the failure log, such as "sign_in_code" (never an address). */
   kind?: string;
 }
@@ -129,13 +137,18 @@ export async function sendEmail(
   }
   const timeoutMs = options.timeoutMs ?? 5_000;
   let last: Attempt = { ok: false, retry: false, status: null, code: null };
+  let refusedForNow = true;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     last = await zohoSend({ key, from }, message, timeoutMs, options.reference);
     if (last.ok) return { sent: true };
-    if (!last.retry) break;
+    refusedForNow &&= last.status === 429 || last.status === 503;
+    if (!last.retry || (options.oneCopy && !refusedForNow)) break;
   }
   logSendFailure(options.kind ?? "email", last);
-  return { sent: false, reason: "failed" };
+  // Only when no try can have arrived: Zoho cannot tell a second copy from the first.
+  return refusedForNow
+    ? { sent: false, reason: "failed", mayRetry: true }
+    : { sent: false, reason: "failed" };
 }
 
 /**

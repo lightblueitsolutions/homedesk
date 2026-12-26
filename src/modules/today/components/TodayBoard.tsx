@@ -53,15 +53,24 @@ const POLL_MS = 30_000;
 export function TodayBoard({
   initialBoard,
   branchId,
+  locations: open = initialBoard.branches,
   refresh,
   home,
 }: {
   initialBoard: Board;
   branchId: string | null;
+  /** Every location to choose from; a board of one location names only that one. */
+  locations?: Board["branches"];
   refresh: (input: { branchId: string | null }) => Promise<Board | null>;
   home?: HomeExtras;
 }) {
   const formats = useFormats();
+  // A closed location opened from an old link is still named, so the choice never reads "All" while
+  // the figures are one location's.
+  const closed = initialBoard.branches.filter(
+    (b) => b.id === branchId && !open.some((o) => o.id === b.id),
+  );
+  const locations = [...open, ...closed];
   // The branch shown. Changing it re-reads the board in place: the page keeps its scroll and only
   // the figures change (standard 8.1 section 25.6).
   const [branch, setBranch] = useState(branchId);
@@ -109,8 +118,9 @@ export function TodayBoard({
     branchRef.current = b;
     setBranch(b);
     // The address follows the choice (so a reload or a shared link shows the same branch) without
-    // a new page.
-    window.history.pushState(null, "", b ? `/?b=${b}` : "/");
+    // a new page. "All" is written as b=all, so it wins over a branch picked in the top bar
+    // (DL-3460).
+    window.history.pushState(null, "", `/?b=${b ?? "all"}`);
     setSwitching(true);
     try {
       await reload();
@@ -190,7 +200,7 @@ export function TodayBoard({
           actions={
             <div className="today-actions">
               {/* The branch choice sits with the buttons, as in the prototype (DL-2013). */}
-              {board.branches.length > 1 ? (
+              {locations.length > 1 ? (
                 <Select
                   className="today-branch"
                   aria-label={t("today.board.branch")}
@@ -198,7 +208,7 @@ export function TodayBoard({
                   onChange={(e) => void go(e.target.value || null)}
                   options={[
                     { value: "", label: t("today.board.allBranches") },
-                    ...board.branches.map((b) => ({ value: b.id, label: b.name })),
+                    ...locations.map((b) => ({ value: b.id, label: b.name })),
                   ]}
                 />
               ) : null}

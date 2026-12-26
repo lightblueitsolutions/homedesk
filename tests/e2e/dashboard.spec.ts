@@ -12,7 +12,9 @@ test.describe("Dashboard as the Owner", () => {
   }) => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
-    await expect(page.getByRole("option", { name: "All branches" })).toBeAttached();
+    await expect(
+      page.locator(":is(#main, #app-topbar-actions)").getByRole("option", { name: "All branches" }),
+    ).toBeAttached();
     // The demo company has a clinic and a collection centre: two types, never added up together.
     await expect(
       page.getByRole("heading", { name: "All Clinic branches", exact: true }),
@@ -50,7 +52,9 @@ test.describe("Dashboard as a branch manager", () => {
   test("sees one location at a time, without the all-locations view", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page.getByText("Services of the day")).toBeVisible();
-    await expect(page.getByRole("option", { name: "All branches" })).toHaveCount(0);
+    await expect(
+      page.locator(":is(#main, #app-topbar-actions)").getByRole("option", { name: "All branches" }),
+    ).toHaveCount(0);
   });
 
   test("cannot open dashboard access", async ({ page }) => {

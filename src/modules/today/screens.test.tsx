@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Toaster, toast } from "@/core/ui/toast";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { TodayBoard } from "./components/TodayBoard";
 import { DailySheetScreen } from "./components/DailySheetScreen";
 import type { Counts, DailySheet, TodayBoard as Board } from "./model";
@@ -206,6 +206,46 @@ describe("Today board", () => {
     render(<TodayBoard initialBoard={full} branchId={id(90)} refresh={vi.fn(async () => null)} />);
     expect(screen.queryByText("Show only")).toBeNull();
     expect(screen.getByRole("list", { name: "Open jobs in each stage" })).toBeTruthy();
+  });
+
+  it("keeps every location in the choice while the board shows one of them", async () => {
+    // The database names only the asked location in a board of one location.
+    const one = { ...full, branches: full.branches.slice(0, 1) };
+    const both = full.branches.map((b) => b.name);
+    const choice = () => screen.getByRole("combobox") as HTMLSelectElement;
+    const names = () => [...choice().options].map((o) => o.text).slice(1);
+
+    const picked = render(
+      <TodayBoard
+        initialBoard={one}
+        branchId={id(90)}
+        locations={full.branches}
+        refresh={vi.fn(async () => one)}
+      />,
+    );
+    expect(names()).toEqual(both);
+    picked.unmount();
+
+    // A closed location opened from an old link is not in the list of open ones, but is still named.
+    const old = render(
+      <TodayBoard
+        initialBoard={one}
+        branchId={id(90)}
+        locations={full.branches.slice(1)}
+        refresh={vi.fn(async () => one)}
+      />,
+    );
+    expect(choice().selectedOptions[0]!.text).toBe(both[0]);
+    expect(choice().options[0]!.value).toBe("");
+    old.unmount();
+
+    const refresh = vi.fn(async () => one);
+    show(full, refresh);
+    fireEvent.change(choice(), { target: { value: id(90) } });
+    await waitFor(() => expect(refresh).toHaveBeenCalledWith({ branchId: id(90) }));
+    expect(names()).toEqual(both);
+    fireEvent.change(choice(), { target: { value: "" } });
+    expect(window.location.search).toBe("?b=all");
   });
 
   it("lists who is out now with both live timers and a last-seen note for an old point", () => {

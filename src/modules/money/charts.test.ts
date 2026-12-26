@@ -123,6 +123,26 @@ describe("money overview pictures: the numbers", () => {
     expect(c.slices[0]!.percent).toBe(100);
   });
 
+  it("leaves out Pay Later, points and prepaid balance: no money came in (DL-5245)", () => {
+    const c = buildMoneyCharts(
+      [
+        row("2026-12-03", "later", 1000),
+        row("2026-12-04", "cash", 1000), // the same order's balance, paid
+        row("2026-12-04", "wallet", 300),
+      ],
+      [
+        { id: "later", name: "Credit", sort_order: 0, base_key: "pay_later" },
+        { id: "wallet", name: "Prepaid", sort_order: 1, base_key: "prepaid_balance" },
+        { id: "cash", name: "Cash", sort_order: 2, base_key: "cash" },
+      ],
+      "2026-12-04",
+    );
+    expect(c.total).toBe(1000);
+    expect(c.slices).toEqual([
+      expect.objectContaining({ key: "cash", amount: 1000, percent: 100, slot: 1 }),
+    ]);
+  });
+
   it("whole-number shares always add up to 100", () => {
     expect(wholePercents([1, 1, 1])).toEqual([34, 33, 33]);
     expect(wholePercents([0, 0])).toEqual([0, 0]);
