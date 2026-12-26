@@ -1,5 +1,9 @@
 # Change log
 
+## AI apps and money (26 Dec 2026)
+
+- An AI app connected to HomeDesk can never enter or change money, and never merge or remove a customer, whatever its person may do. These stay on the HomeDesk screen (DL-5257).
+
 ## Switching mobile sign-in on (26 Dec 2026)
 
 - A company can switch sign-in with a mobile number on only when each of its people has a number of their own that nobody uses for sign-in elsewhere. Until then the switch stays off and Sign-in Rules lists the company's own people who need another number (DL-5256).
