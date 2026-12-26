@@ -1,12 +1,12 @@
 "use client";
 import { keyed } from "@/core/idempotency/keyed";
+import type { Formats } from "@/core/regional/bound";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Badge, Button, Icon, PageHeader, SavedSignal, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatDate } from "@/modules/customers/components/format";
-import { formatMoney } from "@/modules/money/model";
 import {
   draftFromRule,
   emptyDraft,
@@ -40,9 +40,10 @@ export interface RulesActions {
 export function ruleSummary(
   r: Pick<RuleRow, "basis" | "flat_amount" | "percent" | "tier_measure">,
   currency: string,
+  formats: Formats,
 ) {
   if (r.basis === "flat_per_job")
-    return t("earnings.rules.summaryFlat", { amount: formatMoney(r.flat_amount, currency) });
+    return t("earnings.rules.summaryFlat", { amount: formats.money(r.flat_amount, currency) });
   if (r.basis === "percent_of_sales")
     return t("earnings.rules.summaryPercent", { percent: Number(r.percent) });
   return t("earnings.rules.summaryTiered", {
@@ -65,6 +66,7 @@ export function RulesScreen({
   currency: string;
   actions: RulesActions;
 }) {
+  const formats = useFormats();
   const [draft, setDraft] = useState<RuleDraft | null>(null);
   const [saved, setSaved] = useState(false);
   const { busy, errors, run } = useAction();
@@ -133,7 +135,7 @@ export function RulesScreen({
                 </button>
                 <span className="earn-muted">
                   {[
-                    ruleSummary(r, currency),
+                    ruleSummary(r, currency, formats),
                     t(`earnings.who.${r.who_earns}`),
                     r.workspace_names.join(", "),
                     r.is_all_branches
@@ -165,10 +167,10 @@ export function RulesScreen({
                   <span className="earn-muted">
                     {r.active_to
                       ? t("earnings.rules.fromTo", {
-                          from: formatDate(r.active_from, "UTC"),
-                          to: formatDate(r.active_to, "UTC"),
+                          from: formats.day(r.active_from),
+                          to: formats.day(r.active_to),
                         })
-                      : t("earnings.rules.from", { date: formatDate(r.active_from, "UTC") })}
+                      : t("earnings.rules.from", { date: formats.day(r.active_from) })}
                     {" · "}
                     {t("earnings.rules.lines", { count: r.line_count })}
                   </span>

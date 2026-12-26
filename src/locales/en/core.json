@@ -8,6 +8,11 @@
     "selectRow": "Select row",
     "some": "Some"
   },
+  "time": {
+    "days": "{n} d",
+    "hours": "{n} h",
+    "minutes": "{n} min"
+  },
   "table": {
     "empty": "Nothing here yet."
   },

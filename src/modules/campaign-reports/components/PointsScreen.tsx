@@ -1,8 +1,6 @@
 import { PageHeader, StatTile } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
-  formatMonth,
-  formatPoints,
   groupByType,
   type PointsBranchRow,
   type PointsMonthRow,
@@ -17,6 +15,7 @@ import {
   ReportTabs,
   type ReportColumn,
 } from "./ReportParts";
+import type { Formats } from "@/core/regional/bound";
 
 /**
  * Report 17: points issued, redeemed and expiring (DL-1490 to DL-1492). Figures only: no customer
@@ -25,9 +24,11 @@ import {
 export function PointsScreen({
   report,
   filters,
+  formats,
 }: {
   report: PointsReport;
   filters: ReportFilters;
+  formats: Formats;
 }) {
   const k = "campaignReports.points";
   const tot = report.totals;
@@ -45,58 +46,58 @@ export function PointsScreen({
       key: "issued",
       header: t(`${k}.byBranch.issued`),
       numeric: true,
-      cell: (r) => formatPoints(r.issued),
+      cell: (r) => formats.points(r.issued),
     },
     {
       key: "redeemed",
       header: t(`${k}.byBranch.redeemed`),
       numeric: true,
-      cell: (r) => formatPoints(r.redeemed),
+      cell: (r) => formats.points(r.redeemed),
     },
     {
       key: "expired",
       header: t(`${k}.byBranch.expired`),
       numeric: true,
-      cell: (r) => formatPoints(r.expired),
+      cell: (r) => formats.points(r.expired),
     },
     {
       key: "reversed",
       header: t(`${k}.byBranch.reversed`),
       numeric: true,
-      cell: (r) => formatPoints(r.reversed),
+      cell: (r) => formats.points(r.reversed),
     },
     {
       key: "balance",
       header: t(`${k}.byBranch.balance`),
       numeric: true,
-      cell: (r) => formatPoints(r.balance),
+      cell: (r) => formats.points(r.balance),
     },
   ];
   const monthCols: ReportColumn<PointsMonthRow>[] = [
-    { key: "month", header: t(`${k}.byMonth.month`), cell: (r) => formatMonth(r.month) },
+    { key: "month", header: t(`${k}.byMonth.month`), cell: (r) => formats.month(r.month) },
     {
       key: "issued",
       header: t(`${k}.byMonth.issued`),
       numeric: true,
-      cell: (r) => formatPoints(r.issued),
+      cell: (r) => formats.points(r.issued),
     },
     {
       key: "redeemed",
       header: t(`${k}.byMonth.redeemed`),
       numeric: true,
-      cell: (r) => formatPoints(r.redeemed),
+      cell: (r) => formats.points(r.redeemed),
     },
     {
       key: "expired",
       header: t(`${k}.byMonth.expired`),
       numeric: true,
-      cell: (r) => formatPoints(r.expired),
+      cell: (r) => formats.points(r.expired),
     },
     {
       key: "reversed",
       header: t(`${k}.byMonth.reversed`),
       numeric: true,
-      cell: (r) => formatPoints(r.reversed),
+      cell: (r) => formats.points(r.reversed),
     },
   ];
 
@@ -108,7 +109,7 @@ export function PointsScreen({
         actions={<DownloadButton report={report} filters={filters} reportKey="points" />}
         tabs={<ReportTabs current="points" filters={filters} />}
       />
-      <ReportFilterBar report={report} path="/reports/points" filters={filters} />
+      <ReportFilterBar report={report} path="/reports/points" filters={filters} formats={formats} />
 
       {!report.has_data ? (
         <EmptyState>{t(`${k}.empty`)}</EmptyState>
@@ -117,22 +118,22 @@ export function PointsScreen({
           <div className="cr-tiles">
             <StatTile
               label={t(`${k}.tiles.issued`)}
-              value={formatPoints(tot.issued)}
+              value={formats.points(tot.issued)}
               caption={t(`${k}.tileCaptions.issued`)}
             />
             <StatTile
               label={t(`${k}.tiles.redeemed`)}
-              value={formatPoints(tot.redeemed)}
+              value={formats.points(tot.redeemed)}
               caption={t(`${k}.tileCaptions.redeemed`)}
             />
             <StatTile
               label={t(`${k}.tiles.expired`)}
-              value={formatPoints(tot.expired)}
+              value={formats.points(tot.expired)}
               caption={t(`${k}.tileCaptions.expired`)}
             />
             <StatTile
               label={t(`${k}.tiles.balance`)}
-              value={formatPoints(tot.balance)}
+              value={formats.points(tot.balance)}
               caption={t(`${k}.tileCaptions.balance`)}
             />
           </div>
@@ -148,7 +149,7 @@ export function PointsScreen({
                   key={w}
                   label={t(`${k}.expiring.${w}`)}
                   value={t(`${k}.expiring.points`, {
-                    points: formatPoints(report.expiring[w].points),
+                    points: formats.points(report.expiring[w].points),
                   })}
                   caption={t(`${k}.expiring.customers`, { count: report.expiring[w].customers })}
                 />
@@ -163,16 +164,16 @@ export function PointsScreen({
                   {t(`${k}.kinds.title`)}
                 </h2>
                 <dl className="cr-facts">
-                  <Fact label={t(`${k}.kinds.earned`)} value={formatPoints(tot.earned)} />
-                  <Fact label={t(`${k}.kinds.advance`)} value={formatPoints(tot.advance)} />
-                  <Fact label={t(`${k}.kinds.referral`)} value={formatPoints(tot.referral)} />
+                  <Fact label={t(`${k}.kinds.earned`)} value={formats.points(tot.earned)} />
+                  <Fact label={t(`${k}.kinds.advance`)} value={formats.points(tot.advance)} />
+                  <Fact label={t(`${k}.kinds.referral`)} value={formats.points(tot.referral)} />
                   <Fact
                     label={t(`${k}.kinds.compensation`)}
-                    value={formatPoints(tot.compensation)}
+                    value={formats.points(tot.compensation)}
                   />
                   <Fact
                     label={t(`${k}.kinds.addedByCorrection`)}
-                    value={formatPoints(tot.added_by_correction)}
+                    value={formats.points(tot.added_by_correction)}
                   />
                 </dl>
               </section>
@@ -181,10 +182,10 @@ export function PointsScreen({
                   {t(`${k}.taken.title`)}
                 </h2>
                 <dl className="cr-facts">
-                  <Fact label={t(`${k}.tiles.redeemed`)} value={formatPoints(tot.redeemed)} />
-                  <Fact label={t(`${k}.tiles.expired`)} value={formatPoints(tot.expired)} />
-                  <Fact label={t(`${k}.taken.reversed`)} value={formatPoints(tot.reversed)} />
-                  <Fact label={t(`${k}.taken.takenBack`)} value={formatPoints(tot.taken_back)} />
+                  <Fact label={t(`${k}.tiles.redeemed`)} value={formats.points(tot.redeemed)} />
+                  <Fact label={t(`${k}.tiles.expired`)} value={formats.points(tot.expired)} />
+                  <Fact label={t(`${k}.taken.reversed`)} value={formats.points(tot.reversed)} />
+                  <Fact label={t(`${k}.taken.takenBack`)} value={formats.points(tot.taken_back)} />
                 </dl>
               </section>
             </div>

@@ -4,9 +4,7 @@ import { useMemo, useState } from "react";
 import { ActionButton, Badge, Button, Dialog, Icon, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDateTime } from "@/modules/customers/components/format";
 import {
-  formatMoney,
   parseAmount,
   payLaterCheck,
   type DriverLimitInfo,
@@ -18,6 +16,7 @@ import {
 } from "../model";
 import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
 import { PaymentChoice } from "./CollectDialog";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Done = MoneyResult<unknown>;
 
@@ -102,7 +101,6 @@ type Open =
 export function PaymentPanel({
   panel,
   currency,
-  timeZone,
   actions,
   payment = null,
   choiceNotSaved = false,
@@ -110,7 +108,6 @@ export function PaymentPanel({
 }: {
   panel: JobPanel;
   currency: string;
-  timeZone: string;
   actions: PaymentPanelActions;
   /**
    * How this order is paid (DL-850 to DL-858). When given, the final payment is no longer offered
@@ -122,10 +119,11 @@ export function PaymentPanel({
   /** Free delivery covers this bill (Phase 3 section 8.1): the delivery fee is off and locked. */
   freeDelivery?: boolean;
 }) {
+  const formats = useFormats();
   const [open, setOpen] = useState<Open>(null);
   const choice = useAction();
   const [choiceFixed, setChoiceFixed] = useState(false);
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
   const { totals, can } = panel;
   const ended = panel.job_status === "cancelled" || panel.job_status === "completed";
   const live = panel.jobs.some((j) => !j.is_cancelled);
@@ -290,7 +288,7 @@ export function PaymentPanel({
                   </span>
                 </div>
                 <p className="money-muted">
-                  {[r.created_by_name, formatDateTime(r.created_at, timeZone), r.reason]
+                  {[r.created_by_name, formats.dateTime(r.created_at), r.reason]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
@@ -370,7 +368,7 @@ export function PaymentPanel({
                       : p.is_driver
                         ? t("money.panel.byDriver", { name: p.collected_by_name ?? "" })
                         : t("money.panel.byField", { name: p.collected_by_name ?? "" }),
-                    formatDateTime(p.created_at, timeZone),
+                    formats.dateTime(p.created_at),
                     p.reference,
                     p.reason,
                   ]

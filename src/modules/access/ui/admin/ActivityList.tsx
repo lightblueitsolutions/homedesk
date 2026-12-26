@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { t } from "@/core/i18n";
-import { formatClockTime, formatShortDate } from "@/core/dates";
 import { changedFields, splitAction } from "../../admin-model";
 import { labelOr, viaAiText } from "../../activity-model";
 import type { LogRow } from "../../server/admin-data";
+import type { Formats } from "@/core/regional/bound";
 
 /** Where a log row's record opens, when HomeDesk has a screen for it. */
 function recordHref(type: string, id: string | null): string | null {
@@ -33,12 +33,12 @@ export function ActivityList({
   rows,
   nameOf,
   branchOf,
-  timeZone,
+  formats,
 }: {
   rows: LogRow[];
   nameOf: Map<string, string>;
   branchOf: Map<string, string>;
-  timeZone: string;
+  formats: Formats;
 }) {
   if (rows.length === 0) return <p className="app-empty">{t("access.admin.activity.empty")}</p>;
   return (
@@ -64,9 +64,7 @@ export function ActivityList({
                 {labelOr("access.admin.activity.verbs", a.verb)}
               </strong>
               <span>{who}</span>
-              <span className="adm-muted">
-                {`${formatShortDate(at, timeZone)}, ${formatClockTime(at, timeZone)}`}
-              </span>
+              <span className="adm-muted">{formats.dateTime(at, { seconds: true })}</span>
               {branch ? <span className="adm-muted">{branch}</span> : null}
               {r.ip_address ? (
                 <span className="adm-muted">

@@ -4,6 +4,7 @@ import {
   isStale,
   keepThroughSignOut,
   offlineCan,
+  packFormats,
   paymentCheck,
   paymentKind,
   reasonKey,
@@ -201,5 +202,20 @@ describe("wording", () => {
     expect(reasonKey("job_ended")).toBe("offline.reasons.job_ended");
     expect(reasonKey("refused_23514")).toBe("offline.reasons.other");
     expect(cleanAmount("1,250.5")).toBe("1250.5");
+  });
+});
+
+describe("formats saved with the jobs", () => {
+  it("uses the company's own, or only the time zone and currency of an older pack", () => {
+    const own = { ...packFormats(null), dateFormat: "MM/DD/YYYY" as const };
+    const pack = {
+      enabled: true,
+      staff_id: "s",
+      tenant_id: "t",
+      time_zone: "Asia/Dubai",
+      currency: "AED",
+    };
+    expect(packFormats({ ...pack, formats: own })).toEqual(own);
+    expect(packFormats(pack)).toMatchObject({ timeZone: "Asia/Dubai", currencyCode: "AED" });
   });
 });

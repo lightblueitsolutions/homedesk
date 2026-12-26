@@ -316,7 +316,7 @@ select is(pg_temp.submit((select t from s2), (select r from base) || jsonb_build
 create temp table r2 as select pg_temp.submit((select t from s2), (select r from base) || jsonb_build_object('request_key', gen_random_uuid(),
   'name', 'Ravi Slot', 'slot_starts_at', (select d -> 'slots' -> 0 ->> 'starts_at' from sl),
   'new_address', jsonb_build_object('address_text', '4 Lake Road', 'pin_code', '682001'))) as d;
-select is((select d ->> 'slot' from r2), '09:00 to 10:00', 'the slot is booked');
+select is((select d ->> 'slot' from r2), '9:00 AM to 10:00 AM', 'the slot is booked');
 select is((select jsonb_array_length(public.booking_slots((select t from s2), (select ws_id from k), app.tenant_today(:tenant_a) + 1) -> 'slots')), 2,
           'a full slot is hidden');
 select is(pg_temp.submit((select t from s2), (select r from base) || jsonb_build_object('request_key', gen_random_uuid(),
@@ -327,7 +327,7 @@ select is((select count(*)::int from public.jobs where tenant_id = :tenant_a and
            (select id from public.customers where tenant_id = :tenant_a and mobile = '+919855555555')), 1,
           'the refused request left no job behind');
 select is((select requested_window from public.jobs where tenant_id = :tenant_a and job_number = (select d ->> 'job_number' from r2)),
-          '09:00 to 10:00', 'the job carries the slot as its time window');
+          '9:00 AM to 10:00 AM', 'the job carries the slot as its time window');
 create temp table j2 as select id, branch_id from public.jobs where tenant_id = :tenant_a and job_number = (select d ->> 'job_number' from r2);
 select is(pg_temp.val_as(:a_manager, format('select public.appointments_calendar(%L, %L, %L, 2) -> 1 -> ''slots'' -> 0 ->> ''booked''',
           (select branch_id from k), (select ws_id from k), app.tenant_today(:tenant_a))), '1', 'the calendar shows the booked slot');
@@ -367,9 +367,9 @@ select is(pg_temp.submit((select t from s2), (select r from base) || jsonb_build
 select is(pg_temp.door(:a_owner, 'save_appointments', jsonb_build_object('branch_id', (select branch_id from k),
           'workspace_id', (select ws_id from k), 'is_slots_on', true, 'slot_minutes', 30, 'jobs_per_slot', 1, 'booking_ahead_days', 7)),
           'ok', 'the Owner changes to 30-minute slots');
-select is((select array_agg(substring(x ->> 'label' from 1 for 5) order by x ->> 'starts_at')
+select is((select array_agg(split_part(x ->> 'label', ' to ', 1) order by x ->> 'starts_at')
            from jsonb_array_elements(public.booking_slots((select t from s2), (select ws_id from k), app.tenant_today(:tenant_a) + 1) -> 'slots') x),
-          array['09:00', '09:30', '10:00', '10:30'], 'both 30-minute halves of the booked hour are full');
+          array['9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM'], 'both 30-minute halves of the booked hour are full');
 
 -- S3: the slot-settings helper gives a signed-in user nothing of another company.
 select is(pg_temp.val_as(:b_owner, format('select (app.booking_slot_settings(%L, %L, %L)).id::text',

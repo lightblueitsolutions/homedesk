@@ -6,7 +6,6 @@ import { Badge, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { can } from "@/core/auth/access";
 import { isUuid } from "@/core/auth/route";
-import { formatClockTime, formatShortDate } from "@/core/dates";
 import {
   loadBranches,
   loadRoleAreas,
@@ -34,6 +33,7 @@ import {
   saveStaffTwoFactor,
 } from "@/modules/access/server/two-factor-actions";
 import "@/modules/access/ui/admin/admin.css";
+import { getFormats } from "@/core/regional/server";
 
 export const metadata: Metadata = {
   title: `${t("access.admin.staff.detailTitle")} · ${t("shell.product.name")}`,
@@ -51,12 +51,13 @@ export default async function StaffDetailPage({
   const { id } = await params;
   const { added, limits } = await searchParams;
   if (!isUuid(id)) notFound();
-  const [staff, roles, branches, names, basics, roleAreas, exclusions] = await Promise.all([
+  const [staff, roles, branches, names, basics, formats, roleAreas, exclusions] = await Promise.all([
     loadStaffDetail(id),
     loadRoles(),
     loadBranches(),
     loadStaffNames(),
     loadTenantBasics(me.tenantId),
+    getFormats(me.tenantId),
     loadRoleAreas(),
     loadStaffExclusions(id),
   ]);
@@ -82,10 +83,7 @@ export default async function StaffDetailPage({
           : null,
       ].filter(Boolean) as Action[]);
   const branchName = new Map(branches.map((b) => [b.id, b.name]));
-  const when = (iso: string | null) =>
-    iso
-      ? `${formatShortDate(new Date(iso), basics.timeZone)}, ${formatClockTime(new Date(iso), basics.timeZone)}`
-      : "-";
+  const when = (iso: string | null) => formats.dateTime(iso) || "-";
   const sk = statusKey(staff);
   const photo =
     manageable && !isSelf

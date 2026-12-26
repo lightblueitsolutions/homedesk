@@ -7162,6 +7162,13 @@ Decision: Both screens asked the database for a workspace column that does not e
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(staff)/settings/loyalty/page.tsx, tests/e2e/database-columns.spec.ts, tests/acceptance/vouchers.spec.ts · Supersedes: none
 
+## DL-5409 · 26 Dec 2026
+
+Question: A company can make an own detail that holds a photo, but no screen could fill it, so an order that needed one was stuck. How is it filled?
+Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. The database already had the rules; nothing there changed.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/CustomField.tsx, src/modules/jobs/direct-upload.ts · Supersedes: none
+
 ## DL-5407 · 26 Dec 2026
 
 Question: The delivery slip printed a raw code for orders whose location came by a location link, gave no directions code although the point was known, and kept the first map link after the office corrected the point. Where does the slip send the driver?
@@ -7309,6 +7316,13 @@ Decision: Each workspace gets a switch, "Hold dispatch until the advance is paid
 Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 30)
 Tier: C (money) · Card: TC-P17M1-03 · Affects: workspaces, jobs stage moves, Settings, Workspaces · Supersedes: DL-859 (when the switch is on)
 
+## DL-5380 · 25 Dec 2026
+
+Question: A company picks how dates, times, numbers and amounts are written, but screens, messages and downloads ignored the choice (audit FEAT-01). What follows it, and how is it kept that way?
+Decision: Everything a company or its customers read follows the company's choice. A page, message, report or customer link about one branch's record (an order, a lead, a complaint) uses that branch's own format where it has one; lists across branches use the company's, and so do appointment times and the booking page, because one calendar shows every branch. The phone's offline copy uses the company's too, because one copy holds orders of several branches. Screens take their formats from one place (useFormats in the browser, getFormats on the server, src/core/regional); each layout supplies them, so a screen never chooses a format itself. The booking, rating, wallet and first-sign-in pages, which nobody signs in to, find theirs from their own link code (public.link_regional, server only; it answers with the regional settings behind the formats and nothing about people, orders or the company's name). Messages, alerts and appointment times that the database writes use the same rules (app.fmt_date, fmt_time, fmt_number, fmt_money, migration 20261227000500), so a text and the screen beside it agree. The offline pack carries the formats with it. Texts already written stay as they were. Downloads use the company's date and time too; amounts in a spreadsheet file stay plain numbers so they can be added up. Our own platform console keeps one fixed style, because it shows many companies at once. "End of day" for a free delivery offer is now the end of the company's day, not of the visitor's computer. The activity log, sign-in list and AI activity show seconds, because they are read to see what came first. A test (tests/unit/display-formats.test.ts) fails when a screen formats a date or amount by itself, or when a page made on the server asks for formats the browser way; the few files still to change are named in display-formats.waiting.json, a list that may only get shorter.
+Decided by: Builder (audit FEAT-01; standard 4.1 step 4)
+Tier: C (database) · Card: TC-P17M1-07 · Affects: every staff and customer screen, message texts, alerts, appointments, downloads, offline pack · Supersedes: none
+
 ## DL-5502 · 26 Dec 2026
 
 Question: The Product Admin Console's address (product.admin.console.<domain>) is being connected before the console is built. What does it show until then?
@@ -7322,3 +7336,10 @@ Question: The browser check "new lead: ... typed early are saved" failed now and
 Decision: The product. What a person types before a page's code is running is handed over to the form by a keeper (DL-3000). React takes over a form bit by bit and finishes it in one step at the end; the keeper handed the text over as soon as one box was marked, half way. React then lost the text and emptied the other boxes. Measured on a slowed-down processor, the old code lost at least one box in 18 of 28 page loads and the new code in none of 28. The keeper now waits until React has finished with that part of the page, using the same two marks React checks itself. It keeps its own copy of what was typed, because any redraw in between empties the box. At the start of any press, key or send, before a button acts, it makes React finish that part there and then and hands the text over. A change React has already reported itself is not reported again. A held form waits while a finger or mouse button is down (5 seconds at most), so pressing Save sends it once, and the 30 second wait for React counts from when the page's code starts, not from when the person typed. A unit test fails if a later React stops using those two marks. If the page's code never arrives, or takes more than 30 seconds after starting, the text stays in the box but is not handed over. The Quick Entry test on /settings is a different case: Settings sends the person on to its first screen with a page load, so that test now waits for that screen.
 Decided by: Builder
 Tier: B; the unit test counter in scripts/ now names failed tests, which the check counts as Tier C · Card: TC-P23M0-02 · Affects: src/core/ui/early-input.ts, scripts/check-tests-ran.mjs, tests/e2e/top-quick-entry.spec.ts · Supersedes: none
+
+## DL-5410 · 26 Dec 2026
+
+Question: Orders, the board, New entry, leads, Today and the field pages printed dates and times by hand, each in its own way, and a length of time could read "335 h 21 min". What is the one way?
+Decision: These screens print through the shared company formats (DL-5380). A length of time shows its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". A time of day without a date follows the company's clock. A page about one order or one lead, and the daily job sheet, print in the formats of the record's own branch where that branch has its own. Seconds stay only on the running clocks and on "updated at" of Today. Working out a calendar day in a time zone has one home, src/core/regional/days.ts. The live timers keep their own form, because they tick.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none

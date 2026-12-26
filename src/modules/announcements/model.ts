@@ -174,18 +174,3 @@ export function audienceWords(a: Pick<SentAnnouncement, "branchCount" | "roleCou
   if (a.branchCount === 0) return { key: "announcements.audience.roles", vars };
   return { key: "announcements.audience.both", vars };
 }
-
-/** The local date-time text a date-time field holds ("2026-11-24T09:30") of this moment in a time zone. */
-export function localInputValue(date: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
-}

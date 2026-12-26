@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DeliverySlip, type SlipData } from "./components/DeliverySlip";
 import { FirstEntryForm, type EntryPayload } from "./components/FirstEntryForm";
 import { slipMapLink } from "@/modules/locate/model";
+import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
 import { LOCATION_KINDS, formatDialNumber, slipPayment, telHref } from "./model";
 import { qrPath } from "./lib/qr";
 
@@ -10,6 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
 }));
 
+const formats = bindFormats(FALLBACK_REGIONAL);
 describe("slip helpers", () => {
   it("says paid, collect with the balance, amount not entered, or amount not shown", () => {
     expect(slipPayment(null)).toEqual({ kind: "hidden" });
@@ -60,12 +62,11 @@ const base: SlipData = {
   driver: { kind: "external", name: "Auto Raju" },
   appUrl: "https://example.test/field/jobs/1",
   printedAt: new Date("2026-11-23T10:00:00Z"),
-  timeZone: "Asia/Kolkata",
 };
 
 describe("delivery slip", () => {
   it("gives an external driver everything on paper, with a directions code and no app code", () => {
-    render(<DeliverySlip s={base} />);
+    render(<DeliverySlip formats={formats} s={base} />);
     const slip = screen.getByRole("article");
     expect(slip.textContent).toContain("PD-000123");
     expect(slip.textContent).toContain("Amina");
@@ -82,6 +83,7 @@ describe("delivery slip", () => {
   it("for a HomeDesk driver: paid, the route is in the app, and a code to open the job", () => {
     render(
       <DeliverySlip
+        formats={formats}
         s={{
           ...base,
           payment: { kind: "paid", total: 540 },
@@ -98,7 +100,12 @@ describe("delivery slip", () => {
   });
 
   it("marks a location sent on WhatsApp differently, with a code to call the customer", () => {
-    render(<DeliverySlip s={{ ...base, locationKind: "whatsapp", locationLink: null }} />);
+    render(
+      <DeliverySlip
+        formats={formats}
+        s={{ ...base, locationKind: "whatsapp", locationLink: null }}
+      />,
+    );
     const slip = screen.getByRole("article");
     expect(slip.textContent).toContain("Will send on WhatsApp");
     expect(slip.textContent).toContain("Call before leaving");
@@ -106,14 +113,19 @@ describe("delivery slip", () => {
   });
 
   it("sends the driver to the exact point once it is known, however the location first came", () => {
-    render(<DeliverySlip s={{ ...base, locationKind: "location_link" }} />);
+    render(<DeliverySlip formats={formats} s={{ ...base, locationKind: "location_link" }} />);
     const slip = screen.getByRole("article");
     expect(slip.textContent).toContain("LocationExact point saved: scan the code for directions.");
     expect(screen.getByRole("img", { name: "Scan for directions" })).toBeTruthy();
   });
 
   it("explains a location link that the customer has not used yet", () => {
-    render(<DeliverySlip s={{ ...base, locationKind: "location_link", locationLink: null }} />);
+    render(
+      <DeliverySlip
+        formats={formats}
+        s={{ ...base, locationKind: "location_link", locationLink: null }}
+      />,
+    );
     const slip = screen.getByRole("article");
     expect(slip.textContent).toContain("was sent a link to share the location");
     expect(slip.textContent).not.toContain("jobs.slip");
@@ -126,7 +138,7 @@ describe("delivery slip", () => {
         for (const contactShared of [true, false])
           for (const driver of [base.driver, { kind: "app" as const, name: "F" }, null]) {
             const s = { ...base, locationKind, locationLink, contactShared, driver };
-            const { container, unmount } = render(<DeliverySlip s={s} />);
+            const { container, unmount } = render(<DeliverySlip formats={formats} s={s} />);
             expect(container.textContent).not.toMatch(/jobs\.|loc_/);
             unmount();
           }
@@ -144,6 +156,7 @@ describe("delivery slip", () => {
   it("leaves the customer's number off when the company switched contact sharing off", () => {
     render(
       <DeliverySlip
+        formats={formats}
         s={{ ...base, contactShared: false, locationKind: "whatsapp", locationLink: null }}
       />,
     );

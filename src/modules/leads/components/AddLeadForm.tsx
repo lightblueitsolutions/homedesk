@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ActionButton, Button, Card, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { zonedToIso } from "@/core/regional/days";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
 import { isCompleteMobile, normalisePhone } from "@/modules/customers/lib/phone";
 import {
   LEAD_SOURCES,
-  zonedToIso,
   type LeadsErrorKey,
   type LeadsResult,
   type LeadSource,

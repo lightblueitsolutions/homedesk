@@ -2,6 +2,10 @@
 // shapes, checks and wording keys, shared by the phone (queue, offline screen) and the server
 // route. Every rule is checked again by the database when a change arrives.
 
+import { FALLBACK_REGIONAL } from "@/core/regional/bound";
+import { dayIn } from "@/core/regional/days";
+import type { RegionalSettings } from "@/core/regional/formats";
+
 /** What a change may be, offline. Nothing else is ever queued (section 15 "Not allowed offline"). */
 export const OFFLINE_KINDS = ["start", "complete", "note", "payment", "photo"] as const;
 export type OfflineKind = (typeof OFFLINE_KINDS)[number];
@@ -105,6 +109,8 @@ export interface OfflinePack {
   server_time?: string;
   time_zone?: string;
   currency?: string;
+  /** How the company writes dates, times and amounts (added by the app's own route). */
+  formats?: RegionalSettings;
   country_code?: string;
   modes?: Array<{ id: string; name: string; is_cash_like: boolean }>;
   jobs?: OfflineJob[];
@@ -127,6 +133,14 @@ export function cleanAmount(v: string): string | null {
   return s;
 }
 
+/** The formats saved with the jobs. A pack saved before they were added has only the time zone. */
+export const packFormats = (pack: OfflinePack | null | undefined): RegionalSettings =>
+  pack?.formats ?? {
+    ...FALLBACK_REGIONAL,
+    timeZone: pack?.time_zone ?? FALLBACK_REGIONAL.timeZone,
+    currencyCode: pack?.currency ?? FALLBACK_REGIONAL.currencyCode,
+  };
+
 /** Hours after which the saved jobs are shown as out of date (DL-1577). */
 export const STALE_AFTER_HOURS = 12;
 
@@ -136,8 +150,7 @@ export function isStale(savedAt: string | undefined, now: Date, timeZone: string
   const saved = new Date(savedAt);
   if (Number.isNaN(saved.getTime())) return true;
   if (now.getTime() - saved.getTime() > STALE_AFTER_HOURS * 3_600_000) return true;
-  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone });
-  return day(saved) !== day(now);
+  return dayIn(timeZone, saved) !== dayIn(timeZone, now);
 }
 
 /**
