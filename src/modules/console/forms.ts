@@ -12,6 +12,8 @@ export interface Field {
   hint?: string;
   optional?: boolean;
   max?: number;
+  /** The first and the last day a date box takes. */
+  days?: readonly [string, string];
   inputmode?: "numeric" | "decimal";
   autocomplete?: string;
 }

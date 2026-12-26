@@ -3,7 +3,7 @@
 -- entry. Cards TC-P24M12-05, -09, -10.
 begin;
 \ir _fixtures.psql
-select plan(193);
+select plan(197);
 
 create function pg_temp.h(p text) returns text language sql as $$ select encode(extensions.digest(p, 'sha256'), 'hex') $$;
 create function pg_temp.r(p_what text, p_args jsonb default '{}', p_token text default 'tok') returns jsonb language sql as $$
@@ -203,6 +203,8 @@ from (values ('paid_on', '20260-12-01'), ('paid_on', '1999-12-31'), ('period_to'
              ('amount', 'NaN'), ('amount', 'Infinity'), ('amount', '1e3'), ('amount', '-5')) x(k, v);
 select is(pg_temp.d('set_plan', jsonb_build_object('plan_key', 'growth', k, v)), 'invalid', 'a plan''s ' || k || ' ' || v || ' is refused')
 from (values ('monthly_price', 'NaN'), ('yearly_price', 'Infinity'), ('extra_branch_monthly_price', '1e2'), ('extra_branch_yearly_price', '-1')) x(k, v);
+select is(pg_temp.pay('{"amount": "10.505"}'), 'decimals', 'an amount with 3 decimals is refused, not rounded');
+select is(pg_temp.d('set_sms_price', jsonb_build_object('price', '0.1875', 'request_key', gen_random_uuid()), :'org_a'), 'decimals', 'and so is a price');
 select is(pg_temp.d('set_sms_price', jsonb_build_object('price', 'NaN', 'request_key', gen_random_uuid()), :'org_a'), 'invalid', 'nor an SMS price that is not a number');
 select is(pg_temp.d('onboard', jsonb_build_object('request_key', gen_random_uuid(), 'legal_name', 'Far Future Ltd', 'currency_code', 'INR', 'time_zone', 'Asia/Kolkata', 'phone_country_code', '+91',
   'plan_key', 'growth', 'billing_cycle', 'yearly', 'allowed_branches', 2, 'paid_until', '20270-01-01', 'owner_name', 'Some One', 'owner_mobile', '9876500097', 'owner_email', 'far@test.invalid')),
@@ -231,6 +233,9 @@ select is(pg_temp.last('console.sms.add_template'), '{"event_key": "rating_link"
 select is(pg_temp.d('save_settings', '{"display_name": "Test Name A", "legal_name": "Test Legal A", "currency_code": "INR", "time_zone": "Asia/Dubai", "phone_country_code": "+91", "sign_in_method": "password", "idle_sign_out_minutes": 180, "is_own_password_change_allowed": true}', :'org_a'), 'ok', 'two settings changed');
 select is(pg_temp.last('console.company.settings_saved'), '{"time_zone": "Asia/Dubai", "idle_sign_out_minutes": 180}'::jsonb, 'the log has those two and no other');
 select is((select old_values from public.platform_activity_log where action = 'console.company.settings_saved' order by created_at desc limit 1), '{"time_zone": "Asia/Kolkata", "idle_sign_out_minutes": 120}'::jsonb, 'and keeps what they were');
+update public.tenant_settings set currency_code = 'XAF', phone_country_code = '+237' where tenant_id = :tenant_a;
+select is(pg_temp.d('save_settings', '{"display_name": "Test Name A", "legal_name": "Test Legal A", "currency_code": "XAF", "time_zone": "Asia/Dubai", "phone_country_code": "+237", "sign_in_method": "password", "idle_sign_out_minutes": 200, "is_own_password_change_allowed": true}', :'org_a'), 'ok', 'a currency and phone code that are on no list may stay');
+select is(pg_temp.d('save_settings', '{"display_name": "Test Name A", "legal_name": "Test Legal A", "currency_code": "INR", "time_zone": "Asia/Dubai", "phone_country_code": "+91", "sign_in_method": "password", "idle_sign_out_minutes": 180, "is_own_password_change_allowed": true}', :'org_a'), 'ok', 'or be changed to one that is');
 update public.plans set name = 'Growth', monthly_price = 10, yearly_price = 100 where plan_key = 'growth';
 select is(pg_temp.d('set_plan', (select jsonb_build_object('plan_key', 'growth', 'name', 'Growth', 'is_active', true, 'branches_included', '5', 'monthly_price', '12.5', 'yearly_price', null,
   'modules', (select jsonb_object_agg(pm.module_key, pm.is_on <> (pm.module_key = 'leads')) from public.plan_modules pm join public.plans p on p.id = pm.plan_id where p.plan_key = 'growth')))), 'ok', 'a plan edited with its whole form');

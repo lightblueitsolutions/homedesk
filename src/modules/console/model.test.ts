@@ -17,6 +17,12 @@ describe("console dates and terms (standard 8.1 §24.6)", () => {
     expect(dayText(null)).toBeNull();
   });
 
+  it("shows a day it cannot read as it is, and never fails", () => {
+    expect(dayText("infinity")).toBe("infinity");
+    expect(dayText("20260-12-01")).toBe("20260-12-01");
+    expect(momentText("infinity")).toBe("infinity");
+  });
+
   it.each([
     ["2026-04-01", "2027-03-31", { months: 12 }],
     ["2026-01-31", "2026-02-27", { days: 28 }],

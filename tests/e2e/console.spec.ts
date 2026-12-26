@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { request } from "node:http";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newVisitor, signIn, testPassword } from "./people";
@@ -78,6 +81,14 @@ async function setUp(email: string) {
   expect(link.startsWith(`${CONSOLE}/set-up#`)).toBe(true);
   await page.goto(link);
   await page.getByRole("button", { name: "Start" }).click();
+  // Start works once: another browser with the same link gets nothing (the rest is done here).
+  const other = await context.browser()!.newContext({ baseURL: CONSOLE });
+  await fromNewAddress(other);
+  const late = await other.newPage();
+  await late.goto(link);
+  await late.getByRole("button", { name: "Start" }).click();
+  await expect(late.locator("main")).toContainText("This link does not work");
+  await other.close();
   await expect(
     page.getByRole("heading", { name: "1. Connect your authenticator app" }),
   ).toBeVisible();
@@ -219,7 +230,11 @@ const mobile = `98${String(Date.now()).slice(-8)}`;
 const owner = `owner-${Date.now()}@example.invalid`;
 let org = "";
 
-/** Fills one form of the page by its labels, sends it and waits for the answer. */
+/**
+ * Fills one form of the page by its labels, sends it and waits for the answer. It first makes the
+ * second step fresh, so nothing sent through here proves the 5-minute rule: the test of that rule
+ * and the database tests do.
+ */
 async function send(
   title: string,
   boxes: Record<string, string>,
@@ -270,6 +285,9 @@ test("creates a company, with a one-time link for its Super Admin", async () => 
     new RegExp(`wa\\.me/91${mobile}\\?`),
   );
   expect((await page.request.get(link)).status()).toBe(200);
+  // Their User ID is there to hand over with the link.
+  const id = sql(`select user_number from public.staff_profiles where email = '${owner}'`);
+  await expect(page.locator("main")).toContainText(`Their User ID: ${id}`);
   await page.getByRole("link", { name: "Open the company" }).click();
   org = at(page).split("/")[2]!;
   await expect(page.locator("main")).toContainText("Growth");
@@ -289,6 +307,69 @@ test("creates a company, with a one-time link for its Super Admin", async () => 
     },
     "This email already belongs to someone in HomeDesk",
   );
+});
+
+test("a person's User ID is on their own profile and on the staff page", async () => {
+  const id = sql(
+    "select s.id || '|' || s.user_number from public.staff_profiles s where s.username = 'demo.owner'",
+  ).split("|");
+  const visitor = await signIn(COMPANY, "demo.owner");
+  for (const path of ["/me", `/staff/${id[0]}`]) {
+    const text = await (await visitor.get(path)).text();
+    expect([path, text.includes("User ID"), text.includes(id[1]!)]).toEqual([path, true, true]);
+  }
+  await visitor.dispose();
+});
+
+test("no file a visitor's browser can fetch holds the console's words or address", async () => {
+  const words = JSON.parse(readFileSync("src/locales/en/console.json", "utf8")) as {
+    signIn: { appHint: string };
+    support: { intro: string };
+  };
+  const files = execFileSync("find", [".next/static", "-type", "f", "-name", "*.js"], {
+    encoding: "utf8",
+  })
+    .trim()
+    .split("\n");
+  expect(files.length).toBeGreaterThan(20);
+  const secret = [words.signIn.appHint, words.support.intro, "product.admin.console"];
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    expect([file, secret.filter((w) => text.includes(w))]).toEqual([file, []]);
+  }
+});
+
+test("every kind of request on the console's address is answered by the console", async () => {
+  const send = (method: string, path: string) =>
+    new Promise<[number, string]>((done, fail) => {
+      const at = new URL(COMPANY);
+      const req = request(
+        {
+          host: "127.0.0.1",
+          port: at.port,
+          method,
+          path,
+          headers: { host: new URL(CONSOLE).host },
+        },
+        (res) => {
+          res.resume();
+          done([res.statusCode!, String(res.headers["x-robots-tag"])]);
+        },
+      );
+      req.on("error", fail);
+      req.end();
+    });
+  for (const [method, path] of [
+    ["OPTIONS", "/"],
+    ["PUT", "/sign-in"],
+    ["DELETE", "/activity"],
+    ["GET", "/%70latform"],
+    ["GET", "/platform"],
+    ["GET", "/_next/static/x.js"],
+  ] as const) {
+    const [status, robots] = await send(method, path);
+    expect([method, path, status, robots]).toEqual([method, path, 404, "noindex, nofollow"]);
+  }
 });
 
 const PAGES = [
@@ -390,15 +471,15 @@ test("the main table: every company, the columns of 24.6 and nothing about its p
   await page.getByRole("button", { name: `Copy Organisation ID of ${name}` }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(org);
   // An end date within 30 days is red, and the filter finds it.
-  sql(
-    `update public.subscription_terms set status = 'cancelled' where tenant_id = (select id from public.tenants where organisation_id = '${org}')`,
-  );
   await page.goto(`/company/${org}/term`);
-  await page.getByLabel("First day").fill(day(-20));
-  await page.getByLabel("Last day").fill(day(10));
-  await page.getByLabel("Reason").fill("Short term for the test");
-  await page.getByRole("button", { name: "Add a term" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Saved.");
+  await page.getByRole("link", { name: "Change" }).click();
+  await send("Cancel this term", { Reason: "A shorter one for this test" });
+  await expect(page.locator("main")).toContainText("No term yet.");
+  await send("Add a term", {
+    "First day": day(-20),
+    "Last day": day(10),
+    Reason: "Short term for the test",
+  });
   await page.goto("/");
   await page.getByLabel("Ends").selectOption("30");
   await page.getByRole("button", { name: "Show", exact: true }).click();
@@ -460,6 +541,12 @@ test("every old platform function works here", async () => {
   await send("Add a term", { "First day": day(365), "Last day": day(729), Reason: "Renewed" });
   await page.getByRole("link", { name: "Change" }).first().click();
   await send("Change this term", { "Last day": day(700), Reason: "Shorter" });
+  // A term entered by mistake: cancelled, and the end date goes back.
+  await page.goto(`/company/${org}/term`);
+  await send("Add a term", { "First day": day(701), "Last day": day(720), Reason: "By mistake" });
+  await page.getByRole("link", { name: "Change" }).first().click();
+  await send("Cancel this term", { Reason: "By mistake" });
+  await expect(page.getByRole("button", { name: "Cancel this term" })).toHaveCount(0);
   await page.goto(`/company/${org}/payments`);
   const pay = {
     Amount: "15000.50",

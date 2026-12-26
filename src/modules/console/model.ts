@@ -12,16 +12,19 @@ const STYLE = { timeZone: "UTC", dateFormat: "D MMM YYYY", timeFormat: "24h" } a
 
 const DAY_MS = 86_400_000;
 const dayOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const isReal = (at: Date) => !Number.isNaN(at.getTime());
 
-/** "2027-01-05" as "5 Jan 2027". A day has no time zone, so nothing moves. */
+/** "2027-01-05" as "5 Jan 2027". A day has no time zone, so nothing moves. Never fails (DL-5607). */
 export function dayText(iso: string | null | undefined): string | null {
   if (!iso) return null;
-  return formatDate(dayOf(iso), STYLE);
+  const at = dayOf(iso);
+  return isReal(at) ? formatDate(at, STYLE) : iso;
 }
 
 /** A moment as "26 Dec 2026, 01:02 UTC". */
 export function momentText(iso: string | number): string {
   const at = new Date(iso);
+  if (!isReal(at)) return String(iso);
   return `${formatDate(at, STYLE)}, ${formatTime(at, STYLE)} UTC`;
 }
 

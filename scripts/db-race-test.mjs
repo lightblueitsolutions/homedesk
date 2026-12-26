@@ -1194,6 +1194,65 @@ try {
   await a.send("commit;");
   const second27 = await code27;
   check(second27.endsWith("ok"), "and so is the code", second27);
+
+  // Race 28 (standard 8.1 section 1.7): one console form sent twice at the same moment.
+  await main.send(`insert into app_auth.sessions (session_id, user_id, kind, needs_code, code_verified_at)
+    select 'ace00000-0000-4000-8000-000000000028', user_id, 'platform', true, now() from app_auth.console_accounts where email = 'race.admin@test.invalid';
+    insert into app_auth.console_sessions (user_id, token_hash, step, opened_at, second_step_at, session_id)
+    select user_id, repeat('d', 64), 'open', now(), now(), 'ace00000-0000-4000-8000-000000000028' from app_auth.console_accounts where email = 'race.admin@test.invalid';
+    select app.create_tenant('ace00000-0000-4000-8000-000000000029', 'Race Terms Ltd', 'Race Terms', 'INR', 'Asia/Kolkata', '+91');`);
+  const console28 = (action, values) =>
+    `select public.console_action(repeat('d', 64), '198.51.100.28', 'Race', '${action}',
+       (select organisation_id from public.tenants where id = 'ace00000-0000-4000-8000-000000000029'), ${values}) ->> 'outcome';`;
+  const price28 = console28(
+    "set_sms_default",
+    `'{"price": "28.28", "request_key": "ace00000-0000-4000-8000-0000000000aa"}'`,
+  );
+  await a.send("begin;");
+  const one28 = await a.send(price28);
+  const two28 = b.send(price28).catch((e) => e.message);
+  check(await waitsOnLock(bPid27), "race 28: the second press waits for the first");
+  await a.send("commit;");
+  check(one28.endsWith("ok") && (await two28).endsWith("ok"), "both are told it is saved");
+  const rows28 = await main.send(
+    "select (select count(*) from public.sms_price_defaults where price_per_credit = 28.28) || ' ' || (select count(*) from public.platform_activity_log where action = 'platform.sms_default.set' and new_values ->> 'price' = '28.2800');",
+  );
+  check(rows28.endsWith("1 1"), "one price and one line in the log", rows28);
+
+  // Race 29 (DL-5607): a term is cancelled while a payment for it is being recorded.
+  const add29 = await main.send(
+    console28(
+      "add_term",
+      `'{"term_start": "2027-01-01", "term_end": "2027-12-31", "reason": "Race"}'`,
+    ),
+  );
+  check(add29.endsWith("ok"), "race 29: a term", add29);
+  await a.send("begin;");
+  const cancel29 = await a.send(
+    console28(
+      "cancel_term",
+      `(select jsonb_build_object('term_id', id, 'reason', 'Race') from public.subscription_terms where tenant_id = 'ace00000-0000-4000-8000-000000000029')`,
+    ),
+  );
+  const pay29 = b
+    .send(
+      console28(
+        "record_payment",
+        `'{"amount": "5", "paid_on": "2027-01-01", "method": "UPI", "period_from": "2027-01-01", "period_to": "2027-01-31", "request_key": "ace00000-0000-4000-8000-0000000000ab"}'`,
+      ),
+    )
+    .catch((e) => e.message);
+  check(await waitsOnLock(bPid27), "the payment waits for the cancelling");
+  await a.send("commit;");
+  check(cancel29.endsWith("ok") && (await pay29).endsWith("ok"), "both are saved", await pay29);
+  const terms29 = await main.send(
+    "select string_agg(t.status || ' ' || t.term_end || ' ' || (select count(*) from public.subscription_payments p where p.term_id = t.id), ', ' order by t.created_at) from public.subscription_terms t where t.tenant_id = 'ace00000-0000-4000-8000-000000000029';",
+  );
+  check(
+    terms29.endsWith("cancelled 2027-12-31 0, active 2027-01-31 1"),
+    "the payment has a term of its own, never the cancelled one",
+    terms29,
+  );
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

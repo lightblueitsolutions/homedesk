@@ -40,7 +40,14 @@ const orNull = (v: unknown): string | null => (v === null || v === undefined ? n
 const STATUSES = ["active", "read_only", "suspended", "scheduled_for_removal", "removed"];
 const pick = (group: Parameters<typeof word>[0], keys: readonly string[]): Option[] =>
   keys.map((k) => [k, word(group, k)]);
-const plansOf = (d: Out): Option[] => rowsOf(d.plans).map((p) => [text(p.key), text(p.name)]);
+const plansOf = (d: Out): Option[] =>
+  rowsOf(d.plans).map((p) => [
+    text(p.key),
+    p.is_active === false ? t("console.company.oldPlan", { plan: text(p.name) }) : text(p.name),
+  ]);
+/** A list that always holds what is saved now, so opening a form never changes it. */
+const keep = (list: Option[], now: unknown): Option[] =>
+  !now || list.some(([v]) => v === now) ? list : [[text(now), text(now)], ...list];
 const yesNo = (): Option[] => [
   ["true", t("console.yes")],
   ["false", t("console.no")],
@@ -58,6 +65,8 @@ const day = (name: string, label: string, value?: string | null): Field => ({
   name,
   label,
   type: "date",
+  // The database takes no other days (DL-5607).
+  days: ["2000-01-01", "2100-12-31"],
   ...(value ? { value } : {}),
 });
 const flag = (v: string | undefined) => v === "true";
@@ -65,6 +74,7 @@ const flag = (v: string | undefined) => v === "true";
 const term = (from: unknown, to: unknown): string => {
   if (!from || !to) return t("console.notSet");
   const n = termLength(text(from), text(to));
+  if ("days" in n && Number.isNaN(n.days)) return `${text(from)} - ${text(to)}`;
   const size =
     "months" in n
       ? t("console.term.months", { n: n.months })
@@ -76,6 +86,7 @@ const term = (from: unknown, to: unknown): string => {
 function ending(end: unknown, today: unknown): Html | string {
   if (!end) return t("console.notSet");
   const n = daysLeft(text(end), text(today));
+  if (Number.isNaN(n)) return text(end);
   const left =
     n > 0
       ? t("console.left.days", { n })
@@ -148,7 +159,7 @@ const home: Loader = async ({ visitor, query }) => {
             : null
         }
       </td>
-      <td>${ending(r.term_end, r.today)}</td>
+      <td>${ending(r.end_date, r.today)}</td>
       <td>
         ${paid ? dayText(text(paid.paid_on)) : t("console.home.noPayment")}<br />${link(`/company/${org}/payments`, H("showAll"))}
       </td>
@@ -231,7 +242,7 @@ const overview = company((c, org, _ask, d) => {
             : t("console.none"),
         ],
         [C("cycle"), word("cycle", orNull(c.billing_cycle))],
-        [t("console.home.endDate"), ending(c.paid_until, c.today)],
+        [t("console.home.endDate"), ending(c.end_date, c.today)],
         [
           C("branches"),
           C("branchesOf", {
@@ -432,21 +443,35 @@ const terms = company((c, org, ask, d) => {
       fields: [day("term_start", C("start")), day("term_end", C("end")), reason()],
     },
   ];
-  if (one)
-    forms.unshift({
-      id: "change_term",
-      action: "change_term",
-      org,
-      title: C("changeTerm"),
-      intro: term(one.term_start, one.term_end),
-      submit: C("changeTerm"),
-      fields: [
-        { name: "term_id", label: "", type: "hidden", value: text(one.id) },
-        day("term_start", C("start"), text(one.term_start)),
-        day("term_end", C("end"), text(one.term_end)),
-        reason(),
-      ],
-    });
+  if (one) {
+    const chosen: Field = { name: "term_id", label: "", type: "hidden", value: text(one.id) };
+    forms.unshift(
+      {
+        id: "change_term",
+        action: "change_term",
+        org,
+        title: C("changeTerm"),
+        intro: term(one.term_start, one.term_end),
+        submit: C("changeTerm"),
+        fields: [
+          chosen,
+          day("term_start", C("start"), text(one.term_start)),
+          day("term_end", C("end"), text(one.term_end)),
+          reason(),
+        ],
+      },
+      {
+        id: "cancel_term",
+        action: "cancel_term",
+        org,
+        title: C("cancelTerm"),
+        intro: C("cancelTermHint", { term: term(one.term_start, one.term_end) }),
+        submit: C("cancelTerm"),
+        fields: [chosen, reason()],
+        next: () => `/company/${org}/term`,
+      },
+    );
+  }
   return {
     title: text(c.name),
     data: d,
@@ -780,21 +805,24 @@ const settings: Loader = async (ask, org) => {
               name: "currency_code",
               label: F("currency"),
               type: "select",
-              options: r.currency,
+              options: keep(r.currency, c.currency_code),
               value: text(c.currency_code),
             },
             {
               name: "time_zone",
               label: F("timeZone"),
               type: "select",
-              options: r.zone,
+              options: keep(r.zone, c.time_zone),
               value: text(c.time_zone),
             },
             {
               name: "phone_country_code",
               label: F("phoneCode"),
               type: "select",
-              options: r.phone.filter((p, i, a) => a.findIndex((x) => x[0] === p[0]) === i),
+              options: keep(
+                r.phone.filter((p, i, a) => a.findIndex((x) => x[0] === p[0]) === i),
+                c.phone_country_code,
+              ),
               value: text(c.phone_country_code),
             },
             {
@@ -941,10 +969,17 @@ const newCompany: Loader = async ({ visitor, site }) => {
             name: v.owner_name ?? "",
             company: text(o.company),
             link: href,
+            id: text(o.user_number),
           });
           const wa = `https://wa.me/${mobile(v).replace(/\D/g, "")}?text=${encodeURIComponent(words)}`;
           const mail = `mailto:${encodeURIComponent(v.owner_email ?? "")}?subject=${encodeURIComponent(N("subject", { company: text(o.company) }))}&body=${encodeURIComponent(words)}`;
-          return html`${linkOnce(href, o.expires_at, html`<p class="row">${link(wa, N("whatsApp"))} ${link(mail, N("email"))}</p>`)}${open}`;
+          const theirs = html`<p>
+              ${N("userId")}:
+              <code>${text(o.user_number)}</code
+              >${copy(text(o.user_number), t("console.support.userId"))}
+            </p>
+            <p class="row">${link(wa, N("whatsApp"))} ${link(mail, N("email"))}</p>`;
+          return html`${linkOnce(href, o.expires_at, theirs)}${open}`;
         },
       },
     ],
@@ -1065,6 +1100,7 @@ const plans: Loader = async ({ visitor }) => {
             max: 8,
             value: text(d.sms_price),
           },
+          once(),
         ],
       },
     ],
@@ -1191,6 +1227,7 @@ const smsTexts: Loader = async ({ visitor }) => {
           },
           { name: "dlt_template_id", label: X("dlt"), inputmode: "numeric", max: 30 },
           { name: "body", label: X("body"), hint: X("bodyHint"), type: "area", max: 640 },
+          once(),
         ],
       },
       ...(list.length
@@ -1226,35 +1263,42 @@ const smsTexts: Loader = async ({ visitor }) => {
   };
 };
 
-/** The saved details of a log row, in words. Keys come from the database's own short list. */
-function details(d: Row): string {
-  return Object.entries(d)
-    .map(([k, v]) => {
-      const s = text(v);
-      const value =
-        k === "do"
-          ? word("help", s)
-          : k === "module_key"
-            ? word("modules", s)
-            : k === "status"
-              ? word("status", s)
-              : s === "true" || s === "false"
-                ? t(s === "true" ? "console.yes" : "console.no")
-                : k === "step"
-                  ? word("steps", s)
-                  : k === "scope"
-                    ? word("scopes", s)
-                    : k === "state"
-                      ? word("override", s)
-                      : /^\d{4}-\d{2}-\d{2}$/.test(s)
-                        ? dayText(s)
-                        : k === "reason"
-                          ? word("endReasons", s)
-                          : s;
-      return `${word("details", k)}: ${value}`;
-    })
-    .join(". ");
+type Group = Parameters<typeof word>[0];
+/** The log details whose value is a word of the language file, with the list it is in. */
+const VALUE_WORDS: Record<string, Group> = {
+  do: "help",
+  module_key: "modules",
+  status: "status",
+  step: "steps",
+  scope: "scopes",
+  state: "override",
+  reason: "endReasons",
+  event_key: "smsEvents",
+  language: "languages",
+  direction: "direction",
+  billing_cycle: "cycle",
+  sign_in_method: "methods",
+};
+
+/** One saved detail of a log row, in words. */
+function detail(key: string, value: unknown): string {
+  if (value === null) return t("console.notSet");
+  if (typeof value === "object")
+    // The modules of a plan: only those that were changed.
+    return Object.entries(value)
+      .map(([k, on]) => `${word("modules", k)}: ${t(on ? "console.on" : "console.off")}`)
+      .join(", ");
+  const s = text(value);
+  if (Object.hasOwn(VALUE_WORDS, key)) return word(VALUE_WORDS[key]!, s);
+  if (s === "true" || s === "false") return t(s === "true" ? "console.yes" : "console.no");
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? dayText(s)! : s;
 }
+
+/** The saved details of a log row, in words. Keys come from the database's own short list. */
+const details = (d: Row): string =>
+  Object.entries(d)
+    .map(([k, v]) => `${word("details", k)}: ${detail(k, v)}`)
+    .join(". ");
 
 const activity: Loader = async ({ visitor, query }) => {
   const d = await read(visitor, "activity", { page: (query.get("page") ?? "1").slice(0, 5) });

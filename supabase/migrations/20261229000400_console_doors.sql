@@ -328,8 +328,9 @@ end;
 $$;
 
 -- Days and amounts as a person writes them. The database could also keep a year with five digits,
--- 'infinity' or 'NaN', and no page could show or undo that.
-create function app.console_values_ok(p_values jsonb) returns boolean
+-- 'infinity' or 'NaN', and no page could show or undo that. Money has 2 decimals: a third one is
+-- refused, never rounded away. Returns the problem's word, or null when all is well.
+create function app.console_values_problem(p_values jsonb) returns text
 language plpgsql immutable
 set search_path = ''
 as $$
@@ -339,14 +340,15 @@ declare
 begin
   for v_key, v_val in select e.key, btrim(e.value) from jsonb_each_text(p_values) e where btrim(e.value) <> '' loop
     if v_key in ('paid_on', 'period_from', 'period_to', 'paid_until', 'term_start', 'term_end') then
-      if v_val !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or v_val::date not between '2000-01-01' and '2100-12-31' then return false; end if;
+      if v_val !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or v_val::date not between '2000-01-01' and '2100-12-31' then return 'invalid'; end if;
     elsif v_key in ('amount', 'price', 'monthly_price', 'yearly_price', 'extra_branch_monthly_price', 'extra_branch_yearly_price') then
-      if v_val !~ '^[0-9]{1,10}([.][0-9]{1,4})?$' then return false; end if;
+      if v_val !~ '^[0-9]{1,10}([.][0-9]+)?$' then return 'invalid'; end if;
+      if v_val ~ '[.][0-9]{3}' then return 'decimals'; end if;
     end if;
   end loop;
-  return true;
+  return null;
 exception when datetime_field_overflow or invalid_datetime_format then
-  return false;
+  return 'invalid';
 end;
 $$;
 
@@ -389,7 +391,7 @@ begin
     perform set_config('app.console_tenant', v_tenant::text, true);
     if exists (select 1 from public.tenant_subscriptions s where s.tenant_id = v_tenant and s.status = 'removed') then return '{"outcome": "removed"}'; end if;
   end if;
-  if not app.console_values_ok(p_values) then return '{"outcome": "invalid"}'; end if;
+  if app.console_values_problem(p_values) is not null then return jsonb_build_object('outcome', app.console_values_problem(p_values)); end if;
 
   begin
     if p_action = any (c_keyed) then
@@ -453,14 +455,15 @@ begin
       if v_key is not null then insert into app_auth.console_requests (request_key, action) values (v_key, p_action); end if;
       return '{"outcome": "ok"}';
     elsif p_action = 'save_settings' then
-      if not exists (select 1 from public.region_countries c where c.currency_code = p_values ->> 'currency_code')
-         or not exists (select 1 from public.region_countries c where c.phone_code = p_values ->> 'phone_country_code')
-         or not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_values ->> 'time_zone') then
-        return '{"outcome": "region"}';
-      end if;
       select to_jsonb(ts) || jsonb_build_object('display_name', t.display_name, 'legal_name', t.legal_name) into v_old
       from public.tenants t join public.tenant_settings ts on ts.tenant_id = t.id where t.id = v_tenant;
       v_new := app.console_changed(v_old, p_values);
+      -- From the lists only. What the company already has may stay.
+      if (v_new ? 'currency_code' and not exists (select 1 from public.region_countries c where c.currency_code = v_new ->> 'currency_code'))
+         or (v_new ? 'phone_country_code' and not exists (select 1 from public.region_countries c where c.phone_code = v_new ->> 'phone_country_code'))
+         or (v_new ? 'time_zone' and not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = v_new ->> 'time_zone')) then
+        return '{"outcome": "region"}';
+      end if;
       perform public.platform_save_tenant_settings(v_s.session_id, p_ip, v_tenant, p_values);
       perform app.log_platform_activity('console.company.settings_saved', 'tenants', v_tenant,
         (select jsonb_object_agg(k, v_old -> k) from jsonb_object_keys(v_new) k), nullif(v_new, '{}'));
@@ -506,7 +509,7 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig, n.nspname from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
            where (n.nspname = 'app' and p.proname in ('console_enter', 'console_standing', 'console_companies', 'console_payments', 'console_company', 'console_activity', 'console_support',
-                                                     'console_values_ok', 'console_changed'))
+                                                     'console_values_problem', 'console_changed'))
               or (n.nspname = 'public' and p.proname in ('console_read', 'console_action')) loop
     execute format('revoke execute on function %s from public, anon, authenticated, service_role', f.sig);
     if f.nspname = 'public' then execute format('grant execute on function %s to service_role', f.sig); end if;

@@ -151,6 +151,12 @@ export default async function StaffDetailPage({
               <dd>{t("access.admin.staff.linkUntil", { time: when(staff.linkExpiresAt) })}</dd>
             </div>
           ) : null}
+          {staff.userNumber ? (
+            <div>
+              <dt>{t("access.userId")}</dt>
+              <dd>{staff.userNumber}</dd>
+            </div>
+          ) : null}
           {staff.employeeId ? (
             <div>
               <dt>{t("access.admin.staff.employeeId")}</dt>

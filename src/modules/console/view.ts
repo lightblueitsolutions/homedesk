@@ -178,6 +178,7 @@ export function field(f: Field, id: string, typed?: string): Html {
   const hint = f.hint ? html`<span class="hint" id="${id}-hint">${f.hint}</span>` : null;
   const by = f.hint ? html` aria-describedby="${id}-hint"` : null;
   const max = f.max ? html` maxlength="${f.max}"` : null;
+  const days = f.days ? html` min="${f.days[0]}" max="${f.days[1]}"` : null;
   const box =
     f.type === "select"
       ? html`<select id="${id}" name="${f.name}" ${must}${by}>
@@ -192,7 +193,7 @@ ${value}</textarea>`
             type="${f.type ?? "text"}"
             value="${value}"
             autocomplete="${f.autocomplete ?? "off"}"
-            ${f.inputmode ? html` inputmode="${f.inputmode}"` : null}${must}${by}${max}
+            ${f.inputmode ? html` inputmode="${f.inputmode}"` : null}${must}${by}${max}${days}
           />`;
   const eye =
     f.type === "password"

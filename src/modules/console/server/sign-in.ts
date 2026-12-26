@@ -344,7 +344,9 @@ export const SIGN_IN_PAGES: Record<string, { get: Run; post: Run }> = {
       });
       return out.outcome === "ok"
         ? go("/set-up/details", setCookie(SETUP_COOKIE, token))
-        : deadLink();
+        : // Its own page, so a newer link opened in the same window starts afresh. A browser that has
+          // pressed Start before simply goes on where it was.
+          go("/set-up/details");
     },
   },
   "set-up/details": { get: (request) => setUpPage(request, null), post: setUpSave },

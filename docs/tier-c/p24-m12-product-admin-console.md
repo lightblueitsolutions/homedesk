@@ -1,6 +1,6 @@
 # Tier C review cards: Product Admin Console (P24-M12)
 
-Ibrahim's console request of 26 Dec 2026, by section 24 of the SaaS standard 8.1. Decisions DL-5600 to DL-5606. One question covers all the cards. Nothing here changes an existing row except the last step of card 03.
+Ibrahim's console request of 26 Dec 2026, by section 24 of the SaaS standard 8.1. Decisions DL-5600 to DL-5609. One question covers all the cards. Nothing here changes an existing row except the last step of card 03.
 
 The old /platform pages stay until the owner has signed in to the console once; closing them has its own card.
 
@@ -50,8 +50,9 @@ TC-P24M12-03  ·  Every person gets an 8-digit User ID
 Area: staff_profiles (20261229000100 and 20261229000900, DL-5601)
 
 What changes
-Each person gets a number that never changes and is never reused.
-People already here get theirs in a last, separate step.
+Each person gets a number that never changes and is never reused. They
+see it on their own profile, and their admin on the staff page, to read
+it to support. People already here get theirs in a last, separate step.
 
 What could go wrong
 - That last step changes existing rows (adds the number, nothing
@@ -73,7 +74,7 @@ Area: subscription_terms (20261229000200, DL-5602)
 What changes
 Each paid period of a company becomes its own row. "Paid until" is the
 end of the last one. You extend by adding a term, never by typing over
-an old date.
+an old date. A new term never makes the end date earlier.
 
 What could go wrong
 - A company with no recorded payment shows "Not set" until its dates
@@ -97,6 +98,12 @@ A payment is still only added, never edited; a wrong one is undone by
 a second entry. A message credit top-up can also say the amount and
 the reference.
 
+A subscription term entered by mistake can be cancelled with a reason.
+It stays on record as cancelled, and the company's end date is worked
+out again; if no term is left, the end date is empty. A term with a
+payment that still stands cannot be cancelled: reverse the payment
+first.
+
 What could go wrong
 - Someone types a card number as the reference.
 How we guard against it
@@ -117,7 +124,8 @@ Area: app_auth.console_*, console_auth (20261229000300, DL-5603, DL-5604)
 What changes
 Email, Product ID and password on one screen, then the authenticator
 code, then a code by email. Its own cookie; it ends after 30 minutes
-without use or 8 hours. No reset link, no "remember me".
+without use or 8 hours. Five wrong codes end that sign-in or session at
+once. No reset link, no "remember me".
 
 What could go wrong
 - If email delivery is down, nobody can sign in to the console.
@@ -140,7 +148,7 @@ Area: console_failures, console_locks (20261229000300)
 What changes
 Five failures in 10 minutes lock for 30 minutes and email every
 Product Admin. Wrong Product IDs count for the address they come from,
-also for unknown emails.
+also for unknown emails. Tries during a lock are in the log too.
 
 What could go wrong
 - You mistype five times and wait 30 minutes.
@@ -161,7 +169,8 @@ Area: console set-up links, backup codes (20261229000300, DL-5603)
 What changes
 A new Product Admin gets one email. Its link works once, for 24 hours,
 sets the password and the authenticator app and shows 10 backup codes
-once. It never signs anyone in. A lost phone is solved the same way,
+once. Pressing Start uses the link up: only that browser can finish.
+It never signs anyone in. A lost phone is solved the same way,
 started by another Product Admin or by a reviewed database change.
 
 What could go wrong
@@ -183,7 +192,8 @@ Area: platform_activity_log and the console log (20261229000300, 20261229000400)
 
 What changes
 Sign-ins, failures, locks, sign-outs, backup code use and every action
-are on one page. Nobody can edit or delete a line.
+are on one page. A line about a change says what was changed. Nobody
+can edit or delete a line.
 
 What could go wrong
 - The log grows.

@@ -7045,6 +7045,27 @@ Decision: Not in this change. Both work side by side until the owner has signed 
 Decided by: Ibrahim (console request, 26 Dec 2026)
 Tier: C (sign-in) · Card: its own, with that change · Affects: src/app/(platform), .github/workflows/setup-super-admin.yml · Supersedes: none
 
+## DL-5607 · 26 Dec 2026
+
+Question: A term, or a payment on the wrong company, was entered by mistake. Terms are never deleted. How is it put right?
+Decision: The console can cancel a term with a reason. The row stays, marked cancelled; "paid until" becomes the end of the last term that is left, and is empty when none is left. A term with a payment that still stands is refused: the payment is reversed first, so money always has its term. Adding a term that would make the end date earlier is refused too; making it earlier is done on purpose, by changing or cancelling a term. When a plan change is planned or taken back, every running and later term shows the plan of its own days. The console takes only days from 2000 to 2100 and plain amounts. An end date from before terms existed that is later than every term is still shown as the end date.
+Decided by: Builder, to the owner on the milestone card
+Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, the console's term page · Supersedes: none
+
+## DL-5608 · 26 Dec 2026
+
+Question: What does a line of Console activity say about a change?
+Decision: The new values, and only those that really changed, for settings and plans also when a price was emptied; for an SMS text which text it was; for a credit correction which entry it corrects. No person's name or contact details. A form sent twice is one change and one line: each form that adds something carries its own key. Wrong sign-in tries are all in the log, also during a lock.
+Decided by: Builder (standard 8.1 sections 1.7 and 24.8)
+Tier: C (audit) · Card: TC-P24M12-09 · Affects: platform_activity_log · Supersedes: none
+
+## DL-5609 · 26 Dec 2026
+
+Question: A company is on a plan, currency or phone code that is no longer on the lists. What does its form show?
+Decision: What the company has stays on its list and stays chosen, a plan marked "no longer offered", so opening and saving a form never changes it unasked. The company may keep it; no other company can move to it.
+Decided by: Builder
+Tier: B · Card: none · Affects: the console's plan and settings pages · Supersedes: none
+
 ## DL-5410 · 26 Dec 2026
 
 Question: Orders, the board, New entry, leads, Today and the field pages printed dates and times by hand, each in its own way, and a length of time could read "335 h 21 min". What is the one way?
