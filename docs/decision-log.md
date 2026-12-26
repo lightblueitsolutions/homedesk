@@ -6399,6 +6399,34 @@ Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SE
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3340 · 12 Dec 2026
+
+Question: Standard 6.1 §2.1 asks that organisation IDs avoid "fancy" numbers (4 or more equal digits, 4-digit runs up or down, mirrored numbers). HomeDesk drew any 10-digit number.
+Decision: such a number is drawn again until it is plain. Existing IDs are kept (they are already given to companies). Built once, with the console: app.number_is_fancy and app.generate_organisation_id, DL-5601.
+Decided by: the standard (Ibrahim: "where in doubt follow the standard")
+Tier: C (TC-P24M12 cards) · Affects: new companies · Supersedes: none
+
+## DL-3341 · 12 Dec 2026
+
+Question: §2.2 company name 2 to 120 characters; §2.3 support contact required. HomeDesk allowed names up to 160 and a new company started with no support contact.
+Decision: tenants get 2-to-120 checks on the legal and display name (added NOT VALID, validated when no stored name is longer, so nothing is lost); onboarding and the form refuse longer names. A new company's support contact starts as its Super Admin (name, email, mobile); the company settings save already requires it and refuses emptying it (step 4).
+Decided by: the standard
+Tier: C (TC-P9M613-03) · Affects: onboarding, company settings · Supersedes: none
+
+## DL-3342 · 12 Dec 2026
+
+Question: §2.5 / §3.1 the first location is created in the same onboarding step. HomeDesk left it to the Owner's wizard.
+Decision: platform_onboard_tenant now creates the first location in the same transaction: name (default the display name), address by the one address rule in the company's country (line 1 to 3, city, state, postal code), phone (default the Super Admin's mobile) and contact email (default the Super Admin's email). Its ID fills itself and the wizard's location step counts as done. A wrong address answers 'location_address' with the part that is wrong. The console's page asks for it too (DL-5613).
+Decided by: the standard
+Tier: C (TC-P9M613-03) · Affects: onboarding page and database · Supersedes: none
+
+## DL-3343 · 12 Dec 2026
+
+Question: §2.5 the setup wizard comes before any module and its required steps cannot be skipped. HomeDesk only sent an unfinished Owner from the home page to the wizard.
+Decision: while the wizard is unfinished, the Super Admin can open only the wizard, the screens its steps open, Settings and their own profile; any other screen sends them back to the wizard. The required steps were already unskippable. The check rides on public.my_landing_path (it returns /setup for the Super Admin while the wizard is unfinished), so it adds no database trip and sign-in lands them in the wizard too. What people may see is still decided on the server and in the database.
+Decided by: the standard
+Tier: C (TC-P9M613-03, landing function) · Affects: a new company's Super Admin · Supersedes: none
+
 ## DL-3360 · 12 Dec 2026
 
 Question: Standard 6.1 §2.6 says a suspended company's users can sign in but see only a "Subscription suspended" page and the Subscription settings (Super Admin). HomeDesk signed them out at once with no reason shown (DL-1520).
@@ -7820,6 +7848,13 @@ Question: Which corrections of a term may stop a company, or let it run without 
 Decision: None by accident. (1) A term put right to a day that has passed no longer takes the company's older end date along (DL-5610 did); only one made shorter to a day still to come does. To stop a company, suspend it; the page says so. (2) A sooner end date given on the old /platform page is final: the older, later date does not come back. (3) A company created with a term keeps at least one, because it had no end date before it. (4) A company without an end date gets its running term, or the payment for it, before older ones: days that have passed alone would stop it within the hour. (5) With no term left, no older date is kept apart from the end date. All rules about the end date are listed and checked in one place, supabase/tests/database/99_console_terms_random.test.sql: 100 made-up companies, 30 random steps each, fixed seeds. A new rule goes there.
 Decided by: Builder, to the owner on the milestone card
 Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term page · Supersedes: DL-5610 only where a shortened term took the older date along
+
+## DL-5613 · 26 Dec 2026
+
+Question: A company now starts with a first location (DL-3342). How does the console's "Create a company" page ask for it, and in which country is it?
+Decision: The page asks for the location's name, address, phone and email under the Super Admin's details, checks the address by the one address rule before anything is saved, and says which part is wrong. The location is in the company's country. One phone code can belong to two countries (+1), so both pages now send the country chosen and the company gets that one, with its own formats; before, the first country with the code was taken. Without a country sent, that older rule stays.
+Decided by: Builder
+Tier: C (TC-P9M613-03) · Affects: the console's new-company page, /platform onboarding, platform_onboard_tenant, console_read lists · Supersedes: none
 
 ## DL-5410 · 26 Dec 2026
 

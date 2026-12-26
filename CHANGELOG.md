@@ -5,6 +5,12 @@
 - A switch pressed in the first moment after a page opens, before the page's code is running, did nothing and had to be pressed again. The press is now kept and the switch turns as soon as the page is ready (DL-5505).
 - On a computer, everything below the page title jumped up by 4 to 56 dots while the page started, so a press could land beside the button. The page now has its final layout from the start (DL-5505).
 
+## New companies start with their first location (26 Dec 2026)
+
+- Creating a company also asks for its first location: address, and if wanted a name, phone and email. Both are made in one step, in the country that was chosen (DL-3342, DL-5613).
+- Company names are 2 to 120 characters, and a new company's support contact starts as its Super Admin (DL-3341).
+- Until the set-up of a company is finished, its Super Admin works in the set-up pages, Settings and their own profile (DL-3343).
+
 ## Bill matching (26 Dec 2026)
 
 - New page Money, Match bills: a Super Admin, Branch Manager or Cashier chooses a location, up to a year of dates and the bill list of the billing software (Excel .xlsx or CSV). It shows which bills match, where the amount differs, what is only on one side, what is repeated in the file and what could not be read. No bill and no order is changed (DL-6000).
