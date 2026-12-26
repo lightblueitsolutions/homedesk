@@ -93,8 +93,9 @@ begin
     select pa.user_id from public.platform_admins pa
   loop
     select a.old_answer, a.new_answer into v_old, v_new from pg_temp.both_answers(v_user, p_ai) a;
-    -- ai_menu is new in §22 (checked against my_ai_menu in 99_ai_assistant); the rest must match.
-    v_new := v_new - 'ai_menu';
+    -- ai_menu is new in §22 (checked against my_ai_menu in 99_ai_assistant); job_branch_ids is new in M4B
+    -- (DL-5923, checked in 99_m4b_front_desk_hub); the rest must match.
+    v_new := v_new - 'ai_menu' - 'job_branch_ids';
     compared := compared + 1;
     if v_old is distinct from v_new then
       bad := bad + 1;

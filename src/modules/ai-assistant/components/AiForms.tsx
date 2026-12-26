@@ -139,6 +139,7 @@ export function AiSwitch({
   return (
     <div className="aia-stack" data-testid={testId}>
       <Toggle
+        actsAtOnce={!(checked && confirmOff)}
         checked={checked}
         disabled={disabled || busy}
         label={label}
@@ -184,6 +185,7 @@ export function DisconnectButton({
   return (
     <>
       <ActionButton
+        actsAtOnce={!confirm}
         busyLabel={t("core.feel.working")}
         doneLabel={false}
         variant={variant}

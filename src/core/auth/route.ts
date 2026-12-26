@@ -27,7 +27,7 @@ export async function readRequest(
   if (!isSameOrigin(request)) return { ok: false, response: reply({ error: "forbidden" }, 403) };
   const ip = visitorIp(request.headers);
   if (options.signInAttempt && !signInAttempts.allow(ip))
-    return { ok: false, response: reply({ error: "address_blocked" }, 429) };
+    return { ok: false, response: reply({ error: "wait_a_minute" }, 429) };
   const text = await request.text();
   if (text.length > 4096) return { ok: false, response: reply({ error: "too_large" }, 413) };
   let body: unknown = {};

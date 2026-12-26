@@ -129,10 +129,40 @@ describe("onboardProblems", () => {
       ownerMobile: "98470 12345",
       ownerEmail: "a@example.com",
       appointments: false,
+      locationName: "",
+      locationPhone: "",
+      locationEmail: "",
     };
     expect(onboardProblems(ok)).toEqual([]);
     expect(onboardProblems({ ...ok, allowedBranches: "0" })[0]).toBe("branches");
     expect(onboardProblems({ ...ok, ownerMobile: "12" })[0]).toBe("owner_mobile");
     expect(onboardProblems({ ...ok, paidUntil: "" })[0]).toBe("paid_until");
+  });
+
+  it("checks the first location's name, phone and email only when typed (DL-3342)", async () => {
+    const { onboardProblems } = await import("./model");
+    const ok = {
+      legalName: "Sunrise Laundry Pvt Ltd",
+      displayName: "",
+      country: "IN" as const,
+      currency: "INR",
+      timeZone: "Asia/Kolkata",
+      planKey: "core",
+      billingCycle: "monthly" as const,
+      allowedBranches: "2",
+      paidUntil: "2027-01-31",
+      ownerName: "Anitha",
+      ownerMobile: "98470 12345",
+      ownerEmail: "a@example.com",
+      appointments: false,
+      locationName: "Kakkanad",
+      locationPhone: "0484 2345678",
+      locationEmail: "kakkanad@example.com",
+    };
+    expect(onboardProblems(ok)).toEqual([]);
+    expect(onboardProblems({ ...ok, locationName: "K" })).toEqual(["location_name"]);
+    expect(onboardProblems({ ...ok, locationPhone: "12" })).toEqual(["location_phone"]);
+    expect(onboardProblems({ ...ok, locationEmail: "nope" })).toEqual(["location_email"]);
+    expect(onboardProblems({ ...ok, legalName: "x".repeat(121) })).toEqual(["name"]);
   });
 });

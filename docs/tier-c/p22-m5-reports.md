@@ -4,8 +4,8 @@ From the finish plan, milestone M5. Decisions DL-5800 to DL-5852. No stored reco
 
 ```
 TC-P22M5-01  ·  Reports, downloads, own reports, dashboard figures
-Area: reports, dashboard, money overview (migrations 20261231000000
-to 20261231000800, src/modules/reports, docs/reports.md)
+Area: reports, dashboard, money overview (migrations 20270101910000
+to 20270101910800, src/modules/reports, docs/reports.md)
 
 What changes
 - The Reports page opens for "View reports" or "View money reports".

@@ -29,6 +29,11 @@ export interface ButtonProps {
   type?: "button" | "submit" | "reset";
   /** Required when there is no children — it is the accessible name and the tooltip. */
   title?: string;
+  /**
+   * Set it on a button that removes, cancels or pays with no question in between: a press made
+   * before the page is ready is then not kept and given later (DL-5936). Better: ask first.
+   */
+  actsAtOnce?: boolean;
   onClick?: () => void;
   children?: ReactNode;
 }

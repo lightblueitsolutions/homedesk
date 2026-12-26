@@ -63,7 +63,7 @@ async function loadBoards(
   HomePanels,
   "workspaces" | "leads" | "delayed" | "autoCancelAt" | "countryCode"
 > | null> {
-  const ctx = await loadContext(db, me.tenantId, me.branchIds).catch(() => null);
+  const ctx = await loadContext(db, me.tenantId, me.jobBranchIds).catch(() => null);
   if (!ctx) return null;
   const list = ctx.workspaces
     .filter((w) => !branchId || w.branchIds.includes(branchId))

@@ -6,7 +6,15 @@ import { Bell } from "lucide-react";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
-import { ALERT_EVENTS, agoKey, bellText, safeLinkPath, soundToPlay, type BellItem } from "../model";
+import {
+  ALERT_EVENTS,
+  agoKey,
+  bellText,
+  fieldLink,
+  safeLinkPath,
+  soundToPlay,
+  type BellItem,
+} from "../model";
 import {
   deviceSoundPref,
   playSound,
@@ -37,8 +45,9 @@ export function bellDelay(visibility: DocumentVisibilityState): number {
  * opens the record. A new pending lead also shows a prominent alert at the top of every screen
  * until opened or dismissed (Ibrahim's requirement 5), and rings the workspace's chosen sound on
  * devices where sound is switched on (DL-175). Repeats ring through the reminder notices (DL-136).
+ * `place="field"` is the same bell on the field screens: a notice opens the field page.
  */
-export function NotificationBell() {
+export function NotificationBell({ place = "desk" }: { place?: "desk" | "field" }) {
   const formats = useFormats();
   const router = useRouter();
   // The workspace home shows its own pending lead alert above the board (PR 9); no second one.
@@ -150,7 +159,7 @@ export function NotificationBell() {
       setUnread((n) => Math.max(0, n - 1));
       await markRead({ ids: [item.id] });
     }
-    const link = safeLinkPath(item.link_path);
+    const link = place === "field" ? fieldLink(item) : safeLinkPath(item.link_path);
     if (link) router.push(link);
   };
 

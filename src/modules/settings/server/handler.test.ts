@@ -405,6 +405,11 @@ describe("settings door", () => {
       { completion_rule: "assigned_only" },
       { is_field_payment_allowed: false },
       { pending_auto_cancel_at: "05:00" },
+      { proof_of_delivery: "photo" },
+      { is_team_allowed: false },
+      { is_lead_worker_used: true },
+      { lead_worker_share_percent: 70 },
+      { team_split: "set_percentages" },
     ]) {
       const { db, calls } = fakeDb();
       const r = await handleSettings(settingsManager, db, {
@@ -446,7 +451,12 @@ describe("settings door", () => {
           requestKey: K,
           table: "workspaces",
           id: W,
-          patch: { payment_collect_stage_id: W, completion_rule: "anyone_allowed" },
+          patch: {
+            payment_collect_stage_id: W,
+            completion_rule: "anyone_allowed",
+            proof_of_delivery: "photo",
+            team_split: "set_percentages",
+          },
         })
       ).status,
     ).toBe(200);

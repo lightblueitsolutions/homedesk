@@ -198,6 +198,7 @@ function UserRow({
         {isMe ? null : u.isActive ? (
           <>
             <ActionButton
+              actsAtOnce
               busyLabel={t("core.feel.working")}
               doneLabel={false}
               type="button"
@@ -209,6 +210,7 @@ function UserRow({
               {t(`platform.users.makeRole.${otherRole}`)}
             </ActionButton>
             <ActionButton
+              actsAtOnce
               busyLabel={t("core.feel.working")}
               doneLabel={false}
               type="button"
@@ -220,6 +222,7 @@ function UserRow({
               {t("platform.users.newLink")}
             </ActionButton>
             <ActionButton
+              actsAtOnce
               busyLabel={t("core.feel.working")}
               doneLabel={false}
               type="button"
@@ -233,6 +236,7 @@ function UserRow({
           </>
         ) : (
           <ActionButton
+            actsAtOnce
             busyLabel={t("core.feel.working")}
             doneLabel={false}
             type="button"

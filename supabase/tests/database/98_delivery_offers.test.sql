@@ -176,8 +176,8 @@ select is(pg_temp.o(:a_owner, 'save_settings', pg_temp.settings(:ws_ls, jsonb_bu
           'voucher_invalid', 'another company''s voucher cannot be chosen');
 select is(pg_temp.o(:b_owner, 'save_settings', pg_temp.settings(:ws_ls, '{}')), 'not_found',
           'another company''s Owner cannot change these settings');
-select is(pg_temp.read_as(:a_reception, 'select public.offers_settings()') -> 'can_edit', 'false'::jsonb,
-          'reception sees the settings read-only');
+select is(pg_temp.read_as(:a_reception, 'select public.offers_settings()'), null,
+          'DL-6220: reception may not open this settings screen, so its list answers nothing');
 select is(jsonb_array_length(pg_temp.read_as(:b_owner, 'select public.offers_settings()') -> 'workspaces')
             = (select count(*) from public.workspaces where tenant_id = :tenant_b and is_active), true,
           'a company reads only its own workspaces');

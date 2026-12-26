@@ -87,7 +87,17 @@ export const OWNER_ONLY_WORKSPACE_COLUMNS = [
   "is_field_payment_allowed",
   "pending_auto_cancel_at",
   "is_advance_hold_dispatch",
+  "proof_of_delivery",
+  "is_team_allowed",
+  "is_lead_worker_used",
+  "lead_worker_share_percent",
+  "team_split",
 ] as const;
+
+export const proofRules = ["none", "photo", "photo_or_note"] as const;
+export type ProofRule = (typeof proofRules)[number];
+export const teamSplits = ["equal", "set_percentages"] as const;
+export type TeamSplit = (typeof teamSplits)[number];
 
 export interface Workspace {
   id: string;
@@ -116,6 +126,16 @@ export interface Workspace {
   is_advance_hold_dispatch: boolean;
   /** "HH:MM" or "HH:MM:SS"; null = the company's auto-cancel time (DL-1904). Owner only. */
   pending_auto_cancel_at: string | null;
+  /** What field staff must add before they complete an order (DL-5920). Owner only. */
+  proof_of_delivery: ProofRule;
+  /** On: other staff can go along with the assigned person. Owner only. */
+  is_team_allowed: boolean;
+  /** On: one of the team leads and gets their own share of the incentive (DL-5921). Owner only. */
+  is_lead_worker_used: boolean;
+  /** The lead worker's percent, 0 to 100; the others share the rest equally. Owner only. */
+  lead_worker_share_percent: number;
+  /** Without a lead worker: equal parts, or the percentages set on each order. Owner only. */
+  team_split: TeamSplit;
   /** Read only, from the server: true once the workspace has a job (type and prefix are then fixed, DL-430). */
   has_jobs?: boolean;
 }

@@ -46,6 +46,7 @@ function ReasonDialogBody({
           </Button>
           <ActionButton
             busy={busy}
+            doneLabel={false}
             variant="danger"
             disabled={!ok}
             onAction={async () => {

@@ -20,6 +20,7 @@ import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import { getRegionalSettings, getSupportContact } from "@/core/regional/server";
+import { SetupGate } from "@/modules/setup/ui/SetupGate";
 import { loadTopQuickButtons } from "@/modules/jobs/server/data";
 import { TopQuickEntry } from "@/modules/jobs/components/TopQuickEntry";
 import { createQuickEntry } from "./jobs/actions";
@@ -78,11 +79,13 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     companyPlan(),
     loadRailCounts(supabase, me.staffId),
     // The workspaces as rows under Workspace home, for people who may open it.
-    can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
+    can(me, "jobs.view_queue")
+      ? loadMenuWorkspaces(supabase, me.jobBranchIds)
+      : Promise.resolve([]),
     // The help menu's support contact (standard 2.3).
     getSupportContact(me.tenantId),
     supabase.rpc("my_landing_path"),
-    mayQuickEntry ? loadTopQuickButtons(supabase, me.branchIds) : Promise.resolve([]),
+    mayQuickEntry ? loadTopQuickButtons(supabase, me.jobBranchIds) : Promise.resolve([]),
     // Shares its one read with the support contact above.
     getRegionalSettings(me.tenantId),
     // The clock follows the picked location's own time zone and formats (standard 9.4).
@@ -150,6 +153,8 @@ async function StaffFrame({ children }: { children: ReactNode }) {
               </>
             }
           >
+            {/* Standard 6.1 §2.5: the landing page is the wizard while it is unfinished (DL-3343). */}
+            <SetupGate open={landing.data === "/setup"} />
             <CompanyStatusBanner plan={plan} />
             <AnnouncementBanner listPath="/announcements" />
             {children}

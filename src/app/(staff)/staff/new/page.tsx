@@ -43,6 +43,7 @@ export default async function NewStaffPage() {
         phoneCountryCode={basics.phoneCountryCode}
         save={saveStaff}
         roleAreas={roleAreas}
+        isFrontDeskHub={basics.isFrontDeskHub}
         saveExclusions={saveModuleExclusions}
       />
     </div>

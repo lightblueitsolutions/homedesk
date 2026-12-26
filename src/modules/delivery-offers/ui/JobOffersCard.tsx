@@ -70,7 +70,7 @@ export function JobOffersCard({
 
   const onToggle = (on: boolean) => {
     // Taking a surcharge off the bill needs a reason (DL-1424).
-    if (!on && Number(data.surcharge) > 0) {
+    if (!on && (data.surcharge === null || Number(data.surcharge) > 0)) {
       setAskReason(true);
       return;
     }
@@ -96,6 +96,7 @@ export function JobOffersCard({
       ) : null}
       {data.can_set_urgent ? (
         <Toggle
+          actsAtOnce
           checked={data.is_urgent}
           disabled={urgent.busy}
           label={t("deliveryOffers.job.urgent")}
@@ -111,7 +112,7 @@ export function JobOffersCard({
           onChange={onToggle}
         />
       ) : null}
-      {Number(data.surcharge) > 0 ? (
+      {data.surcharge !== null && Number(data.surcharge) > 0 ? (
         <p className="dof-muted">
           {t("deliveryOffers.job.surchargeOnJob", { amount: money(data.surcharge) })}
         </p>
@@ -155,6 +156,7 @@ export function JobOffersCard({
           {comp.can_decide ? (
             <div className="dof-buttons">
               <Button
+                actsAtOnce
                 variant="primary"
                 disabled={decide.busy}
                 onClick={() =>

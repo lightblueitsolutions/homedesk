@@ -109,6 +109,7 @@ export function VisitJobCard({
           )}
           <div className="mbr-actions">
             <Button
+              actsAtOnce
               variant="primary"
               size="sm"
               disabled={busy}

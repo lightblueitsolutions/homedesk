@@ -65,6 +65,7 @@ select results_eq('select event_key, push_default, placeholders from app.notific
   ('field.vehicle_clash_overridden', false, array['job_number']::text[]),
   ('insights.file_ready', false, array[]::text[]),
   ('jobs.booking_request', false, array['job_number', 'workspace']::text[]),
+  ('jobs.callback_due', false, array['job_number']::text[]),
   ('jobs.cancel_requested', true, array['job_number']::text[]),
   ('jobs.complaint_assigned', true, array['complaint_number']::text[]),
   ('jobs.complaint_escalated_bm', true, array['complaint_number', 'hours']::text[]),

@@ -7,12 +7,19 @@ import { userClient } from "@/core/auth/supabase";
 import { dayIn, shiftDay } from "@/core/regional/days";
 import { moduleOn } from "@/core/auth/company-plan";
 import { customersViewer } from "@/modules/customers/server/viewer";
-import { loadContext } from "@/modules/jobs/server/data";
+import { loadContext, withEntryOptions } from "@/modules/jobs/server/data";
+import { bookJobSlot, loadFreeSlots } from "@/modules/booking/server/actions";
 import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
 import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { loadCalendars } from "@/modules/branch-hours/server/data";
-import { createEntry, listPeople } from "../actions";
+import {
+  abandonJobFile,
+  createEntry,
+  listPeople,
+  prepareJobFile,
+  setCustomValue,
+} from "../actions";
 import { recordPayment, setPaymentChoices } from "../../money/actions";
 import { loadPaymentModes } from "@/modules/money/server/data";
 import { findReferrer, recordReferral } from "../../referrals/actions";
@@ -30,7 +37,7 @@ export default async function NewEntryPage({
 }) {
   const me = await requireStaff("jobs.create_first_entry");
   const { w } = await searchParams;
-  const ctx = await loadContext(await userClient(), me.tenantId, me.branchIds);
+  const ctx = await loadContext(await userClient(), me.tenantId, me.jobBranchIds);
   if (!ctx.workspaces.length || !ctx.branches.length)
     return <p className="app-empty">{t("jobs.home.noWorkspaces")}</p>;
   const today = dayIn(ctx.settings.timeZone);
@@ -60,7 +67,11 @@ export default async function NewEntryPage({
     <AddressSetupProvider {...await getAddressSetup(me.tenantId)}>
       <FirstEntryForm
         branches={branches}
-        workspaces={ctx.workspaces}
+        workspaces={await withEntryOptions(
+          await userClient(),
+          ctx.workspaces,
+          can(me, "jobs.view_queue"),
+        )}
         initialWorkspaceId={ctx.workspaces.some((x) => x.id === w) ? (w ?? null) : null}
         today={today}
         lastDay={lastDay}
@@ -82,7 +93,13 @@ export default async function NewEntryPage({
         referral={referralsOn ? { find: findReferrer, record: recordReferral } : undefined}
         checkArea={checkEntryArea}
         logOutsideArea={logOutsideArea}
-
+        extras={{
+          setValue: setCustomValue,
+          prepareUpload: prepareJobFile,
+          abandonUpload: abandonJobFile,
+          loadSlots: loadFreeSlots,
+          bookSlot: bookJobSlot,
+        }}
         locate={{ on: locateOn, countryCode: ctx.settings.countryCode }}
       />
     </AddressSetupProvider>

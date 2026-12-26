@@ -22,7 +22,7 @@ import {
 const w = customerWords("Client", "Clients");
 const id = "d1a00000-0000-4000-8000-000000000001";
 const sql = readdirSync("supabase/migrations")
-  .filter((x) => /^20261231\d+_m5_report/.test(x))
+  .filter((x) => /^\d+_m5_report/.test(x))
   .map((x) => readFileSync(`supabase/migrations/${x}`, "utf8"))
   .join("\n");
 

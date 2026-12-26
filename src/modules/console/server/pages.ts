@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { SMS_EVENTS } from "@/modules/sms/model";
 import { MODULE_KEYS } from "@/modules/platform/model";
 import { toE164 } from "@/core/phone/phone";
+import { addressProblems, cleanAddress, type AddressCatalogue } from "@/core/address/model";
 import type { Field, FormSpec, Option } from "../forms";
 import { html, type Html } from "../html";
 import { dayText, daysLeft, money, newBackupCodes, normaliseCode, termLength } from "../model";
@@ -797,7 +798,7 @@ const settings: Loader = async (ask, org) => {
           submit: t("console.save"),
           fields: [
             { name: "display_name", label: F("displayName"), max: 120, value: text(c.name) },
-            { name: "legal_name", label: C("legalName"), max: 160, value: text(c.legal_name) },
+            { name: "legal_name", label: C("legalName"), max: 120, value: text(c.legal_name) },
             {
               name: "currency_code",
               label: F("currency"),
@@ -866,6 +867,19 @@ const newCompany: Loader = async ({ visitor, site }) => {
   const r = regionLists(d);
   const N = (k: string, v?: Record<string, string | number>) => t(`console.onboard.${k}`, v);
   const country = (code: string | undefined) => r.countries.find((c) => c.code === code);
+  const land = names("region");
+  const places = {
+    countries: r.countries.map((c) => ({
+      code: text(c.code),
+      hasStates: c.has_states === true,
+      postalPattern: orNull(c.postal_pattern),
+    })),
+    states: rowsOf(d.states).map((s) => ({
+      code: text(s.code),
+      countryCode: text(s.country),
+      name: text(s.name),
+    })),
+  } as AddressCatalogue;
   const mobile = (v: Record<string, string>) => {
     const code = text(country(v.country)?.phone_code);
     return toE164(v.owner_mobile ?? "", code) ?? v.owner_mobile ?? "";
@@ -882,7 +896,7 @@ const newCompany: Loader = async ({ visitor, site }) => {
         title: N("form"),
         submit: N("submit"),
         fields: [
-          { name: "legal_name", label: C("legalName"), max: 160 },
+          { name: "legal_name", label: C("legalName"), max: 120 },
           {
             name: "display_name",
             label: t("console.settings.displayName"),
@@ -943,13 +957,70 @@ const newCompany: Loader = async ({ visitor, site }) => {
             max: 20,
           },
           { name: "owner_email", label: N("ownerEmail"), type: "email", max: 254 },
+          {
+            name: "location_name",
+            label: N("locationName"),
+            hint: N("locationNameHint"),
+            optional: true,
+            max: 80,
+          },
+          { name: "location_address_line1", label: N("line1"), max: 120 },
+          { name: "location_address_line2", label: N("line2"), optional: true, max: 120 },
+          { name: "location_address_line3", label: N("line3"), optional: true, max: 120 },
+          { name: "location_city", label: N("city"), max: 80 },
+          {
+            name: "location_state",
+            label: N("state"),
+            hint: N("stateHint"),
+            optional: true,
+            type: "select",
+            options: [
+              ["", N("stateNone")],
+              ...places.states.map((s): Option => [s.code, `${s.name}, ${land(s.countryCode)}`]),
+            ],
+          },
+          { name: "location_postal_code", label: N("postal"), optional: true, max: 12 },
+          {
+            name: "location_phone",
+            label: N("locationPhone"),
+            hint: N("locationPhoneHint"),
+            optional: true,
+            type: "tel",
+            max: 20,
+          },
+          {
+            name: "location_email",
+            label: N("locationEmail"),
+            hint: N("locationEmailHint"),
+            optional: true,
+            type: "email",
+            max: 254,
+          },
           once(),
         ],
         values: ({ country: code, ...v }) => {
           const c = country(code);
           if (!c) return { problem: "region" };
+          // The first location is in the company's country, by the one address rule (DL-3342).
+          const at = {
+            line1: v.location_address_line1 ?? "",
+            line2: v.location_address_line2 ?? "",
+            line3: v.location_address_line3 ?? "",
+            city: v.location_city ?? "",
+            stateCode:
+              places.states.find((s) => s.code === v.location_state && s.countryCode === code)
+                ?.code ?? "",
+            countryCode: text(code),
+            postalCode: v.location_postal_code ?? "",
+          };
+          const problem = Object.values(addressProblems(at, places))[0];
+          if (problem) return { problem };
+          const place = cleanAddress(at, places);
           return {
             ...v,
+            country_code: text(code),
+            location_state: place.stateCode,
+            location_postal_code: place.postalCode,
             currency_code: v.currency_code || c.currency_code,
             time_zone: v.time_zone || c.time_zone,
             phone_country_code: c.phone_code,

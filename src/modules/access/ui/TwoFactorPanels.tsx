@@ -166,6 +166,7 @@ export function MyTwoFactor({
       <Status s={s} />
       {s.mode === "optional" ? (
         <Toggle
+          actsAtOnce
           checked={s.user_on}
           onChange={toggle}
           disabled={!mayToggle}
@@ -263,11 +264,13 @@ export function StaffTwoFactor({
       {s.mode === "optional" ? (
         <>
           <Toggle
+            actsAtOnce
             checked={s.user_on}
             onChange={(on) => change(on, s.locked)}
             label={t("access.twoFactor.staffToggle")}
           />
           <Toggle
+            actsAtOnce
             checked={s.locked}
             disabled={!s.user_on}
             onChange={(locked) => change(s.user_on, locked)}

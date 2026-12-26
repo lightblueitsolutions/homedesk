@@ -221,12 +221,20 @@ export interface OnboardForm {
   ownerMobile: string;
   ownerEmail: string;
   appointments: boolean;
+  /** The first location (standard 6.1 §2.5, DL-3342). Empty name, phone and email take the
+   *  company's display name and the owner's mobile and email. The address is checked against the
+   *  country's rules by the shared address form. */
+  locationName: string;
+  locationPhone: string;
+  locationEmail: string;
 }
 
 /** First problem on the onboarding form, checked again in the database. */
 export function onboardProblems(f: OnboardForm): string[] {
   const out: string[] = [];
-  if (f.legalName.trim().length < 2) out.push("name");
+  // Standard 6.1 §2.2: the company name is 2 to 120 characters (DL-3341).
+  const legal = f.legalName.trim().length;
+  if (legal < 2 || legal > 120 || f.displayName.trim().length > 120) out.push("name");
   if (!/^[A-Z]{3}$/.test(f.currency) || !f.timeZone.trim()) out.push("region");
   if (!/^\d{1,4}$/.test(f.allowedBranches.trim()) || Number(f.allowedBranches) < 1)
     out.push("branches");
@@ -235,5 +243,11 @@ export function onboardProblems(f: OnboardForm): string[] {
   const phoneCode = COUNTRIES.find((c) => c.code === f.country)?.phone ?? "";
   if (!isValidPhone(toE164(f.ownerMobile, phoneCode), "mobile")) out.push("owner_mobile");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.ownerEmail.trim())) out.push("owner_email");
+  const locName = f.locationName.trim();
+  if (locName && (locName.length < 2 || locName.length > 80)) out.push("location_name");
+  if (f.locationPhone.trim() && !isValidPhone(toE164(f.locationPhone, phoneCode), "any"))
+    out.push("location_phone");
+  const locEmail = f.locationEmail.trim();
+  if (locEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(locEmail)) out.push("location_email");
   return out;
 }

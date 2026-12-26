@@ -111,6 +111,7 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
           ) : (
             <ActionButton
               busy={busy}
+              doneLabel={false}
               variant="primary"
               disabled={!ok || (otpId !== null && !codeOk)}
               onAction={() => save()}
@@ -274,6 +275,7 @@ function MergeBody({ open, customer, presetOtherId, onClose, onMerged }: MergePr
           </Button>
           <ActionButton
             busy={busy}
+            doneLabel={false}
             variant="danger"
             disabled={!keepId || !mergeId || reason.trim().length < 3}
             onAction={async () => {
@@ -410,6 +412,7 @@ function AnonymiseBody({ open, customer, onClose, onDone }: AnonymiseProps) {
           </Button>
           <ActionButton
             busy={busy}
+            doneLabel={false}
             variant="danger"
             disabled={word !== "REMOVE" || reason.trim().length < 3}
             onAction={async () => {
