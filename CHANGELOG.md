@@ -2,7 +2,7 @@
 
 ## Phone numbers can be hidden on screen (26 Dec 2026)
 
-- Settings, Organisation Profile has a switch "Hide phone numbers on screen", for the Super Admin, off at first. When it is on, staff screens show only a customer's last four digits. A tap still calls the full number, and the printed delivery slip keeps it (DL-3470, DL-3471).
+- Settings, Organisation Profile has a switch "Hide phone numbers on screen", for the Super Admin, off at first. When it is on, staff screens show only a customer's last four digits. Screens that are already open follow within half a minute. A tap still calls the full number, and the printed delivery slip keeps it (DL-3470, DL-3471).
 
 ## The date beside the clock is the company's choice (26 Dec 2026)
 

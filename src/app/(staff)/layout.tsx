@@ -4,6 +4,7 @@ import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
 import { ReportTags } from "@/core/monitoring/ReportTags";
 import { tagServerReports } from "@/core/monitoring/tag-server";
 import { AppShell } from "@/core/shell/AppShell";
+import { displayMark, screenDisplay } from "@/core/display/mark";
 import { PhoneMaskProvider } from "@/core/phone/PhoneMaskProvider";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
@@ -72,20 +73,19 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   const label = data
     ? { singular: data.customer_label_singular, plural: data.customer_label_plural }
     : sampleCustomerLabel;
+  const display = screenDisplay(data);
   return (
-    <CompanyWordsProvider words={me.words}>
+    <CompanyWordsProvider words={me.words} display={displayMark(display)}>
       <ReportTags tenantId={me.tenantId} role={me.isOwner ? "owner" : me.roleName} />
       <RegionalProvider settings={regional}>
         {/* Standard 6.1 section 12.6: the company may hide phone numbers on screen. */}
-        <PhoneMaskProvider
-          masked={(data as { mask_phones?: boolean } | null)?.mask_phones === true}
-        >
+        <PhoneMaskProvider masked={display.hidePhones}>
           <AppShell
             labelVars={customerLabelVars(label)}
             railTone={railTone}
             railCounts={railCounts}
             workspaces={workspaces}
-            clockShowDate={(data as { clock_show_date?: boolean } | null)?.clock_show_date === true}
+            clockShowDate={display.showDate}
             railUser={{ name: me.fullName, role: me.roleName }}
             homeHref={typeof landing.data === "string" ? landing.data : "/"}
             menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}

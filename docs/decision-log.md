@@ -7397,9 +7397,16 @@ Tier: C (TC-P10M126-01) · Affects: AI Assistant, customer page, SMS page, lead 
 ## DL-5248 · 26 Dec 2026
 
 Question: With numbers hidden on screen, can everyone who needs a customer's number for the work still reach the customer?
-Decision: Yes, by pressing it. The driver's order page has Call and WhatsApp buttons made from the full number. The lead card, the follow-up pages and the customer page have a call link with the full number behind it. The order page showed the number as plain text, so the desk could not have called from there; it is now a call link too. The delivery slip keeps the full number. A person at a computer without a calling app opens the slip or asks the Owner to leave the switch off.
+Decision: Yes, by pressing it. The driver's order page has Call and WhatsApp buttons made from the full number. The lead card, the follow-up pages and the customer page have a call link with the full number behind it. The order page showed the number as plain text, so the desk could not have called from there; it is now a call link too. The delivery slip keeps the full number. A person at a computer without a calling app can read the number only on the slip, and only where the company prints contacts on it; a company that works that way leaves the switch off.
 Decided by: Builder (standard 6.1 section 12.6)
 Tier: C (TC-P10M126-01) · Affects: order page · Supersedes: none
+
+## DL-5249 · 26 Dec 2026
+
+Question: The Owner switches "Hide phone numbers on screen" on while colleagues have HomeDesk open. When do their screens follow?
+Decision: Within half a minute, without a reload. Open screens already ask every half minute whether the Owner changed the company's words; the same question now carries the two display switches (the clock's date and hidden numbers), and a screen that differs reads its page again. A person who is typing is not interrupted; their screen follows at the next check after they stop. If the company's settings cannot be read, numbers are hidden, never shown.
+Decided by: Builder (independent review 26 Dec 2026)
+Tier: C (TC-P10M126-01) · Affects: every staff screen · Supersedes: none
 
 ## DL-3472 · 12 Dec 2026
 

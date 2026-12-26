@@ -1,6 +1,6 @@
 # P10-M126 Tier C review card: hide phone numbers on screen (standard 6.1 section 12.6)
 
-"P10" marks standard 6.1 work; "M126" is section 12.6. Decisions: DL-3470 to DL-3472, DL-5247 and DL-5248.
+"P10" marks standard 6.1 work; "M126" is section 12.6. Decisions: DL-3470 to DL-3472, DL-5247 to DL-5249.
 Migration: 20261227120100_std61_phone_mask.sql. Tests: 10 database tests in 99_std61_phone_mask,
 4 unit tests in src/core/phone/mask.test.tsx, 1 on the customer page, 1 for the AI Assistant's read in 99_ai_assistant; customer, job, lead, money, referral and complaint
 screen tests still pass.
@@ -30,11 +30,14 @@ How we guard against it
 - Masking is only applied where a number is shown; boxes and anything
   sent to the server keep the full number. Stored numbers are checked
   unchanged in the database test.
+- Screens that are already open follow within half a minute, or when the
+  person stops typing.
 - Owner only, checked by the database as the person; audited.
 
 Tested
 99_std61_phone_mask (10), 99_ai_assistant, mask.test.tsx (4), 00_catalogue.
 
 Can it be undone?
-Yes. Switch it off and numbers show in full again at the next click.
+Yes. Switch it off and numbers show in full again within half a
+minute.
 ```
