@@ -397,6 +397,7 @@
     "setLimit": "Set limit",
     "setLimitHelp": "Leave it empty to use the company default ({amount}).",
     "settle": "Record settlement",
+    "settleHelpNamed": "Owed by {name}: {amount}. The money pays the oldest unpaid jobs first.",
     "settleHelp": "The customer owes {amount}. The money pays the oldest unpaid jobs first.",
     "settleBranch": "{Loc} that received it",
     "writeOff": "Write off",

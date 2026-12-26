@@ -3,7 +3,7 @@ import { reply } from "@/core/auth/route";
 import { userClient } from "@/core/auth/supabase";
 import { getFormats } from "@/core/regional/server";
 import { t, withWords } from "@/core/i18n";
-import { bellText, safeLinkPath } from "@/modules/messaging/model";
+import { bellText, pushEventsFor, safeLinkPath } from "@/modules/messaging/model";
 import { companyText, loadCompanyAlerts } from "@/modules/messaging/server/company-texts";
 
 // Asked by HomeDesk's page script on the device when a push wakes it (pushes carry no content,
@@ -14,13 +14,20 @@ export async function GET() {
   if (!me || me.kind !== "staff") return reply({ error: "signed_out" }, 401);
   const db = await userClient();
   const company = await loadCompanyAlerts(db, me.tenantId);
+  const { data: mine } = await db
+    .from("staff_profiles")
+    .select("new_order_alert_since")
+    .eq("id", me.staffId)
+    .maybeSingle();
+  const newOrdersSince =
+    (mine as { new_order_alert_since: string | null } | null)?.new_order_alert_since ?? null;
   const { data, error } = await db
     .from("notifications")
     .select("id, event_key, params, link_path")
     .is("read_at", null)
     // The events whose push is on for this company (standard 6.1 §11.3, DL-3522), so a push never
     // shows a bell-only notice (review N6).
-    .in("event_key", [...company.pushEvents])
+    .in("event_key", pushEventsFor(company.pushEvents, newOrdersSince))
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

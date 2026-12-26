@@ -153,6 +153,8 @@
     "failed": "Push could not be switched on. Please try again.",
     "on": "Push notifications are on for this device.",
     "off": "Push notifications are off for this device.",
+    "newOrders": "A phone alert for every new order",
+    "newOrdersHint": "Switch this on to be alerted for every new order, on each device where push notifications are on. Alerts that your company sends to everybody still come.",
     "companyOff": "Your company has switched browser push off. Alerts still show on the bell in HomeDesk."
   },
   "ratings": {
@@ -328,6 +330,7 @@
       "jobs": {
         "new_job": "New order",
         "booking_request": "Booking-link request",
+        "callback_due": "Call-back due today",
         "pending_lead_waiting": "Pending lead waiting",
         "pending_lead_reminder": "Pending lead reminder",
         "verification_needed": "Verification needed",

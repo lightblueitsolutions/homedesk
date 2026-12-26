@@ -10,6 +10,7 @@ import type {
   JobComplaintsPanelData,
   ListView,
   Option,
+  OrderPick,
 } from "../model";
 
 // Reads for the complaint screens. All run as the signed-in person (the caller passes the user's
@@ -106,6 +107,30 @@ export async function loadCustomer(
 ): Promise<{ id: string; name: string | null; mobile: string | null } | null> {
   const { data } = await db.from("customers").select("id, name, mobile").eq("id", id).maybeSingle();
   return (data as { id: string; name: string | null; mobile: string | null } | null) ?? null;
+}
+
+/**
+ * The customer's newest orders at the branches where the person works, to say which one a complaint
+ * is about (P3-117). Read as the person: an order they may not see is not in the list.
+ */
+export async function loadCustomerOrders(
+  db: SupabaseClient,
+  customerId: string,
+  branchIds: string[],
+): Promise<OrderPick[]> {
+  let q = db
+    .from("jobs")
+    .select("id, job_number, branch_id, created_at, workspaces(display_name)")
+    .eq("customer_id", customerId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (branchIds.length) q = q.in("branch_id", branchIds);
+  const { data } = await q;
+  return (
+    (data ?? []) as unknown as Array<
+      Omit<OrderPick, "workspace_name"> & { workspaces: { display_name: string } | null }
+    >
+  ).map(({ workspaces, ...o }) => ({ ...o, workspace_name: workspaces?.display_name ?? "" }));
 }
 
 /** A job (number, customer, branch) and the rating it came from, for the form's starting point. */

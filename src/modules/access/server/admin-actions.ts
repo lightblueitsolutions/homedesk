@@ -486,3 +486,24 @@ export async function saveModuleExclusions(
   }
   return call("save_module_exclusions", { staff_id: a.staffId, exclusions: list }, requestKey);
 }
+
+/** My profile: the signed-in person's own name and mobile number (DL-5933). */
+export async function saveMyDetails(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ staff_id: string; full_name: string; mobile: string }>> {
+  const a = rec(input);
+  const fullName = text(a?.fullName, 200);
+  const mobile = text(a?.mobile, 20);
+  if (!a || fullName === null || mobile === null) return invalid();
+  return call("save_my_details", { full_name: fullName, mobile }, requestKey);
+}
+
+/** My profile: a phone alert for every new order, for the signed-in person only (DL-5932). */
+export async function saveMyNewOrderAlert(
+  on: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ on: boolean }>> {
+  if (typeof on !== "boolean") return invalid();
+  return call("save_my_new_order_alert", { on }, requestKey);
+}

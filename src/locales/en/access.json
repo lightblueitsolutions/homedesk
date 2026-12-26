@@ -126,7 +126,11 @@
     "recoveryLine": "You signed in with an email code, so you can set a new password now without the old one.",
     "usernameChange": "Change username",
     "usernameHint": "3 to 30 lowercase letters, numbers, dots, dashes or underscores. You sign in with the new one from now on.",
-    "usernameSaved": "Username changed. Use it the next time you sign in."
+    "usernameSaved": "Username changed. Use it the next time you sign in.",
+    "mobile": "Mobile number",
+    "detailsTitle": "Name and mobile number",
+    "mobileHint": "Your company calls you on this number. If your company lets people sign in with a mobile number, use the new one from now on.",
+    "detailsSave": "Save"
   },
   "sessions": {
     "mineTitle": "Signed-in devices",
@@ -314,6 +318,7 @@
       "username_taken": "That username is already used somewhere in HomeDesk. Choose another.",
       "mobile_invalid": "Give a valid mobile number for your company's country.",
       "mobile_not_usable": "This mobile number can't be used for sign-in here. Give another one.",
+      "mobile_taken": "Another person in your company already uses this mobile number.",
       "email_invalid": "Give a valid email address.",
       "email_required": "Give an email address: it is needed to sign in with an email code and for Forgot password.",
       "role_invalid": "Choose an active role.",
@@ -576,7 +581,7 @@
       "formerHead": "Former staff member (no longer active)",
       "addressTitle": "Address",
       "locationFromLink": "On the map: {lat}, {lng}, from the map link.",
-      "locationFromPin": "On the map: {lat}, {lng}, the centre of the PIN code. Paste a map link for the exact place.",
+      "locationFromPin": "About here: {lat}, {lng}, the centre of the PIN code. Paste a map link for the exact place.",
       "locationUnknown": "Not on the map yet. Paste a map link, or check the PIN code, and save."
     },
     "company": {

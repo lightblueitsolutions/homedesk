@@ -133,6 +133,22 @@ Recommendation: Approve.
 ```
 
 ```
+TC-P22M4-07  ·  Pay off from the Pay Later list
+Area: money (screen only, DL-5934)
+
+What changes
+Each customer in the Pay Later list who owes money has Record
+settlement, for staff who may record payments. It is the window of the
+customer's page: it names the customer and the whole amount owed.
+
+What could go wrong
+The wrong customer is chosen. The window names the customer and the
+amount first, and a payment can be corrected as before.
+
+Recommendation: Approve.
+```
+
+```
 TC-P22M4-08  ·  Search and pages: who can find and correct what
 Area: privacy and sign-in (migrations 20270101000400, 20270101000500
 and 20270101001100, DL-5913 to DL-5916, DL-5933)
@@ -150,6 +166,21 @@ in the activity log.
 What could go wrong
 Somebody enters a wrong number and no longer signs in with it. Username
 and email still work, and the person who manages staff can correct it.
+
+Recommendation: Approve.
+```
+
+```
+TC-P22M4-11  ·  Bells of the order pages, in the same migration
+Area: database, no money, no permission (DL-5931, DL-5932)
+
+What changes
+1. The bell rings in the morning of the day a call-back is due.
+2. A person can choose a phone alert for every new order. Off until
+   then.
+
+What could go wrong
+More bells for the front desk on days with many call-backs.
 
 Recommendation: Approve.
 ```

@@ -6,7 +6,12 @@ import { userClient } from "@/core/auth/supabase";
 import { PayLaterListScreen } from "@/modules/money/components/PayLater";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import type { PayLaterList } from "@/modules/money/model";
-import { loadPayLaterList, openPayLaterReminder } from "../actions";
+import {
+  loadPayLaterCustomer,
+  loadPayLaterList,
+  openPayLaterReminder,
+  recordSettlement,
+} from "../actions";
 
 export const metadata: Metadata = {
   title: `${t("money.payLater.listTitle")} · ${t("shell.product.name")}`,
@@ -31,6 +36,12 @@ export default async function PayLaterListPage() {
       showSettings={Boolean(ownerSettings.data)}
       load={loadPayLaterList}
       remind={openPayLaterReminder}
+      payOff={
+        // In full, not for own orders only: the same rule as the customer's page and the database.
+        me.isOwner || me.permissions["money.record_payment"] === "full"
+          ? { open: loadPayLaterCustomer, settle: recordSettlement }
+          : undefined
+      }
     />
   );
 }

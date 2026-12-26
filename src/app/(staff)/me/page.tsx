@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
-import { requireStaff } from "@/core/auth/access";
+import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { ProfilePasswordForm } from "@/modules/access/ui/ProfilePasswordForm";
 import { loadHistorySwitches } from "@/modules/field/server/data";
@@ -12,7 +12,10 @@ import { LANDING_PAGES } from "@/core/nav/landing";
 import { RailToneSwitch } from "@/core/shell/RailToneSwitch";
 import { LandingPagePicker } from "@/modules/access/ui/LandingPagePicker";
 import { MySignIns } from "@/modules/access/ui/MySignIns";
-import {} from "@/modules/access/server/admin-data";
+import { MyDetailsForm } from "@/modules/access/ui/MyDetailsForm";
+import { saveMyDetails, saveMyNewOrderAlert } from "@/modules/access/server/admin-actions";
+import { NewOrderAlertToggle } from "@/modules/messaging/components/NewOrderAlertToggle";
+import { getRegionalSettings } from "@/core/regional/server";
 import { setLandingPage, setRailTone } from "./actions";
 import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
 import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
@@ -43,12 +46,12 @@ export const metadata: Metadata = {
 export default async function MyProfilePage() {
   const me = await requireStaff();
   const db = await userClient();
-  const [location, profile, photo, choices, recovery, sessions, twoFactor, formats] =
+  const [location, profile, photo, choices, recovery, sessions, twoFactor, formats, regional] =
     await Promise.all([
       loadHistorySwitches(db, me.tenantId, me.staffId),
       db
         .from("staff_profiles")
-        .select("rail_tone, landing_page, user_number")
+        .select("rail_tone, landing_page, user_number, mobile, new_order_alert_since")
         .eq("id", me.staffId)
         .maybeSingle(),
       db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
@@ -57,6 +60,7 @@ export default async function MyProfilePage() {
       loadSessions(me.tenantId, "mine"),
       db.rpc("my_two_factor", { p_email_ready: isEmailConfigured() }),
       getFormats(me.tenantId),
+      getRegionalSettings(me.tenantId),
     ]);
   const tf = twoFactor.data as TwoFactorState | null;
   const userNumber = (profile.data as { user_number?: string | null } | null)?.user_number;
@@ -67,6 +71,7 @@ export default async function MyProfilePage() {
     const page = LANDING_PAGES.find((p) => p.key === c.key);
     return page ? [{ value: page.key, label: t(page.labelKey) }] : [];
   });
+  const mine = profile.data as { mobile: string; new_order_alert_since: string | null } | null;
   const facts: [string, string][] = [
     [t("access.profile.name"), me.fullName],
     [t("access.profile.username"), me.username],
@@ -91,6 +96,15 @@ export default async function MyProfilePage() {
           ))}
         </dl>
       </Card>
+      {mine ? (
+        <Card title={t("access.profile.detailsTitle")}>
+          <MyDetailsForm
+            initial={{ fullName: me.fullName, mobile: mine.mobile }}
+            countryCode={regional?.phoneCountryCode ?? ""}
+            save={saveMyDetails}
+          />
+        </Card>
+      ) : null}
       <Card title={t("access.profile.usernameChange")}>
         <MyUsernameForm initial={me.username} save={changeMyUsername} />
       </Card>
@@ -129,6 +143,12 @@ export default async function MyProfilePage() {
       </Card>
       <Card title={t("messaging.push.title")}>
         <PushToggle />
+        {can(me, "jobs.view_queue") ? (
+          <NewOrderAlertToggle
+            initial={Boolean(mine?.new_order_alert_since)}
+            save={saveMyNewOrderAlert}
+          />
+        ) : null}
       </Card>
       {tf && (tf.mode !== "off" || tf.has_app) ? (
         <Card title={t("access.twoFactor.title")} subtitle={t("access.twoFactor.myHint")}>
