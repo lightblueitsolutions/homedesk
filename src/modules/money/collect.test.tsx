@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { collectCheck, type JobPanel, type JobPayment } from "./model";
-import { CollectDialog, PaymentChoice } from "./components/CollectDialog";
+import { CollectDialog, PaymentChoice, type CompleteAndCollect } from "./components/CollectDialog";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const line = (modeId: string, amount: string) => ({
   key: amount + modeId,
@@ -52,6 +53,9 @@ const panel = {
   me: { staff_id: "s", on_job: true },
   collectors: [],
   external_driver: null,
+  jobs: [],
+  invoice_rows: [],
+  can: { bill: true },
 } as unknown as JobPanel;
 const payment: JobPayment = {
   job_id: panel.job_id,
@@ -176,6 +180,129 @@ describe("CollectDialog", () => {
       (screen.getByRole("button", { name: /collect .* and complete/i }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
+  });
+});
+
+describe("CollectDialog: who enters the bill and what if the customer pays less (DL-5701, DL-5704)", () => {
+  const due = { ...payment, needs_invoice: false, balance_due: 900, paid: 0 };
+  const billed = {
+    ...panel,
+    can: { bill: false },
+    invoice_rows: [
+      { id: "r1", kind: "invoice", invoice_number: "INV-900", amount: 900, job_id: panel.job_id },
+    ],
+  } as unknown as JobPanel;
+  const show = (over: { panel?: JobPanel; payment?: JobPayment; action?: CompleteAndCollect }) =>
+    render(
+      <CollectDialog
+        open
+        onClose={() => {}}
+        panel={over.panel ?? billed}
+        payment={over.payment ?? due}
+        currency="INR"
+        action={over.action ?? vi.fn()}
+      />,
+    );
+
+  it("shows the driver the bill the office entered, with nothing to type", () => {
+    show({});
+    expect(screen.getByText("INV-900")).toBeTruthy();
+    expect(screen.queryByLabelText(/invoice number/i)).toBeNull();
+  });
+  it("tells the driver to ask the office when there is no bill yet, and saves nothing", () => {
+    show({
+      panel: { ...billed, invoice_rows: [] } as unknown as JobPanel,
+      payment: { ...due, needs_invoice: true, balance_due: 0 },
+    });
+    expect(screen.getByText(/office has not entered the bill/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/invoice amount/i)).toBeNull();
+    expect((screen.getByRole("button", { name: /^complete/i }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+  it("completes with the rest still due only with a reason", async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true, data: { completed: true } });
+    show({ action });
+    expect(screen.queryByRole("switch", { name: /paid less/i })).toBeNull();
+    fireEvent.change(screen.getAllByLabelText(/^amount/i)[0]!, { target: { value: "700" } });
+    fireEvent.click(screen.getByRole("switch", { name: /paid less/i }));
+    const save = () => screen.getByRole("button", { name: /and complete/i }) as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/^reason/i), { target: { value: "Short of change" } });
+    expect(screen.getByText(/200.* stays on "Balance due"/i)).toBeTruthy();
+    fireEvent.click(save());
+    await vi.waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    expect(action.mock.calls[0]![0]).toMatchObject({ shortReason: "Short of change" });
+    expect(action.mock.calls[0]![0].payments).toHaveLength(1);
+  });
+  it("lets the customer pay nothing now, with a reason", async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true, data: { completed: true } });
+    show({ action });
+    fireEvent.click(screen.getByRole("button", { name: /nothing paid now/i }));
+    // The pressed button is gone: the keyboard waits in the reason.
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^reason/i)));
+    fireEvent.change(screen.getByLabelText(/^reason/i), { target: { value: "Pays tomorrow" } });
+    fireEvent.click(screen.getByRole("button", { name: /^complete/i }));
+    await vi.waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    expect(action.mock.calls[0]![0]).toMatchObject({ payments: [], shortReason: "Pays tomorrow" });
+  });
+  it("sends no reason when the full amount is covered", async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true, data: { completed: true } });
+    show({ action });
+    fireEvent.click(screen.getByRole("button", { name: /and complete/i }));
+    await vi.waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    expect(action.mock.calls[0]![0].shortReason).toBeNull();
+  });
+  it("shows the bill as it now stands, without the bill of a cancelled order", () => {
+    const row = (over: object) => ({ id: "r1", kind: "invoice", job_id: panel.job_id, ...over });
+    show({
+      panel: {
+        ...billed,
+        jobs: [
+          { id: panel.job_id, job_number: "PD-1", is_cancelled: false },
+          { id: "other", job_number: "PD-2", is_cancelled: true },
+        ],
+        invoice_rows: [
+          row({ invoice_number: "INV-900", amount: 900, corrects_row_id: null }),
+          row({ id: "r2", kind: "correction", amount: -150, corrects_row_id: "r1" }),
+          row({ id: "r3", invoice_number: "INV-OFF", amount: 400, job_id: "other" }),
+        ],
+      } as unknown as JobPanel,
+      payment: { ...due, balance_due: 750 },
+    });
+    expect(screen.getByText("INV-900").parentElement?.textContent).toContain("750.00");
+    expect(screen.queryByText("INV-OFF")).toBeNull();
+  });
+  it("completes an order whose advance was more than the bill, and says what goes back", async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true, data: { completed: true } });
+    show({
+      panel: { ...panel, jobs: [], can: { bill: true } } as unknown as JobPanel,
+      payment: { ...due, needs_invoice: true, balance_due: -1000, paid: 1000 },
+      action,
+    });
+    fireEvent.change(screen.getByLabelText(/invoice number/i), { target: { value: "INV-1" } });
+    fireEvent.change(screen.getByLabelText(/invoice amount/i), { target: { value: "1200" } });
+    fireEvent.change(screen.getByLabelText(/invoice amount/i), { target: { value: "900" } });
+    expect(screen.getByText(/100\.00 is to be given back/i)).toBeTruthy();
+    expect(screen.queryByText(/-₹|₹-/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^complete/i }));
+    await vi.waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    expect(action.mock.calls[0]![0]).toMatchObject({ invoiceAmount: "900", payments: [] });
+  });
+  it("asks the page for the newest figures when it is closed or refused because they changed", async () => {
+    router.refresh.mockClear();
+    show({
+      payment: { ...due, needs_invoice: true, balance_due: 0 },
+      panel: { ...billed, invoice_rows: [] } as unknown as JobPanel,
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    cleanup();
+    router.refresh.mockClear();
+    show({ action: vi.fn().mockResolvedValue({ ok: false, errors: ["due_changed"] }) });
+    fireEvent.click(screen.getByRole("button", { name: /and complete/i }));
+    await vi.waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("alert").textContent).toMatch(/has changed/i);
   });
 });
 

@@ -1,4 +1,5 @@
 {
+  "userId": "User ID",
   "signIn": {
     "title": "Sign in",
     "subtitle": "Sign in to run your field work.",

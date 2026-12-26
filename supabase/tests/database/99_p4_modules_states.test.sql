@@ -378,7 +378,7 @@ begin
   for r in select c.table_name from information_schema.columns c join information_schema.tables t
            on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
            where c.table_schema = 'public' and c.column_name = 'tenant_id'
-             and c.table_name not in ('tenants', 'tenant_subscriptions', 'subscription_payments', 'tenant_status_history',
+             and c.table_name not in ('tenants', 'tenant_subscriptions', 'subscription_payments', 'subscription_terms', 'tenant_status_history',
                                       'tenant_module_overrides', 'sms_price') loop
     -- The activity entry that records the removal itself (a change to the kept subscription) stays.
     execute format('select count(*) from public.%I where tenant_id = $1', r.table_name)

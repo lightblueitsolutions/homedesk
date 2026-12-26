@@ -190,6 +190,7 @@ export const FIELD_ERROR_KEYS = [
   "field_payment_off",
   // Hold dispatch until the advance is paid (DL-5340).
   "advance_unpaid",
+  "bill_missing",
   "vehicle_clash",
   "verification_required",
 ] as const;

@@ -349,6 +349,23 @@ begin
 end;
 $$;
 
+-- Gives an order its bill, so it may leave a product workspace (DL-5703). For tests whose subject is not the bill.
+create function pg_temp.with_bill(p_job uuid, p_amount numeric default 500) returns void
+language sql as $$
+  insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date, request_key, created_by)
+  select j.tenant_id, j.branch_id, j.id, coalesce(j.trip_id, j.id), 'invoice', 'INV-TEST', p_amount,
+         app.money_open_date(j.tenant_id, j.branch_id), gen_random_uuid(), j.created_by
+  from public.jobs j where j.id = p_job
+$$;
+-- What the day-close page sends besides the cash counted (DL-5722): every group of figures confirmed, and the
+-- mark of the figures shown. For tests whose subject is not the confirmation itself.
+create function pg_temp.close_confirmed(p_branch uuid, p_day date) returns jsonb
+language sql as $$
+  select jsonb_build_object(
+    'groups', (select jsonb_object_agg(g, '{"ok": true}'::jsonb) from unnest(app.money_day_groups()) g),
+    'figures', app.money_day_checklist(b.tenant_id, b.id, p_day) ->> 'figures')
+  from public.branches b where b.id = p_branch
+$$;
 -- Makes a job's money ready for Completed (Phase 1 section 7.6), as a given person: "No invoice for
 -- this job" when it has no invoice amount, then the bill's balance due as a final cash payment. For
 -- tests whose subject is the job rules, not the money.
@@ -415,7 +432,8 @@ begin
   perform pg_temp.money('close_day', jsonb_build_object('branch_id', 'd1b00000-0000-4000-8000-000000000002',
                                                          'business_date', (app.tenant_today('d1000000-0000-4000-8000-000000000000') - 1)::text,
                                                          'counted_amount', '0',
-                                                         'request_key', 'a0000000-0000-4000-8000-0000000000a7'));
+                                                         'request_key', 'a0000000-0000-4000-8000-0000000000a7')
+                                  || pg_temp.close_confirmed('d1b00000-0000-4000-8000-000000000002', app.tenant_today('d1000000-0000-4000-8000-000000000000') - 1));
   perform pg_temp.money('override_driver_limit', jsonb_build_object('job_id', v_ls,
                                                                      'external_driver_id', 'd1f10000-0000-4000-8000-000000000001',
                                                                      'reason', 'Fixture: only driver free'));
@@ -440,12 +458,20 @@ begin
   perform pg_temp.money('close_day', jsonb_build_object('branch_id', 'e2b00000-0000-4000-8000-000000000001',
                                                          'business_date', (app.tenant_today('e2000000-0000-4000-8000-000000000000') - 1)::text,
                                                          'counted_amount', '0',
-                                                         'request_key', 'b0000000-0000-4000-8000-0000000000b5'));
+                                                         'request_key', 'b0000000-0000-4000-8000-0000000000b5')
+                                  || pg_temp.close_confirmed('e2b00000-0000-4000-8000-000000000001', app.tenant_today('e2000000-0000-4000-8000-000000000000') - 1));
   perform pg_temp.money('override_driver_limit', jsonb_build_object('job_id', v_td,
                                                                      'external_driver_id', 'e2f10000-0000-4000-8000-000000000001',
                                                                      'reason', 'Fixture: only driver free'));
 end;
 $$;
+-- One record per tenant of an order completed with money still due (DL-5704), written as the database owner. One
+-- paisa, so it lifts no order's balance due.
+insert into public.short_payments (tenant_id, branch_id, job_id, bill_id, amount, reason, business_date, request_key, created_by)
+select distinct on (o.tenant_id) o.tenant_id, o.branch_id, o.job_id, coalesce(j.trip_id, j.id), 0.01, 'Fixture: paid less',
+       o.created_at::date, gen_random_uuid(), o.created_by
+from public.cash_limit_overrides o join public.jobs j on j.id = o.job_id
+where o.reason = 'Fixture: only driver free' order by o.tenant_id, o.created_at;
 -- Field module (step 7): one latest location point, one tracking link and one map-usage row per
 -- tenant, written as the database owner (users have no write rights on these tables), so the
 -- separation checks have rows to probe in both tenants. The link codes are test-only.

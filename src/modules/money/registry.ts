@@ -39,6 +39,15 @@ const registry: ModuleRegistry = {
           permission: "money.close_day",
         },
         {
+          id: "money-due",
+          labelKey: "money.nav.due",
+          href: "/money/due",
+          icon: "receipt",
+          // The same two rights the database asks for (DL-5706).
+          fullPermission: "money.record_payment",
+          alsoPermissions: ["money.view_all_cash"],
+        },
+        {
           id: "money-pay-later",
           labelKey: "money.nav.payLater",
           href: "/money/pay-later",

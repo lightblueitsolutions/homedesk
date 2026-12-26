@@ -151,6 +151,8 @@ export interface StaffDetail extends StaffRow {
   disabledReason: string | null;
   linkExpiresAt: string | null;
   /** Standard step 9 (DL-2880..2885). */
+  /** The User ID (standard 8.1 §7.3): support asks for it. */
+  userNumber: string | null;
   suspendedReason: string | null;
   forcePasswordReset: boolean;
   releasedUsername: string | null;
@@ -162,7 +164,7 @@ export async function loadStaffDetail(staffId: string): Promise<StaffDetail | nu
     db
       .from("staff_profiles")
       .select(
-        "id, full_name, username, mobile, email, role_id, status, joined_on, is_incentive_approval_needed, incentive_approver_staff_id, disabled_reason, employee_id, suspended_reason, force_password_reset, released_username",
+        "id, full_name, username, mobile, email, role_id, status, joined_on, is_incentive_approval_needed, incentive_approver_staff_id, disabled_reason, employee_id, user_number, suspended_reason, force_password_reset, released_username",
       )
       .eq("id", staffId)
       .maybeSingle(),
@@ -179,6 +181,7 @@ export async function loadStaffDetail(staffId: string): Promise<StaffDetail | nu
     username: (r.username as string | null) ?? "",
     mobile: r.mobile as string,
     employeeId: (r.employee_id as string | null) ?? null,
+    userNumber: (r.user_number as string | null) ?? null,
     email: (r.email as string | null) ?? null,
     roleId: r.role_id as string,
     roleName: roles.find((x) => x.id === r.role_id)?.name ?? "-",

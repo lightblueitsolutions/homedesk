@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+import { can, requireStaff } from "@/core/auth/access";
 import { AddressSetupProvider } from "@/core/address/AddressForm";
 import { getAddressSetup } from "@/core/address/server";
 import { userClient } from "@/core/auth/supabase";
@@ -13,7 +13,8 @@ import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
 import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { loadCalendars } from "@/modules/branch-hours/server/data";
 import { createEntry, listPeople } from "../actions";
-import { setPaymentChoices } from "../../money/actions";
+import { recordPayment, setPaymentChoices } from "../../money/actions";
+import { loadPaymentModes } from "@/modules/money/server/data";
 import { findReferrer, recordReferral } from "../../referrals/actions";
 import "@/modules/money/components/money.css";
 import { isLocateOn } from "@/modules/locate/server/data";
@@ -67,6 +68,14 @@ export default async function NewEntryPage({
         submit={createEntry}
         listPeople={listPeople}
         setPaymentChoices={setPaymentChoices}
+        takeAdvance={
+          can(me, "money.record_payment")
+            ? {
+                modes: await loadPaymentModes(await userClient(), me.tenantId),
+                record: recordPayment,
+              }
+            : undefined
+        }
         setUrgent={loyaltyOn ? setUrgent : undefined}
         freeDeliveryFor={loyaltyOn ? freeDeliveryFor : undefined}
         calendars={calendars}

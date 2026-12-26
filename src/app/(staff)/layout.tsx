@@ -7,6 +7,7 @@ import { AppShell } from "@/core/shell/AppShell";
 import { displayMark, screenDisplay } from "@/core/display/mark";
 import { PhoneMaskProvider } from "@/core/phone/PhoneMaskProvider";
 import { can, requireStaff } from "@/core/auth/access";
+import { menuAccessOf } from "@/core/nav/visible";
 import { userClient } from "@/core/auth/supabase";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
@@ -23,6 +24,10 @@ import { getRegionalSettings, getSupportContact } from "@/core/regional/server";
 import { loadTopQuickButtons } from "@/modules/jobs/server/data";
 import { TopQuickEntry } from "@/modules/jobs/components/TopQuickEntry";
 import { createQuickEntry } from "./jobs/actions";
+import { rememberedBranch } from "@/core/branch/active";
+import { setActiveBranch } from "@/core/branch/actions";
+import { BranchPicker } from "@/core/branch/BranchPicker";
+import { pickerBranches } from "@/core/branch/names";
 
 async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
@@ -35,6 +40,11 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   // who may make first entries, in the branches each button is switched on for (DL-5100). The
   // database checks the same again when a button is used (create_quick_entry).
   const mayQuickEntry = can(me, "jobs.create_first_entry");
+  // The location picked in the top bar on this device (standard 6.1 section 9.2); null is "All".
+  const remembered = await rememberedBranch(me.branchIds);
+  // People in two or more locations get the picker. The names come with the person's own row, so
+  // the frame makes no extra trip (DL-3461); row rules still decide which locations come back.
+  const mayPick = me.branchIds.length > 1;
   const [
     settings,
     profile,
@@ -45,6 +55,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     landing,
     quickButtons,
     regional,
+    pickedRegional,
   ] = await Promise.all([
     // The menu uses the company's own customer word (for example "Members" or "Clients").
     supabase
@@ -55,7 +66,15 @@ async function StaffFrame({ children }: { children: ReactNode }) {
       .eq("tenant_id", me.tenantId)
       .maybeSingle(),
     // The person's own left menu colour (light or dark), read as themselves.
-    supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
+    supabase
+      .from("staff_profiles")
+      .select(
+        mayPick
+          ? "rail_tone, tenants!staff_profiles_tenant_id_fkey(branches!branches_tenant_id_fkey(id, name, is_active))"
+          : "rail_tone",
+      )
+      .eq("id", me.staffId)
+      .maybeSingle(),
     // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
     companyPlan(),
     loadRailCounts(supabase, me.staffId),
@@ -67,7 +86,12 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     mayQuickEntry ? loadTopQuickButtons(supabase, me.branchIds) : Promise.resolve([]),
     // Shares its one read with the support contact above.
     getRegionalSettings(me.tenantId),
+    // The clock follows the picked location's own time zone and formats (standard 9.4).
+    remembered ? getRegionalSettings(me.tenantId, remembered) : Promise.resolve(null),
   ]);
+  const branches = pickerBranches(profile.data, me.branchIds);
+  // A location closed since it was picked is no longer in the list, and counts as "All".
+  const picked = branches.some((b) => b.id === remembered) ? remembered : null;
   const data = settings.data;
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
@@ -87,9 +111,15 @@ async function StaffFrame({ children }: { children: ReactNode }) {
             railCounts={railCounts}
             workspaces={workspaces}
             clockShowDate={display.showDate}
+            clockSettings={picked ? pickedRegional : null}
+            branchPicker={
+              branches.length > 1 ? (
+                <BranchPicker branches={branches} active={picked} save={setActiveBranch} />
+              ) : undefined
+            }
             railUser={{ name: me.fullName, role: me.roleName }}
             homeHref={typeof landing.data === "string" ? landing.data : "/"}
-            menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
+            menuAccess={menuAccessOf(me.isOwner, me.permissions)}
             modulesOff={plan?.modulesOff ?? []}
             quickEntry={
               quickButtons.length ? (
