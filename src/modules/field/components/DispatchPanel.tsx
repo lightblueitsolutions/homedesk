@@ -20,6 +20,7 @@ import { trackingMessage, whatsappUrl, type DispatchOptions, type FieldErrorKey 
 import type { SmsOptionResult } from "@/modules/sms-options/model";
 import { LinkSmsButton } from "@/modules/sms-options/ui/LinkSmsButton";
 import { postField } from "./client";
+import { AddDriverDialog } from "./AddDriverDialog";
 import { LiveMap } from "./LiveMap";
 import {
   DriverLimitDialog,
@@ -44,6 +45,7 @@ export function DispatchPanel({
   trackingSms,
   missing = [],
   customerPaysDelivery = false,
+  countryCode = "+91",
 }: {
   options: DispatchOptions;
   countMap: () => Promise<void>;
@@ -59,6 +61,8 @@ export function DispatchPanel({
     | null;
   /** The order's own details that must be filled before it goes out, so a refusal can name them. */
   missing?: SheetField[];
+  /** The code put in front of a new driver's mobile, such as "+91". */
+  countryCode?: string;
   /** The customer pays a delivery fee: the extra charge line is then left out (DL-5906). */
   customerPaysDelivery?: boolean;
 }) {
@@ -76,6 +80,13 @@ export function DispatchPanel({
   const [vehicle, setVehicle] = useState(o.job.vehicle_id ?? "");
   const [driver, setDriver] = useState(o.job.driver_staff_id ?? "");
   const [external, setExternal] = useState(o.job.external_driver_id ?? "");
+  const [adding, setAdding] = useState(false);
+  /** Drivers added here, until the page has read the list again. */
+  const [added, setAdded] = useState<DispatchOptions["external_drivers"]>([]);
+  const externals = [
+    ...o.external_drivers,
+    ...added.filter((a) => !o.external_drivers.some((d) => d.id === a.id)),
+  ];
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FieldErrorKey | null>(null);
@@ -242,6 +253,27 @@ export function DispatchPanel({
         />
       ) : null}
 
+      {adding ? (
+        <AddDriverDialog
+          jobId={o.job.id}
+          countryCode={countryCode}
+          onClose={() => setAdding(false)}
+          onChoose={(d) => {
+            // Another desk may have added them after this page was read.
+            setAdded((cur) => [...cur, d]);
+            setExternal(d.id);
+            setAdding(false);
+          }}
+          onAdded={(d) => {
+            setAdded((cur) => [...cur, d]);
+            setExternal(d.id);
+            setAdding(false);
+            toast.success(t("field.dispatch.driverAdded", { name: d.name }));
+            router.refresh();
+          }}
+        />
+      ) : null}
+
       <div className="dispatch-grid">
         <Card title={t("field.dispatch.open")}>
           <div className="dispatch-form">
@@ -263,13 +295,18 @@ export function DispatchPanel({
                     onChange={(e) => setExternal(e.target.value)}
                     options={[
                       choose,
-                      ...o.external_drivers.map((d) => ({
+                      ...externals.map((d) => ({
                         value: d.id,
                         label: `${d.name} · ${d.vehicle_number}`,
                       })),
                     ]}
                   />
                 </Field>
+                <div>
+                  <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+                    {t("field.dispatch.addDriver")}
+                  </Button>
+                </div>
                 {customerPaysDelivery ? null : (
                   <p className="field-note field-note--warn">
                     {t("field.dispatch.externalNotice")}

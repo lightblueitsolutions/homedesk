@@ -125,6 +125,7 @@
     "override": "Change amount",
     "overrideTitle": "Change the driver's pay",
     "overrideHint": "The profile worked out {amount}. Type what the driver is paid instead and why. The change is logged.",
+    "enteredHint": "{amount} was entered for this driver. Type what the driver is paid instead and why. The change is logged.",
     "newAmount": "New amount",
     "correct": "Add correction",
     "correctTitle": "Correct approved pay",
@@ -145,6 +146,7 @@
     "driverChanged": "Driver changed after dispatch",
     "driverChangedHint": "The delivery went to another driver. Set this line's amount (0 if the driver did not go) before it can be approved.",
     "override": "Changed to {amount}: {reason}",
+    "entered": "Entered by the desk: {reason}",
     "settledBy": "Settled by {name}"
   },
   "mine": {
@@ -159,6 +161,9 @@
   "job": {
     "title": "Tips and driver pay",
     "addTip": "Add tip",
+    "enterPay": "Enter pay",
+    "enterTitle": "Enter the driver's pay",
+    "enterHint": "{name} has no pay profile, so nothing was worked out for this order. Type what the driver gets and why. It waits for approval like other driver pay.",
     "tips": "Tips: {amount}",
     "tipCorrection": "Tip correction",
     "collectedBy": "Held by {name}",
@@ -184,6 +189,9 @@
     "mode_invalid": "Choose how the tip was paid.",
     "name_required": "Type a profile name of at least two letters.",
     "name_taken": "Another profile has this name.",
+    "no_outside_driver": "This order did not leave with an outside driver.",
+    "pay_job_cancelled": "This job is cancelled, so no driver pay can be entered for it.",
+    "pay_exists": "The pay of this driver is recorded already. Refresh the page and change that line.",
     "not_a_driver": "Only drivers can be given a payment profile: staff whose role is a driver, or external drivers.",
     "not_allowed": "You are not allowed to do this.",
     "not_found": "Not found. Refresh the page and try again.",

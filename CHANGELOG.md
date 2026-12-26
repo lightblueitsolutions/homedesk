@@ -4,6 +4,12 @@
 
 - The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
 
+## Sending out with an outside driver (26 Dec 2026)
+
+- An outside driver who is not in the list is added on the dispatch page. A mobile that is there already is not added again (DL-5926).
+- The pay of an outside driver without a pay profile is entered on the order page, with a reason, and waits for approval (DL-5927).
+- After a cash handover both sides read the amount, who gave it, who took it and the time (DL-5928).
+
 ## Settings that did nothing now work, and four new ones (26 Dec 2026)
 
 - A workspace has settings for proof of delivery, several staff on one order, a lead worker with a share, and how a team shares its incentive. A change counts for orders finished after it (DL-5920, DL-5921).

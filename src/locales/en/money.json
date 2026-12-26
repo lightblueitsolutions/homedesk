@@ -131,7 +131,7 @@
     "typeCode": "Type the code shown at the desk",
     "timeLeft": "Code works for {seconds} more {seconds|second|seconds}.",
     "confirm": "Confirm handover of {amount}",
-    "done": "Handover of {amount} saved. Thank you.",
+    "done": "{amount} handed over from {from} to {to} at {time}. Saved. Thank you.",
     "wrongCode": "That code is not right. {count} {count|try|tries} left.",
     "outcome": {
       "too_many_tries": "Too many wrong codes. Ask the desk to start again.",
@@ -167,8 +167,9 @@
     "waitingFor": "Waiting for {name} to type it for {amount}. {seconds} {seconds|second|seconds} left.",
     "wrongTries": "Wrong codes typed: {count} of 5.",
     "cancel": "Cancel handover",
-    "confirmed": "{name} handed over {amount}. Saved for both of you.",
+    "confirmed": "{amount} handed over from {from} to {to} at {time}. Saved for both of you.",
     "driverDone": "{amount} received from {name}.",
+    "driverDoneFull": "{amount} received from {from} by {to} at {time}.",
     "ended": {
       "expired": "The code expired. Start again.",
       "too_many_tries": "Too many wrong codes. Start again.",

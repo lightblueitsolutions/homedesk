@@ -159,6 +159,8 @@ export const FIELD_ERROR_KEYS = [
   "assigned_only",
   "cancel_pending",
   "dispatch_incomplete",
+  "driver_exists",
+  "driver_name_invalid",
   "driver_cash_limit",
   "driver_required",
   "external_driver",
@@ -186,6 +188,8 @@ export const FIELD_ERROR_KEYS = [
   "upload_needed",
   "checklist_needed",
   "value_invalid",
+  "phone_invalid",
+  "vehicle_number_invalid",
   // Workspace payment stage and desk-only payment (DL-1901, DL-1903).
   "payment_due",
   "field_payment_off",
@@ -207,6 +211,21 @@ export function fieldErrorKey(hint: unknown): FieldErrorKey {
     if ((FIELD_ERROR_KEYS as readonly string[]).includes(k)) return k as FieldErrorKey;
   }
   return "failed";
+}
+
+/** The driver a refused "add a driver" is about, when the database names one (DL-5926). */
+export function driverOf(
+  e: { details?: string | null } | null | undefined,
+): DispatchOptions["external_drivers"][number] | null {
+  if (!e?.details?.startsWith('{"driver"')) return null;
+  try {
+    const d = (JSON.parse(e.details) as { driver?: Record<string, unknown> }).driver;
+    return isUuid(d?.id) && typeof d?.name === "string" && typeof d?.vehicle_number === "string"
+      ? { id: d.id, name: d.name, vehicle_number: d.vehicle_number }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 export function isUuid(v: unknown): v is string {

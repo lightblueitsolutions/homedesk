@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { ProfilesScreen, type ProfilesActions } from "./components/ProfilesScreen";
 import { PayoutsScreen, type PayoutsActions } from "./components/PayoutsScreen";
 import { MyDriverPayScreen } from "./components/MyDriverPayScreen";
@@ -337,6 +337,7 @@ describe("Tips and driver pay on the job page", () => {
     const actions: JobCardActions = {
       recordTip: vi.fn(async () => ok({ id: id(9) })),
       override: vi.fn(async () => ok({ id: id(1) })),
+      enter: vi.fn(),
     };
     render(<DriverPayJobCard data={job()} currency="INR" actions={actions} />);
     fireEvent.click(screen.getByRole("button", { name: "Add tip" }));
@@ -356,12 +357,55 @@ describe("Tips and driver pay on the job page", () => {
     );
   });
 
+  it("lets the desk enter the pay of an outside driver without a profile, with a reason (DL-5927)", async () => {
+    const actions: JobCardActions = {
+      recordTip: vi.fn(),
+      override: vi.fn(),
+      enter: vi.fn(async () => ok({ id: id(2) })),
+    };
+    render(
+      <DriverPayJobCard
+        data={job({ can_record_tip: false, lines: [], can_enter_pay: true })}
+        currency="INR"
+        actions={actions}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Enter pay" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/Auto Driver/)).toBeTruthy();
+    const save = dialog.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    fireEvent.change(dialog.getByLabelText(/^Amount/), { target: { value: "350" } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText(/^Reason/), { target: { value: "Agreed by phone" } });
+    await act(async () => fireEvent.click(save));
+    expect(actions.enter).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: id(101), amount: "350", reason: "Agreed by phone" }),
+    );
+  });
+
+  it("shows an entered amount with its reason, not as worked out by a profile", () => {
+    render(
+      <DriverPayJobCard
+        data={job({
+          lines: [
+            line(1, { is_entered: true, reason: "Agreed by phone", is_distance_known: false }),
+          ],
+        })}
+        currency="INR"
+        actions={{ recordTip: vi.fn(), override: vi.fn(), enter: vi.fn() }}
+      />,
+    );
+    expect(screen.getByText("Entered by the desk: Agreed by phone")).toBeTruthy();
+    expect(screen.queryByText(/Worked out|Distance unknown/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Enter pay" })).toBeNull();
+  });
+
   it("shows nothing when there is nothing to show or do", () => {
     const { container } = render(
       <DriverPayJobCard
         data={job({ can_record_tip: false, lines: [] })}
         currency="INR"
-        actions={{ recordTip: vi.fn(), override: vi.fn() }}
+        actions={{ recordTip: vi.fn(), override: vi.fn(), enter: vi.fn() }}
       />,
     );
     expect(container.textContent).toBe("");
