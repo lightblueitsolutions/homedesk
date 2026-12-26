@@ -8396,6 +8396,13 @@ Decision: No. Such a button is marked, and a press on it before the page is read
 Decided by: Lead builder
 Tier: B · Affects: every page, for presses made before it is ready · Supersedes: in part DL-5900 and DL-5505 (every button and switch keeps its press)
 
+## DL-5937 · 26 Dec 2026
+
+Question: A first entry sent with a workspace that is not the company's was answered "ok", but no order was made. What should happen?
+Decision: It is refused before anything is made, with the answer an own workspace gets that the location does not offer, so nothing is told about other companies. One wrong workspace beside right ones refuses the whole entry. The screen never offers such a workspace, so nobody met this at the desk; before, the customer and the address of such an entry were kept without an order.
+Decided by: Builder
+Tier: C (TC-P22M4-22) · Affects: first entry, and every page that makes one · Supersedes: none
+
 ## DL-5505 · 26 Dec 2026
 
 Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?
