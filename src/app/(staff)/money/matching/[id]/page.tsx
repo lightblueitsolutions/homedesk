@@ -5,7 +5,7 @@ import { userClient } from "@/core/auth/supabase";
 import { getFormats } from "@/core/regional/server";
 import { ResultScreen } from "@/modules/matching/components/ResultScreen";
 import { kindToShow, pageOf } from "@/modules/matching/model";
-import { loadRows, loadUpload } from "@/modules/matching/server/data";
+import { loadRows, loadUpload, mayDownload } from "@/modules/matching/server/data";
 import { isUuid } from "@/modules/money/model";
 import "@/modules/matching/components/matching.css";
 
@@ -28,9 +28,19 @@ export default async function MatchingResultPage({
   if (!upload) return <p className="app-empty">{t("matching.result.missing")}</p>;
   const kind = kindToShow(upload, q.show);
   const page = pageOf(q.page);
-  const [rows, formats] = await Promise.all([
+  const [rows, formats, download] = await Promise.all([
     loadRows(db, id, kind, page),
     getFormats(me.tenantId, upload.branch_id),
+    mayDownload(db, id),
   ]);
-  return <ResultScreen upload={upload} kind={kind} rows={rows} page={page} formats={formats} />;
+  return (
+    <ResultScreen
+      upload={upload}
+      kind={kind}
+      rows={rows}
+      page={page}
+      formats={formats}
+      mayDownload={download}
+    />
+  );
 }

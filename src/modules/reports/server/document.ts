@@ -94,16 +94,19 @@ function build(s: FileStart, read: ReadChunk, f: Formats): FileDocument {
     lines: topLines(s, f, w),
     note: notes.join(" "),
     sections,
-    words: {
-      total: t("reports.total"),
-      rows: (n) => t("reports.rows", { count: n === 1 ? 1 : f.count(n) }),
-      pageOf: (page) => t("reports.file.pageOf", { page: f.count(page) }),
-      empty: t(s.date_kind === "now" ? "reports.emptyNow" : "reports.empty"),
-      hour: t("reports.units.hour"),
-      minute: t("reports.units.minute"),
-    },
+    words: fileWords(f, s.date_kind === "now"),
   };
 }
+
+/** The writers' own words. Also used by other files made with the three writers. */
+export const fileWords = (f: Formats, isNow = false): FileDocument["words"] => ({
+  total: t("reports.total"),
+  rows: (n) => t("reports.rows", { count: n === 1 ? 1 : f.count(n) }),
+  pageOf: (page) => t("reports.file.pageOf", { page: f.count(page) }),
+  empty: t(isNow ? "reports.emptyNow" : "reports.empty"),
+  hour: t("reports.units.hour"),
+  minute: t("reports.units.minute"),
+});
 
 function topLines(s: FileStart, f: Formats, w: Words): string[] {
   const { from, to } = s.filters;

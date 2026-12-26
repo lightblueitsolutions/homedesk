@@ -38,13 +38,21 @@ export async function loadUpload(db: SupabaseClient, id: string): Promise<Upload
   return (data as History).items[0] ?? null;
 }
 
+/** Whether this person may have the result as a file. The download itself asks again. */
+export async function mayDownload(db: SupabaseClient, id: string): Promise<boolean> {
+  const { data, error } = await db.rpc("reconciliation_may_download", { p_id: id });
+  if (error) throw error;
+  return data === true;
+}
+
 export async function loadRows(
   db: SupabaseClient,
   uploadId: string,
   kind: ResultKind,
   page: number,
+  size: number = ROWS_PAGE,
 ): Promise<ResultRow[]> {
-  const from = (page - 1) * ROWS_PAGE;
+  const from = (page - 1) * size;
   const { data, error } = await db
     .from("reconciliation_rows")
     .select(
@@ -56,7 +64,7 @@ export async function loadRows(
     .order("file_row_number", { ascending: true, nullsFirst: false })
     .order("invoice_number", { ascending: true })
     .order("id", { ascending: true })
-    .range(from, from + ROWS_PAGE - 1);
+    .range(from, from + size - 1);
   if (error) throw error;
   return data as ResultRow[];
 }

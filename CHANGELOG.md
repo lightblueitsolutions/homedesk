@@ -1,5 +1,9 @@
 # Change log
 
+## Bill matching: download a result (27 Dec 2026)
+
+- A finished match can be downloaded as PDF, Excel or CSV by people who may also download reports.
+
 ## Morning briefing (27 Dec 2026)
 
 - Each morning at 8 the Super Admin and the Branch Managers get one page about their locations: yesterday's orders, money and complaints, days that nobody closed, and what is planned today. It is also a card on the Today page, and an alert in the bell and on the phone. The company can change the time or switch it off.

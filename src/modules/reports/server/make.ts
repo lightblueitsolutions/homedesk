@@ -18,7 +18,7 @@ import { buildDocument, type FileStart } from "./document";
 // passes through a page.
 
 export const REPORT_FILES = "report-files";
-const TYPES: Record<FileFormat, string> = {
+export const FILE_TYPES: Record<FileFormat, string> = {
   pdf: "application/pdf",
   csv: "text/csv",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -63,7 +63,7 @@ export async function makeReportFile(db: Db, id: string): Promise<MadeFile> {
         // Every byte: a plain write may take only a part of them.
         await file.appendFile(bytes);
       };
-      rows = await write(start.format, doc, formats, sink);
+      rows = await writeFile(start.format, doc, formats, sink);
     } finally {
       await file.close();
     }
@@ -71,8 +71,8 @@ export async function makeReportFile(db: Db, id: string): Promise<MadeFile> {
     at = `${start.tenant_id}/${id}.${start.format}`;
     const { error } = await db.storage
       .from(REPORT_FILES)
-      .upload(at, await openAsBlob(place, { type: TYPES[start.format] }), {
-        contentType: TYPES[start.format],
+      .upload(at, await openAsBlob(place, { type: FILE_TYPES[start.format] }), {
+        contentType: FILE_TYPES[start.format],
         upsert: true,
       });
     if (error) throw new FileRefused("not_stored");
@@ -104,7 +104,7 @@ export async function makeReportFile(db: Db, id: string): Promise<MadeFile> {
 }
 
 // The PDF and Excel writers are loaded only when a file of that kind is asked for.
-async function write(
+export async function writeFile(
   format: FileFormat,
   doc: FileDocument,
   formats: ReturnType<typeof bindFormats>,
