@@ -81,6 +81,41 @@ test.describe("staff shell", () => {
     await expect(page.getByRole("timer")).toHaveCount(0);
   });
 
+  // Between a tablet and a wide screen the title is in the top bar and nowhere else: found on the
+  // live site as "Tod / ay" at 950 px and as nothing at all at 900 px (DL-5615).
+  test("the page's title is whole in the top bar on small laptop screens", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const title = page.locator(".app-topbar__heading-title");
+    await expect(title).toHaveText("Today");
+    for (const width of [900, 950, 1000, 1100, 1179, 1180]) {
+      await page.setViewportSize({ width, height: 800 });
+      const seen = await title.evaluate((e) => {
+        const slot = (e.closest(".app-topbar__title") as HTMLElement).getBoundingClientRect();
+        const box = e.getBoundingClientRect();
+        return { cut: e.scrollWidth > e.clientWidth + 1, height: box.height, slot: slot.width };
+      });
+      expect(seen.slot, `room for the title at ${width}px`).toBeGreaterThanOrEqual(120);
+      expect(seen.cut, `title cut at ${width}px`).toBe(false);
+      expect(seen.height, `title on one line at ${width}px`).toBeLessThan(30);
+    }
+  });
+
+  test("the New first entry button keeps its height above a long menu", async ({ page }) => {
+    for (const height of [900, 800, 600]) {
+      await page.setViewportSize({ width: 1280, height });
+      await page.goto("/");
+      const box = await page.getByRole("button", { name: "New first entry" }).boundingBox();
+      expect(box?.height, `window ${height}px high`).toBeGreaterThanOrEqual(32);
+    }
+  });
+
+  test("the search page without words asks for some", async ({ page }) => {
+    await page.goto("/search");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Search");
+    await expect(page.getByText("Type at least 2 letters or numbers")).toBeVisible();
+  });
+
   test("phone: the open bell panel stays inside the screen", async ({ page }) => {
     for (const width of [320, 360, 375]) {
       await page.setViewportSize({ width, height: 700 });
