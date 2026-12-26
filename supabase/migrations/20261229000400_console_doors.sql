@@ -54,6 +54,17 @@ begin
 end;
 $$;
 
+-- A form sent twice is one change (§1.7). Forms whose rows have no place for the form's own key are
+-- written down here.
+create table app_auth.console_requests (
+  request_key uuid primary key,
+  action      text not null,
+  created_at  timestamptz not null default now()
+);
+comment on table app_auth.console_requests is 'Console forms already carried out, by the key each form was given.';
+alter table app_auth.console_requests enable row level security;
+revoke all on app_auth.console_requests from public, anon, authenticated, service_role;
+
 -- Two entries of one action keep their order in the log (§24.8: newest first).
 alter table public.platform_activity_log alter column created_at set default clock_timestamp();
 
@@ -78,6 +89,27 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 1. Reads
 -- ---------------------------------------------------------------------------
+-- Where a company stands on its own day: the running term; when none runs, the last one that ended,
+-- else the first one to come. An end date later than every term (kept from before terms) counts as
+-- the end. The main table and the company's page both use this.
+create function app.console_standing(p_tenant uuid, out today date, out term_start date, out term_end date, out end_date date, out next_term jsonb, out since date)
+language sql stable security definer
+set search_path = ''
+as $$
+  with d as (select coalesce(app.tenant_today(p_tenant), current_date) as today),
+  x as (select t.term_start, t.term_end from public.subscription_terms t where t.tenant_id = p_tenant and t.status = 'active'),
+  cur as (select x.* from x, d
+          order by case when d.today between x.term_start and x.term_end then 0 when x.term_end < d.today then 1 else 2 end,
+                   case when x.term_end < d.today then x.term_end end desc, x.term_start limit 1),
+  s as (select q.paid_until from public.tenant_subscriptions q where q.tenant_id = p_tenant)
+  select d.today, (select c.term_start from cur c), (select c.term_end from cur c),
+         case when (select s.paid_until from s) <= (select max(x.term_end) from x) or (select s.paid_until from s) is null then (select c.term_end from cur c)
+              else (select s.paid_until from s) end,
+         (select jsonb_build_object('term_start', x.term_start, 'term_end', x.term_end) from x where x.term_start > greatest(d.today, (select c.term_end from cur c)) order by x.term_start limit 1),
+         (select min(x.term_start) from x)
+  from d
+$$;
+
 -- The main table (§24.6): one row per company, these columns only.
 create function app.console_companies(p_args jsonb) returns jsonb
 language plpgsql stable security definer
@@ -94,7 +126,7 @@ declare
 begin
   return (
     with base as (
-      select t.id, t.display_name, t.organisation_id, s.status, p.name as plan, s.paid_until, app.tenant_today(t.id) as today
+      select t.id, t.display_name, t.organisation_id, s.status, p.name as plan
       from public.tenants t
       left join public.tenant_subscriptions s on s.tenant_id = t.id
       left join public.plans p on p.id = s.plan_id
@@ -102,23 +134,9 @@ begin
         and (v_status is null or s.status = v_status)
         and (v_plan is null or p.plan_key = v_plan)
     ), terms as (
-      -- The running term; when none runs today, the last one that ended, else the first one to come.
-      select b.*, cur.term_start, coalesce(cur.term_end, b.paid_until) as term_end, nxt.next_term, beg.since
-      from base b
-      left join lateral (
-        select x.term_start, x.term_end from public.subscription_terms x
-        where x.tenant_id = b.id and x.status = 'active'
-        order by case when b.today between x.term_start and x.term_end then 0 when x.term_end < b.today then 1 else 2 end,
-                 case when x.term_end < b.today then x.term_end end desc, x.term_start
-        limit 1) cur on true
-      left join lateral (
-        select jsonb_build_object('term_start', x.term_start, 'term_end', x.term_end) as next_term from public.subscription_terms x
-        where x.tenant_id = b.id and x.status = 'active' and x.term_start > greatest(b.today, cur.term_end)
-        order by x.term_start limit 1) nxt on true
-      left join lateral (
-        select min(x.term_start) as since from public.subscription_terms x where x.tenant_id = b.id and x.status = 'active') beg on true
+      select b.*, w.* from base b cross join lateral app.console_standing(b.id) w
     ), picked as (
-      select * from terms where v_days is null or (term_end between today and today + v_days and status is distinct from 'removed')
+      select * from terms where v_days is null or (end_date between today and today + v_days and status is distinct from 'removed')
     )
     select jsonb_build_object(
       'total', (select count(*) from picked),
@@ -126,14 +144,14 @@ begin
       'rows', coalesce((
         select jsonb_agg(jsonb_build_object(
           'name', q.display_name, 'organisation_id', q.organisation_id, 'status', q.status, 'plan', q.plan,
-          'term_start', q.term_start, 'term_end', q.term_end, 'today', q.today, 'next_term', q.next_term,
+          'term_start', q.term_start, 'term_end', q.term_end, 'end_date', q.end_date, 'today', q.today, 'next_term', q.next_term,
           'subscriber_since', q.since,
           'latest_payment', (
             select jsonb_build_object('paid_on', y.paid_on) from public.subscription_payments y
             where y.tenant_id = q.id and y.entry_kind = 'payment'
               and not exists (select 1 from public.subscription_payments z where z.tenant_id = q.id and z.reverses_payment_id = y.id)
             order by y.paid_on desc, y.created_at desc limit 1)) order by q.n)
-        from (select k.*, row_number() over (order by (k.status is not distinct from 'removed'), k.term_end nulls last, lower(k.display_name), k.id) as n from picked k) q
+        from (select k.*, row_number() over (order by (k.status is not distinct from 'removed'), k.end_date nulls last, lower(k.display_name), k.id) as n from picked k) q
         where q.n > (v_page - 1) * c_page and q.n <= v_page * c_page), '[]'))
   );
 end;
@@ -161,11 +179,11 @@ set search_path = ''
 as $$
   select jsonb_build_object(
     'name', t.display_name, 'legal_name', t.legal_name, 'organisation_id', t.organisation_id, 'created_at', t.created_at,
-    'today', app.tenant_today(t.id), 'time_zone', ts.time_zone, 'currency_code', ts.currency_code, 'phone_country_code', ts.phone_country_code,
+    'today', w.today, 'end_date', w.end_date, 'time_zone', ts.time_zone, 'currency_code', ts.currency_code, 'phone_country_code', ts.phone_country_code,
     'sign_in_method', ts.sign_in_method, 'idle_sign_out_minutes', ts.idle_sign_out_minutes, 'is_own_password_change_allowed', ts.is_own_password_change_allowed,
     'status', s.status, 'status_changed_at', s.status_changed_at, 'plan', p.name, 'plan_key', p.plan_key, 'billing_cycle', s.billing_cycle,
     'pending_plan', (select n.name from public.plans n where n.id = s.pending_plan_id), 'pending_plan_from', s.pending_plan_from,
-    'has_appointments', s.has_appointments_addon, 'paid_until', s.paid_until,
+    'has_appointments', s.has_appointments_addon,
     'branches_used', (select count(*) from public.branches b where b.tenant_id = t.id and b.is_active), 'allowed_branches', s.allowed_branches,
     'extra_branches', case when p.branches_included is not null then greatest(0, s.allowed_branches - p.branches_included) end,
     'extra_branch_due', case when p.branches_included is not null then
@@ -183,7 +201,7 @@ as $$
                          from public.platform_tenant_modules(t.id) m), '[]'),
     'map_months', coalesce((select jsonb_agg(jsonb_build_object('month', z.month, 'loads', z.loads) order by z.month desc)
                             from (select to_char(mu.used_on, 'YYYY-MM') as month, sum(mu.loads) as loads from public.map_usage mu
-                                  where mu.tenant_id = t.id and mu.used_on >= date_trunc('month', app.tenant_today(t.id))::date - interval '11 months' group by 1) z), '[]'),
+                                  where mu.tenant_id = t.id and mu.used_on >= date_trunc('month', w.today)::date - interval '11 months' group by 1) z), '[]'),
     'sms', jsonb_build_object(
       'balance', ss.balance_credits, 'last_top_up', ss.last_top_up_credits,
       'is_low', coalesce(ss.last_top_up_credits > 0 and ss.balance_credits * 5 <= ss.last_top_up_credits, false),
@@ -197,6 +215,7 @@ as $$
   left join public.tenant_subscriptions s on s.tenant_id = t.id
   left join public.plans p on p.id = s.plan_id
   left join public.sms_settings ss on ss.tenant_id = t.id
+  cross join lateral app.console_standing(t.id) w
   where t.id = p_tenant
 $$;
 
@@ -214,7 +233,12 @@ as $$
                   where t.id = coalesce(l.about_tenant_id, case when l.record_type in ('tenants', 'tenant_subscriptions') then l.record_id end)),
       'details', coalesce((select jsonb_object_agg(d.key, d.value) from jsonb_each(coalesce(l.new_values, '{}')) d
         where d.key in ('step', 'reason', 'scope', 'plan_key', 'from', 'allowed_branches', 'on', 'paid_until', 'status', 'module_key', 'state', 'amount', 'price', 'period_to',
-                        'term_start', 'term_end', 'credits', 'do', 'user_number', 'left', 'by', 'direction', 'reference', 'during_lock', 'tries') and jsonb_typeof(d.value) <> 'null'), '{}')) as e
+                        'term_start', 'term_end', 'credits', 'do', 'user_number', 'left', 'by', 'direction', 'reference', 'during_lock', 'tries',
+                        'note', 'corrects', 'event_key', 'language', 'dlt_template_id', 'is_active', 'name', 'branches_included', 'monthly_price', 'yearly_price',
+                        'extra_branch_monthly_price', 'extra_branch_yearly_price', 'modules', 'legal_name', 'display_name', 'currency_code', 'time_zone', 'phone_country_code',
+                        'sign_in_method', 'idle_sign_out_minutes', 'is_own_password_change_allowed', 'billing_cycle', 'appointments')
+          -- A plan's emptied price is a change; any other empty value says nothing.
+          and (jsonb_typeof(d.value) <> 'null' or l.action = 'platform.plan.changed')), '{}')) as e
     from public.platform_activity_log l
     order by l.created_at desc, l.id desc offset (p_page - 1) * 50 limit 50) z
 $$;
@@ -240,7 +264,9 @@ begin
     when 'home' then app.console_companies(p_args || jsonb_build_object('page', v_page))
       || jsonb_build_object('plans', (select jsonb_agg(jsonb_build_object('key', p.plan_key, 'name', p.name) order by p.sort_order) from public.plans p))
     when 'company' then jsonb_build_object('company', app.console_company(v_tenant),
-      'plans', (select jsonb_agg(jsonb_build_object('key', p.plan_key, 'name', p.name) order by p.sort_order) from public.plans p where p.is_active))
+      -- The plan it is on stays on its list, also when it is no longer offered.
+      'plans', (select jsonb_agg(jsonb_build_object('key', p.plan_key, 'name', p.name, 'is_active', p.is_active) order by p.sort_order) from public.plans p
+                where p.is_active or p.id = (select s.plan_id from public.tenant_subscriptions s where s.tenant_id = v_tenant)))
     when 'payments' then jsonb_build_object('payments', app.console_payments(v_tenant),
       'company', (select jsonb_build_object('name', t.display_name, 'organisation_id', t.organisation_id) from public.tenants t where t.id = v_tenant))
     when 'plans' then jsonb_build_object(
@@ -301,18 +327,57 @@ begin
 end;
 $$;
 
+-- Days and amounts as a person writes them. The database could also keep a year with five digits,
+-- 'infinity' or 'NaN', and no page could show or undo that.
+create function app.console_values_ok(p_values jsonb) returns boolean
+language plpgsql immutable
+set search_path = ''
+as $$
+declare
+  v_key text;
+  v_val text;
+begin
+  for v_key, v_val in select e.key, btrim(e.value) from jsonb_each_text(p_values) e where btrim(e.value) <> '' loop
+    if v_key in ('paid_on', 'period_from', 'period_to', 'paid_until', 'term_start', 'term_end') then
+      if v_val !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or v_val::date not between '2000-01-01' and '2100-12-31' then return false; end if;
+    elsif v_key in ('amount', 'price', 'monthly_price', 'yearly_price', 'extra_branch_monthly_price', 'extra_branch_yearly_price') then
+      if v_val !~ '^[0-9]{1,10}([.][0-9]{1,4})?$' then return false; end if;
+    end if;
+  end loop;
+  return true;
+exception when datetime_field_overflow or invalid_datetime_format then
+  return false;
+end;
+$$;
+
+-- What of p_new differs from p_old, one value at a time ("5" and 5.00 are the same).
+create function app.console_changed(p_old jsonb, p_new jsonb) returns jsonb
+language sql immutable
+set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(n.key, n.value), '{}') from jsonb_each(p_new) n
+  where case when jsonb_typeof(p_old -> n.key) = 'number' and n.value #>> '{}' ~ '^[0-9]{1,10}([.][0-9]{1,4})?$'
+             then (p_old ->> n.key)::numeric <> (n.value #>> '{}')::numeric
+             else p_old ->> n.key is distinct from n.value #>> '{}' end
+$$;
+
 create function public.console_action(p_token_hash text, p_ip inet, p_device text, p_action text, p_org text, p_values jsonb default '{}') returns jsonb
 language plpgsql volatile security definer
 set search_path = ''
 as $$
 declare
   c_wide   constant text[] := array['set_sms_default', 'set_plan', 'add_template', 'switch_template', 'onboard', 'reset_admin'];
+  c_keyed  constant text[] := array['set_sms_default', 'add_template', 'top_up', 'correct'];
   v_s      app_auth.console_sessions%rowtype;
   v_tenant uuid;
   v_out    jsonb;
   v_user   uuid;
   v_hint   text;
   v_unique text;
+  v_key    uuid;
+  v_id     uuid;
+  v_old    jsonb;
+  v_new    jsonb;
 begin
   v_s := app.console_enter(p_token_hash, p_ip, p_device);
   if v_s.id is null then return '{"outcome": "signed_out"}'; end if;
@@ -322,22 +387,70 @@ begin
     select t.id into v_tenant from public.tenants t where t.organisation_id = regexp_replace(coalesce(p_org, ''), '[ -]', '', 'g');
     if v_tenant is null then return '{"outcome": "not_found"}'; end if;
     perform set_config('app.console_tenant', v_tenant::text, true);
+    if exists (select 1 from public.tenant_subscriptions s where s.tenant_id = v_tenant and s.status = 'removed') then return '{"outcome": "removed"}'; end if;
   end if;
+  if not app.console_values_ok(p_values) then return '{"outcome": "invalid"}'; end if;
 
   begin
+    if p_action = any (c_keyed) then
+      v_key := (p_values ->> 'request_key')::uuid;
+      if v_key is null then return '{"outcome": "invalid"}'; end if;
+      -- The same form a second time waits here for the first, then changes and logs nothing.
+      perform pg_advisory_xact_lock(hashtextextended('console_request:' || v_key, 0));
+      if exists (select 1 from app_auth.console_requests q where q.request_key = v_key) then
+        return jsonb_build_object('outcome', case when exists (select 1 from app_auth.console_requests q where q.request_key = v_key and q.action = p_action) then 'ok' else 'invalid' end);
+      end if;
+    end if;
     if p_action in ('change_plan', 'set_override', 'set_branches', 'set_appointments', 'set_state', 'record_payment', 'reverse_payment', 'set_sms_price', 'remove',
                     'set_sms_default', 'set_plan') then
       if p_action = 'record_payment' and app.has_card_number(concat_ws(' | ', p_values ->> 'method', p_values ->> 'reference', p_values ->> 'note')) then
         return '{"outcome": "card_number"}';
       end if;
-      return public.platform_tenant_action(v_s.session_id, p_ip, p_action, v_tenant, p_values);
-    elsif p_action in ('add_term', 'change_term') then
+      if p_action = 'set_state' then
+        -- The end date follows the terms; it is never typed here.
+        p_values := p_values - 'paid_until';
+      elsif p_action = 'set_plan' then
+        -- Only what really changes is saved, so the log says exactly that.
+        select to_jsonb(p) || jsonb_build_object('modules', (select jsonb_object_agg(pm.module_key, pm.is_on) from public.plan_modules pm where pm.plan_id = p.id))
+          into v_old from public.plans p where p.plan_key = p_values ->> 'plan_key';
+        v_new := app.console_changed(v_old - 'modules', p_values - array['plan_key', 'modules']);
+        if jsonb_typeof(p_values -> 'modules') = 'object' then
+          v_new := v_new || coalesce((select jsonb_build_object('modules', m) from app.console_changed(v_old -> 'modules', p_values -> 'modules') m where m <> '{}'), '{}');
+        end if;
+        p_values := v_new || jsonb_build_object('plan_key', p_values -> 'plan_key');
+      elsif p_action = 'change_plan' then
+        select jsonb_build_object('billing_cycle', s.billing_cycle, 'plan_key', p.plan_key, 'is_active', p.is_active), to_jsonb(s) into v_old, v_new
+        from public.tenant_subscriptions s join public.plans p on p.id = s.plan_id where s.tenant_id = v_tenant for update of s;
+        if v_old ->> 'plan_key' = p_values ->> 'plan_key' and not (v_old ->> 'is_active')::boolean and p_values ->> 'billing_cycle' in ('monthly', 'yearly') then
+          -- The company keeps a plan that is no longer offered to others.
+          update public.tenant_subscriptions set billing_cycle = p_values ->> 'billing_cycle', pending_plan_id = null, pending_plan_from = null,
+            updated_by_user_id = v_s.user_id, updated_at = now() where tenant_id = v_tenant;
+          perform app.log_platform_activity('platform.subscription.plan_kept', 'tenant_subscriptions', v_tenant, v_new, null);
+          v_out := '{"outcome": "ok", "effect": "kept"}';
+        end if;
+      end if;
+      v_out := coalesce(v_out, public.platform_tenant_action(v_s.session_id, p_ip, p_action, v_tenant, p_values));
+      if v_out ->> 'outcome' = 'ok' and p_action = 'change_plan' and p_values ->> 'billing_cycle' <> v_old ->> 'billing_cycle' then
+        perform app.log_platform_activity('console.company.billing_cycle', 'tenant_subscriptions', v_tenant, v_old - array['plan_key', 'is_active'],
+          jsonb_build_object('billing_cycle', p_values ->> 'billing_cycle'));
+      end if;
+      if v_out ->> 'outcome' = 'ok' and v_key is not null then insert into app_auth.console_requests (request_key, action) values (v_key, p_action); end if;
+      return v_out;
+    elsif p_action in ('add_term', 'change_term', 'cancel_term') then
       return app.platform_term_action(p_action, v_tenant, p_values);
     elsif p_action in ('top_up', 'correct', 'add_template', 'switch_template') then
+      if v_tenant is not null and not exists (select 1 from public.sms_settings s where s.tenant_id = v_tenant) then return '{"outcome": "no_sms_account"}'; end if;
       v_out := public.platform_sms_action(v_s.session_id, p_ip, p_action,
         p_values || case when v_tenant is null then '{}' else jsonb_build_object('tenant_id', v_tenant) end);
-      perform app.log_platform_activity('console.sms.' || p_action, case when v_tenant is null then 'sms_templates' else 'sms_credit_entries' end, null, null,
-        p_values - array['body', 'request_key', 'entry_id', 'template_id']);
+      v_id := coalesce(v_out -> 'data' ->> 'entry_id', v_out -> 'data' ->> 'template_id')::uuid;
+      v_new := p_values - array['body', 'request_key', 'entry_id', 'template_id'];
+      if p_action = 'correct' then
+        v_new := v_new || (select jsonb_build_object('corrects', concat_ws(', ', e.signed_credits, e.created_at::date, e.note)) from public.sms_credit_entries e where e.id = (p_values ->> 'entry_id')::uuid);
+      elsif p_action = 'switch_template' then
+        v_new := v_new || (select jsonb_build_object('event_key', x.event_key, 'language', x.language, 'dlt_template_id', x.dlt_template_id) from public.sms_templates x where x.id = v_id);
+      end if;
+      perform app.log_platform_activity('console.sms.' || p_action, case when v_tenant is null then 'sms_templates' else 'sms_credit_entries' end, v_id, null, v_new);
+      if v_key is not null then insert into app_auth.console_requests (request_key, action) values (v_key, p_action); end if;
       return '{"outcome": "ok"}';
     elsif p_action = 'save_settings' then
       if not exists (select 1 from public.region_countries c where c.currency_code = p_values ->> 'currency_code')
@@ -345,8 +458,12 @@ begin
          or not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_values ->> 'time_zone') then
         return '{"outcome": "region"}';
       end if;
+      select to_jsonb(ts) || jsonb_build_object('display_name', t.display_name, 'legal_name', t.legal_name) into v_old
+      from public.tenants t join public.tenant_settings ts on ts.tenant_id = t.id where t.id = v_tenant;
+      v_new := app.console_changed(v_old, p_values);
       perform public.platform_save_tenant_settings(v_s.session_id, p_ip, v_tenant, p_values);
-      perform app.log_platform_activity('console.company.settings_saved', 'tenants', v_tenant, null, null);
+      perform app.log_platform_activity('console.company.settings_saved', 'tenants', v_tenant,
+        (select jsonb_object_agg(k, v_old -> k) from jsonb_object_keys(v_new) k), nullif(v_new, '{}'));
       return '{"outcome": "ok"}';
     elsif p_action = 'support' then
       return app.console_support(v_s.session_id, p_ip, v_tenant, p_values);
@@ -354,7 +471,11 @@ begin
       v_out := public.platform_onboard_tenant(v_s.session_id, p_ip, p_values);
       -- The one-time link and nothing personal goes back to the page.
       return jsonb_strip_nulls(jsonb_build_object('outcome', v_out ->> 'outcome', 'repeat', v_out -> 'repeat', 'token', v_out ->> 'token', 'expires_at', v_out ->> 'expires_at',
-        'company', v_out ->> 'company', 'organisation_id', (select t.organisation_id from public.tenants t where t.id = (v_out ->> 'tenant_id')::uuid)));
+        'company', v_out ->> 'company',
+        -- The new Super Admin's User ID goes into the hand-over message: support asks for it (§7.3).
+        'user_number', (select sp.user_number from public.staff_profiles sp join public.roles r on r.id = sp.role_id and r.base_key = 'owner'
+                        where sp.tenant_id = (v_out ->> 'tenant_id')::uuid order by sp.created_at limit 1),
+        'organisation_id', (select t.organisation_id from public.tenants t where t.id = (v_out ->> 'tenant_id')::uuid)));
     elsif p_action = 'reset_admin' then
       if char_length(btrim(coalesce(p_values ->> 'reason', ''))) not between 5 and 300 then return '{"outcome": "reason_needed"}'; end if;
       select a.user_id into v_user from app_auth.console_accounts a join public.platform_admins pa on pa.user_id = a.user_id and pa.is_active
@@ -384,7 +505,8 @@ do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure as sig, n.nspname from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-           where (n.nspname = 'app' and p.proname in ('console_enter', 'console_companies', 'console_payments', 'console_company', 'console_activity', 'console_support'))
+           where (n.nspname = 'app' and p.proname in ('console_enter', 'console_standing', 'console_companies', 'console_payments', 'console_company', 'console_activity', 'console_support',
+                                                     'console_values_ok', 'console_changed'))
               or (n.nspname = 'public' and p.proname in ('console_read', 'console_action')) loop
     execute format('revoke execute on function %s from public, anon, authenticated, service_role', f.sig);
     if f.nspname = 'public' then execute format('grant execute on function %s to service_role', f.sig); end if;

@@ -107,27 +107,41 @@ begin
 end;
 $$;
 
--- A payment card number: 13 to 19 digits, starting as cards do, with the right check digit. Spaces
--- and dashes between the digits do not hide it.
+-- A payment card number: 13 to 19 digits, starting as cards do, with the right check digit. Spaces,
+-- dashes, dots and slashes between the digits do not hide it. Days are taken out first: two of them
+-- side by side have 16 digits too.
 create function app.has_card_number(p_text text) returns boolean
 language plpgsql immutable
 set search_path = ''
 as $$
 declare
-  v_run text;
-  v_sum int;
-  v_d   int;
+  v_text  text := coalesce(p_text, '');
+  v_parts text[];
+  v_run   text;
+  v_sizes text;
+  v_sum   int;
+  v_d     int;
 begin
-  for v_run in select regexp_replace(m[1], '[ -]', '', 'g')
-               from regexp_matches(coalesce(p_text, ''), '((?:[0-9][ -]?){12,}[0-9])', 'g') m loop
-    continue when char_length(v_run) not between 13 and 19 or v_run !~ '^[2-6]|^8[12]';
-    v_sum := 0;
-    for i in 1..char_length(v_run) loop
-      v_d := substr(v_run, char_length(v_run) - i + 1, 1)::int;
-      if i % 2 = 0 then v_d := v_d * 2; if v_d > 9 then v_d := v_d - 9; end if; end if;
-      v_sum := v_sum + v_d;
+  v_text := regexp_replace(v_text, '\m(19|20)[0-9]{2}([-./]?)(0[1-9]|1[0-2])\2(0[1-9]|[12][0-9]|3[01])\M', '|', 'g');
+  v_text := regexp_replace(v_text, '\m(0?[1-9]|[12][0-9]|3[01])([-./])(0?[1-9]|1[0-2])\2(19|20)[0-9]{2}\M', '|', 'g');
+  for v_parts in select regexp_split_to_array(m[1], '[ ./-]+') from regexp_matches(v_text, '([0-9](?:[ ./-]{0,3}[0-9]){12,})', 'g') m loop
+    for a in 1..cardinality(v_parts) loop
+      for b in a..cardinality(v_parts) loop
+        v_run := array_to_string(v_parts[a:b], '');
+        exit when char_length(v_run) > 19;
+        continue when char_length(v_run) < 13 or v_run !~ '^(2[2-7]|[3-6]|8[12])';
+        -- Part of a longer row of numbers counts only when it is grouped as cards are.
+        v_sizes := (select string_agg(char_length(x)::text, '') from unnest(v_parts[a:b]) x);
+        continue when b - a + 1 < cardinality(v_parts) and v_sizes !~ '^(1[3-9]|444[1-4]|4444[1-3]|46[45])$';
+        v_sum := 0;
+        for i in 1..char_length(v_run) loop
+          v_d := substr(v_run, char_length(v_run) - i + 1, 1)::int;
+          if i % 2 = 0 then v_d := v_d * 2; if v_d > 9 then v_d := v_d - 9; end if; end if;
+          v_sum := v_sum + v_d;
+        end loop;
+        if v_sum % 10 = 0 then return true; end if;
+      end loop;
     end loop;
-    if v_sum % 10 = 0 then return true; end if;
   end loop;
   return false;
 end;
@@ -166,7 +180,7 @@ set search_path = ''
 as $$
 declare
   v_last  public.subscription_terms%rowtype;
-  v_today date := app.tenant_today(new.tenant_id);
+  v_today date := coalesce(app.tenant_today(new.tenant_id), current_date);
 begin
   if new.paid_until is distinct from old.paid_until and new.paid_until is not null then
     select * into v_last from public.subscription_terms t
@@ -182,18 +196,19 @@ begin
       update public.subscription_terms set term_end = new.paid_until where id = v_last.id;
     end if;
   end if;
-  if new.plan_id is distinct from old.plan_id then
-    update public.subscription_terms t set plan_id = p.id, plan_name = p.name
-    from public.plans p
-    where p.id = new.plan_id and t.tenant_id = new.tenant_id and t.status = 'active' and t.term_end >= v_today;
+  if (new.plan_id, new.pending_plan_id, new.pending_plan_from) is distinct from (old.plan_id, old.pending_plan_id, old.pending_plan_from) then
+    -- The running term has today's plan; a later one has the plan of its first day.
+    update public.subscription_terms t set plan_id = o.plan_id, plan_name = o.plan_name
+    from public.subscription_terms x cross join lateral app.plan_on(x.tenant_id, greatest(x.term_start, v_today)) o
+    where x.id = t.id and t.tenant_id = new.tenant_id and t.status = 'active' and t.term_end >= v_today and t.plan_id is distinct from o.plan_id;
   end if;
   return null;
 end;
 $$;
-create trigger tenant_subscriptions_terms after update of paid_until, plan_id on public.tenant_subscriptions
+create trigger tenant_subscriptions_terms after update of paid_until, plan_id, pending_plan_id, pending_plan_from on public.tenant_subscriptions
   for each row execute function app.tg_tenant_subscriptions_terms();
 
--- Terms added or corrected by the Product Admin. Called by the console's own door only.
+-- Terms added, corrected or cancelled by the Product Admin. Called by the console's own door only.
 create function app.platform_term_action(p_action text, p_tenant uuid, p_values jsonb) returns jsonb
 language plpgsql volatile security definer
 set search_path = ''
@@ -220,13 +235,17 @@ begin
     v_id := (p_values ->> 'term_id')::uuid;
   exception when others then return jsonb_build_object('outcome', 'invalid');
   end;
-  if v_from is null or v_to is null or v_to < v_from or v_from < '2000-01-01' or v_to > '2100-12-31' then
+  if p_action <> 'cancel_term' and (v_from is null or v_to is null or v_to < v_from or v_from < '2000-01-01' or v_to > '2100-12-31') then
     return jsonb_build_object('outcome', 'invalid');
   end if;
   if v_reason is null or char_length(v_reason) not between 3 and 300 then return jsonb_build_object('outcome', 'reason_needed'); end if;
 
   begin
     if p_action = 'add_term' then
+      -- The end date is the end of the last term, so an old term on its own would move it back.
+      if v_sub.paid_until > (select greatest(v_to, max(t.term_end)) from public.subscription_terms t where t.tenant_id = p_tenant and t.status = 'active') then
+        return jsonb_build_object('outcome', 'shortens');
+      end if;
       insert into public.subscription_terms (tenant_id, plan_id, plan_name, term_start, term_end)
       select p_tenant, o.plan_id, o.plan_name, v_from, v_to from app.plan_on(p_tenant, v_from) o
       returning * into v_term;
@@ -239,6 +258,17 @@ begin
       perform app.log_platform_activity('platform.subscription.term_changed', 'subscription_terms', v_id,
         jsonb_build_object('term_start', v_term.term_start, 'term_end', v_term.term_end),
         jsonb_build_object('tenant_id', p_tenant, 'term_start', v_from, 'term_end', v_to, 'reason', v_reason));
+    elsif p_action = 'cancel_term' then
+      select * into v_term from public.subscription_terms where tenant_id = p_tenant and id = v_id and status = 'active' for update;
+      if not found then return jsonb_build_object('outcome', 'not_found'); end if;
+      -- Money that stands keeps its term: the payment is reversed first.
+      if exists (select 1 from public.subscription_payments p where p.tenant_id = p_tenant and p.term_id = v_id and p.entry_kind = 'payment'
+                   and not exists (select 1 from public.subscription_payments r where r.tenant_id = p_tenant and r.reverses_payment_id = p.id)) then
+        return jsonb_build_object('outcome', 'term_paid');
+      end if;
+      update public.subscription_terms set status = 'cancelled' where id = v_id;
+      perform app.log_platform_activity('platform.subscription.term_cancelled', 'subscription_terms', v_id, jsonb_build_object('status', 'active'),
+        jsonb_build_object('tenant_id', p_tenant, 'term_start', v_term.term_start, 'term_end', v_term.term_end, 'reason', v_reason));
     else
       return jsonb_build_object('outcome', 'invalid');
     end if;

@@ -37,9 +37,10 @@ begin
     v_num := 0;
     for i in 0..6 loop v_num := v_num * 256 + get_byte(v_bytes, i); end loop;
     v_id := (10000000 + v_num % 90000000)::text;
-    exit when not app.number_is_fancy(v_id)
-      and not exists (select 1 from public.staff_profiles sp where sp.user_number = v_id)
-      and not exists (select 1 from public.retired_user_numbers r where r.user_number = v_id);
+    continue when app.number_is_fancy(v_id);
+    continue when exists (select 1 from public.staff_profiles sp where sp.user_number = v_id);
+    continue when exists (select 1 from public.retired_user_numbers r where r.user_number = v_id);
+    exit;
   end loop;
   return v_id;
 end;

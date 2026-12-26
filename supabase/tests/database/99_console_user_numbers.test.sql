@@ -1,7 +1,7 @@
 -- User IDs (standard 8.1 §7.3): 8 digits for every person, locked, never used again. Card TC-P24M12-03.
 begin;
 \ir _fixtures.psql
-select plan(17);
+select plan(21);
 
 select is((select count(*)::int from public.staff_profiles where user_number is null), 0, 'every person has a User ID');
 select ok((select bool_and(user_number ~ '^[1-9][0-9]{7}$' and not app.number_is_fancy(user_number)) from public.staff_profiles),
@@ -46,5 +46,28 @@ create temp table nums as select user_number from public.staff_profiles where te
 select lives_ok(format('select app.p4_remove_tenant_data(%L)', :tenant_b), 'a company is removed');
 select is((select count(*)::int from nums n where not exists (select 1 from public.retired_user_numbers r where r.user_number = n.user_number)), 0,
           'every User ID of a removed company is retired');
+
+-- The two checks themselves, each made to fail on purpose: a draw that looks chosen, or that was used
+-- before, is thrown away and drawn again.
+create temp table seen (n text);
+create or replace function app.number_is_fancy(p_number text) returns boolean language plpgsql volatile set search_path = '' as $$
+begin insert into pg_temp.seen values (p_number); return (select count(*) from pg_temp.seen) <= 3; end $$;
+create function pg_temp.drawn(p_name text) returns text language sql as $$
+  insert into public.staff_profiles (tenant_id, full_name, username, mobile, role_id)
+  select tenant_id, 'New Person', p_name, '+9190000' || (10000 + (select count(*) from public.staff_profiles)), role_id
+  from public.staff_profiles where id = 'd1c00000-0000-4000-8000-000000000003' returning user_number $$;
+create temp table got as select pg_temp.drawn('fancy.m12') as v;
+select is((select v from got), (select n from seen offset 3 limit 1), 'three draws that look chosen are thrown away, the fourth is used');
+truncate seen; truncate got;
+create or replace function app.number_is_fancy(p_number text) returns boolean language plpgsql volatile set search_path = '' as $$
+begin
+  insert into pg_temp.seen values (p_number);
+  if (select count(*) from pg_temp.seen) = 1 then insert into public.retired_user_numbers (user_number) values (p_number); end if;
+  return false;
+end $$;
+insert into got select pg_temp.drawn('retired.m12');
+select is((select v from got), (select n from seen offset 1 limit 1), 'a draw that is on the retired list is thrown away too');
+select is((select count(*)::int from seen), 2, 'one draw more, no other');
+select is((select count(*)::int from public.staff_profiles s join public.retired_user_numbers r using (user_number)), 0, 'nobody has a retired number');
 select * from finish();
 rollback;
