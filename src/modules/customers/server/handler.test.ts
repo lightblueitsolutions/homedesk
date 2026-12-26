@@ -126,6 +126,19 @@ describe("customers route handler", () => {
     ).toBe(400);
   });
 
+  it("passes the import's branch on, and refuses one that is not an id (DL-5417)", async () => {
+    const repo = fakeRepo();
+    const rows = [{ mobile: "9847012345", name: "x" }];
+    await handleCustomers(owner, repo, { op: "importRows", rows, dryRun: true, branchId: C1 });
+    expect(repo.importRows).toHaveBeenCalledWith(rows, true, C1);
+    await handleCustomers(owner, repo, { op: "importRows", rows, dryRun: true });
+    expect(repo.importRows).toHaveBeenLastCalledWith(rows, true, null);
+    expect(
+      (await handleCustomers(owner, repo, { op: "importRows", rows, dryRun: true, branchId: "x" }))
+        .status,
+    ).toBe(400);
+  });
+
   it("turns database refusals into plain answers and hides technical wording", async () => {
     const repo = fakeRepo();
     (repo.update as ReturnType<typeof vi.fn>).mockRejectedValueOnce(

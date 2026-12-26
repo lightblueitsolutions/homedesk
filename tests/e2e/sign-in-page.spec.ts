@@ -17,6 +17,20 @@ test.describe("sign-in page layout", () => {
     });
   }
 
+  for (const width of [360, 768, 1280]) {
+    test(`the maker's credit shows once at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/sign-in");
+      await expect(page.getByText("Built by LIGHT BLUE IT SOLUTIONS", { exact: true })).toHaveCount(
+        1,
+      );
+      await expect(page.getByText("Built by LIGHT BLUE IT SOLUTIONS")).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+    });
+  }
+
   test("sign in another way lists the OTP methods and the identify step", async ({ page }) => {
     await page.goto("/sign-in");
     await page.getByRole("button", { name: "Sign in another way" }).click();

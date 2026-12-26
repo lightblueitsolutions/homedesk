@@ -1,0 +1,119 @@
+{
+  "privacyLink": "Privacy",
+  "termsLink": "Terms",
+  "linksLabel": "Privacy and terms",
+  "draftTitle": "Draft, being checked by a lawyer",
+  "draftBody": "This text is not final and is not yet an agreement. It says how HomeDesk works today. The final version will replace it on this page.",
+  "version": "Draft of {date}",
+  "maker": "Built by LIGHT BLUE IT SOLUTIONS",
+  "privacy": {
+    "title": "Privacy notice",
+    "intro": "For customers of the companies that use HomeDesk, and for the people who work for them.",
+    "sections": {
+      "who": {
+        "title": "Who we are",
+        "p1": "HomeDesk is software made and run by LIGHT BLUE IT SOLUTIONS. The company that serves you uses HomeDesk to manage its home services and deliveries. That company decides what your information is used for. We keep it and process it for the company.",
+        "p2": "For a question about your information, ask the company that serves you first. A named contact at LIGHT BLUE IT SOLUTIONS will be added here in the final version."
+      },
+      "customers": {
+        "title": "What is kept about customers",
+        "li1": "Your name, mobile numbers and addresses, the map point you share through a location link, and your gender and date of birth when the company enters them.",
+        "li2": "Your orders and visits, with their notes, complaints and ratings, and notes or marks the company adds to your record.",
+        "li3": "The names of other people who use the same mobile number, and how they are related, when the company enters them.",
+        "li4": "Photos taken for a visit or delivery, such as proof of delivery, photos the company adds to your record, and files the company adds to an order.",
+        "li5": "The money recorded on your orders: how much, how it was paid, who received it and a payment reference if one was typed. HomeDesk does not ask for card or account numbers and never moves money.",
+        "li6": "Points, vouchers, memberships and prepaid balance, when the company uses them."
+      },
+      "staff": {
+        "title": "What is kept about staff",
+        "li1": "Name, mobile number, email, role, {locs}, sign-ins and what was changed in HomeDesk.",
+        "li2": "Live location while on an order, so the customer and the managers can follow the visit.",
+        "li3": "Documents the company uploads, cash handed over, and earnings.",
+        "li4": "On the tracking link, the customer sees the name, mobile number, role, photo and vehicle number of the person who is coming, when these are filled in."
+      },
+      "technical": {
+        "title": "Technical records",
+        "p1": "For sign-ins, activity in HomeDesk and bookings made online, we keep the time and the internet address; for sign-ins, also the device. Error reports are sent with email addresses and phone numbers removed.",
+        "p2": "HomeDesk stores small files (cookies) in the browser to keep a person signed in, to remember a trusted device and to hold a booking while it is made. Field staff phones also hold their orders for use without a connection. None of these are used for advertising."
+      },
+      "why": {
+        "title": "Why it is used",
+        "p1": "To take and deliver orders, show customers where their visit is, record payments and cash, work out staff earnings, send messages about an order, keep the company's records, prevent misuse and meet legal duties. We do not sell personal information or use it for advertising."
+      },
+      "howLong": {
+        "title": "How long it is kept",
+        "li1": "Photos taken during visits and deliveries, and proof of delivery, are removed by a nightly clean-up after the time the company chooses.",
+        "li2": "Location history of staff is removed by the same clean-up, after 30 days at most.",
+        "li3": "Photos on a customer's record, identity check photos, files added to an order and staff documents are not removed by the clean-up.",
+        "li4": "Records of money, points and activity are not changed or deleted while the company uses HomeDesk.",
+        "li5": "Safety copies of the database can hold removed information for some time longer.",
+        "li6": "The company's owner can download its records before leaving. How soon the data is then removed is one of the points the lawyer is checking."
+      },
+      "others": {
+        "title": "Who else handles it",
+        "p1": "The service providers that HomeDesk needs to run:",
+        "li1": "database and file storage in Mumbai, India;",
+        "li2": "website hosting, also in Mumbai;",
+        "li3": "email sending, for sign-in codes and location links;",
+        "li4": "error reports, kept in the European Union, with email addresses and phone numbers removed;",
+        "li5": "map pictures, for showing a location;",
+        "li6": "text messages, only when a company uses them;",
+        "p2": "A company can also switch on a link to an AI assistant. It is off at the start, and it can only do what the company allows.",
+        "li7": "the notification service of the phone or browser, when a person switches notifications on."
+      },
+      "rights": {
+        "title": "Your rights",
+        "p1": "You may ask the company to show, correct or delete your information, to take back a permission you gave, and you may complain. The company answers you and we help it. The exact rights and time limits under Indian law are being checked by the lawyer."
+      },
+      "security": {
+        "title": "How it is protected",
+        "p1": "Each company's data is kept apart from every other company's. Every action checks what the person is allowed to do. Sign-ins can ask for a second step.",
+        "p2": "A few people at LIGHT BLUE IT SOLUTIONS who run and support HomeDesk can open a company's data to do that work."
+      }
+    }
+  },
+  "terms": {
+    "title": "Terms of use",
+    "intro": "Between LIGHT BLUE IT SOLUTIONS and a company that uses HomeDesk.",
+    "sections": {
+      "service": {
+        "title": "What HomeDesk does",
+        "p1": "HomeDesk helps a company run its home services and deliveries beside its own billing software. It does not do billing, invoicing, stock, payment collection, attendance or expense claims."
+      },
+      "accounts": {
+        "title": "Accounts",
+        "p1": "The company chooses who gets access and what each person may do, and is responsible for those choices. A sign-in is for one person and is not shared."
+      },
+      "data": {
+        "title": "The company's data",
+        "p1": "The company owns its data. We use it only to provide HomeDesk, as the privacy notice says. The company's owner can download its records and a list of its stored files; the files themselves are not in the download."
+      },
+      "duties": {
+        "title": "What the company takes care of",
+        "p1": "The company has the right to hold the information it enters about its customers and staff, tells them how it is used, including staff whose location is shown during an order, and does not misuse HomeDesk."
+      },
+      "plans": {
+        "title": "Plans and payment",
+        "p1": "The plan, the price and the number of {locs} are agreed in writing with each company."
+      },
+      "availability": {
+        "title": "Availability",
+        "p1": "We work to keep HomeDesk running. No level of service is promised in this draft, and how we tell companies about planned work is not settled yet."
+      },
+      "incidents": {
+        "title": "If something goes wrong with data",
+        "p1": "How, and how soon, we tell a company when personal information in its data was exposed or lost is being checked by the lawyer."
+      },
+      "ending": {
+        "title": "Ending",
+        "p1": "Either side can end the use of HomeDesk as agreed in writing. The company's owner downloads its records before the company's access is stopped."
+      },
+      "open": {
+        "title": "Still with the lawyer",
+        "p1": "Limits of liability, late payment, time limits, and the law and courts that apply are not written yet. They will be added in the final version."
+      }
+    }
+  },
+  "newTab": "(opens in a new tab)",
+  "draftDay": "26 December 2026"
+}

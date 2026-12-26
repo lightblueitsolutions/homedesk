@@ -1,6 +1,6 @@
 # Approvals: audit repairs, product half (P17-M1)
 
-Two of Ibrahim's answers stand behind this file. He did not review the code; an independent review does that before each merge.
+Three of Ibrahim's answers stand behind this file. He did not review the code; an independent review does that before each merge.
 
 ## By decision card
 
@@ -10,6 +10,10 @@ TC-P17M1-03 · Approved · 25 Dec 2026 · hold dispatch until the advance is pai
 TC-P17M1-06 · Approved · 25 Dec 2026 · staff see names from their own branches only; the Super Admin sees everyone
 
 The card tied the other two (automatic sign-out of 7 days at most, and how long photos are kept) to a working backup. They are recorded here in a later pull request, when that backup is proven.
+
+On 26 December 2026 he chose "Show the draft now" on decision card cmsg_018iPxArNKZrka8CPzWioQG11MJqm1ba1UH6hhwKWRgbmk. The card says that no lawyer has seen the text, and that both pages open with "Draft, being checked by a lawyer":
+
+TC-P17M1-08 · Approved · 26 Dec 2026 · a draft privacy notice and draft terms, open to everyone
 
 ## By written answer, no card was pressed
 

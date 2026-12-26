@@ -61,12 +61,15 @@ export async function emailCode(
   code: string,
   who: { userId?: string; username?: string } = {},
 ): Promise<boolean> {
-  const result = await sendEmail({
-    to,
-    subject: t("access.email.codeSubject", { product: t("shell.product.name"), code }),
-    text: t("access.email.codeBody", { code }),
-    support: who.userId || who.username ? await supportFor(who) : null,
-  });
+  const result = await sendEmail(
+    {
+      to,
+      subject: t("access.email.codeSubject", { product: t("shell.product.name"), code }),
+      text: t("access.email.codeBody", { code }),
+      support: who.userId || who.username ? await supportFor(who) : null,
+    },
+    { kind: "sign_in_code" },
+  );
   return result.sent;
 }
 

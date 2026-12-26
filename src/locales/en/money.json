@@ -215,7 +215,7 @@
     "checklistHint": "These do not stop the close. Anything still open shows on the next day.",
     "ok": "Done",
     "look": "Check",
-    "inProgress": "Jobs still in progress: {count}",
+    "outWithStaff": "Orders still out with staff: {count}",
     "numberPending": "Jobs with the mobile number pending: {count}",
     "fieldCash": "Field cash not handed over: {amount}",
     "driverCash": "External driver cash not handed over: {amount}",

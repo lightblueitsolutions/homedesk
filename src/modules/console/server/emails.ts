@@ -14,11 +14,14 @@ interface Waiting {
 }
 
 export async function sendSignInCode(to: string, code: string): Promise<boolean> {
-  const sent = await sendEmail({
-    to,
-    subject: t("console.email.codeSubject", { code }),
-    text: t("console.email.codeText", { code }),
-  });
+  const sent = await sendEmail(
+    {
+      to,
+      subject: t("console.email.codeSubject", { code }),
+      text: t("console.email.codeText", { code }),
+    },
+    { kind: "console_code" },
+  );
   return sent.sent;
 }
 
@@ -26,13 +29,15 @@ export async function sendSignInCode(to: string, code: string): Promise<boolean>
 export async function sendWaitingEmails(site: string): Promise<number> {
   const waiting = (await outbox("take")) as unknown as Waiting[];
   // Each on its own: a slow or failing address holds up nobody else's email. Five start in each
-  // second, because the email service takes 10 a second and staff sign-in codes use it too.
+  // second, so that a burst leaves room at the email service for staff sign-in codes.
   const results = await Promise.all(
     (Array.isArray(waiting) ? waiting : []).map(async (w, n) => {
       const second = Math.floor(n / 5);
       if (second) await new Promise((done) => setTimeout(done, second * 1000));
       const message = await messageFor(w, site);
-      const ok = message !== null && (await sendEmail({ to: w.to, ...message })).sent;
+      const ok =
+        message !== null &&
+        (await sendEmail({ to: w.to, ...message }, { kind: `console_${w.kind}` })).sent;
       await outbox(ok ? "sent" : "failed", w.id);
       return ok;
     }),
