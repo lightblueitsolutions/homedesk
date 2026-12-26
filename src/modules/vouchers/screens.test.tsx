@@ -141,6 +141,33 @@ describe("voucher card on the job sheet", () => {
     ]);
   });
 
+  it("names the voucher without its amount where amounts are switched off for the reader", () => {
+    render(
+      <VoucherJobCard
+        jobId={id(1)}
+        data={forJob({
+          is_open: false,
+          use: {
+            id: id(9),
+            voucher_id: id(2),
+            name: "Flat 300",
+            kind: "flat_off",
+            discount: null,
+            created_at: "2026-11-23T10:00:00Z",
+            by: "Demo Manager",
+            is_coupon: false,
+            may_remove: true,
+          },
+        })}
+        currency="INR"
+        actions={{ apply: vi.fn(), remove: vi.fn() }}
+      />,
+    );
+    expect(screen.getByText(/Flat 300/)).toBeTruthy();
+    expect(screen.queryByText(/off in your billing software/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove voucher" })).toBeNull();
+  });
+
   it("says why when points block a voucher, and hides on a closed job with none", () => {
     render(
       <VoucherJobCard

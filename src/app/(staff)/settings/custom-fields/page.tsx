@@ -1,7 +1,7 @@
-import { requireStaff } from "@/core/auth/access";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { CustomFieldsScreen } from "@/modules/settings/components/screens";
 
 export default async function Page() {
-  await requireStaff("access.manage_settings");
+  await requireScreen("custom_fields", "/settings/custom-fields");
   return <CustomFieldsScreen />;
 }

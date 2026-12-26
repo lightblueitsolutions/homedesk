@@ -1,6 +1,7 @@
 import "server-only";
 import { fromColumns, type AddressParts } from "@/core/address/model";
 import { userClient } from "@/core/auth/supabase";
+import { areaOf, EXCLUDABLE_AREAS, type ExcludableArea } from "@/core/permissions/catalogue";
 import {
   BRANCH_CODE_FORMATS,
   type BranchCodeFormat,
@@ -27,6 +28,11 @@ export interface RoleInfo {
   isAssignable: boolean;
   isBranchManager: boolean;
   staffCount: number;
+  description: string;
+  /** When the role's access was last saved (standard 6.3 "New" badges). */
+  accessSavedAt: string | null;
+  /** The Owner role or a copy of it: given only by handover, never duplicated. */
+  isOwnerLike: boolean;
 }
 
 export interface BranchInfo {
@@ -53,6 +59,9 @@ export async function loadRoles(db?: Db): Promise<RoleInfo[]> {
     isAssignable: Boolean(r.is_assignable),
     isBranchManager: Boolean(r.is_branch_manager),
     staffCount: Number(r.staff_count ?? 0),
+    description: (r.description as string | null) ?? "",
+    accessSavedAt: (r.access_saved_at as string | null) ?? null,
+    isOwnerLike: Boolean(r.is_owner_like),
   }));
 }
 
@@ -556,6 +565,44 @@ export async function loadActivityPage(q: LogQuery, limit = 50): Promise<LogRow[
     p_about_staff_id: q.aboutStaffId ?? null,
   });
   return (data ?? []) as LogRow[];
+}
+
+/**
+ * Standard 6.4: the areas each role holds that a location can switch off (role id -> areas, in the
+ * catalogue's order). Company-wide keys (customers, staff, settings) have no area and never appear.
+ */
+export async function loadRoleAreas(db?: Db): Promise<Record<string, ExcludableArea[]>> {
+  const client = db ?? (await userClient());
+  const { data } = await client
+    .from("role_permissions")
+    .select("role_id, permission_key")
+    .eq("is_granted", true);
+  const byRole = new Map<string, Set<ExcludableArea>>();
+  for (const row of (data ?? []) as Array<{ role_id: string; permission_key: string }>) {
+    const area = areaOf(row.permission_key);
+    if (!area) continue;
+    const set = byRole.get(row.role_id) ?? new Set<ExcludableArea>();
+    set.add(area);
+    byRole.set(row.role_id, set);
+  }
+  return Object.fromEntries(
+    [...byRole].map(([roleId, set]) => [roleId, EXCLUDABLE_AREAS.filter((a) => set.has(a))]),
+  );
+}
+
+/** Standard 6.4: the areas switched off for one person, per location (switched-on rows only). */
+export async function loadStaffExclusions(
+  staffId: string,
+): Promise<Array<{ branchId: string; area: ExcludableArea }>> {
+  const db = await userClient();
+  const { data } = await db
+    .from("staff_module_exclusions")
+    .select("branch_id, area")
+    .eq("staff_id", staffId)
+    .eq("is_active", true);
+  return ((data ?? []) as Array<{ branch_id: string; area: string }>)
+    .filter((r) => (EXCLUDABLE_AREAS as readonly string[]).includes(r.area))
+    .map((r) => ({ branchId: r.branch_id, area: r.area as ExcludableArea }));
 }
 
 export interface SignIn {
