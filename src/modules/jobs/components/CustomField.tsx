@@ -44,6 +44,7 @@ export function CustomField({
   onSave,
   onPhoto,
   photos = [],
+  photosFull = false,
   onView,
 }: {
   field: SheetField;
@@ -56,6 +57,8 @@ export function CustomField({
   onPhoto: (file: File) => Promise<boolean>;
   /** The photos already on the order: one of them can be this detail. */
   photos?: { id: string; name?: string | null }[];
+  /** The order holds all the photos it can: no file box, only the list. */
+  photosFull?: boolean;
   /** Opens the saved photo; left out where the order's photos are listed on the same screen. */
   onView?: () => void;
 }) {
@@ -84,22 +87,15 @@ export function CustomField({
   if (field.type === "photo") {
     // An order holds a set number of photos and none is taken off again: once it is full, the
     // detail is filled from them, so a needed photo can never leave an order stuck.
-    const full = photos.length >= ORDER_PHOTO_MAX;
-    const allowed = full
-      ? t("jobs.sheet.photosFull", { n: ORDER_PHOTO_MAX })
-      : t("jobs.sheet.photoHint", { mb: ORDER_PHOTO_MB });
-    const boxHint = hint ? `${hint} · ${allowed}` : allowed;
-    const chosen = photos.some((p) => p.id === field.value) ? String(field.value) : "";
+    const allowed = t("jobs.sheet.photoHint", { mb: ORDER_PHOTO_MB });
     const list = (boxId: string) => (
       <Select
         id={boxId}
-        value={chosen}
+        value={photos.some((p) => p.id === value) ? value : ""}
         disabled={disabled}
-        onChange={(e) => {
-          if (e.target.value) void onSave(e.target.value, null);
-        }}
+        onChange={(e) => setValue(e.target.value || initial)}
         options={[
-          ...(chosen ? [] : [{ value: "", label: t("jobs.sheet.photoChoose") }]),
+          { value: "", label: t("jobs.sheet.photoChoose") },
           ...photos.map((p, i) => ({
             value: p.id,
             label: p.name
@@ -111,8 +107,13 @@ export function CustomField({
     );
     return (
       <div className="jobs-field">
-        <Field label={field.label} hint={boxHint} error={error} id={id}>
-          {full ? (
+        <Field
+          label={field.label}
+          hint={photosFull ? hint : hint ? `${hint} · ${allowed}` : allowed}
+          error={error}
+          id={id}
+        >
+          {photosFull ? (
             list(id)
           ) : (
             <input
@@ -130,10 +131,22 @@ export function CustomField({
             />
           )}
         </Field>
-        {!full && photos.length ? (
-          <Field label={t("jobs.sheet.photoExisting")} id={`${id}-list`}>
+        {photosFull ? (
+          <p className="jobs-muted">{t("jobs.sheet.photosFull", { n: ORDER_PHOTO_MAX })}</p>
+        ) : photos.length ? (
+          <Field label={t("jobs.sheet.photoExisting", { label: field.label })} id={`${id}-list`}>
             {list(`${id}-list`)}
           </Field>
+        ) : null}
+        {value !== initial ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={disabled}
+            onClick={() => void onSave(value, null)}
+          >
+            {t("jobs.common.save")}
+          </Button>
         ) : null}
         <p className="jobs-field__photo">
           <span>{t(empty ? "jobs.sheet.photoMissing" : "jobs.sheet.photoAdded")}</span>

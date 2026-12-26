@@ -61,7 +61,7 @@ const show = (d: ReturnType<typeof details>, over: Partial<FieldJobData> = {}) =
       job={{ ...job, ...over }}
       serverTime="2026-11-22T11:00:00Z"
       countryCode="+91"
-      fileUrls={{}}
+      fileUrls={{ "t/71.jpg": "https://x.test/71" }}
       prepareProof={vi.fn()}
       abandonProof={vi.fn()}
       details={d}
@@ -130,7 +130,7 @@ describe("a photo detail on the phone", () => {
     expect(d.prepareUpload).toHaveBeenCalledTimes(2);
   });
 
-  it("can use a photo that is already on the order, but never a proof photo", async () => {
+  it("can use a photo that is already on the order, but never a proof photo or one without its picture", async () => {
     const d = details([meter]);
     const file = (n: number, purpose: "job_photo" | "proof_of_delivery") => ({
       id: id(n),
@@ -138,16 +138,45 @@ describe("a photo detail on the phone", () => {
       storage_path: `t/${n}.jpg`,
       mime_type: "image/jpeg",
     });
-    show(d, { files: [file(71, "job_photo"), file(72, "proof_of_delivery")] as never });
-    const list = screen.getByLabelText("Or use a photo of this order") as HTMLSelectElement;
+    show(d, {
+      files: [file(71, "job_photo"), file(72, "proof_of_delivery"), file(73, "job_photo")] as never,
+    });
+    const list = screen.getByLabelText("Meter: or use a photo of this order") as HTMLSelectElement;
     expect([...list.options].map((o) => o.text)).toEqual(["Choose a photo", "Photo 1"]);
+    fireEvent.change(list, { target: { value: id(71) } });
     await act(async () => {
-      fireEvent.change(list, { target: { value: id(71) } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
     expect(d.setValue).toHaveBeenCalledWith(
       { jobId: id(1), fieldId: id(20), value: id(71), reason: null },
       expect.any(String),
     );
+  });
+});
+
+describe("a photo detail on a full order, on the phone", () => {
+  it("offers the list alone", () => {
+    const files = [71, 72, 73, 74, 75].map((n) => ({
+      id: id(n),
+      purpose: "job_photo",
+      storage_path: `t/${n}.jpg`,
+      mime_type: "image/jpeg",
+    }));
+    show(
+      details([
+        {
+          id: id(20),
+          label: "Meter",
+          type: "photo",
+          options: null,
+          required_before_stage_id: id(13),
+          value: null,
+        },
+      ]),
+      { files: files as never },
+    );
+    expect(screen.getByLabelText("Meter").tagName).toBe("SELECT");
+    expect(screen.getByText(/has all 5 of its photos/)).toBeTruthy();
   });
 });
 

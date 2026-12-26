@@ -36,6 +36,7 @@ import {
 import { postField } from "./client";
 import {
   metaOf,
+  ORDER_PHOTO_MAX,
   savePhotoDetail,
   uploadDirect,
   type FileMeta,
@@ -507,7 +508,9 @@ export function FieldJobView({
                       keyed(details!.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
                     )
                   }
-                  photos={photos}
+                  // A photo whose sending broke off has no picture: it is not offered, but still counts.
+                  photos={photos.filter((p) => fileUrls[p.storage_path])}
+                  photosFull={photos.length >= ORDER_PHOTO_MAX}
                   onPhoto={(file) =>
                     saveDetail(() =>
                       savePhotoDetail(

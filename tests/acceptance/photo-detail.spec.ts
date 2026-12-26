@@ -83,21 +83,31 @@ test("a photo detail is filled at the desk, then replaced on the phone", async (
   const first = saved();
 
   await test.step("one of the photos of an order that has its five", async () => {
-    sql(
-      `insert into public.attachments (tenant_id, customer_id, job_id, purpose, storage_path, file_name, mime_type, size_bytes)
-       select a.tenant_id, a.customer_id, a.job_id, a.purpose, a.storage_path || n, 'more' || n || '.png', a.mime_type, a.size_bytes
-       from public.attachments a, generate_series(2, 5) n where a.id = (select value_attachment_id from public.job_custom_values where job_id = '${id}')`,
-    );
+    const files = page.locator(".jobs-upload");
+    for (let n = 2; n <= 5; n += 1) {
+      await files
+        .locator('input[type="file"]')
+        .setInputFiles({ ...png, name: `more${n}-${"long".repeat(30)}.png` });
+      await files.getByRole("button", { name: "Upload" }).click();
+      await expect(page.getByText(new RegExp(`^more${n}-`))).toBeVisible();
+    }
     await page.reload();
     const list = page.getByRole("combobox", { name: LABEL });
     await untilLive(list);
     await expect(box).toContainText("has all 5 of its photos");
-    await list.selectOption({ label: "Photo 3, more3.png" });
-    await expect.poll(saved).not.toBe(first);
+    await list.selectOption({ index: 3 });
+    await box.getByRole("button", { name: "Save" }).click();
+    await expect
+      .poll(() =>
+        sql(
+          `select a.file_name like 'more3-%' from public.job_custom_values v join public.attachments a on a.id = v.value_attachment_id where v.job_id = '${id}'`,
+        ),
+      )
+      .toBe("t");
     for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "full order");
     // Room again for the phone's own photo below.
     sql(
-      `update public.attachments set deleted_at = now(), delete_reason = 'Test' where job_id = '${id}' and file_name like 'more%' and file_name <> 'more3.png'`,
+      `update public.attachments set deleted_at = now(), delete_reason = 'Test' where job_id = '${id}' and file_name like 'more%' and file_name not like 'more3-%'`,
     );
   });
   const second = saved();

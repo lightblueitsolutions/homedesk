@@ -36,7 +36,13 @@ import {
 import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
 import { OrderTimers, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
-import { savePhotoDetail, uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
+import {
+  ORDER_PHOTO_MAX,
+  savePhotoDetail,
+  uploadForm,
+  type FileMeta,
+  type UploadTicket,
+} from "../direct-upload";
 import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
 import {
   CodeCancelDialog,
@@ -593,12 +599,23 @@ export function JobSheetScreen({
                   disabled={!sheet.can_edit || busy}
                   attention={needed.includes(f.id)}
                   onSave={(value, reason) =>
-                    run(() =>
-                      keyed(actions.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
-                    )
+                    run(async () => {
+                      // A photo whose sending broke off is on the list without its picture.
+                      const photo =
+                        f.type === "photo" && sheet.files.find((file) => file.id === value);
+                      if (photo && !(await actions.fileLink(photo.storage_path)))
+                        return { ok: false, errors: ["photo_not_stored"] };
+                      return keyed(actions.setValue)({
+                        jobId: job.id,
+                        fieldId: f.id,
+                        value,
+                        reason,
+                      });
+                    })
                   }
                   onPhoto={(file) => run(() => savePhotoDetail(actions, job.id, f.id, file))}
                   photos={orderPhotos}
+                  photosFull={orderPhotos.length >= ORDER_PHOTO_MAX}
                   onView={photoOf(f) ? () => openFile(photoOf(f)!.storage_path) : undefined}
                 />
               ))}

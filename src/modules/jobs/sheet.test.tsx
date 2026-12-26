@@ -321,12 +321,16 @@ describe("a detail that holds a photo", () => {
     }));
     const setValue = vi.fn(async () => ({ ok: true as const, data: undefined }));
     const prepareUpload = vi.fn();
+    const fileLink = vi
+      .fn<(path: string) => Promise<string | null>>()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue("https://x.test/m");
     show(
       {
         ...photo(null),
         files: [...files, { ...files[0], id: id(80), purpose: "verification_photo" }] as never,
       },
-      { actions: { ...actionsOf(), prepareUpload, setValue } },
+      { actions: { ...actionsOf(), prepareUpload, setValue, fileLink } },
     );
     // The order is full: the detail's own box is the list, so "Needed first" opens something usable.
     const list = screen.getByLabelText("Meter") as HTMLSelectElement;
@@ -340,9 +344,21 @@ describe("a detail that holds a photo", () => {
       "Photo 5, m5.jpg",
     ]);
     expect(list.closest(".jobs-field")!.textContent).toContain("has all 5 of its photos");
-    await act(async () => {
-      fireEvent.change(list, { target: { value: id(73) } });
-    });
+    // Moving through the list saves nothing yet.
+    fireEvent.change(list, { target: { value: id(72) } });
+    fireEvent.change(list, { target: { value: id(73) } });
+    const save = () =>
+      act(async () => {
+        fireEvent.click(
+          within(list.closest(".jobs-field") as HTMLElement).getByRole("button", { name: "Save" }),
+        );
+      });
+    // The first try finds no picture behind the photo: it was never sent in full.
+    await save();
+    expect(setValue).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("never sent in full");
+    await save();
+    expect(fileLink).toHaveBeenCalledWith("t/m3.jpg");
     expect(setValue).toHaveBeenCalledWith(
       { jobId: id(1), fieldId: id(20), value: id(73), reason: null },
       expect.any(String),
@@ -353,12 +369,12 @@ describe("a detail that holds a photo", () => {
   it("offers the photos beside the file box while there is room, and no list without photos", () => {
     show(photo(id(77)));
     expect((screen.getByLabelText("Meter") as HTMLInputElement).type).toBe("file");
-    expect((screen.getByLabelText("Or use a photo of this order") as HTMLSelectElement).value).toBe(
-      id(77),
-    );
+    expect(
+      (screen.getByLabelText("Meter: or use a photo of this order") as HTMLSelectElement).value,
+    ).toBe(id(77));
     act(() => document.body.replaceChildren());
     show(photo(null));
-    expect(screen.queryByLabelText("Or use a photo of this order")).toBeNull();
+    expect(screen.queryByLabelText("Meter: or use a photo of this order")).toBeNull();
   });
 
   it("opens the saved photo", async () => {
