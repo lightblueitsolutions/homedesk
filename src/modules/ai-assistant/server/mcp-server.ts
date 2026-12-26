@@ -69,7 +69,10 @@ export async function serverFor(token: string, version: string): Promise<Server>
       const tool = TOOLS.find((x) => x.name === name);
       if (!tool) return textResult(FAILED, undefined, true);
       const out = await tool.run({ db }, args);
-      await db.rpc("ai_tool_log", {
+      // The company's "Hide phone numbers" switch holds here too (DL-5247). When the setting
+      // cannot be read, numbers are hidden: a missing answer never shows more.
+      const setting = db.from("tenant_settings").select("mask_phones").maybeSingle();
+      const log = db.rpc("ai_tool_log", {
         p_tool: name,
         p_action: out.action.slice(0, 200),
         p_changed: out.changed,
@@ -78,10 +81,8 @@ export async function serverFor(token: string, version: string): Promise<Server>
         p_record_id: out.recordId ?? null,
         p_link: out.link ?? null,
       });
-      // The company's "Hide phone numbers" switch holds here too (DL-5247). When the setting
-      // cannot be read, numbers are hidden: a missing answer never shows more.
-      const setting = await db.from("tenant_settings").select("mask_phones").maybeSingle();
-      const hide = setting.data?.mask_phones !== false;
+      const [read] = await Promise.all([setting, log]);
+      const hide = read.data?.mask_phones !== false;
       const data = hide ? maskPhonesIn(out.data) : out.data;
       const body = (data ?? {}) as Record<string, unknown>;
       return textResult(JSON.stringify(data), Array.isArray(data) ? { rows: data } : body, !out.ok);
