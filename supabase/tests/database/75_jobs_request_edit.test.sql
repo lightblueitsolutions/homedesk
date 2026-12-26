@@ -366,6 +366,14 @@ select is((select a.landmark || ' ' || a.location_source || ' ' || a.latitude ||
 select is((select count(*) from public.customer_addresses a join public.jobs j on j.customer_id = a.customer_id where j.id = (select id from t where k = 'same place')),
   1::bigint, 'the address is not saved twice');
 select ok((select revoked_at is null from public.location_requests where job_id = (select id from t where k = 'same place')), 'and an open location link stays open');
+select is(pg_temp.new_address('same place', '6 Ret Road'), 'ok', 'and once more without one');
+select is((select a.landmark || ' ' || a.location_source from public.jobs j join public.customer_addresses a on a.id = j.address_id
+           where j.id = (select id from t where k = 'same place')), 'Blue gate customer_link', 'nothing changes');
+insert into t select 'blue gate', address_id from public.jobs where id = (select id from t where k = 'same place');
+select is(pg_temp.new_address('same place', '6 Ret Road', '{"landmark": "Near temple"}'), 'ok', 'with another landmark it is another place');
+select is((select a.landmark || ' / ' || b.landmark || ' / ' || a.location_source from public.jobs j join public.customer_addresses a on a.id = j.address_id, public.customer_addresses b
+           where j.id = (select id from t where k = 'same place') and b.id = (select id from t where k = 'blue gate')), 'Near temple / Blue gate / pincode_centre',
+  'saved beside the first one, whose words and point stay');
 select is(pg_temp.new_address('same place', '6 Ret Road', '{"map_link": "https://www.google.com/maps?q=9.990000,76.290000"}'), 'ok', 'with another map link');
 select is(pg_temp.location('same place'), 'map_link https://www.google.com/maps?q=9.990000,76.290000', 'the order takes the new link');
 
@@ -386,6 +394,32 @@ select is(pg_temp.new_address('more words', '10 Same Lane', '{"landmark": "Blue 
 select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'more words'), 'mobile', '9811100002'));
 select is((select a.landmark || ' ' || a.latitude || ' ' || a.location_source from public.jobs j join public.customer_addresses a on a.id = j.address_id
            where j.id = (select id from t where k = 'more words')), 'Blue gate 9.990000 map_link', 'is kept, with the saved exact point');
+-- Another landmark is another place: its exact point is not taken.
+insert into t values ('other mark', pg_temp.bare('Quick Other mark'));
+select is(pg_temp.new_address('other mark', '6 Mark Road', '{"landmark": "Near temple", "map_link": "https://www.google.com/maps?q=9.911000,76.211000"}'), 'ok', 'a saved place by the temple');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'other mark'), 'mobile', '9811100002'));
+insert into t values ('school', pg_temp.bare('Quick School')), ('no mark', pg_temp.bare('Quick No mark'));
+select is(pg_temp.new_address('school', '6 Mark Road', '{"landmark": "Near school"}'), 'ok', 'the same words by the school');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'school'), 'mobile', '9811100002'));
+select is((select a.landmark || ' ' || a.location_source from public.jobs j join public.customer_addresses a on a.id = j.address_id
+           where j.id = (select id from t where k = 'school')), 'Near school pincode_centre', 'do not get the point of the temple');
+select is(pg_temp.new_address('no mark', '6 Mark Road'), 'ok', 'the same words with no landmark');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'no mark'), 'mobile', '9811100002'));
+select is((select coalesce(a.landmark, '-') || ' ' || a.location_source from public.jobs j join public.customer_addresses a on a.id = j.address_id
+           where j.id = (select id from t where k = 'no mark')), '- pincode_centre', 'are not guessed to be one of the two');
+
+-- The number of a customer who was joined to another one: the order goes to the one that is kept (also under a race: race 28).
+-- A link given for the order is not written on a saved address that was only picked.
+insert into t values ('picked', pg_temp.bare('Quick Picked', 'https://www.google.com/maps?q=9.970000,76.270000'));
+select pg_temp.place('picked', '9 Office Lane', null, null, null);
+select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'picked'), 'patch',
+  jsonb_build_object('address_id', (select id from t where k = 'picked address')))), 'ok', 'a saved address is picked for an order with a link');
+select is((select j.location_link || ' ' || coalesce(a.map_link, '-') from public.jobs j join public.customer_addresses a on a.id = j.address_id
+           where j.id = (select id from t where k = 'picked')), 'https://www.google.com/maps?q=9.970000,76.270000 -', 'the link stays with the order alone');
+
+-- The driver's page says whose point it is: the centre of a pin code never comes before the customer's link.
+select ok(pg_get_functiondef('public.field_job(uuid)'::regprocedure) like '%''location_source'', a.location_source%', 'the phone knows where the point came from');
+
 select is(pg_temp.new_address('other name', '10 Same Lane', '{"label": "other", "label_text": "Mother flat"}'), 'ok', 'a name the saved address does not have');
 select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'other name'), 'mobile', '9811100002'));
 select is((select a.label_text from public.jobs j join public.customer_addresses a on a.id = j.address_id

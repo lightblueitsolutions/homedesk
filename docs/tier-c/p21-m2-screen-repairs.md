@@ -100,15 +100,24 @@ What changes
    to the map link of the old one, and a location link already sent to
    the customer for the old address stops working. An order that had
    no address yet keeps the map link the customer gave.
-4. Typing the same address again with a landmark corrects it where it
-   is saved, with its map point. For any other address the window says
-   that the old map link and exact point do not go along.
+4. Typing the same address again keeps its map point. A landmark it
+   did not have is added to the saved address. For any other address
+   the window says that the old map link and exact point do not go
+   along.
 5. When somebody else changed the same part after the window was
    opened, the save is refused and says so. Nothing is overwritten.
+6. The driver's map button uses the customer's map link before the
+   middle of a pin code area.
 
 What could go wrong
 - The address is changed while the driver is on the way. The driver's
   page shows the new address; the office should also call.
+- In a trip only the opened order gets the new address. A location
+  link sent for the whole trip stops with it; staff send a new one.
+- An added landmark shows on every order to that saved address. A
+  driver who has the order can add it too.
+- The new address is not checked against the pin codes you serve.
+  Only New entry does that.
 - A number typed wrongly gives the address to another customer. The
   same is true today for the order itself.
 - If the address was deleted before the number is added, or is a very

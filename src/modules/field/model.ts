@@ -43,6 +43,8 @@ export interface FieldAddress {
   map_link: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** "pincode_centre" is the middle of the area, not an exact place. */
+  location_source?: string | null;
 }
 
 export interface FieldJobData {
@@ -251,7 +253,8 @@ export function mapsUrl(a: FieldAddress | null): string | null {
 export function jobMapsUrl(a: FieldAddress | null, link: string | null | undefined): string | null {
   const lat = num(a?.latitude);
   const lng = num(a?.longitude);
-  if (a && lat !== null && lng !== null && hasCoords(lat, lng)) return mapsUrl(a);
+  const isExact = a?.location_source !== "pincode_centre";
+  if (a && isExact && lat !== null && lng !== null && hasCoords(lat, lng)) return mapsUrl(a);
   return link || mapsUrl(a);
 }
 

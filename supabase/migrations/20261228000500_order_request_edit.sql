@@ -17,6 +17,8 @@ declare
   v_id    uuid;
   -- A point somebody gave. The centre of a pin code area is worked out again by itself.
   v_given boolean;
+  -- Two saved places with these words and different landmarks: words without a landmark fit neither for sure.
+  v_many  boolean;
   v_code  text;
 begin
   select * into v_a from public.customer_addresses a where a.tenant_id = p_tenant_id and a.id = p_address_id;
@@ -28,12 +30,15 @@ begin
     return null;
   end if;
   v_given := v_a.latitude is not null and v_a.location_source is distinct from 'pincode_centre';
+  select count(distinct lower(a.landmark)) > 1 into v_many from public.customer_addresses a
+  where a.tenant_id = p_tenant_id and a.customer_id = p_customer_id and a.deleted_at is null and a.erased_at is null
+    and lower(a.address_text) = lower(v_a.address_text) and a.pin_code is not distinct from v_a.pin_code;
   -- Used only when nothing typed on the order would be lost. A point that only came from the same map link
   -- is not lost: the saved address has it, or has been put right since. A point set by hand or by the customer comes first.
   select a.id into v_id from public.customer_addresses a
   where a.tenant_id = p_tenant_id and a.customer_id = p_customer_id and a.deleted_at is null and a.erased_at is null
     and lower(a.address_text) = lower(v_a.address_text) and a.pin_code is not distinct from v_a.pin_code
-    and (v_a.landmark is null or lower(a.landmark) = lower(v_a.landmark))
+    and (lower(a.landmark) = lower(v_a.landmark) or (v_a.landmark is null and (a.landmark is null or not v_many)))
     and (v_a.label_text is null or lower(a.label_text) = lower(v_a.label_text))
     and (v_a.map_link is null or a.map_link = v_a.map_link)
     and (not v_given or (a.latitude = v_a.latitude and a.longitude = v_a.longitude)
@@ -45,12 +50,14 @@ begin
   if v_id is not null then
     return v_id;
   end if;
-  -- The same place with other words on it: the copy starts from the exact point already known for it.
+  -- The same place with a landmark or a name added: the copy starts from the exact point already known for it.
+  -- Another landmark can be another door, so its point is not taken.
   if not v_given and v_a.map_link is null then
     select a.latitude, a.longitude, a.location_source into v_a.latitude, v_a.longitude, v_a.location_source
     from public.customer_addresses a
     where a.tenant_id = p_tenant_id and a.customer_id = p_customer_id and a.deleted_at is null and a.erased_at is null
       and lower(a.address_text) = lower(v_a.address_text) and a.pin_code is not distinct from v_a.pin_code
+      and (a.landmark is null or lower(a.landmark) = lower(v_a.landmark) or (v_a.landmark is null and not v_many))
       and a.location_source in ('customer_link', 'pin', 'map_link')
     order by case when a.location_source = 'map_link' then 1 else 0 end, a.created_at, a.id
     limit 1;
@@ -65,6 +72,10 @@ begin
       v_a.address_line1 := null;
       v_a.pin_code := v_code;
     end if;
+  end if;
+  -- A map link from before today's rule for links would be refused; it does not stop the address.
+  if not app.is_map_link(v_a.map_link) then
+    v_a.map_link := null;
   end if;
   begin
     insert into public.customer_addresses
@@ -124,8 +135,10 @@ end;
 $$;
 revoke all on function app.jobs_move_customer(public.jobs, uuid) from public, anon, authenticated;
 
--- The customer's answer to a location link holds that link and then needs the order. The two functions below
--- take the open links first as well, and the orders of a trip in one fixed order, so nobody is refused.
+-- The orders whose customer or address is about to change, with their open location links. The customer's answer
+-- to a link holds the link and then needs the order; every staff action holds the order first. So the
+-- order is taken first here too, and when a link is just being answered it is let go again for a moment: the
+-- customer's answer always goes through.
 create function app.jobs_lock_with_links(p_job_id uuid, p_trip boolean) returns void
 language plpgsql security definer
 set search_path = ''
@@ -137,13 +150,23 @@ begin
   if p_trip then
     select j.trip_id into v_trip from public.jobs j where j.tenant_id = v_tenant and j.id = p_job_id;
   end if;
-  perform 1 from public.location_requests r
-  where r.tenant_id = v_tenant and r.revoked_at is null
-    and r.job_id in (select j.id from public.jobs j where j.tenant_id = v_tenant and (j.id = p_job_id or j.trip_id = v_trip))
-  order by r.id for update;
-  perform 1 from public.jobs j
-  where j.tenant_id = v_tenant and (j.id = p_job_id or j.trip_id = v_trip)
-  order by j.id for update;
+  for v_try in 1..30 loop
+    begin
+      perform 1 from public.jobs j
+      where j.tenant_id = v_tenant and (j.id = p_job_id or j.trip_id = v_trip)
+      order by j.id for update;
+      perform 1 from public.location_requests r
+      where r.tenant_id = v_tenant and r.revoked_at is null
+        and r.job_id in (select j.id from public.jobs j where j.tenant_id = v_tenant and (j.id = p_job_id or j.trip_id = v_trip))
+      for update nowait;
+      return;
+    exception when lock_not_available then
+      if v_try = 30 then
+        raise;
+      end if;
+      perform pg_sleep(0.1);
+    end;
+  end loop;
 end;
 $$;
 revoke all on function app.jobs_lock_with_links(uuid, boolean) from public, anon, authenticated;
@@ -208,7 +231,9 @@ declare
   v_seen    jsonb := case when jsonb_typeof(p_patch -> 'seen') = 'object' then p_patch -> 'seen' else '{}' end;
 begin
   select * into v_caller from app.jobs_caller();
-  perform app.jobs_lock_with_links(p_job_id, false);
+  if v_has_address then
+    perform app.jobs_lock_with_links(p_job_id, false);
+  end if;
   v_job := app.jobs_load(p_job_id);
   if not app.jobs_can_edit(v_job) then
     perform app.jobs_fail('edit_closed', 'This job can no longer be edited by you.', '42501');
@@ -243,19 +268,22 @@ begin
     perform app.jobs_fail('slot_booked', 'This order has a booked time slot. Change the slot instead.');
   end if;
   if v_has_address then
-    -- The order's own address typed again, for a landmark or a name: the same place. It is put right where it
-    -- is saved, so its point, its map link and an open location link stay.
+    -- The order's own address typed again is the same place, unless it says another landmark or name: its
+    -- point, its map link and an open location link stay. A landmark or name it did not have is added.
     if v_new is not null and nullif(p_patch ->> 'address_id', '') is null then
       update public.customer_addresses a set
-        landmark = coalesce(nullif(btrim(v_new ->> 'landmark'), ''), a.landmark),
-        label = case when nullif(btrim(v_new ->> 'label_text'), '') is null then a.label else coalesce(nullif(v_new ->> 'label', ''), a.label) end,
-        label_text = coalesce(nullif(btrim(v_new ->> 'label_text'), ''), a.label_text)
+        landmark = coalesce(a.landmark, nullif(btrim(v_new ->> 'landmark'), '')),
+        label = case when a.label_text is null and nullif(btrim(v_new ->> 'label_text'), '') is not null
+                     then coalesce(nullif(v_new ->> 'label', ''), a.label) else a.label end,
+        label_text = coalesce(a.label_text, nullif(btrim(v_new ->> 'label_text'), ''))
       where a.tenant_id = v_job.tenant_id and a.id = v_job.address_id and a.customer_id = v_job.customer_id
         and a.deleted_at is null and a.erased_at is null
         and lower(a.address_text) = lower(case when nullif(btrim(v_new ->> 'address_line1'), '') is null then btrim(v_new ->> 'address_text')
               else app.address_compose(v_new ->> 'address_line1', v_new ->> 'address_line2', v_new ->> 'address_line3', v_new ->> 'city',
                                        app.address_state_label(upper(btrim(v_new ->> 'country_code')), nullif(btrim(v_new ->> 'state_code'), ''))) end)
         and a.pin_code is not distinct from app.address_postal_normal(nullif(btrim(v_new ->> 'pin_code'), ''), a.country_code)
+        and (a.landmark is null or nullif(btrim(v_new ->> 'landmark'), '') is null or lower(a.landmark) = lower(btrim(v_new ->> 'landmark')))
+        and (a.label_text is null or nullif(btrim(v_new ->> 'label_text'), '') is null or lower(a.label_text) = lower(btrim(v_new ->> 'label_text')))
         and (nullif(btrim(v_new ->> 'map_link'), '') is null or btrim(v_new ->> 'map_link') = a.map_link)
       returning a.id into v_address;
     end if;
@@ -273,10 +301,10 @@ begin
     from public.customer_addresses a where a.tenant_id = v_job.tenant_id and a.id = v_address;
     -- The first address of an order that came with a map link, or with word that the customer sends the
     -- location: that was said of this place, so the order keeps it, unless a new address is typed with its
-    -- own link. The address gets the link when it has neither a link nor a point somebody gave.
+    -- own link. An address typed here gets the link too; a saved one that was only picked keeps what it has.
     v_first := v_job.address_id is null and v_address is not null and v_job.location_kind in ('map_link', 'whatsapp', 'location_link')
                and (v_link is null or nullif(p_patch ->> 'address_id', '') is not null);
-    if v_first and v_job.location_link is not null then
+    if v_first and v_job.location_link is not null and nullif(p_patch ->> 'address_id', '') is null then
       update public.customer_addresses a set map_link = v_job.location_link
       where a.tenant_id = v_job.tenant_id and a.id = v_address and a.map_link is null
         and (a.location_source is null or a.location_source = 'pincode_centre');
@@ -331,12 +359,16 @@ begin
   end if;
   select c.id into v_existing from public.customers c where c.tenant_id = v_job.tenant_id and c.mobile = v_mobile;
   if v_existing is not null then
-    v_target := app.resolve_merged_customer(v_job.tenant_id, v_existing);
+    -- The customer is held first: two orders that get the same number at once give their addresses one after
+    -- the other, and one who is being joined to another or removed at this moment is looked at afterwards.
+    loop
+      v_target := app.resolve_merged_customer(v_job.tenant_id, v_existing);
+      perform 1 from public.customers c where c.tenant_id = v_job.tenant_id and c.id = v_target for no key update;
+      exit when app.resolve_merged_customer(v_job.tenant_id, v_existing) = v_target;
+    end loop;
     if app.customer_status(v_job.tenant_id, v_target) <> 'active' then
       perform app.jobs_fail('customer_removed', 'This number belongs to a removed customer.');
     end if;
-    -- Two orders that get the same number at once give their addresses one after the other.
-    perform 1 from public.customers c where c.tenant_id = v_job.tenant_id and c.id = v_target for no key update;
     -- The address typed on the order goes along to the customer it turns out to be (DL-5419).
     perform app.jobs_move_customer(v_job, v_target);
   else
@@ -361,5 +393,86 @@ begin
   update public.customers set last_job_at = greatest(coalesce(last_job_at, v_job.created_at), v_job.created_at)
   where tenant_id = v_job.tenant_id and id = v_target;
   return v_target;
+end;
+$$;
+
+-- The driver's page: it says where the point of the address came from. The middle of a pin code area is no exact
+-- place, so a map link the customer gave comes before it. Nothing else changes.
+CREATE OR REPLACE FUNCTION public.field_job(p_job_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+declare
+  v_job     public.jobs;
+  v_tag     text;
+  v_sharing boolean;
+  v_next    public.workspace_stages;
+begin
+  if app.current_staff_id() is null then
+    perform app.jobs_fail('not_signed_in', 'Sign in first.', '42501');
+  end if;
+  select * into v_job from public.jobs j where j.id = p_job_id and j.tenant_id = app.current_tenant_id();
+  if v_job.id is null or not app.field_on_team(v_job) then
+    perform app.jobs_fail('not_found', 'Job not found.', 'P0002');
+  end if;
+  v_tag := app.field_stage_tag(v_job);
+  select ts.is_contact_sharing_on into v_sharing from public.tenant_settings ts where ts.tenant_id = v_job.tenant_id;
+  -- "Start job" / "Deliver this order" goes to the workspace's In progress stage, if it has one.
+  select * into v_next from public.workspace_stages s
+  where s.tenant_id = v_job.tenant_id and s.workspace_id = v_job.workspace_id and s.tag = 'in_progress' and not s.is_hidden;
+
+  return jsonb_build_object(
+    'id', v_job.id, 'job_number', v_job.job_number,
+    'workspace', (select jsonb_build_object('name', w.display_name, 'type', w.workspace_type, 'proof_of_delivery', w.proof_of_delivery)
+                  from public.workspaces w where w.tenant_id = v_job.tenant_id and w.id = v_job.workspace_id),
+    'branch', (select jsonb_build_object('trade_name', b.trade_name, 'phone', b.phone)
+               from public.branches b where b.tenant_id = v_job.tenant_id and b.id = v_job.branch_id),
+    'stage', (select jsonb_build_object('name', s.name, 'tag', s.tag, 'colour', s.colour)
+              from public.workspace_stages s where s.tenant_id = v_job.tenant_id and s.id = v_job.stage_id),
+    'is_open', v_job.completed_at is null and v_job.cancelled_at is null,
+    'completed_at', v_job.completed_at, 'cancelled_at', v_job.cancelled_at,
+    'cancel_requested', v_job.cancel_requested_at is not null,
+    'requested_on', v_job.requested_on, 'requested_window', v_job.requested_window,
+    'needs_text', v_job.needs_text, 'proof_note', v_job.proof_note,
+    'entered_at', v_job.created_at, 'stage_changed_at', v_job.stage_changed_at, 'started_at', v_job.started_at,
+    'customer', (select jsonb_build_object('name', coalesce((select p.name from public.customer_people p
+                                                             where p.tenant_id = v_job.tenant_id and p.id = v_job.person_id), c.name),
+                                           'mobile', case when v_sharing then c.mobile end)
+                 from public.customers c where c.tenant_id = v_job.tenant_id and c.id = v_job.customer_id),
+    'contact_sharing', v_sharing,
+    'address', (select jsonb_build_object('address_text', a.address_text, 'landmark', a.landmark, 'pin_code', a.pin_code,
+                                          'map_link', v_job.location_link, 'latitude', a.latitude, 'longitude', a.longitude,
+                                          'location_source', a.location_source)
+                from public.customer_addresses a where a.tenant_id = v_job.tenant_id and a.id = v_job.address_id and a.erased_at is null),
+    'location_kind', v_job.location_kind,
+    -- Also at the top level, so a job with a link but no address still shows it (review S2).
+    'location_link', v_job.location_link,
+    'is_at_customer_home', v_job.is_at_customer_home,
+    'external_driver', v_job.external_driver_id is not null,
+    'files', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'purpose', f.purpose, 'storage_path', f.storage_path,
+                                                           'mime_type', f.mime_type) order by f.created_at)
+                       from public.attachments f where f.tenant_id = v_job.tenant_id and f.job_id = v_job.id
+                         and f.purpose in ('job_photo', 'proof_of_delivery') and f.deleted_at is null and f.erased_at is null), '[]'::jsonb),
+    'team', coalesce((select jsonb_agg(jsonb_build_object('name', sp.full_name, 'role', a.assignment_role, 'is_lead_worker', a.is_lead_worker)
+                                       order by a.assignment_role, sp.full_name)
+                      from public.job_assignments a join public.staff_profiles sp on sp.tenant_id = a.tenant_id and sp.id = a.staff_id
+                      where a.tenant_id = v_job.tenant_id and a.job_id = v_job.id and a.removed_at is null), '[]'::jsonb),
+    'can', jsonb_build_object(
+      'start', coalesce(v_job.completed_at is null and v_job.cancelled_at is null and v_job.cancel_requested_at is null
+               and v_next.id is not null and v_tag is distinct from 'in_progress' and v_tag is distinct from 'verification'
+               and (select s.sort_order from public.workspace_stages s where s.tenant_id = v_job.tenant_id and s.id = v_job.stage_id) < v_next.sort_order
+               and app.is_assigned_to_job(v_job.id), false),
+      'complete', coalesce(v_job.completed_at is null and v_job.cancelled_at is null and v_job.cancel_requested_at is null
+                  and v_tag is distinct from 'verification' and app.field_can_complete(v_job), false),
+      'add_proof', coalesce(v_job.cancelled_at is null and (app.is_assigned_to_job(v_job.id) or app.is_owner() or app.manages_branch(v_job.branch_id)), false),
+      'send_link', coalesce(v_sharing and app.field_link_allowed(v_job), false),
+      'record_location', coalesce(v_tag = 'in_progress' and v_job.completed_at is null and v_job.cancelled_at is null
+                         and app.field_tracked_staff(v_job) = app.current_staff_id(), false)),
+    'completion_blockers', to_jsonb(app.job_completion_blockers(v_job.id)),
+    'trip_count', (select count(*) from public.jobs t where t.tenant_id = v_job.tenant_id and v_job.trip_id is not null
+                   and t.trip_id = v_job.trip_id)
+  );
 end;
 $$;

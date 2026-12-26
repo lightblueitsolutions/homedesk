@@ -1201,6 +1201,54 @@ try {
      where j.id in ('${w1}', '${w2}') and a.customer_id = '${known27}';`,
   );
   check(n27 === "1 2", "both orders have the one saved address", n27);
+
+  // Race 28 (DL-5419): the known customer is joined to another one at that moment. The order goes to
+  // the one that is kept, never to the record that is gone.
+  const kept28 = await one(
+    `insert into public.customers (tenant_id, name) values ('${tenantA}', 'Race Kept') returning id;`,
+  );
+  const w3 = await walkIn(950281);
+  const r28 = await hold(
+    `update public.customers set status = 'merged', merged_into_customer_id = '${kept28}' where id = '${known27}';`,
+    number27(w3),
+  );
+  check(r28.blocked, "race 28: adding a number waits while its customer is joined to another");
+  check(!r28.bErr, "and is saved", r28.bErr?.message ?? "");
+  const n28 = await one(
+    `select (j.customer_id = '${kept28}' and a.customer_id = j.customer_id)::text from public.jobs j
+     join public.customer_addresses a on a.id = j.address_id where j.id = '${w3}';`,
+  );
+  check(n28 === "true", "the order and its address are with the customer that is kept", n28);
+
+  // Race 29 (DL-5419): the customer answers a location link (which holds the link, then needs the order)
+  // while the desk changes the address. The answer always goes through; the desk waits a moment.
+  await main.send(
+    `insert into public.location_requests (tenant_id, branch_id, job_id, address_id, customer_id, token_hash, channel, expires_at, attached_at)
+     select tenant_id, branch_id, id, address_id, customer_id, extensions.digest('race 29', 'sha256'), 'copy', now() + interval '1 hour', now()
+     from public.jobs where id = '${w3}';`,
+  );
+  await a.send("begin;");
+  await a.send(`select 1 from public.location_requests where job_id = '${w3}' for update;`);
+  let err29 = null;
+  await b.send("select set_config('role', 'service_role', false);");
+  const desk29 = b
+    .send(
+      jobsDoor(manager, "update_job_request", {
+        job_id: w3,
+        patch: { new_address: { address_text: "29 Race Road", pin_code: "682020" } },
+      }),
+    )
+    .catch((e) => (err29 = e));
+  await sleep(500);
+  let answer29 = null;
+  await a
+    .send(`select 1 from public.jobs where id = '${w3}' for key share;`)
+    .catch((e) => (answer29 = e));
+  check(!answer29, "race 29: the customer's answer is never refused", answer29?.message ?? "");
+  await a.send("commit;");
+  await desk29;
+  await b.send("reset role;");
+  check(!err29, "and the desk's new address is saved after it", err29?.message ?? "");
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);
