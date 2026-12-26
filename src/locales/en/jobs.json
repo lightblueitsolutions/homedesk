@@ -147,7 +147,8 @@
     "verification_photo": "Verification photo",
     "proof_of_delivery": "Proof of delivery",
     "customer_photo": "Customer photo",
-    "order_upload": "Order photo or file"
+    "order_upload": "Order photo or file",
+    "checklist_photo": "Checklist photo"
   },
   "event": {
     "entered": "Entered in {to}",
@@ -232,7 +233,14 @@
     "rejectCancel": "Cancel the job",
     "decideTitle": "Cancellation request",
     "keepJob": "Keep the job",
-    "approveCancel": "Approve cancellation"
+    "approveCancel": "Approve cancellation",
+    "deferWhy": "Kept for later",
+    "deferOffer": "What was offered",
+    "extraCharge": "An external driver takes this order. Do not pay the driver any extra charge.",
+    "removeFile": "Remove",
+    "removeFileTitle": "Remove this photo?",
+    "removeFileReason": "Why is it removed?",
+    "removeFileHint": "Kept in the history of this order. The Super Admin and the branch manager can restore it from the recycle bin for 90 days."
   },
   "bin": {
     "title": "Recycle bin",
@@ -246,7 +254,8 @@
       "customer_addresses": "Address",
       "customer_notes": "Note",
       "attachments": "Photo",
-      "job_custom_values": "Job detail"
+      "job_custom_values": "Job detail",
+      "job_notes": "Order note"
     }
   },
   "settings": {
@@ -286,7 +295,30 @@
       "completion": "Save completion rule"
     }
   },
+  "trip": {
+    "title": "Trip",
+    "heading": "Trip with {count} {count|job|jobs}",
+    "closed": "All done",
+    "open": "Open the trip",
+    "dispatch": "Dispatch the trip",
+    "customer": "Customer",
+    "orders": "Jobs of this trip",
+    "total": "Total for the trip",
+    "openBill": "Bill and payments",
+    "openOrder": "Open {number}",
+    "nobody": "Nobody assigned yet",
+    "leftAt": "Left {time}",
+    "heldUp": "{number} cannot leave yet, so no job of the trip was sent. {reason}",
+    "state": {
+      "verify": "Verification first",
+      "details": "Details to fill",
+      "bill": "Bill to enter",
+      "verified": "Approved, a verifier moves it on"
+    }
+  },
   "errors": {
+    "trip_other_order": "Another order of this trip is not ready, and it is not yours to open. Ask the front desk.",
+    "verified_waits": "It is approved. Someone who approves verifications moves it on first.",
     "address_invalid": "That address does not belong to this customer.",
     "address_required": "Choose or add the address.",
     "assigned_only": "Only the assigned field person can do this.",
@@ -372,7 +404,12 @@
     "payment_due": "Collect the payment, or put it on Pay Later, before moving this order past its payment stage.",
     "field_payment_off": "In this workspace payment is taken at the desk, not by field staff.",
     "advance_unpaid": "Take the advance before this order leaves. This workspace holds advance orders until the advance is paid.",
-    "bill_missing": "Enter the bill number and amount before this order leaves, or mark it \"No invoice\"."
+    "bill_missing": "Enter the bill number and amount before this order leaves, or mark it \"No invoice\".",
+    "note_required": "Write the note first.",
+    "note_too_long": "A note can have up to 1000 letters.",
+    "photo_in_use": "This photo is used in one of the order's details. Change that detail first, then remove the photo.",
+    "photo_last_needed": "This order needs this photo. Add the right one first, then remove this one.",
+    "defer_words_required": "Write the reason in a few words when you choose Other."
   },
   "duplicate": {
     "title": "Possible duplicate",
@@ -479,7 +516,8 @@
     "branch": "From {branch}",
     "madeWith": "HomeDesk",
     "printedAt": "Printed {time}",
-    "onlyDelivery": "Delivery slips are for product delivery workspaces."
+    "onlyDelivery": "Delivery slips are for product delivery workspaces.",
+    "extraCharge": "Do not pay the driver any extra charge."
   },
   "board": {
     "title": "Orders by stage",
@@ -503,5 +541,88 @@
     "verification_required": "verification not approved",
     "checklist_needed": "photo checklist not done",
     "other": "another rule stopped it"
+  },
+  "notes": {
+    "title": "Staff notes",
+    "help": "For staff only. The customer never sees these.",
+    "none": "No notes yet.",
+    "label": "New note",
+    "placeholder": "Something the next person should know",
+    "add": "Add note",
+    "adding": "Adding…",
+    "remove": "Remove",
+    "removeTitle": "Remove this note?",
+    "removeReason": "Why is it removed?",
+    "removeHint": "The Super Admin and the branch manager can restore it from the recycle bin for 90 days.",
+    "someone": "A colleague"
+  },
+  "history": {
+    "yes": "yes",
+    "no": "no",
+    "someone": "a colleague",
+    "byOther": "A colleague",
+    "changed": "{what} changed",
+    "set": "{what}: “{to}”",
+    "cleared": "{what} cleared. It was “{from}”",
+    "changedFrom": "{what} changed from “{from}” to “{to}”",
+    "photoSet": "{what}: photo added",
+    "photoChanged": "{what}: photo changed",
+    "photoCleared": "{what}: photo cleared",
+    "field": {
+      "needs_text": "What is needed",
+      "requested_window": "Time asked for",
+      "proof_note": "Proof note",
+      "requested_on": "Day asked for",
+      "address_id": "Address",
+      "person_id": "Person the order is for",
+      "customer_id": "Customer",
+      "location_kind": "How the location came",
+      "location_link": "Map link",
+      "transport_option_id": "Transport",
+      "vehicle_id": "Vehicle",
+      "driver_staff_id": "Driver",
+      "external_driver_id": "External driver",
+      "call_back_on": "Call-back day",
+      "is_urgent": "Urgent"
+    },
+    "file": {
+      "added": "{purpose} added",
+      "removed": "{purpose} removed",
+      "restored": "{purpose} restored from the recycle bin"
+    },
+    "note": {
+      "added": "Staff note added",
+      "removed": "Staff note removed",
+      "restored": "Staff note restored from the recycle bin"
+    },
+    "staff": {
+      "added": "{name} put on the order",
+      "removed": "{name} taken off the order"
+    },
+    "message": {
+      "named": "Message opened: {name}",
+      "template": "Message opened",
+      "rating_link": "Rating link sent",
+      "google_review": "Google review request opened",
+      "tracking_link": "Tracking link sent"
+    },
+    "bill": {
+      "invoice": "Bill {number} added: {amount}",
+      "correction": "Bill corrected: {amount}",
+      "no_invoice": "Marked as having no bill",
+      "number": "Bill number changed from “{from}” to “{to}”",
+      "fee_on": "Delivery fee: {amount}",
+      "fee_off": "Delivery fee switched off",
+      "payment_advance": "Advance taken: {amount}, {name}",
+      "payment_final": "Payment taken: {amount}, {name}",
+      "payment_refund": "Money returned: {amount}, {name}",
+      "payment_correction_plus": "Payment corrected up: {amount}, {name}",
+      "payment_correction_minus": "Payment corrected down: {amount}, {name}",
+      "payment_tip": "Tip: {amount}, {name}",
+      "payment_pay_later_settlement": "Pay Later settled: {amount}, {name}",
+      "payment_membership_sale": "Membership paid: {amount}, {name}",
+      "pay_advance": "Set to pay in advance",
+      "pay_on_delivery": "Set to pay on delivery"
+    }
   }
 }

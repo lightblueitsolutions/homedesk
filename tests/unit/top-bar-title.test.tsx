@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { liftPageHeader } from "@/core/ui/LiftedPageHeader";
 import { RailMenu } from "@/core/shell/RailMenu";
 import { mayLiftPageActions } from "@/core/shell/page-actions";
@@ -21,6 +22,21 @@ function FakeHeader({ title, meta, actions }: PageHeaderProps) {
 const PageHeader = liftPageHeader(FakeHeader);
 
 describe("page title in the top bar", () => {
+  it("takes its final room before the page is running, so nothing below it moves (DL-5505)", () => {
+    const html = (el: React.ReactElement) => renderToString(el);
+    expect(html(<PageHeader title="Money" />)).toContain('data-lift-wait="title"');
+    const button = <button>Refresh</button>;
+    expect(html(<PageHeader title="Jobs" actions={button} />)).toContain(
+      'data-lift-wait="actions"',
+    );
+    // Buttons that stay in the page keep their row from the start.
+    expect(html(<PageHeader title="Anita" actions={button} liftActions={false} />)).toContain(
+      'data-lift-wait="title"',
+    );
+    render(<PageHeader title="Running" />);
+    expect(document.querySelector(".hd-page-head-host")?.getAttribute("data-lift-wait")).toBeNull();
+  });
+
   it("copies the first header's title, section and status into the top bar slot", () => {
     render(
       <>

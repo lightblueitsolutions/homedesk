@@ -63,10 +63,16 @@ function BatchCard({ index, entry }: { index: number; entry: BatchWithOptions })
       if (r.ok) done += 1;
       else
         refused.push(
-          t("fieldExtras.batches.refused", {
-            number: job.jobNumber,
-            why: t(`field.errors.${r.error}`),
-          }),
+          r.heldUpBy
+            ? t("fieldExtras.batches.heldUp", {
+                number: job.jobNumber,
+                other: r.heldUpBy.number,
+                why: t(`field.errors.${r.error}`),
+              })
+            : t("fieldExtras.batches.refused", {
+                number: job.jobNumber,
+                why: t(`field.errors.${r.error}`),
+              }),
         );
     }
     setBusy(false);
