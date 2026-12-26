@@ -19,6 +19,11 @@ vi.mock("./server/actions", () => ({
   loadCalendar: vi.fn(async () => []),
 }));
 
+const shrink = vi.fn(async (f: File): Promise<Blob | null> =>
+  f.name === "broken.jpg" ? null : new Blob([f.name], { type: "image/jpeg" }),
+);
+vi.mock("./components/shrink-photo", () => ({ shrinkPhoto: (f: File) => shrink(f) }));
+
 const { BookingPage } = await import("./components/BookingPage");
 const { BookingSettings } = await import("./components/BookingSettings");
 
@@ -90,6 +95,119 @@ describe("the customer's booking page", () => {
     expect(body.website).toBe("");
   });
 
+  describe("with photos switched on (DL-6420)", () => {
+    const photoAnswers: { state: string }[] = [];
+    const sent: string[] = [];
+    const open = async (photos = true) => {
+      photoAnswers.length = 0;
+      sent.length = 0;
+      vi.stubGlobal(
+        "URL",
+        Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => {} }),
+      );
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          const what = url.split("/").pop()!;
+          sent.push(what);
+          const answer = what.startsWith("photo")
+            ? (photoAnswers.shift() ?? { state: "ok" })
+            : {
+                send: { state: "sent", otpId: "o1" },
+                verify: { state: "ok" },
+                info: {
+                  ...view,
+                  state: "open",
+                  mobile_end: "1111",
+                  requests_left: 3,
+                  name: "Asha",
+                  photos,
+                  addresses: [
+                    {
+                      id: "a1",
+                      label: null,
+                      label_text: null,
+                      address_text: "House 5",
+                      landmark: null,
+                      pin_code: "682001",
+                    },
+                  ],
+                },
+                submit: {
+                  state: "thanks",
+                  job_number: "PD-1",
+                  requested_on: "2026-12-27",
+                  slot: null,
+                },
+              }[what];
+          return new Response(JSON.stringify(answer));
+        }),
+      );
+      render(<BookingPage code={CODE} state="open" view={view} timeZone="Asia/Kolkata" />);
+      fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9811111111" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+      fireEvent.change(await screen.findByLabelText("6-digit code"), {
+        target: { value: "123456" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+      await screen.findByText("Hello Asha");
+    };
+    const pick = async (...names: string[]) => {
+      fireEvent.change(screen.getByLabelText("Photos (optional)"), {
+        target: { files: names.map((n) => new File(["x"], n, { type: "image/jpeg" })) },
+      });
+      await waitFor(() => expect(shrink).toHaveBeenCalled());
+    };
+
+    it("says who sees them, and sends them after the request", async () => {
+      await open();
+      expect(screen.getByText(/Only the staff of Demo Healthcare/)).toBeTruthy();
+      await pick("one.jpg", "two.jpg");
+      await waitFor(() =>
+        expect(screen.getAllByRole("button", { name: /Remove photo/ })).toHaveLength(2),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+      await waitFor(() =>
+        expect(screen.getAllByRole("button", { name: /Remove photo/ })).toHaveLength(1),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+      await screen.findByText("Thank you");
+      expect(sent.slice(3)).toEqual(["submit", expect.stringMatching(/^photo\?request=/)]);
+      expect(screen.getByText(/1 photo was added/)).toBeTruthy();
+    });
+
+    it("keeps the request and offers the photo again when it did not go through", async () => {
+      await open();
+      await pick("one.jpg");
+      await screen.findByRole("button", { name: "Remove photo 1" });
+      photoAnswers.push({ state: "failed" }, { state: "ok" });
+      fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+      await screen.findByText("Thank you");
+      expect(screen.getByText(/1 photo could not be sent/)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Send the photo again" }));
+      await screen.findByText(/1 photo was added/);
+      expect(screen.queryByText(/could not be sent/)).toBeNull();
+    });
+
+    it("takes three at most and says when a file is not a photo", async () => {
+      await open();
+      await pick("a.jpg", "b.jpg", "c.jpg", "d.jpg");
+      await waitFor(() =>
+        expect(screen.getAllByRole("button", { name: /Remove photo/ })).toHaveLength(3),
+      );
+      expect(screen.queryByLabelText("Photos (optional)")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Remove photo 3" }));
+      await screen.findByLabelText("Photos (optional)");
+      await pick("broken.jpg");
+      await screen.findByText(/could not be read as a photo/);
+    });
+
+    it("is not there while the branch has it off", async () => {
+      await open(false);
+      expect(screen.queryByLabelText("Photos (optional)")).toBeNull();
+    });
+  });
+
   it("shows closed and not-found states plainly", () => {
     render(<BookingPage code={CODE} state="off" view={{}} timeZone="UTC" />);
     expect(screen.getByText("Booking is closed")).toBeTruthy();
@@ -152,6 +270,21 @@ describe("booking settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes, make a new link" }));
     await waitFor(() => expect(screen.getByText(new RegExp(`/b/${"d".repeat(43)}$`))).toBeTruthy());
     expect(screen.getByText(/shown only this once/)).toBeTruthy();
+  });
+
+  it("switches photos on for a branch (DL-6420)", async () => {
+    render(<BookingSettings initial={settings} />);
+    const photos = screen.getByRole("switch", { name: "Customers can add photos" });
+    expect(photos.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(photos);
+    fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]!);
+    const { saveBranchLink } = await import("./server/actions");
+    await waitFor(() =>
+      expect(vi.mocked(saveBranchLink)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ branchId: "b1", photosOn: true }),
+        expect.anything(),
+      ),
+    );
   });
 
   it("saving an existing link does not bring a code back", async () => {

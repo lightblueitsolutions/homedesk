@@ -10,6 +10,7 @@ import {
   type BookingRequest,
   type FreeSlot,
   type PageState,
+  type PhotoState,
   type PublicView,
   type SendState,
   type SessionInfo,
@@ -156,4 +157,35 @@ export async function submitRequest(
     requested_on?: string;
     slot?: string | null;
   };
+}
+
+/**
+ * Puts one cleaned photo on the request this session just made (DL-6420). The database says whether
+ * and where, the private store takes it, then the database writes it down. A photo that is stored but
+ * not written down is deleted here; if this server stops in between, the hourly clean-up does it.
+ */
+export async function addPhoto(
+  token: string | undefined,
+  ip: string | null,
+  requestKey: string,
+  photo: Uint8Array,
+): Promise<PhotoState> {
+  if (!isSessionToken(token)) return "expired";
+  const db = serverKeyClient();
+  const start = await db.rpc("booking_photo_start", {
+    p_token: token,
+    p_ip: ip,
+    p_request_key: requestKey,
+    p_size_bytes: photo.length,
+  });
+  if (start.error || !start.data) return "failed";
+  const place = start.data as { state: PhotoState; id: string; path: string };
+  if (place.state !== "ok") return place.state;
+  const store = db.storage.from("attachments");
+  const put = await store.upload(place.path, photo, { contentType: "image/jpeg", upsert: false });
+  if (put.error) return "failed";
+  const saved = await db.rpc("booking_photo_saved", { p_token: token, p_photo_id: place.id });
+  const state = saved.error ? "failed" : (saved.data as { state: PhotoState }).state;
+  if (state !== "ok") await store.remove([place.path]);
+  return state;
 }
