@@ -1,8 +1,7 @@
 # Tier C review cards: screen repairs (P21-M2)
 
-Decisions DL-5411 to DL-5421. No existing record is changed or removed, except that card 09 fills one
-date on the customers of the demo company. Each database change can be undone by a new migration that
-puts the old function back.
+Decisions DL-5411 to DL-5421. No existing record is changed or removed. Each database change can be undone by a new
+migration that puts the old function back. (There is no card 09 here: it comes later, on its own.)
 
 ```
 TC-P21M2-01  ·  Day-end close names every order still out
