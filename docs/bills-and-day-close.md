@@ -65,3 +65,4 @@ every rule here; the screens only make them easy to follow.
 - If a location is not closed by its set time, they and everyone who may close its day are told once.
 - Nobody can receive their own cash.
 - A closed day never changes. Money recorded later belongs to the next day.
+- Once today is closed the page says "Today is closed" and shows its figures. A day to come is never offered (DL-5711).
