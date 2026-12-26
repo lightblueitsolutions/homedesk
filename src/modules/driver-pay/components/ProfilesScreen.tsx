@@ -5,7 +5,6 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import { useState } from "react";
 import { Badge, Button, Icon, PageHeader, SavedSignal, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatMoney } from "@/modules/money/model";
 import {
   draftFromProfile,
   emptyProfile,
@@ -16,6 +15,7 @@ import {
 } from "../model";
 import { ProfileEditor, type ProfileEditorActions } from "./ProfileEditor";
 import { DriverPayErrors, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface ProfilesActions extends ProfileEditorActions {
   setActive: WithKey<
@@ -48,6 +48,7 @@ export function ProfilesScreen({
   currency: string;
   actions: ProfilesActions;
 }) {
+  const formats = useFormats();
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [saved, setSaved] = useState(false);
   const [assignFor, setAssignFor] = useState<string | null>(null);
@@ -76,7 +77,7 @@ export function ProfilesScreen({
     );
   }
 
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
   const profileName = (id: string | null) => data.profiles.find((p) => p.id === id)?.name ?? null;
 
   return (

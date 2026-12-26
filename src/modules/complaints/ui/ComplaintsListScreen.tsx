@@ -5,21 +5,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionButton, Input, PageHeader, Select, Tabs, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { LIST_VIEWS, waitedText, type ComplaintList, type ListView, type Option } from "../model";
+import { LIST_VIEWS, type ComplaintList, type ListView, type Option } from "../model";
 import { EscalationBadge, PriorityBadge, StatusBadge } from "./ComplaintBadges";
 import "./complaints.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface ListFilters {
   view: ListView;
   mine: boolean;
   q: string;
   branchId: string;
-}
-
-/** "5 min", "3 h 20 min", "2 d 4 h" in the language file. */
-export function waitedLabel(fromIso: string, nowMs: number): string {
-  const w = waitedText(fromIso, nowMs);
-  return t(`complaints.list.waited.${w.key}`, { n: w.n, m: w.m ?? 0 });
 }
 
 /**
@@ -39,6 +34,7 @@ export function ComplaintsListScreen({
   branches: Option[];
   refresh: (f: ListFilters) => Promise<ComplaintList | null>;
 }) {
+  const formats = useFormats();
   const [filters, setFilters] = useState(start);
   const [list, setList] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -170,7 +166,9 @@ export function ComplaintsListScreen({
                   })}
                 </span>
                 <span>
-                  {t("complaints.list.waitedFor", { time: waitedLabel(c.created_at, now) })}
+                  {t("complaints.list.waitedFor", {
+                    time: formats.duration((now - Date.parse(c.created_at)) / 60_000),
+                  })}
                 </span>
               </div>
             </li>

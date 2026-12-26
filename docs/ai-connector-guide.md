@@ -75,7 +75,7 @@ Limits: 20 connect attempts a minute per person; 60 tool calls a minute per pers
 2. Apply migration `20261213100000_s22_ai_assistant.sql` before the app deploy. It ends every November connection, sets every company switch Off and removes the old connector functions. The old tables stay until tenant purge.
 3. Deploy the app. `NEXT_PUBLIC_SITE_URL` must be the final HomeDesk address, so the copied link and the metadata documents carry it.
 4. Old links (`/api/mcp`) now answer 410 with the new link; people connect again.
-5. Migration `20261213200000_s22_ai_role_only.sql` (DL-3920 to DL-3925) removes the company switch and the two AI permission keys, makes AI Assistant a plan module (on in every plan), and sets each person's own switch Off by default. Nobody gains access: a company whose switch was Off has its roles other than the Super Admin's set back to No, and every person's own switch goes Off except for people with an AI app connected at that moment.
+5. Migration `20261227100000_s22_ai_role_only.sql` (DL-3920 to DL-3925) removes the company switch and the two AI permission keys, makes AI Assistant a plan module (on in every plan), and sets each person's own switch Off by default. Nobody gains access: a company whose switch was Off has its roles other than the Super Admin's set back to No, and every person's own switch goes Off except for people with an AI app connected at that moment.
 
 ## For the Owner: before using it with real data
 

@@ -183,6 +183,8 @@ export const FIELD_ERROR_KEYS = [
   // Workspace payment stage and desk-only payment (DL-1901, DL-1903).
   "payment_due",
   "field_payment_off",
+  // Hold dispatch until the advance is paid (DL-5340).
+  "advance_unpaid",
   "vehicle_clash",
   "verification_required",
 ] as const;
@@ -335,16 +337,6 @@ export function formatDay(isoDate: string, timeZone: string): string {
     year: "numeric",
     timeZone,
   }).format(d);
-}
-
-/** "3:05 PM" in the tenant's time zone. */
-export function formatTime(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone,
-  }).format(new Date(iso));
 }
 
 /** The one main action of the field job view (Playbook 12.4: one main action per screen). */

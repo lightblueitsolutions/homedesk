@@ -416,16 +416,6 @@ export function shiftMonth(month: string, by: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/** "November 2026" for "2026-11". */
-export function monthLabel(month: string): string {
-  const [y = 1970, m = 1] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(y, m - 1, 1)));
-}
-
 /** Lines the person may act on together: the selected ones that allow the action. */
 export function actionable(lines: Line[], selected: Set<string>, action: "decide" | "settle") {
   return lines.filter(

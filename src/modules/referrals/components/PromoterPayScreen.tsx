@@ -7,7 +7,6 @@ import { useMemo, useState } from "react";
 import { ActionButton, Button, Dialog, Input, PageHeader, RowToggle, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatMoney } from "@/modules/money/model";
 import {
   LINE_STATUSES,
   shiftMonth,
@@ -19,6 +18,7 @@ import {
 } from "../model";
 import { LineStatusBadge, ReferralErrors, useAction } from "./shared";
 import "./referrals.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface PromoterPayActions {
   load: (input: { month: string; status: LineStatus | null }) => Promise<PromoterPayPage | null>;
@@ -50,6 +50,7 @@ export function PromoterPayScreen({
   currency: string;
   actions: PromoterPayActions;
 }) {
+  const formats = useFormats();
   const [page, setPage] = useState(initial);
   const [status, setStatus] = useState<LineStatus | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -109,7 +110,7 @@ export function PromoterPayScreen({
           {t("referrals.pay.previous")}
         </Button>
         <span className="ref-row__name ref-figure" aria-live="polite">
-          {month}
+          {formats.month(month)}
         </span>
         <Button
           variant="ghost"
@@ -135,7 +136,9 @@ export function PromoterPayScreen({
         {LINE_STATUSES.map((s) => (
           <div key={s} className="ref-total">
             <span className="ref-muted ref-small">{t(`referrals.status.${s}`)}</span>
-            <span className="ref-total__value ref-figure">{formatMoney(totals[s], currency)}</span>
+            <span className="ref-total__value ref-figure">
+              {formats.money(totals[s], currency)}
+            </span>
           </div>
         ))}
       </div>
@@ -159,7 +162,7 @@ export function PromoterPayScreen({
                   {" · "}
                   <Link href={`/jobs/${l.job_id}`}>{l.job_number}</Link>
                   {" · "}
-                  {l.earned_on}
+                  {formats.day(l.earned_on)}
                 </span>
                 {l.reject_reason ? (
                   <p className="ref-muted ref-small">
@@ -169,7 +172,9 @@ export function PromoterPayScreen({
                 {l.settle_note ? <p className="ref-muted ref-small">{l.settle_note}</p> : null}
               </div>
               <LineStatusBadge status={l.status} />
-              <span className="ref-row__amount ref-figure">{formatMoney(l.amount, currency)}</span>
+              <span className="ref-row__amount ref-figure">
+                {formats.money(l.amount, currency)}
+              </span>
             </li>
           ))}
         </ul>

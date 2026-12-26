@@ -24,7 +24,7 @@ describe("pin code panel", () => {
     }));
     const view = render(<PincodePanel branchId={BRANCH} initial={["682001"]} save={save} />);
     expect(view.container.querySelectorAll(`input[type=${kind}]`).length).toBe(0);
-    expect(screen.getByText("1 pin codes served")).toBeTruthy();
+    expect(screen.getByText("1 pin code served")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Add pin codes"), {
       target: { value: "682 002, 682003, x" },
     });

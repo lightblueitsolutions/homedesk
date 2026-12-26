@@ -51,7 +51,7 @@ const audience: Audience = {
 
 describe("what is addressed to me", () => {
   it("dismisses an ordinary announcement with one button", async () => {
-    const { container } = render(<AnnouncementList items={[mine()]} timeZone="Asia/Kolkata" />);
+    const { container } = render(<AnnouncementList items={[mine()]} />);
     noCheckbox(container);
     expect(screen.queryByRole("button", { name: "I have read this" })).toBeNull();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Dismiss" })));
@@ -60,7 +60,7 @@ describe("what is addressed to me", () => {
   });
 
   it('asks for "I have read this" when the sender asked for it', async () => {
-    render(<AnnouncementList items={[mine({ mustAcknowledge: true })]} timeZone="Asia/Kolkata" />);
+    render(<AnnouncementList items={[mine({ mustAcknowledge: true })]} />);
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "I have read this" })),
@@ -70,10 +70,7 @@ describe("what is addressed to me", () => {
 
   it("shows a finished one as read, without a button", () => {
     render(
-      <AnnouncementList
-        items={[mine({ readAt: "2026-11-23T06:00:00Z", isShowing: false })]}
-        timeZone="Asia/Kolkata"
-      />,
+      <AnnouncementList items={[mine({ readAt: "2026-11-23T06:00:00Z", isShowing: false })]} />,
     );
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText("Read")).toBeTruthy();
@@ -81,7 +78,7 @@ describe("what is addressed to me", () => {
   });
 
   it("says so when there is nothing", () => {
-    render(<AnnouncementList items={[]} timeZone="Asia/Kolkata" />);
+    render(<AnnouncementList items={[]} />);
     expect(screen.getByText("No announcements for you right now.")).toBeTruthy();
   });
 
@@ -90,7 +87,7 @@ describe("what is addressed to me", () => {
       ok: false,
       errors: ["not_found"],
     } as never);
-    render(<AnnouncementList items={[mine()]} timeZone="Asia/Kolkata" />);
+    render(<AnnouncementList items={[mine()]} />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Dismiss" })));
     expect(screen.getByRole("alert").textContent).toContain("no longer there");
   });
@@ -174,7 +171,7 @@ const sent = (over: Partial<SentAnnouncement> = {}): SentAnnouncement => ({
 describe("what the sender follows", () => {
   it("shows the counts and takes an announcement down only after a second press", async () => {
     actions.withdrawAnnouncement.mockClear();
-    render(<SentList items={[sent()]} timeZone="Asia/Kolkata" />);
+    render(<SentList items={[sent()]} />);
     expect(screen.getByText("7 people")).toBeTruthy();
     expect(screen.getByText("4 read")).toBeTruthy();
     expect(screen.getByText(/3 pressed/)).toBeTruthy();
@@ -187,7 +184,7 @@ describe("what the sender follows", () => {
   });
 
   it("offers no take-down for one that has ended", () => {
-    render(<SentList items={[sent({ state: "withdrawn" })]} timeZone="Asia/Kolkata" />);
+    render(<SentList items={[sent({ state: "withdrawn" })]} />);
     expect(screen.queryByRole("button", { name: "Take down" })).toBeNull();
     expect(screen.getByText("Taken down")).toBeTruthy();
   });
@@ -195,7 +192,6 @@ describe("what the sender follows", () => {
   it("lists who has and has not read it", () => {
     render(
       <ReadersScreen
-        timeZone="Asia/Kolkata"
         list={{
           id: id(1),
           title: "New rota",
@@ -204,6 +200,7 @@ describe("what the sender follows", () => {
             { name: "Asha", readAt: "2026-11-23T06:00:00Z", isAcknowledged: false },
             { name: "Ben", readAt: null, isAcknowledged: false },
           ],
+          others: 0,
         }}
       />,
     );
@@ -211,5 +208,15 @@ describe("what the sender follows", () => {
     expect(screen.getByText("Read (1)")).toBeTruthy();
     expect(screen.getByText("Ben")).toBeTruthy();
     expect(screen.getByText("Asha")).toBeTruthy();
+  });
+  it("counts people of other branches without naming them, and never says everyone has read it", () => {
+    render(
+      <ReadersScreen
+        list={{ id: id(1), title: "New rota", mustAcknowledge: false, readers: [], others: 7 }}
+      />,
+    );
+    expect(screen.getByText(/It also went to 7 people/)).toBeTruthy();
+    expect(screen.getByText("Everyone named here has read it.")).toBeTruthy();
+    expect(screen.queryByText("Everyone it was sent to has read it.")).toBeNull();
   });
 });

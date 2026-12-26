@@ -5,6 +5,8 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import "@/modules/settings/components/subscription.css";
+import { isBuiltModule } from "@/core/modules/built";
+import { getFormats } from "@/core/regional/server";
 
 export const metadata: Metadata = {
   title: `${t("settings.screens6.names.settings-subscription")} · ${t("shell.product.name")}`,
@@ -34,9 +36,10 @@ export default async function SubscriptionPage() {
   const me = await requireStaff();
   if (!me.isOwner) redirect("/settings");
   const db = await userClient();
-  const [plan, branches] = await Promise.all([
+  const [plan, branches, formats] = await Promise.all([
     db.rpc("my_company_plan"),
     db.from("branches").select("id", { count: "exact", head: true }).eq("is_active", true),
+    getFormats(me.tenantId),
   ]);
   const p = (plan.data ?? {}) as {
     status?: string;
@@ -46,12 +49,8 @@ export default async function SubscriptionPage() {
     modules?: Record<string, boolean>;
   };
   const status = p.status ?? "active";
-  const modules = MODULE_ORDER.filter((k) => p.modules && k in p.modules);
-  const paidUntil = p.paid_until
-    ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(
-        new Date(`${p.paid_until}T00:00:00`),
-      )
-    : t("settings.subscription.none");
+  const modules = MODULE_ORDER.filter((k) => isBuiltModule(k) && p.modules && k in p.modules);
+  const paidUntil = p.paid_until ? formats.day(p.paid_until) : t("settings.subscription.none");
   const facts: [string, string][] = [
     [t("settings.subscription.plan"), p.plan_name ?? t("settings.subscription.none")],
     [t("settings.subscription.paidUntil"), paidUntil],

@@ -104,22 +104,22 @@ test.describe("job photos on the job sheet", () => {
 test.describe("order uploads settings", () => {
   test.use({ storageState: storageStateFor("owner") });
 
-  test("each workspace has separate toggles for orders and recurring orders", async ({ page }) => {
+  test("orders have their own toggles; the recurring-order rule is hidden until built (DL-5320)", async ({
+    page,
+  }) => {
     await page.goto("/settings/uploads");
     const orders = page.getByTestId("upload-rule-one_off");
-    const recurring = page.getByTestId("upload-rule-recurring");
     await expect(orders.getByRole("switch", { name: "Ask for a photo or file" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    await expect(
-      recurring.getByRole("switch", { name: "Ask for a photo or file" }),
-    ).toHaveAttribute("aria-checked", "false");
     await expect(orders.getByRole("switch", { name: "Needed" })).toHaveAttribute(
       "aria-checked",
       "false",
     );
     await expect(orders.getByLabel("Largest file")).toHaveValue("5");
     await expect(orders.getByLabel("Most files on one order")).toBeVisible();
+    // The page has loaded (the orders rule shows), so its absence is not just a slow page.
+    await expect(page.getByTestId("upload-rule-recurring")).toHaveCount(0);
   });
 });

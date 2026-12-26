@@ -1,24 +1,27 @@
+"use client";
+
 import Link from "next/link";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime, formatShortDate } from "@/core/dates";
 import type { ReadList } from "../model";
 import "./announcements.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /** Who has read one announcement (and who has not yet), for its sender. */
-export function ReadersScreen({ list, timeZone }: { list: ReadList; timeZone: string }) {
+export function ReadersScreen({ list }: { list: ReadList }) {
+  const formats = useFormats();
   const done = list.readers.filter((r) => r.readAt !== null);
   const waiting = list.readers.filter((r) => r.readAt === null);
-  const when = (iso: string) => {
-    const d = new Date(iso);
-    return `${formatShortDate(d, timeZone)} ${formatClockTime(d, timeZone)}`;
-  };
+  const when = (iso: string) => formats.dateTime(iso);
   return (
     <div className="app-stack">
       <PageHeader title={list.title} breadcrumbs={[t("announcements.title")]} />
       <p className="ann-muted">
         <Link href="/announcements">{t("announcements.back")}</Link>
       </p>
+      {list.others > 0 ? (
+        <p className="ann-muted">{t("announcements.readers.others", { count: list.others })}</p>
+      ) : null}
       <section className="ann-panel" aria-labelledby="ann-waiting-title">
         <h2 id="ann-waiting-title" className="ann-panel__title">
           {t(
@@ -31,7 +34,13 @@ export function ReadersScreen({ list, timeZone }: { list: ReadList; timeZone: st
           )}
         </h2>
         {waiting.length === 0 ? (
-          <p className="ann-muted">{t("announcements.readers.nobodyWaiting")}</p>
+          <p className="ann-muted">
+            {t(
+              list.others > 0
+                ? "announcements.readers.nobodyWaitingHere"
+                : "announcements.readers.nobodyWaiting",
+            )}
+          </p>
         ) : (
           <ul className="ann-readers">
             {waiting.map((r, i) => (

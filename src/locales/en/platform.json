@@ -142,7 +142,7 @@
   },
   "plans": {
     "title": "Plans",
-    "intro": "Each plan's modules, included branches and prices. Prices and branch counts are set by Ibrahim; until then they show Not set.",
+    "intro": "Each plan's modules, included branches and prices. Prices are not set yet: a price or branch count that is missing shows Not set.",
     "loadError": "The plans could not be loaded. Refresh to try again.",
     "inactive": "switched off",
     "branchesIncluded": "Branches included",

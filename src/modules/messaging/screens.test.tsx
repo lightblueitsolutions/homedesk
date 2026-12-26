@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MessagesPanel } from "./components/MessagesPanel";
 import { NotificationBell } from "./components/NotificationBell";
+import { keepDismissedAlerts } from "./dismissed";
 import { RatingForm } from "./components/RatingForm";
 import { RatingSettingsScreen } from "./components/RatingSettingsScreen";
 import type { MessagesPanelData } from "./server/data";
@@ -53,7 +54,7 @@ const actions = () => ({
 describe("Messages panel", () => {
   it("shows a button per template and opens WhatsApp only from the preview", async () => {
     const a = actions();
-    render(<MessagesPanel jobId={id(9)} panel={panel()} timeZone="Asia/Kolkata" actions={a} />);
+    render(<MessagesPanel jobId={id(9)} panel={panel()} actions={a} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Job received" }));
     });
@@ -84,7 +85,7 @@ describe("Messages panel", () => {
             },
           ],
         })}
-        timeZone="Asia/Kolkata"
+
         actions={actions()}
       />,
     );
@@ -93,18 +94,13 @@ describe("Messages panel", () => {
 
   it("has no rating link before Completed, and offers it after", () => {
     const { rerender } = render(
-      <MessagesPanel jobId={id(9)} panel={panel()} timeZone="Asia/Kolkata" actions={actions()} />,
+      <MessagesPanel jobId={id(9)} panel={panel()} actions={actions()} />,
     );
     expect(screen.queryByRole("button", { name: "Send rating link" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Completed with rating link" })).toBeNull();
     expect(screen.getByText(/once the job is Completed/)).toBeTruthy();
     rerender(
-      <MessagesPanel
-        jobId={id(9)}
-        panel={panel({ is_completed: true })}
-        timeZone="Asia/Kolkata"
-        actions={actions()}
-      />,
+      <MessagesPanel jobId={id(9)} panel={panel({ is_completed: true })} actions={actions()} />,
     );
     expect(screen.getByRole("button", { name: "Send rating link" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Completed with rating link" })).toBeTruthy();
@@ -128,7 +124,7 @@ describe("Messages panel", () => {
           google_prompt: true,
           has_review_link: true,
         })}
-        timeZone="Asia/Kolkata"
+
         actions={actions()}
       />,
     );
@@ -147,7 +143,7 @@ describe("Messages panel", () => {
           google_prompt: true,
           has_review_link: false,
         })}
-        timeZone="Asia/Kolkata"
+
         actions={actions()}
       />,
     );
@@ -156,12 +152,7 @@ describe("Messages panel", () => {
 
   it("explains why someone cannot message", () => {
     render(
-      <MessagesPanel
-        jobId={id(9)}
-        panel={panel({ can_message: false })}
-        timeZone="Asia/Kolkata"
-        actions={actions()}
-      />,
+      <MessagesPanel jobId={id(9)} panel={panel({ can_message: false })} actions={actions()} />,
     );
     expect(screen.queryByRole("button", { name: "Job received" })).toBeNull();
     expect(screen.getByText(/Only staff on this job/)).toBeTruthy();
@@ -178,7 +169,7 @@ describe("Messages panel", () => {
           google_prompt: true,
           has_review_link: true,
         })}
-        timeZone="Asia/Kolkata"
+
         actions={a}
       />,
     );
@@ -202,7 +193,6 @@ describe("Messages panel: links the customer already has (review S1)", () => {
       <MessagesPanel
         jobId={id(9)}
         panel={panel({ is_completed: true, rating_link: openLink })}
-        timeZone="Asia/Kolkata"
         actions={a}
       />,
     );
@@ -230,7 +220,6 @@ describe("Messages panel: links the customer already has (review S1)", () => {
       <MessagesPanel
         jobId={id(9)}
         panel={panel({ tracking_link_live: true, templates: [tracking] })}
-        timeZone="Asia/Kolkata"
         actions={a}
       />,
     );
@@ -248,14 +237,7 @@ describe("Messages panel: links the customer already has (review S1)", () => {
 
   it("sends straight away when no link is live", async () => {
     const a = actions();
-    render(
-      <MessagesPanel
-        jobId={id(9)}
-        panel={panel({ is_completed: true })}
-        timeZone="Asia/Kolkata"
-        actions={a}
-      />,
-    );
+    render(<MessagesPanel jobId={id(9)} panel={panel({ is_completed: true })} actions={a} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Send rating link" }));
     });
@@ -285,6 +267,7 @@ describe("Bell", () => {
   let calls: { url: string; init?: RequestInit }[];
 
   beforeEach(() => {
+    window.localStorage.clear();
     calls = [];
     push.mockReset();
     pathname = "/";
@@ -303,6 +286,51 @@ describe("Bell", () => {
     expect(await screen.findByRole("button", { name: "Notifications, 1 unread" })).toBeTruthy();
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Pending lead waiting: PD-000123");
+  });
+
+  it("stays away on the next page after Dismiss; the count stays, and the next reminder shows", async () => {
+    const waiting = [items[0]!, { ...items[0]!, id: id(3) }];
+    let list: unknown[] = waiting;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ items: list, unread: 2 }), { status: 200 })),
+    );
+    const first = render(<NotificationBell />);
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    first.unmount();
+
+    // Another page: the same two leads are still waiting.
+    const second = render(<NotificationBell />);
+    expect(await screen.findByRole("button", { name: "Notifications, 2 unread" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    second.unmount();
+
+    // The next reminder is a new notification.
+    list = [
+      {
+        ...items[0]!,
+        id: id(4),
+        event_key: "jobs.pending_lead_reminder",
+        params: { job_number: "PD-000123", workspace: "Pharmacy delivery", minutes: 10 },
+      },
+      ...waiting,
+    ];
+    render(<NotificationBell />);
+    expect((await screen.findByRole("alert")).textContent).toContain("PD-000123");
+  });
+
+  it("goes from the other tabs of the device too, and another person's Dismiss brings nothing back", async () => {
+    render(<NotificationBell />);
+    await screen.findByRole("alert");
+    // The other tab's Dismiss, then someone else's on the same device.
+    keepDismissedAlerts([id(1)]);
+    keepDismissedAlerts([id(77)]);
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   it("no second alert on the workspace home, which has its own", async () => {

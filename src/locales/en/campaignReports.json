@@ -61,7 +61,7 @@
       "d30": "In the next 30 days",
       "d60": "In 31 to 60 days",
       "d90": "In 61 to 90 days",
-      "points": "{points} points",
+      "points": "{points} {points|point|points}",
       "customers": "Customers: {count}"
     },
     "byBranch": {

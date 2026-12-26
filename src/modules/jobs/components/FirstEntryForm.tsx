@@ -27,6 +27,7 @@ import {
 import { useAddressSetup } from "@/core/address/AddressForm";
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
+import { isCompleteMobile, normalisePhone } from "@/modules/customers/lib/phone";
 import { isMapLink } from "@/modules/customers/lib/mapLink";
 import { MapLinkButtons } from "./MapLinkButtons";
 import { EntryLocation } from "@/modules/locate/components/EntryLocation";
@@ -79,6 +80,17 @@ export interface EntryPayload {
   personRelation: string | null;
   locationKind: LocationKind;
   locationLink: string | null;
+}
+
+/** Brings the first box with an error into view, with the cursor in it. */
+function openFirstProblem(form: HTMLElement | null) {
+  const error = form?.querySelector(".hd-field__error, .jobs-field-error, [data-save-problem]");
+  if (!error) return;
+  const box = error
+    .closest(".hd-field")
+    ?.querySelector<HTMLElement>("input, textarea, select, button");
+  (box ?? error).scrollIntoView?.({ block: "center" });
+  box?.focus({ preventScroll: true });
 }
 
 /** "Who is it for": the number holder, one of the people listed under the number, or someone new. */
@@ -213,6 +225,12 @@ function EntryForm({
   const [outside, setOutside] = useState<string | null>(null);
   const areaReason = useRef<{ pin: string; reason: string } | null>(null);
   const [showProblems, setShowProblems] = useState(false);
+  // Save sits at the foot of a long form: a refused save brings the first problem into view.
+  const [attempt, setAttempt] = useState(0);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (attempt) openFirstProblem(form.current);
+  }, [attempt]);
   /** How the customer pays: null follows the workspace default (DL-850). */
   const [advance, setAdvance] = useState<boolean | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
@@ -263,7 +281,9 @@ function EntryForm({
   const needsAddress = chosenWs.some((w) => w.type === "product_delivery") || atHome;
   const hasService = chosenWs.some((w) => w.type === "service");
   const usingNewAddress = !addressId;
-  const addrProblems = usingNewAddress
+  // Shown exactly when it counts: a hidden, unused address never stops the save.
+  const addressShown = usingNewAddress && (needsAddress || !isBlankAddress(address));
+  const addrProblems = addressShown
     ? addressProblems(address, needsAddress, addressSetup.catalogue)
     : {};
   const nameMissing = (numberPending || !card) && !name.trim();
@@ -284,6 +304,20 @@ function EntryForm({
     kind === "map_link" && (linkTyped ? !isMapLink(linkTyped) : linkNeeded)
       ? "location_link_invalid"
       : null;
+  // Every required box says what is wrong with it, before anything is sent.
+  const typedMobile = normalisePhone(mobile, viewer.countryCode);
+  const mobileProblem = numberPending
+    ? null
+    : !typedMobile
+      ? "mobile_required"
+      : isCompleteMobile(typedMobile, viewer.countryCode)
+        ? null
+        : "mobile_invalid";
+  const dateProblem = !requestedOn || requestedOn < today || requestedOn > lastDay;
+  const callBackProblem = deferred && (!callBack || callBack < today);
+  const locationKinds = LOCATION_KINDS.filter(
+    (k) => k !== "none" && (k !== "location_link" || locate?.on),
+  );
   // "Send location link" needs a link sent before saving (DL-1202).
   const locateProblem = kind === "location_link" && !locateRequest;
   const payload = (): EntryPayload => ({
@@ -400,6 +434,9 @@ function EntryForm({
   const save = () => {
     setShowProblems(true);
     if (
+      mobileProblem ||
+      dateProblem ||
+      callBackProblem ||
       Object.keys(addrProblems).length ||
       nameMissing ||
       personMissing ||
@@ -408,8 +445,10 @@ function EntryForm({
       locateProblem ||
       !needs.trim() ||
       !chosen.length
-    )
+    ) {
+      setAttempt((n) => n + 1);
       return;
+    }
     if (chosen.length > 1) setTripWarning(true);
     else void gate();
   };
@@ -445,6 +484,9 @@ function EntryForm({
     <div className="app-stack jobs-entry">
       <PageHeader title={t("jobs.entry.title")} breadcrumbs={[t("jobs.nav.group")]} />
       <form
+        ref={form}
+        // The form shows every problem itself; the browser's own check would stop at the first one.
+        noValidate
         className="jobs-entry__form"
         onSubmit={(e) => {
           e.preventDefault();
@@ -457,7 +499,13 @@ function EntryForm({
             <span>{t("jobs.entry.who")}</span>
           </h2>
           {numberPending ? null : (
-            <MobileLookup value={mobile} onChange={setMobile} onFound={found} autoFocus />
+            <MobileLookup
+              value={mobile}
+              onChange={setMobile}
+              onFound={found}
+              autoFocus
+              error={showProblems && mobileProblem ? t(`jobs.errors.${mobileProblem}`) : undefined}
+            />
           )}
           {card && !numberPending ? <ExistingCustomerCard card={card} /> : null}
           {card && !numberPending ? (
@@ -548,7 +596,9 @@ function EntryForm({
             onChange={(id, on) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)))}
           />
           {showProblems && !chosen.length ? (
-            <p className="jobs-field-error">{t("jobs.errors.workspace_required")}</p>
+            <p className="jobs-field-error" role="alert">
+              {t("jobs.errors.workspace_required")}
+            </p>
           ) : null}
           {setPaymentChoices && chosenWs.length ? (
             <div className="jobs-entry__payment">
@@ -604,7 +654,7 @@ function EntryForm({
               />
             </Field>
           ) : null}
-          {usingNewAddress && (needsAddress || !isBlankAddress(address)) ? (
+          {addressShown ? (
             <AddressFields
               value={address}
               onChange={setAddress}
@@ -624,15 +674,21 @@ function EntryForm({
             <Field
               label={t("jobs.entry.locationKind")}
               required
-              error={showProblems && !kind ? t("jobs.errors.location_required") : undefined}
+              error={
+                showProblems && !kind
+                  ? t("jobs.entry.locationChoose", {
+                      choices: new Intl.ListFormat("en-GB", { type: "disjunction" }).format(
+                        locationKinds.map((k) => t(`jobs.locationKind.${k}`)),
+                      ),
+                    })
+                  : undefined
+              }
             >
               <Segmented<LocationKind>
                 label={t("jobs.entry.locationKind")}
                 value={kind ?? ("" as LocationKind)}
                 onChange={setLocationKind}
-                options={LOCATION_KINDS.filter(
-                  (k) => k !== "none" && (k !== "location_link" || locate?.on),
-                ).map((k) => ({
+                options={locationKinds.map((k) => ({
                   value: k,
                   label: t(`jobs.locationKind.${k}`),
                 }))}
@@ -679,7 +735,7 @@ function EntryForm({
               />
             ) : null}
             {showProblems && locateProblem ? (
-              <p className="locate-error" role="alert">
+              <p className="locate-error" role="alert" data-save-problem>
                 {t("locate.entry.sendFirst")}
               </p>
             ) : null}
@@ -709,7 +765,11 @@ function EntryForm({
             />
           </Field>
           <div className="cust-form-grid jobs-entry__when">
-            <Field label={t("jobs.entry.requestedOn")} hint={t("jobs.entry.requestedOnHint")}>
+            <Field
+              label={t("jobs.entry.requestedOn")}
+              hint={t("jobs.entry.requestedOnHint")}
+              error={showProblems && dateProblem ? t("jobs.errors.date_invalid") : undefined}
+            >
               <Input
                 type="date"
                 min={today}
@@ -751,7 +811,11 @@ function EntryForm({
                   options={DEFER_REASONS.map((r) => ({ value: r, label: t(`jobs.defer.${r}`) }))}
                 />
               </Field>
-              <Field label={t("jobs.entry.callBackOn")} required>
+              <Field
+                label={t("jobs.entry.callBackOn")}
+                required
+                error={showProblems && callBackProblem ? t("jobs.errors.defer_invalid") : undefined}
+              >
                 <Input
                   type="date"
                   min={today}

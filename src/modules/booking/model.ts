@@ -1,6 +1,8 @@
 // Booking link and Appointments add-on (Phase 3 section 9; DL-1440 to DL-1469). Pure helpers shared
 // by the public page, the server routes and the staff screens. No secrets, no database calls here.
 
+import { dayIn } from "@/core/regional/days";
+
 /** A branch link code: 16 to 64 URL-safe characters (new codes are 43: 32 random bytes). */
 export const isBookingCode = (v: unknown): v is string =>
   typeof v === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(v);
@@ -343,11 +345,4 @@ export function addDays(day: string, n: number): string {
 }
 
 /** Today in a time zone, as YYYY-MM-DD. */
-export function todayIn(timeZone: string, now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
+export const todayIn = (timeZone: string, now: Date = new Date()): string => dayIn(timeZone, now);

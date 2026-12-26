@@ -5,6 +5,7 @@ import { serverKeyClient } from "@/core/auth/supabase";
 import { isLinkCode, rateStateKey, type WorkspaceType } from "@/modules/messaging/model";
 import { RatingForm } from "@/modules/messaging/components/RatingForm";
 import "@/modules/messaging/components/messaging.css";
+import { linkFormats } from "@/core/regional/server";
 
 export const metadata: Metadata = {
   title: `${t("messaging.rate.pageTitle")} · ${t("shell.product.name")}`,
@@ -28,14 +29,7 @@ export default async function RatingPage({ params }: { params: Promise<{ code: s
     const { data } = await serverKeyClient().rpc("rating_page", { p_token: code });
     if (data) page = data as Page;
   }
-  const date = page.job_date
-    ? new Intl.DateTimeFormat("en-IN", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC",
-      }).format(new Date(`${page.job_date}T00:00:00Z`))
-    : "";
+  const date = page.job_date ? (await linkFormats("rating", code)).day(page.job_date) : "";
   return (
     <main className="msg-rate">
       <div className="msg-rate__card">

@@ -13,10 +13,8 @@ import {
   StatTile,
 } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
 import { formatDay } from "@/modules/field/model";
-import { formatMoney } from "@/modules/money/model";
 import {
   compare,
   dashboardHref,
@@ -29,6 +27,7 @@ import {
   type DashboardService,
 } from "../model";
 import { useSoftRefresh } from "@/core/shell/soft-refresh";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 const POLL_MS = 60_000;
 
@@ -45,6 +44,7 @@ export function DashboardScreen({
   initial: Dashboard;
   refresh: (input: { day: string | null; branchId: string | null }) => Promise<Dashboard | null>;
 }) {
+  const formats = useFormats();
   const [board, setBoard] = useState(initial);
   // A new day or location re-reads the figures in place: the page keeps its scroll, the old
   // figures stay dimmed until the new ones arrive (standard 8.1 section 25.6).
@@ -92,7 +92,7 @@ export function DashboardScreen({
   const kind = dayKind(board.day, board.today);
   const single = board.branch_id !== null;
   const branchName = board.branches.find((b) => b.id === board.branch_id)?.name ?? "";
-  const fmt = (v: number | string) => formatMoney(v, board.currency);
+  const fmt = (v: number | string) => formats.money(v, board.currency);
 
   return (
     <div className="app-stack insights" aria-busy={switching || undefined}>
@@ -102,7 +102,7 @@ export function DashboardScreen({
         meta={
           <span className="insights-muted" suppressHydrationWarning>
             {t("insights.dashboard.updatedAt", {
-              time: formatClockTime(new Date(board.server_time), board.time_zone),
+              time: formats.time(board.server_time, { seconds: true }),
             })}
           </span>
         }

@@ -444,6 +444,17 @@
   gap: var(--space-2);
   min-width: 0;
 }
+.jobs-field__photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.jobs-field .cust-file {
+  width: 100%;
+  min-width: 0;
+}
 .jobs-upload > * {
   min-width: 0;
 }

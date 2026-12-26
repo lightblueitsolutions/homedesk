@@ -4,14 +4,10 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { can, requireStaff } from "@/core/auth/access";
+import { getFormats } from "@/core/regional/server";
 import { isUuid } from "@/core/auth/route";
 import { parseActivityFilters } from "@/modules/access/activity-model";
-import {
-  loadActivityPage,
-  loadBranches,
-  loadStaffNames,
-  loadTenantBasics,
-} from "@/modules/access/server/admin-data";
+import { loadActivityPage, loadBranches, loadStaffNames } from "@/modules/access/server/admin-data";
 import { ActivityList, StaffTabs } from "@/modules/access/ui/admin/ActivityList";
 import "@/modules/access/ui/admin/admin.css";
 
@@ -37,7 +33,7 @@ export default async function StaffActivityPage({
   if (!isUuid(id)) notFound();
   const sp = await searchParams;
   const paging = parseActivityFilters(sp);
-  const [names, rows, basics, branches] = await Promise.all([
+  const [names, rows, branches] = await Promise.all([
     loadStaffNames(),
     loadActivityPage(
       {
@@ -53,7 +49,6 @@ export default async function StaffActivityPage({
       },
       PAGE,
     ),
-    loadTenantBasics(me.tenantId),
     loadBranches(),
   ]);
   const person = names.find((n) => n.id === id);
@@ -82,7 +77,12 @@ export default async function StaffActivityPage({
           {t("audit.staffTab.all")}
         </Link>
       </p>
-      <ActivityList rows={rows} nameOf={nameOf} branchOf={branchOf} timeZone={basics.timeZone} />
+      <ActivityList
+        rows={rows}
+        nameOf={nameOf}
+        branchOf={branchOf}
+        formats={await getFormats(me.tenantId)}
+      />
       {nextHref ? (
         <Link className="adm-link-button adm-link-button--secondary" href={nextHref}>
           {t("access.admin.activity.older")}

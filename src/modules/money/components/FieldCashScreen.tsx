@@ -3,16 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionButton, Badge, Icon } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatDateTime } from "@/modules/customers/components/format";
 import {
   cleanCode,
-  formatMoney,
   secondsLeft,
   type ConfirmOutcome,
   type MoneyResult,
   type MyCash,
 } from "../model";
 import { MoneyErrors, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface FieldCashActions {
   refresh: () => Promise<MyCash | null>;
@@ -27,14 +26,13 @@ export interface FieldCashActions {
 export function FieldCashScreen({
   initial,
   currency,
-  timeZone,
   actions,
 }: {
   initial: MyCash;
   currency: string;
-  timeZone: string;
   actions: FieldCashActions;
 }) {
+  const formats = useFormats();
   const [cash, setCash] = useState(initial);
   // The typed code belongs to one handover attempt: a new attempt starts with an empty box.
   const [typed, setTyped] = useState<{ attemptId: string | null; code: string }>({
@@ -45,7 +43,7 @@ export function FieldCashScreen({
   const [skew, setSkew] = useState(() => Date.parse(initial.server_time) - Date.now());
   const [now, setNow] = useState(() => Date.now());
   const { busy, errors, run } = useAction(false);
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
   const codeRef = useRef<HTMLInputElement>(null);
   const waiting = cash.waiting;
 
@@ -179,7 +177,7 @@ export function FieldCashScreen({
               <li key={h.payment_id} className="money-item">
                 <div className="money-item__main">
                   <span className="money-mono">{h.job_number}</span>
-                  <span className="money-muted">{formatDateTime(h.collected_at, timeZone)}</span>
+                  <span className="money-muted">{formats.dateTime(h.collected_at)}</span>
                   <span className="money-amount">{money(h.amount)}</span>
                 </div>
                 {h.recorded_by ? (
@@ -205,7 +203,7 @@ export function FieldCashScreen({
                       ? t("money.field.reversed")
                       : t("money.field.handedTo", { name: h.to_name })}
                   </span>
-                  <span className="money-muted">{formatDateTime(h.at, timeZone)}</span>
+                  <span className="money-muted">{formats.dateTime(h.at)}</span>
                   <span className="money-amount">
                     {money(h.kind === "reverse" ? -h.amount : h.amount)}
                   </span>

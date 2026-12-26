@@ -4,6 +4,8 @@
 
 /** ISO weekday: 1 Monday ... 7 Sunday (the database's numbering). */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+import { errorCodesFrom } from "@/core/errors/codes";
+import { dayIn } from "@/core/regional/days";
 export const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 export interface DayHours {
@@ -55,15 +57,11 @@ export type BranchHoursResult<T> =
 export function branchHoursErrorKeys(
   e: { hint?: string | null; code?: string | null } | null,
 ): BranchHoursErrorKey[] {
-  if (!e) return ["failed"];
-  const parts = (e.hint ?? "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter((p) => KNOWN.has(p)) as BranchHoursErrorKey[];
-  if (parts.length) return parts;
-  if (e.code === "42501") return ["not_allowed"];
-  if (e.code === "22023") return ["value_invalid"];
-  return ["failed"];
+  // One shared parser for every module (standard 6.1 §1.9, DL-3643); same answers as before.
+  return errorCodesFrom<BranchHoursErrorKey>(e, KNOWN, {
+    "42501": "not_allowed",
+    "22023": "value_invalid",
+  });
 }
 
 const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -133,12 +131,7 @@ export function weekFromRows(
 
 /** "Today" in a time zone as YYYY-MM-DD, and the day `addDays` later. */
 export function companyDay(timeZone: string, addDays = 0, now: Date = new Date()): string {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+  const today = dayIn(timeZone, now);
   if (!addDays) return today;
   const d = new Date(`${today}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + addDays);

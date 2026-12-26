@@ -1,5 +1,5 @@
-import { formatClockTime, formatShortDate } from "@/core/dates";
 import { t } from "@/core/i18n";
+import type { Formats } from "@/core/regional/bound";
 
 /**
  * AI Assistant (standard 6.1 §22): plain-words formatting shared by the connect page, the AI
@@ -97,12 +97,12 @@ export function activityText(
   }
 }
 
-/** "13 Dec 2026, 04:12:09 PM" in the company's time zone, or "Not yet". */
-export function formatWhen(iso: string | null | undefined, timeZone: string): string {
+/** A moment in the company's own formats and time zone, or "Not yet". */
+export function formatWhen(iso: string | null | undefined, formats: Formats): string {
   if (!iso) return t("aiAssistant.common.notYet");
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return t("aiAssistant.common.notYet");
-  return `${formatShortDate(d, timeZone)}, ${formatClockTime(d, timeZone)}`;
+  return formats.dateTime(iso, { seconds: true });
 }
 
 /** "No AI connected" or "Connected: Claude, ChatGPT" (§22.6 item 1). */

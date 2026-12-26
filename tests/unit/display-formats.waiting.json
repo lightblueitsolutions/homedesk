@@ -1,0 +1,13 @@
+{
+  "src/app/(platform)/platform/page.tsx": 1,
+  "src/app/(platform)/platform/plans/page.tsx": 1,
+  "src/app/(platform)/platform/tenants/[tenantId]/page.tsx": 2,
+  "src/app/api/platform/tenants/[tenantId]/settings/route.ts": 1,
+  "src/modules/customers/components/format.ts": 2,
+  "src/modules/field/components/TrackingView.tsx": 1,
+  "src/modules/field/model.ts": 1,
+  "src/modules/money/components/DayCloseScreen.tsx": 1,
+  "src/modules/money/model.ts": 1,
+  "src/modules/platform/ui/PlatformUsersScreen.tsx": 1,
+  "src/modules/platform/ui/TenantSections.tsx": 2
+}

@@ -65,7 +65,6 @@ describe("My leads and All leads", () => {
           total: 2,
         }}
         filters={filters("mine")}
-        timeZone="Asia/Kolkata"
         canAdd
         canImport={false}
         branches={[]}
@@ -90,7 +89,6 @@ describe("My leads and All leads", () => {
       <LeadsListScreen
         initial={{ rows: [lead(1)], total: 1 }}
         filters={filters("mine")}
-        timeZone="Asia/Kolkata"
         canAdd
         canImport={false}
         branches={[]}
@@ -115,7 +113,6 @@ describe("My leads and All leads", () => {
       <LeadsListScreen
         initial={{ rows: [lead(1), lead(2, { status: "converted" })], total: 2 }}
         filters={filters("all")}
-        timeZone="Asia/Kolkata"
         canAdd
         canImport
         branches={[]}
@@ -134,7 +131,7 @@ describe("My leads and All leads", () => {
       fireEvent.click(screen.getByRole("button", { name: "Give to them" }));
     });
     expect(assign).toHaveBeenCalledWith({ leadIds: [id(1)], ownerId: id(91) }, expect.any(String));
-    expect(await screen.findByText("1 leads given to someone else.")).toBeTruthy();
+    expect(await screen.findByText("1 lead given to someone else.")).toBeTruthy();
     noCheckbox();
   });
 });
@@ -286,7 +283,6 @@ describe("Follow-up list", () => {
             },
           ],
         }}
-        timeZone="Asia/Kolkata"
         countryCode="+91"
         refresh={vi.fn()}
       />,
@@ -393,7 +389,7 @@ describe("Add and import", () => {
     const toggle = await screen.findByRole("switch", { name: /Demo Receptionist/ });
     fireEvent.click(toggle);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Import 1 leads" }));
+      fireEvent.click(screen.getByRole("button", { name: "Import 1 lead" }));
     });
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({

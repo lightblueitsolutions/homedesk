@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { FlagChips } from "./FlagChips";
-import { formatDate } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { formatPhone, isCompleteMobile, normalisePhone } from "../lib/phone";
 import type { CustomerCard } from "../types";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * The mobile box of the first-entry and quick-create forms. As soon as a complete number is typed,
@@ -20,12 +20,15 @@ export function MobileLookup({
   onFound,
   autoFocus,
   required = true,
+  error,
 }: {
   value: string;
   onChange: (v: string) => void;
   onFound: (card: CustomerCard | null) => void;
   autoFocus?: boolean;
   required?: boolean;
+  /** What is wrong with the number, shown under the box in place of the hint. */
+  error?: string;
 }) {
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
@@ -60,12 +63,14 @@ export function MobileLookup({
     <Field
       label={t("customers.fields.mobile")}
       required={required}
+      error={error}
       hint={checking ? t("customers.lookup.checking") : t("customers.lookup.hint")}
     >
       <PhoneInput
         autoFocus={autoFocus}
         value={value}
         defaultCode={viewer.countryCode}
+        invalid={Boolean(error)}
         onChange={change}
         aria-label={t("customers.fields.mobile")}
       />
@@ -80,6 +85,7 @@ export function ExistingCustomerCard({
   card: CustomerCard;
   action?: React.ReactNode;
 }) {
+  const formats = useFormats();
   const t = useLabelled();
   const def = card.addresses.find((a) => a.is_default) ?? card.addresses[0];
   return (
@@ -97,7 +103,7 @@ export function ExistingCustomerCard({
       {def ? <div>{`${def.address_text} · ${def.pin_code ?? ""}`}</div> : null}
       <div className="cust-muted">
         {card.last_job_at
-          ? t("customers.lookup.lastJob", { date: formatDate(card.last_job_at) })
+          ? t("customers.lookup.lastJob", { date: formats.date(card.last_job_at) })
           : t("customers.lookup.noJobs")}
       </div>
     </div>

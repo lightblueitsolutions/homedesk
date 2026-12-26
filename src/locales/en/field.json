@@ -15,13 +15,15 @@
     "emptyCompleted": "Nothing completed today yet.",
     "requested": "Requested {day}",
     "completedAt": "Completed {time}",
-    "open": "Open job {number}",
+    "open": "Open job",
     "sinceEntry": "Since entry",
     "sinceStage": "In this stage",
     "cashHelp": "See the cash you hold and the jobs it came from, and hand it over at the desk with a code.",
     "cashOpen": "Open cash in hand"
   },
   "job": {
+    "details": "Order details",
+    "officeDetail": "The office must fill a detail of this order first. Ask them.",
     "title": "Job {number}",
     "back": "My jobs",
     "customer": "Customer",
@@ -61,7 +63,7 @@
     "cancelRequested": "A cancellation is waiting for approval.",
     "externalDriver": "An external driver takes this order. Do not pay the driver any extra charge.",
     "blockers": "Before completing",
-    "trip": "Part of a trip with {count} jobs",
+    "trip": "Part of a trip with {count} {count|job|jobs}",
     "nothingToDo": "Nothing to do on this job right now.",
     "payment": "Bill and payment",
     "working": "Saving…",
@@ -98,6 +100,7 @@
     "saved": "Dispatch saved.",
     "driverAllowed": "Driver allowed above the cash limit. Save again to dispatch.",
     "notOpen": "This job cannot be dispatched now.",
+    "fillNow": "Fill it now",
     "trip": "This job is part of a trip: every open job of the trip gets the same dispatch.",
     "linkTitle": "Customer tracking link",
     "linkReady": "Ready to send. A new link replaces any earlier one.",
@@ -117,7 +120,7 @@
     "liveTitle": "On the way",
     "waitingTitle": "Dispatched",
     "waitingNone": "Your order has been dispatched. The live map shows here when it is on the way to you.",
-    "waitingOthers": "Your order will be delivered as soon as possible. The driver is completing {count} other deliveries or services nearby.",
+    "waitingOthers": "Your order will be delivered as soon as possible. The driver is completing {count} other {count|delivery or service|deliveries or services} nearby.",
     "waitingOne": "Your order will be delivered as soon as possible. The driver is completing 1 other delivery or service nearby.",
     "completed": "This order is complete.",
     "cancelled": "This order was cancelled.",
@@ -177,7 +180,8 @@
     "upload_needed": "Add the order photo or file first.",
     "checklist_needed": "Take the photos on the checklist first.",
     "payment_due": "Collect the payment, or put it on Pay Later, before moving this order past its payment stage.",
-    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff."
+    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff.",
+    "advance_unpaid": "Take the advance before this order leaves. This workspace holds advance orders until the advance is paid."
   },
   "history": {
     "consentTitle": "Location history",
