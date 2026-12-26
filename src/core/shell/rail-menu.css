@@ -53,6 +53,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  /* Never squeezed by a long menu below it: on a short screen the menu scrolls (DL-5615). */
+  flex: none;
   height: 32px;
   margin: 4px 10px 8px;
   border: 0;

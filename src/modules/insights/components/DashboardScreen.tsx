@@ -79,8 +79,9 @@ export function DashboardScreen({
   }, [reload, board.day, board.today]);
 
   const go = async (day: string | null, branchId: string | null) => {
-    // The address follows the choice, without a new page.
-    window.history.pushState(null, "", dashboardHref(day, branchId, board.today));
+    // The address follows the choice, without a new page. "All" is written as b=all, so it wins
+    // over a branch picked in the top bar (DL-3460).
+    window.history.pushState(null, "", dashboardHref(day, branchId ?? "all", board.today));
     setSwitching(true);
     try {
       await load(day, branchId);

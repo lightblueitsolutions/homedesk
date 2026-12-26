@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { t } from "@/core/i18n";
 import { Badge } from "@/core/ui";
 import { ListScreen, linesToArray, type FieldDef, type ListConfig } from "./ListScreen";
@@ -369,5 +370,7 @@ export const VehiclesScreen = () => <ListScreen config={vehicles} />;
 export const ExternalDriversScreen = ({ phoneCode }: { phoneCode: string }) => (
   <ListScreen config={externalDrivers} phoneCode={phoneCode} />
 );
-export const TemplatesScreen = () => <ListScreen config={templates} />;
+export const TemplatesScreen = ({ tabs }: { tabs?: ReactNode } = {}) => (
+  <ListScreen config={templates} tabs={tabs} />
+);
 export { placeholders };

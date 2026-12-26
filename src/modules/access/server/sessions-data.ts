@@ -20,12 +20,13 @@ interface RawSession {
 /**
  * Signed-in devices for the lists (standard 6.1 §5.5): "mine" for My profile, a staff id for one
  * person, or "company" for everyone. Read as the signed-in person: the database returns nothing
- * they may not see (only the Super Admin sees anyone else's). Times in the company's format.
+ * they may not see (only the Super Admin sees anyone else's); null when it could not be read. Times
+ * in the company's format.
  */
 export async function loadSessions(
   tenantId: string,
   which: "mine" | "company" | { staffId: string },
-): Promise<SessionRow[]> {
+): Promise<SessionRow[] | null> {
   const db = await userClient();
   const { data, error } =
     which === "mine"
@@ -33,7 +34,7 @@ export async function loadSessions(
       : await db.rpc("access_sessions", {
           p_staff_id: which === "company" ? null : which.staffId,
         });
-  if (error || !Array.isArray(data)) return [];
+  if (error || !Array.isArray(data)) return null;
   const rs = await getRegionalSettings(tenantId);
   const when = (iso: string) => (rs ? formatDateTime(new Date(iso), rs) : iso);
   return (data as RawSession[]).map((s) => ({
