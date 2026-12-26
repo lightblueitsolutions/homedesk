@@ -160,15 +160,16 @@ export async function submitRequest(
 }
 
 /**
- * Puts one cleaned photo on the request this session just made (DL-6420). The database says whether
- * and where, the private store takes it, then the database writes it down. A photo that is stored but
- * not written down is deleted here; if this server stops in between, the hourly clean-up does it.
+ * Puts one photo on the request this session just made (DL-6420). The database says first whether and
+ * where; only then is the photo read and cleaned. The private store takes it and the database writes
+ * it down. When anything goes wrong the file is deleted and its place is free again (DL-6424); if
+ * this server stops in between, the hourly clean-up does that.
  */
 export async function addPhoto(
   token: string | undefined,
   ip: string | null,
   requestKey: string,
-  photo: Uint8Array,
+  read: () => Promise<Uint8Array | PhotoState>,
 ): Promise<PhotoState> {
   if (!isSessionToken(token)) return "expired";
   const db = serverKeyClient();
@@ -176,16 +177,36 @@ export async function addPhoto(
     p_token: token,
     p_ip: ip,
     p_request_key: requestKey,
-    p_size_bytes: photo.length,
   });
   if (start.error || !start.data) return "failed";
   const place = start.data as { state: PhotoState; id: string; path: string };
   if (place.state !== "ok") return place.state;
   const store = db.storage.from("attachments");
-  const put = await store.upload(place.path, photo, { contentType: "image/jpeg", upsert: false });
-  if (put.error) return "failed";
-  const saved = await db.rpc("booking_photo_saved", { p_token: token, p_photo_id: place.id });
-  const state = saved.error ? "failed" : (saved.data as { state: PhotoState }).state;
-  if (state !== "ok") await store.remove([place.path]);
+  let sent = false;
+  let state: PhotoState = "failed";
+  try {
+    const photo = await read();
+    if (typeof photo === "string") state = photo;
+    else {
+      sent = true;
+      const put = await store.upload(place.path, photo, {
+        contentType: "image/jpeg",
+        upsert: false,
+      });
+      if (!put.error) {
+        const saved = await db.rpc("booking_photo_saved", {
+          p_token: token,
+          p_photo_id: place.id,
+          p_size_bytes: photo.length,
+        });
+        if (!saved.error) state = (saved.data as { state: PhotoState }).state;
+      }
+    }
+  } finally {
+    if (state !== "ok") {
+      await db.rpc("booking_photo_dropped", { p_token: token, p_photo_id: place.id });
+      if (sent) await store.remove([place.path]);
+    }
+  }
   return state;
 }

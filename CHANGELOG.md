@@ -11,7 +11,7 @@
 - Free delivery can end at a time of the day, and the wallet page a customer opens shows for which work it is and when it has no end date (DL-6416).
 - Vouchers: when you save a flash sale you can tell the staff about it in the same step (DL-6417).
 - Loyalty: a page of everybody whose points end in the next 7 days, with a WhatsApp reminder in the company's own words; vouchers given as a welcome reward or for a late delivery now show on the order, on the customer page and on the next order, with one tap to tell the customer (DL-6418, DL-6419).
-- Booking page: a branch can let customers add up to 3 photos to a request. Off at first; the page says who sees them, and they are deleted when the request is cancelled before any work on it (DL-6420).
+- Booking page: a branch can let customers add up to 3 photos to a request. Off at first; the page says who sees them, and they are deleted when the request is cancelled before any work on it (DL-6420, DL-6424).
 - New complaint: photos can be added on the form, before it is saved (DL-6421).
 
 ## Bills, balance due and the day-end close (26 Dec 2026)

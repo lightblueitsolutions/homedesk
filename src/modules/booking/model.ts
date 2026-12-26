@@ -64,7 +64,7 @@ export const MAX_PHOTOS = 3;
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
 export type PhotoState =
-  "ok" | "expired" | "off" | "too_big" | "busy" | "invalid" | "limit" | "failed";
+  "ok" | "expired" | "off" | "too_big" | "not_a_photo" | "busy" | "invalid" | "limit" | "failed";
 
 /** States the public page can be in before the code. */
 export type PageState = "open" | "off" | "not_found";

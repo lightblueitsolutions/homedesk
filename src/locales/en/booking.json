@@ -80,7 +80,7 @@
     },
     "photos": {
       "label": "Photos (optional)",
-      "who": "Up to 3 photos. Only the staff of {name} who work on your request see them. They are deleted if your request is not taken up.",
+      "who": "Up to 3 photos. Everybody at {name} who may open your request can see them. They are deleted if your request is not taken up.",
       "alt": "Photo {n}",
       "remove": "Remove photo {n}",
       "removeShort": "Remove",

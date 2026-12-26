@@ -30,8 +30,8 @@ create function pg_temp.book(p_token text, p_key uuid) returns text language sql
   select public.booking_submit(p_token, '203.0.113.5', jsonb_build_object('request_key', p_key, 'workspace_id', (select ws_id from k),
     'requested_on', app.tenant_today((select tenant_id from k)) + 1, 'name', 'Photo Person',
     'new_address', jsonb_build_object('address_text', 'House 5, Main road', 'pin_code', '682001'))) ->> 'job_number' $$;
-create function pg_temp.start(p_token text, p_key uuid, p_size integer default 1000, p_ip text default '203.0.113.5') returns jsonb
-language sql as $$ select public.booking_photo_start(p_token, p_ip::inet, p_key, p_size) $$;
+create function pg_temp.start(p_token text, p_key uuid, p_ip text default '203.0.113.5') returns jsonb
+language sql as $$ select public.booking_photo_start(p_token, p_ip::inet, p_key) $$;
 -- The file as the server puts it in the store.
 create function pg_temp.store(p_path text, p_size integer default 1000) returns void language sql as $$
   insert into storage.objects (bucket_id, name, metadata) values ('attachments', p_path, jsonb_build_object('size', p_size, 'mimetype', 'image/jpeg')) $$;
@@ -40,7 +40,7 @@ declare v jsonb := pg_temp.start(p_token, p_key);
 begin
   if v ->> 'state' <> 'ok' then return v ->> 'state'; end if;
   perform pg_temp.store(v ->> 'path');
-  return public.booking_photo_saved(p_token, (v ->> 'id')::uuid) ->> 'state';
+  return public.booking_photo_saved(p_token, (v ->> 'id')::uuid, 1000) ->> 'state';
 end;
 $$;
 
@@ -76,13 +76,13 @@ select is((select d ->> 'state' from t), 'ok', 'the customer who sent the reques
 select ok((select d ->> 'path' ~ ('^' || (select tenant_id from k) || '/customers/' || jo.customer_id || '/jobs/' || jo.id
                                   || '/[0-9a-f-]{36}\.jpg$') from t, public.jobs jo where jo.job_number = (select a from j) and jo.tenant_id = (select tenant_id from k)),
   'it goes to the private folder of that order under a random name');
-select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid) ->> 'state' from s, t), 'failed', 'a photo that never arrived is not written down');
+select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid, 1000) ->> 'state' from s, t), 'failed', 'a photo that never arrived is not written down');
 select pg_temp.store(d ->> 'path', 999) from t;
-select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid) ->> 'state' from s, t), 'failed', 'nor one of another size');
+select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid, 1000) ->> 'state' from s, t), 'failed', 'nor one of another size');
 update storage.objects set metadata = '{"size": 1000}' where name = (select d ->> 'path' from t);
-select is((select public.booking_photo_saved(b, (d ->> 'id')::uuid) ->> 'state' from s, t), 'invalid', 'another customer cannot finish it');
-select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid) ->> 'state' from s, t), 'ok', 'then it is on the order');
-select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid) ->> 'state' from s, t), 'ok', 'a second answer changes nothing');
+select is((select public.booking_photo_saved(b, (d ->> 'id')::uuid, 1000) ->> 'state' from s, t), 'invalid', 'another customer cannot finish it');
+select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid, 1000) ->> 'state' from s, t), 'ok', 'then it is on the order');
+select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid, 1000) ->> 'state' from s, t), 'ok', 'a second answer changes nothing');
 create temp table f as select x.* from public.attachments x join public.jobs jo on jo.id = x.job_id where jo.job_number = (select a from j) and jo.tenant_id = (select tenant_id from k);
 select is((select count(*)::integer from f), 1, 'there is one file');
 select is((select row(purpose, mime_type, size_bytes, created_by)::text from f), row('order_upload', 'image/jpeg', 1000, null::uuid)::text, 'as a file of the order, from nobody of the staff');
@@ -91,13 +91,23 @@ select is((select row(purpose, mime_type, size_bytes, created_by)::text from f),
 select is((select pg_temp.start(b, key_a) ->> 'state' from s), 'invalid', 'nobody adds a photo to another person''s request');
 select is((select pg_temp.start(a, gen_random_uuid()) ->> 'state' from s), 'invalid', 'nor to a request that is not there');
 select is(pg_temp.start('x', (select key_a from s)) ->> 'state', 'expired', 'nor without a session');
-select is((select pg_temp.start(a, key_a, 4194305) ->> 'state' from s), 'too_big', 'a photo is at most 4 MB');
-select is((select pg_temp.start(a, key_a, 0) ->> 'state' from s), 'too_big', 'and not empty');
+-- One that did not arrive gives its place back at once, so the customer can send it again (DL-6424).
+create temp table held as select pg_temp.start(a, key_a) as d, n from s, generate_series(1, 2) n;
+select is((select string_agg(d ->> 'state', ',') from held), 'ok,ok', 'two more photos are on their way');
+select is((select pg_temp.start(a, key_a) ->> 'state' from s), 'limit', 'and hold their places');
+select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid, 4194305) ->> 'state' from s, held where n = 1), 'too_big', 'a photo is at most 4 MB');
+select is((select public.booking_photo_saved(a, (d ->> 'id')::uuid, 0) ->> 'state' from s, held where n = 1), 'too_big', 'and not empty');
+select public.booking_photo_dropped(b, (d ->> 'id')::uuid) from s, held;
+select is((select pg_temp.start(a, key_a) ->> 'state' from s), 'limit', 'another customer cannot take a place away');
+select public.booking_photo_dropped(a, (d ->> 'id')::uuid) from s, held;
+select is((select count(*)::integer from app.p4_storage_removals r, held where r.path = d ->> 'path'), 2, 'what may be left of them in the store is deleted');
+select public.booking_photo_dropped(a, (d ->> 'id')::uuid) from s, t;
+select is((select count(*)::integer from booking_private.photos p, t where p.id = (d ->> 'id')::uuid), 1, 'a photo that is on the order stays');
 select is((select pg_temp.add(a, key_a) from s), 'ok', 'a second photo');
 select is((select pg_temp.add(a, key_a) from s), 'ok', 'a third photo');
 select is((select pg_temp.add(a, key_a) from s), 'limit', 'a fourth is refused');
 do $$ begin for i in 1..40 loop perform app.booking_note('photo', '203.0.113.77', (select link_id from k)); end loop; end $$;
-select is((select pg_temp.start(b, key_b, 1000, '203.0.113.77') ->> 'state' from s), 'busy', 'one internet address sends at most 40 an hour');
+select is((select pg_temp.start(b, key_b, '203.0.113.77') ->> 'state' from s), 'busy', 'one internet address sends at most 40 an hour');
 select is((select pg_temp.start(b, key_b) ->> 'state' from s), 'ok', 'another address goes on');
 do $$ begin for i in 1..300 loop perform app.booking_note('photo', ('10.0.' || i % 250 || '.1')::inet, (select link_id from k)); end loop; end $$;
 select is((select pg_temp.start(b, key_b) ->> 'state' from s), 'busy', 'one link takes at most 300 a day');
@@ -159,8 +169,17 @@ select is((select count(*)::integer from booking_private.photos where storage_pa
 
 -- ================================================================ rights
 select ok(not has_function_privilege('anon', f, 'execute') and not has_function_privilege('authenticated', f, 'execute'), f || ' is for the server only')
-from unnest(array['public.booking_photo_start(text, inet, uuid, integer)', 'public.booking_photo_saved(text, uuid)']) f;
+from unnest(array['public.booking_photo_start(text, inet, uuid)', 'public.booking_photo_saved(text, uuid, integer)', 'public.booking_photo_dropped(text, uuid)']) f;
 select ok(not has_table_privilege(r, 'booking_private.photos', 'select'), r || ' cannot read the waiting list') from unnest(array['anon', 'authenticated']) r;
+
+-- ================================================================ the staff's own files (DL-6424)
+create temp table own as select jo.* from public.jobs jo where jo.job_number = (select b from j) and jo.tenant_id = (select tenant_id from k);
+select ok((select count(*) from public.attachments x join own on own.id = x.job_id where x.purpose = 'order_upload' and x.erased_at is null) > 0, 'the order has photos of the customer');
+select is((select app.order_upload_count(tenant_id, id) from own), 0, 'they are not the file the staff must add, and take none of its places');
+
+-- ================================================================ the company leaves
+select lives_ok($$select app.p4_remove_tenant_data((select tenant_id from k))$$, 'a company with photos from customers can be removed');
+select is((select count(*)::integer from booking_private.photos where tenant_id = (select tenant_id from k)), 0, 'and nothing of them stays');
 
 select * from finish();
 rollback;

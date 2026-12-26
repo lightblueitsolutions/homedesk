@@ -2,6 +2,24 @@ import "server-only";
 
 const MAX_SIDE = 8000;
 
+/** What a picture is made of: its frame (one of three kinds), its tables, its scans. */
+const PICTURE = new Set([0xc0, 0xc1, 0xc2, 0xc4, 0xda, 0xdb, 0xdd]);
+
+/**
+ * Of the notes only two say how to draw the picture: JFIF (E0) and the colour note of Adobe (EE).
+ * They are cut to their fixed length, so a small second picture or a text in them goes (DL-6424).
+ */
+function drawingNote(marker: number, body: Uint8Array): Uint8Array | null {
+  const kind = marker === 0xe0 ? "JFIF\0" : marker === 0xee ? "Adobe" : null;
+  const length = marker === 0xe0 ? 14 : 12;
+  if (!kind || body.length < length || Buffer.from(body.subarray(0, 5)).toString("latin1") !== kind)
+    return null;
+  const note = Uint8Array.from([0xff, marker, 0, length + 2, ...body.subarray(0, length)]);
+  // JFIF ends with the size of its small picture: there is none now.
+  if (marker === 0xe0) note.fill(0, 16);
+  return note;
+}
+
 /**
  * A photo from a stranger, read piece by piece (DL-6420). Returns the same picture without its hidden
  * notes (where and with which phone it was taken, comments, anything behind its end), or null when
@@ -25,8 +43,8 @@ export function cleanJpeg(b: Uint8Array): Uint8Array | null {
     }
     const hi = b[i + 2];
     const lo = b[i + 3];
-    if (marker < 0xc0 || (marker >= 0xd0 && marker <= 0xd8) || hi === undefined || lo === undefined)
-      return null;
+    const isNote = (marker >= 0xe0 && marker <= 0xef) || marker === 0xfe;
+    if ((!isNote && !PICTURE.has(marker)) || hi === undefined || lo === undefined) return null;
     const size = hi * 256 + lo;
     let end = i + 2 + size;
     if (size < 2 || end > b.length) return null;
@@ -49,9 +67,8 @@ export function cleanJpeg(b: Uint8Array): Uint8Array | null {
         end += b[end] === 0xff ? 2 : 1;
       }
     }
-    // JFIF (E0) and the colour note of Adobe (EE) say how to draw it; every other note goes.
-    const isNote = (marker >= 0xe1 && marker <= 0xef && marker !== 0xee) || marker === 0xfe;
-    if (!isNote) keep.push(b.subarray(i, end));
+    const part = isNote ? drawingNote(marker, b.subarray(i + 4, end)) : b.subarray(i, end);
+    if (part) keep.push(part);
     i = end;
   }
   return null;

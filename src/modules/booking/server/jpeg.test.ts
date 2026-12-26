@@ -42,6 +42,24 @@ describe("a photo from a stranger (DL-6420)", () => {
     expect([...cleanJpeg(passes)!]).toEqual([...passes]);
   });
 
+  it("keeps of the two drawing notes only what a picture needs (DL-6424)", () => {
+    const thumb = seg(0xe0, ...text("JFIF\0"), 1, 1, 0, 0, 1, 0, 1, 1, 1, ...text("GPS"));
+    expect([...cleanJpeg(bytes(START, thumb, TABLE, frame(), SCAN, END))!]).toEqual([...good]);
+    const second = seg(0xe0, ...text("JFXX\0"), 0x10, ...text("GPS 9.98 76.28"));
+    expect([...cleanJpeg(bytes(START, JFIF, second, TABLE, frame(), SCAN, END))!]).toEqual([
+      ...good,
+    ]);
+    const colour = seg(0xee, ...text("Adobe"), 0, 100, 0, 0, 0, 0, 1);
+    const longer = seg(0xee, ...text("Adobe"), 0, 100, 0, 0, 0, 0, 1, ...text("GPS 9.98"));
+    const kept = bytes(START, colour, TABLE, frame(), SCAN, END);
+    expect([...cleanJpeg(kept)!]).toEqual([...kept]);
+    expect([...cleanJpeg(bytes(START, longer, TABLE, frame(), SCAN, END))!]).toEqual([...kept]);
+    const other = seg(0xee, ...text("GPS 9.98"));
+    expect([...cleanJpeg(bytes(START, JFIF, other, TABLE, frame(), SCAN, END))!]).toEqual([
+      ...good,
+    ]);
+  });
+
   it("refuses everything that is not a whole picture", () => {
     const bad: Uint8Array[] = [
       bytes([]),
@@ -56,6 +74,10 @@ describe("a photo from a stranger (DL-6420)", () => {
       bytes(START, frame(0, 30), SCAN, END),
       bytes(START, frame(9000, 30), SCAN, END),
       bytes(START, text("junk"), END),
+      // A kind of picture no phone makes, a second one behind the first, and marks nobody knows.
+      bytes(START, TABLE, seg(0xc9, ...frame().slice(4)), SCAN, END),
+      bytes(START, TABLE, frame(), seg(0xc9, ...frame(65535, 65535).slice(4)), SCAN, END),
+      bytes(START, TABLE, seg(0xf0, ...text("GPS 9.98")), frame(), SCAN, END),
     ];
     for (const b of bad) expect(cleanJpeg(b)).toBeNull();
   });

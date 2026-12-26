@@ -22,22 +22,33 @@ alter table booking_private.events drop constraint events_kind_check;
 alter table booking_private.events add constraint events_kind_check check (kind in ('miss', 'send', 'check', 'photo'));
 
 -- A place for each photo before it is stored, so that one that never arrives in full is found and deleted.
+-- It goes with the order and the company when those are removed.
 create table booking_private.photos (
   id            uuid primary key default gen_random_uuid(),
-  tenant_id     uuid not null references public.tenants (id) on delete restrict,
+  tenant_id     uuid not null references public.tenants (id) on delete cascade,
   job_id        uuid not null,
   storage_path  text not null unique,
-  size_bytes    integer not null check (size_bytes between 1 and 4194304),
+  size_bytes    integer check (size_bytes between 1 and 4194304),
   attachment_id uuid,
   created_at    timestamptz not null default now(),
-  foreign key (tenant_id, job_id) references public.jobs (tenant_id, id) on delete restrict,
-  foreign key (tenant_id, attachment_id) references public.attachments (tenant_id, id) on delete restrict
+  check (attachment_id is null or size_bytes is not null),
+  foreign key (tenant_id, job_id) references public.jobs (tenant_id, id) on delete cascade,
+  foreign key (tenant_id, attachment_id) references public.attachments (tenant_id, id) on delete cascade
 );
 create index photos_job_idx on booking_private.photos (tenant_id, job_id);
 create index photos_attachment_idx on booking_private.photos (tenant_id, attachment_id);
 create index photos_created_idx on booking_private.photos (created_at);
 alter table booking_private.photos enable row level security;
 revoke all on booking_private.photos from public, anon, authenticated;
+
+-- A visitor's session of the last day stood in the way of a removal too; it now goes with the company.
+alter table booking_private.sessions
+  drop constraint sessions_tenant_id_fkey,
+  add constraint sessions_tenant_id_fkey foreign key (tenant_id) references public.tenants (id) on delete cascade,
+  drop constraint sessions_tenant_id_booking_link_id_fkey,
+  add constraint sessions_tenant_id_booking_link_id_fkey foreign key (tenant_id, booking_link_id) references public.booking_links (tenant_id, id) on delete cascade,
+  drop constraint sessions_tenant_id_otp_id_fkey,
+  add constraint sessions_tenant_id_otp_id_fkey foreign key (tenant_id, otp_id) references public.sms_otps (tenant_id, id) on delete cascade;
 
 -- The order this session's request made, while a photo may still be added to it.
 create function app.booking_photo_job(p_session booking_private.sessions, p_request_key uuid) returns public.jobs
@@ -52,8 +63,8 @@ $$;
 revoke all on function app.booking_photo_job(booking_private.sessions, uuid) from public, anon, authenticated;
 
 -- May one more photo come, and where does it go? 3 for each request, 40 an hour from one internet address,
--- 300 a day for one link, 4 MB each.
-create function public.booking_photo_start(p_token text, p_ip inet, p_request_key uuid, p_size_bytes integer) returns jsonb
+-- 300 a day for one link. Asked before the photo itself is read, so a stranger cannot make the server read one.
+create function public.booking_photo_start(p_token text, p_ip inet, p_request_key uuid) returns jsonb
 language plpgsql security definer
 set search_path = ''
 as $$
@@ -70,9 +81,9 @@ begin
   if not (select l.is_photo_on from public.booking_links l where l.tenant_id = v_s.tenant_id and l.id = v_s.booking_link_id) then
     return jsonb_build_object('state', 'off');
   end if;
-  if p_size_bytes is null or p_size_bytes not between 1 and 4194304 then
-    return jsonb_build_object('state', 'too_big');
-  end if;
+  -- One at a time for an address and for a link, so that photos sent side by side are all counted.
+  perform pg_advisory_xact_lock(hashtextextended('homedesk.booking_photo_ip:' || coalesce(app.booking_ip_key(p_ip)::text, ''), 0));
+  perform pg_advisory_xact_lock(hashtextextended('homedesk.booking_photo_link:' || v_s.booking_link_id, 0));
   if app.booking_count('photo', p_ip, null, interval '1 hour') >= 40
      or app.booking_count('photo', null, v_s.booking_link_id, interval '1 day') >= 300 then
     return jsonb_build_object('state', 'busy');
@@ -83,7 +94,7 @@ begin
   if v_job.id is null then
     return jsonb_build_object('state', 'invalid');
   end if;
-  -- One that is still on its way counts for 10 minutes; one that failed does not count after it.
+  -- One that is still on its way counts for 10 minutes; one that failed gives its place back at once.
   if (select count(*) from booking_private.photos p
       where p.tenant_id = v_job.tenant_id and p.job_id = v_job.id
         and (p.attachment_id is not null or p.created_at > now() - interval '10 minutes')) >= 3 then
@@ -91,14 +102,14 @@ begin
   end if;
   perform app.booking_note('photo', p_ip, v_s.booking_link_id);
   v_path := v_job.tenant_id || '/customers/' || v_job.customer_id || '/jobs/' || v_job.id || '/' || v_id || '.jpg';
-  insert into booking_private.photos (id, tenant_id, job_id, storage_path, size_bytes)
-  values (v_id, v_job.tenant_id, v_job.id, v_path, p_size_bytes);
+  insert into booking_private.photos (id, tenant_id, job_id, storage_path)
+  values (v_id, v_job.tenant_id, v_job.id, v_path);
   return jsonb_build_object('state', 'ok', 'id', v_id, 'path', v_path);
 end;
 $$;
 
 -- The server stored the photo: it becomes a file of the order.
-create function public.booking_photo_saved(p_token text, p_photo_id uuid) returns jsonb
+create function public.booking_photo_saved(p_token text, p_photo_id uuid, p_size_bytes integer) returns jsonb
 language plpgsql security definer
 set search_path = ''
 as $$
@@ -126,23 +137,49 @@ begin
   if v_job.completed_at is not null or v_job.cancelled_at is not null then
     return jsonb_build_object('state', 'invalid');
   end if;
-  if not app.order_upload_is_stored(v_photo.storage_path, v_photo.size_bytes) then
+  if p_size_bytes is null or p_size_bytes not between 1 and 4194304 then
+    return jsonb_build_object('state', 'too_big');
+  end if;
+  if not app.order_upload_is_stored(v_photo.storage_path, p_size_bytes) then
     return jsonb_build_object('state', 'failed');
   end if;
   insert into public.attachments (tenant_id, customer_id, job_id, purpose, storage_path, file_name, mime_type, size_bytes, created_by)
   values (v_job.tenant_id, v_job.customer_id, v_job.id, 'order_upload', v_photo.storage_path, 'Photo from the customer.jpg',
-          'image/jpeg', v_photo.size_bytes, null)
+          'image/jpeg', p_size_bytes, null)
   returning id into v_id;
-  update booking_private.photos p set attachment_id = v_id where p.id = v_photo.id;
+  update booking_private.photos p set attachment_id = v_id, size_bytes = p_size_bytes where p.id = v_photo.id;
   return jsonb_build_object('state', 'ok');
 end;
 $$;
-revoke all on function public.booking_photo_start(text, inet, uuid, integer), public.booking_photo_saved(text, uuid) from public, anon, authenticated;
-grant execute on function public.booking_photo_start(text, inet, uuid, integer), public.booking_photo_saved(text, uuid) to service_role;
-comment on function public.booking_photo_start(text, inet, uuid, integer) is
+
+-- The photo did not arrive: its place is free again, and what may be left of it in the store is deleted.
+create function public.booking_photo_dropped(p_token text, p_photo_id uuid) returns jsonb
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_s booking_private.sessions := app.booking_session(p_token);
+begin
+  with lost as (
+    delete from booking_private.photos p
+    where p.id = p_photo_id and p.tenant_id = v_s.tenant_id and p.attachment_id is null
+      and exists (select 1 from public.booking_requests r where r.tenant_id = p.tenant_id and r.job_id = p.job_id and r.otp_id = v_s.otp_id)
+    returning p.tenant_id, p.storage_path
+  )
+  insert into app.p4_storage_removals (tenant_id, bucket, path)
+  select l.tenant_id, 'attachments', l.storage_path from lost l
+  on conflict (bucket, path) do nothing;
+  return jsonb_build_object('state', 'ok');
+end;
+$$;
+revoke all on function public.booking_photo_start(text, inet, uuid), public.booking_photo_saved(text, uuid, integer), public.booking_photo_dropped(text, uuid) from public, anon, authenticated;
+grant execute on function public.booking_photo_start(text, inet, uuid), public.booking_photo_saved(text, uuid, integer), public.booking_photo_dropped(text, uuid) to service_role;
+comment on function public.booking_photo_start(text, inet, uuid) is
   'Booking page: may this customer add one more photo to the request they just sent, and where (DL-6420). Server only.';
-comment on function public.booking_photo_saved(text, uuid) is
+comment on function public.booking_photo_saved(text, uuid, integer) is
   'Booking page: the photo is stored, so it becomes a file of the order (DL-6420). Server only.';
+comment on function public.booking_photo_dropped(text, uuid) is
+  'Booking page: the photo did not arrive, so its place is free again (DL-6424). Server only.';
 
 -- A request that is refused (cancelled as a lead, or before any work on it) takes the customer's photos along.
 create function app.tg_booking_photos_refused() returns trigger
@@ -195,13 +232,20 @@ select pg_temp.swap('app.booking_public_view(public.booking_links)', '    ''book
     ''photos'', p_link.is_photo_on,
 ');
 
+-- The staff's own files: a photo from the customer is not the file the work asks for, and takes none of its places.
+select pg_temp.swap('app.order_upload_count(uuid, uuid)', 'and a.purpose = ''order_upload''
+', 'and a.purpose = ''order_upload''
+    and not exists (select 1 from booking_private.photos p where p.tenant_id = a.tenant_id and p.attachment_id = a.id)
+');
+
 -- The order page lists the files an order has, also where its work asks for none; then none is added there.
 select pg_temp.swap('public.order_uploads(uuid)', '  v_me    uuid := app.current_staff_id();', '  v_me    uuid := app.current_staff_id();
   v_off   boolean := false;');
 select pg_temp.swap('public.order_uploads(uuid)', '  if v_rule.id is null or not v_rule.is_on then
     return jsonb_build_object(''is_on'', false);
   end if;', '  if v_rule.id is null or not v_rule.is_on then
-    if app.order_upload_count(v_job.tenant_id, v_job.id) = 0 then
+    if not exists (select 1 from public.attachments a where a.tenant_id = v_job.tenant_id and a.job_id = v_job.id
+                   and a.purpose = ''order_upload'' and a.deleted_at is null and a.erased_at is null) then
       return jsonb_build_object(''is_on'', false);
     end if;
     v_rule.is_mandatory := false;

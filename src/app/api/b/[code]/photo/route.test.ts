@@ -59,7 +59,7 @@ describe("adding a photo on the public booking page (DL-6420)", () => {
     expect(await state(await send(photo))).toEqual([200, "ok"]);
     expect(rpc.mock.calls[0]).toEqual([
       "booking_photo_start",
-      expect.objectContaining({ p_token: cookie.value, p_request_key: KEY, p_size_bytes: 3 }),
+      expect.objectContaining({ p_token: cookie.value, p_request_key: KEY }),
     ]);
     const [path, bytes, how] = upload.mock.calls[0] as unknown as [string, Uint8Array, object];
     expect(path).toBe("t/customers/c/jobs/j/p1.jpg");
@@ -67,13 +67,13 @@ describe("adding a photo on the public booking page (DL-6420)", () => {
     expect(how).toMatchObject({ contentType: "image/jpeg", upsert: false });
     expect(rpc.mock.calls[1]).toEqual([
       "booking_photo_saved",
-      { p_token: cookie.value, p_photo_id: "p1" },
+      { p_token: cookie.value, p_photo_id: "p1", p_size_bytes: 3 },
     ]);
+    expect(rpc).toHaveBeenCalledTimes(2);
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it("asks nothing of the database for what is not a picture", async () => {
-    expect(await state(await send(Uint8Array.from([9, 9])))).toEqual([415, "not_a_photo"]);
+  it("asks nothing of the database for a call that is wrong in itself", async () => {
     expect(await state(await send(photo, { type: "text/html" }))).toEqual([415, "not_a_photo"]);
     expect(await state(await send(photo, { key: "1" }))).toEqual([400, "invalid"]);
     expect(await state(await send(photo, { code: "short" }))).toEqual([404, "not_found"]);
@@ -81,11 +81,53 @@ describe("adding a photo on the public booking page (DL-6420)", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  const droppedOnly = () => {
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual([
+      "booking_photo_start",
+      "booking_photo_dropped",
+    ]);
+    expect(rpc.mock.calls[1]![1]).toEqual({ p_token: cookie.value, p_photo_id: "p1" });
+    expect(upload).not.toHaveBeenCalled();
+    rpc.mockClear();
+  };
+
+  it("gives the place back when what comes is not a picture", async () => {
+    expect(await state(await send(Uint8Array.from([9, 9])))).toEqual([415, "not_a_photo"]);
+    droppedOnly();
+  });
+
   it("stops reading a photo that is too big, whatever its header says", async () => {
     const big = new Uint8Array(4 * 1024 * 1024 + 1).fill(1);
     expect(await state(await send(big))).toEqual([413, "too_big"]);
+    droppedOnly();
     expect(await state(await send(photo, { length: "99999999" }))).toEqual([413, "too_big"]);
-    expect(rpc).not.toHaveBeenCalled();
+    droppedOnly();
+  });
+
+  it("does not read a photo before the database says yes, nor wait for ever (DL-6424)", async () => {
+    const never = () => new ReadableStream<Uint8Array>({ start() {} });
+    const post = (body: BodyInit) =>
+      POST(
+        new Request(`https://site.test/api/b/x/photo?request=${KEY}`, {
+          method: "POST",
+          headers: { origin: "https://site.test", host: "site.test", "Content-Type": "image/jpeg" },
+          body,
+          duplex: "half",
+        } as RequestInit),
+        { params: Promise.resolve({ code: CODE }) },
+      );
+    rpc.mockResolvedValueOnce({ data: { state: "expired" }, error: null });
+    expect(await state(await post(never()))).toEqual([409, "expired"]);
+    rpc.mockClear();
+    vi.useFakeTimers();
+    try {
+      const slow = post(never());
+      await vi.advanceTimersByTimeAsync(46_000);
+      expect(await state(await slow)).toEqual([503, "failed"]);
+    } finally {
+      vi.useRealTimers();
+    }
+    droppedOnly();
   });
 
   it("stores nothing without a session or when the database says no", async () => {
@@ -104,11 +146,12 @@ describe("adding a photo on the public booking page (DL-6420)", () => {
     );
     expect(await state(await send(photo))).toEqual([409, "invalid"]);
     expect(remove).toHaveBeenCalledWith(["p"]);
+    expect(rpc).toHaveBeenLastCalledWith("booking_photo_dropped", expect.anything());
   });
 
   it("says so when the store fails", async () => {
     upload.mockResolvedValue({ error: { message: "down" } });
     expect(await state(await send(photo))).toEqual([503, "failed"]);
-    expect(rpc).toHaveBeenCalledOnce();
+    expect(rpc).toHaveBeenLastCalledWith("booking_photo_dropped", expect.anything());
   });
 });
