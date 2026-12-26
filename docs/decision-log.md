@@ -7505,3 +7505,10 @@ Question: A window made narrow, or a tablet turned upright, showed the page wide
 Decision: The style does, at the same width as before (below 768 px); the script still stops the clock from ticking there. The test reads the width before any script can react. It was found by the delivery slip's width test, which failed once in a full run.
 Decided by: Builder
 Tier: B · Affects: top bar of every staff page · Supersedes: none
+
+## DL-5615 · 26 Dec 2026
+
+Question: On the live site, opened as the demo company's owner, the title in the top bar was broken or missing between 900 and 1,000 px, the "New first entry" button was 21 px high instead of 32 above a long menu, the company download was headed "Secure sign-in", and the search page without words was titled "Search:". What gives way?
+Decision: From 900 to 1,179 px the date beside the clock and the person's name leave the top bar, because the title is nowhere else on the page there; the name stays at the foot of the menu, and the date comes back from 1,180 px. The button is never squeezed: the menu under it scrolls. The download page has its own small heading. The search page without words is titled "Search" and asks for at least 2 letters or numbers.
+Decided by: Builder
+Tier: B · Affects: every staff page, company download, search · Supersedes: none
