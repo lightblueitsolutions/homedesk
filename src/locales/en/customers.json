@@ -113,6 +113,8 @@
     "viaMerged": "Found through an older number merged into this record.",
     "lastJob": "Last job {date}",
     "noJobs": "No jobs yet",
+    "openOrders": "{count} open {count|job|jobs}",
+    "openOrdersMore": "and {count} more",
     "open": "Open {labelLower}"
   },
   "create": {

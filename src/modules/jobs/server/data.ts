@@ -1,12 +1,14 @@
 import "server-only";
 import { loadUrgentIds } from "@/modules/delivery-offers/server/data";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadAppointmentPlaces } from "@/modules/booking/server/data";
 import {
   addressChoice,
   type Board,
   type BranchOption,
   type QuickButton,
   type Sheet,
+  type SheetField,
   type WorkspaceOption,
 } from "../model";
 import type { JobExtras } from "../extras";
@@ -120,6 +122,45 @@ export async function loadContext(
     }))
     .filter((x) => x.branchIds.length > 0);
   return { settings, branches, workspaces, buttons };
+}
+
+/**
+ * What a new entry can fill besides the request (DL-5918): each workspace's own details in their
+ * order, and the locations where it works by time slot. `seesAll` is the office's view; others get
+ * only the details meant for field staff, the same rule the database keeps on saving.
+ */
+export async function withEntryOptions(
+  db: SupabaseClient,
+  workspaces: WorkspaceOption[],
+  seesAll: boolean,
+): Promise<WorkspaceOption[]> {
+  if (!workspaces.length) return workspaces;
+  const [f, places] = await Promise.all([
+    db
+      .from("workspace_custom_fields")
+      .select("id, workspace_id, label, field_type, options, is_visible_to_field")
+      .in(
+        "workspace_id",
+        workspaces.map((w) => w.id),
+      )
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("label"),
+    loadAppointmentPlaces(db),
+  ]);
+  const fields = rows(f).filter((r) => seesAll || r.is_visible_to_field);
+  return workspaces.map((w) => ({
+    ...w,
+    fields: fields
+      .filter((r) => r.workspace_id === w.id)
+      .map((r) => ({
+        id: r.id as string,
+        label: r.label as string,
+        type: r.field_type as SheetField["type"],
+        options: (r.options as string[] | null) ?? null,
+      })),
+    slotBranchIds: places.filter((p) => p.workspace_id === w.id).map((p) => p.branch_id),
+  }));
 }
 
 export async function loadBoard(

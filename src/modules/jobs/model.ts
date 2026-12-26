@@ -120,6 +120,10 @@ export interface WorkspaceOption {
   /** How new orders are paid by default: advance (true) or on delivery (false, DL-850). */
   isAdvanceDefault?: boolean;
   branchIds: string[];
+  /** The company's own details a new entry may fill (DL-5918). */
+  fields?: Pick<SheetField, "id" | "label" | "type" | "options">[];
+  /** The locations where this workspace works by time slot. */
+  slotBranchIds?: string[];
 }
 
 export interface BranchOption {
