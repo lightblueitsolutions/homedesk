@@ -15,6 +15,7 @@ import {
   startEarlyInputReplay,
   type EarlyInputState,
 } from "./early-input";
+import { ActionButton, Button, Toggle } from "./index";
 
 // DL-3000: what is typed before React takes over a box must reach the screen's state.
 
@@ -246,6 +247,10 @@ describe("a button pressed before the page is ready", () => {
           onClick={() => acts.push(`paid ${mode} ${on} ${note}`.trim())}
         />
         <button aria-label="full" type="button" onClick={() => setNote("500")} />
+        <Button title="remove" icon={<i />} actsAtOnce onClick={() => acts.push("remove")} />
+        <ActionButton aria-label="cancel" actsAtOnce onAction={() => acts.push("cancel")}>
+          <i />
+        </ActionButton>
         <button aria-label="ask" type="button" onClick={() => setAsking(true)} />
         <button aria-label="off" type="button" onClick={() => setClosed(true)} />
         {closed ? null : (
@@ -266,6 +271,21 @@ describe("a button pressed before the page is ready", () => {
           <button aria-label="card" type="button" onClick={() => setMode("card")} />
           <button aria-label="save" type="submit" />
         </form>
+        <form
+          data-acts-at-once=""
+          onSubmit={(e) => {
+            e.preventDefault();
+            acts.push("spent");
+          }}
+        >
+          <button aria-label="spend" type="submit" />
+        </form>
+        <Toggle
+          ariaLabel="charge"
+          actsAtOnce
+          checked={false}
+          onChange={() => acts.push("charge")}
+        />
       </div>
     );
   }
@@ -425,6 +445,42 @@ describe("a button pressed before the page is ready", () => {
         await new Promise((r) => setTimeout(r, 110));
       });
     expect(acts).toEqual(["paid cash false", "sent card"]);
+  });
+
+  // DL-5936: a button that removes, cancels or pays with no question in between never acts by itself.
+  it.each([
+    ["remove", "remove"],
+    ["cancel", "cancel"],
+    ["charge", "charge"],
+    ["spend", "spent"],
+  ])("%s, which acts with no question, is not kept", async (name, done) => {
+    open();
+    get(name).click();
+    expect(host!.querySelector("[data-early-press]")).toBeNull();
+    await start();
+    expect(acts).toEqual([]);
+    await act(async () => get(name).click());
+    expect(acts).toEqual([done]);
+  });
+
+  it("such a button is not kept behind another press, which still acts", async () => {
+    open();
+    get("pay").click();
+    get("remove").click();
+    await start();
+    expect(acts).toEqual(["paid cash false"]);
+  });
+
+  it("such a button does not act ahead of a press that still waits", async () => {
+    open();
+    get("pay").click();
+    // React has the page, the held press has not been passed on yet.
+    await act(async () => {
+      root = hydrateRoot(host!, <Desk />);
+    });
+    await act(async () => get("remove").click());
+    expect(acts).toEqual([]);
+    expect(win.__hdEarlyInput!.presses).toHaveLength(1);
   });
 
   it("does nothing to a press once the page is ready", async () => {

@@ -96,6 +96,7 @@ export function JobOffersCard({
       ) : null}
       {data.can_set_urgent ? (
         <Toggle
+          actsAtOnce
           checked={data.is_urgent}
           disabled={urgent.busy}
           label={t("deliveryOffers.job.urgent")}
@@ -155,6 +156,7 @@ export function JobOffersCard({
           {comp.can_decide ? (
             <div className="dof-buttons">
               <Button
+                actsAtOnce
                 variant="primary"
                 disabled={decide.busy}
                 onClick={() =>

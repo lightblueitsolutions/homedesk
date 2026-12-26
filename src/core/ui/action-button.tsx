@@ -51,6 +51,11 @@ export interface ActionButtonProps {
   fullWidth?: boolean;
   icon?: ReactNode;
   title?: string;
+  /**
+   * Set it on a button that removes, cancels or pays with no question in between: a press made
+   * before the page is ready is then not kept and given later (DL-5936). Better: ask first.
+   */
+  actsAtOnce?: boolean;
   className?: string;
   "aria-label"?: string;
 }
@@ -73,6 +78,7 @@ export function ActionButton({
   fullWidth,
   icon,
   title,
+  actsAtOnce,
   className,
   "aria-label": ariaLabel,
 }: ActionButtonProps) {
@@ -169,6 +175,7 @@ export function ActionButton({
       aria-busy={busy || undefined}
       aria-label={ariaLabel}
       title={title}
+      data-acts-at-once={actsAtOnce ? "" : undefined}
       data-state={busy ? "busy" : showDone ? "done" : "idle"}
       onClick={
         onAction

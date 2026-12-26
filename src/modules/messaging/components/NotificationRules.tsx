@@ -500,6 +500,7 @@ function TextEditor({
             {t("messaging.rules.save")}
           </ActionButton>
           <ActionButton
+            actsAtOnce
             variant="ghost"
             size="sm"
             disabled={busy || !own}

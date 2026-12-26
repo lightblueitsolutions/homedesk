@@ -28,6 +28,11 @@ export interface ToggleProps {
    * switch's name so screen readers hear it. Tapping a "Some" switch turns everything on.
    */
   mixed?: boolean;
+  /**
+   * Set it on a switch that ends access or sign-in protection, or puts money on an order: a press
+   * made before the page is ready is then not kept and given later (DL-5936).
+   */
+  actsAtOnce?: boolean;
 }
 
 /**
@@ -47,6 +52,7 @@ export function Toggle({
   stateWords,
   compact,
   mixed,
+  actsAtOnce,
 }: ToggleProps) {
   const auto = useId();
   const labelId = `${id ?? auto}-label`;
@@ -65,6 +71,7 @@ export function Toggle({
       aria-describedby={hint ? hintId : undefined}
       disabled={disabled}
       className="hd-toggle hd-focusable"
+      data-acts-at-once={actsAtOnce ? "" : undefined}
       data-state={some ? "mixed" : checked ? "on" : "off"}
       onClick={() => onChange(some ? true : !checked)}
     >

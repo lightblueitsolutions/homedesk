@@ -8382,6 +8382,13 @@ Decision: The page makes that one request itself (src/core/files/send-to-ticket.
 Decided by: Builder
 Tier: B · Affects: order page, driver's order page, staff documents and every other page with an upload · Supersedes: none
 
+## DL-5936 · 26 Dec 2026
+
+Question: A button pressed before the page is ready keeps its press and acts a moment later (DL-5900, DL-5505). Some buttons and switches remove, cancel or pay at once, with no question in between. Should those keep their press too?
+Decision: No. Such a button is marked, and a press on it before the page is ready does nothing, as before DL-5900: the person presses again when the page is ready. It also never acts ahead of an earlier press that still waits. A button that opens its question first keeps its press, because that press only opens the question. Marked buttons: remove a holiday, remove a staff photo, clear an unfinished document, stop a location link or make a new one (which ends the open one), take back a booked time, use a prepaid visit, use points, give a compensation for a late delivery, cancel a cash handover, use the built-in words of an alert again, send a link or a code by paid SMS, send the customer a new tracking link (which ends the old one), switch a HomeDesk user off or on, change their role or make them a new link, cancel or decline an Owner handover, unblock a person, make them a new link or no longer ask them for a new password, disconnect or allow an AI app. Marked switches: AI Assistant of a role, one's own, and switching it on for the company, two-factor sign-in and its lock, sign-in by mobile number, Urgent on an order (it can add a charge), VIP. Any other switch still keeps its press: it changes a setting, and pressing it again puts it back. A test names every marked one. A new one of this kind asks first, or is marked and joins that list.
+Decided by: Lead builder
+Tier: B · Affects: every page, for presses made before it is ready · Supersedes: in part DL-5900 and DL-5505 (every button and switch keeps its press)
+
 ## DL-5505 · 26 Dec 2026
 
 Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?
