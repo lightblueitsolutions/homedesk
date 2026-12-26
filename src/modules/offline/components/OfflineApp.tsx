@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { t } from "@/core/i18n";
 import { Button, Dialog, Field, Input, Select } from "@/core/ui";
-import { formatDay, jobMapsUrl, telUrl } from "@/modules/field/model";
+import { jobMapsUrl, telUrl } from "@/modules/field/model";
 import "@/modules/field/components/field.css";
 import {
   isStale,
   newChangeId,
   offlineCan,
+  packFormats,
   paymentCheck,
   paymentKind,
   pendingFor,
@@ -24,6 +25,8 @@ import { flush, queueOf, refreshPack, warmShell, type PhotoSender } from "../syn
 import { OutcomeList, PendingList } from "./OfflineLists";
 import { useOnline } from "./useOnline";
 import "./offline.css";
+import { bindFormats } from "@/core/regional/bound";
+import { RegionalProvider, useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * The offline screen (Phase 3 section 15). Shown by the page script when a field page cannot load,
@@ -84,6 +87,9 @@ export function OfflineApp({ photos }: { photos?: PhotoSender }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const settings = useMemo(() => packFormats(pack), [pack]);
+  const formats = useMemo(() => bindFormats(settings), [settings]);
+
   if (pack === undefined) return <p className="field-hint">{t("offline.loading")}</p>;
   if (!pack || !pack.enabled) {
     return (
@@ -97,17 +103,8 @@ export function OfflineApp({ photos }: { photos?: PhotoSender }) {
     );
   }
 
-  const tz = pack.time_zone ?? "Asia/Kolkata";
-  const stale = isStale(pack.savedAt, now, tz);
-  const savedAt = pack.savedAt
-    ? new Date(pack.savedAt).toLocaleString("en-IN", {
-        timeZone: tz,
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : "";
+  const stale = isStale(pack.savedAt, now, settings.timeZone);
+  const savedAt = formats.dateTime(pack.savedAt);
   const jobs = pack.jobs ?? [];
   const open = jobs.find((j) => j.job.id === openId) ?? null;
 
@@ -124,108 +121,112 @@ export function OfflineApp({ photos }: { photos?: PhotoSender }) {
   };
 
   return (
-    <div className="offline">
-      <div
-        className={`offline-banner ${online ? "offline-banner--on" : ""}`}
-        role="status"
-        aria-live="polite"
-      >
-        <strong>{online ? t("offline.banner.online") : t("offline.banner.offline")}</strong>
-        <span>{online ? t("offline.banner.onlineHint") : t("offline.banner.offlineHint")}</span>
-      </div>
-      <p className={stale ? "field-note field-note--warn" : "field-hint"}>
-        {t(stale ? "offline.savedStale" : "offline.savedAt", { time: savedAt })}
-      </p>
+    <RegionalProvider settings={settings}>
+      <div className="offline">
+        <div
+          className={`offline-banner ${online ? "offline-banner--on" : ""}`}
+          role="status"
+          aria-live="polite"
+        >
+          <strong>{online ? t("offline.banner.online") : t("offline.banner.offline")}</strong>
+          <span>{online ? t("offline.banner.onlineHint") : t("offline.banner.offlineHint")}</span>
+        </div>
+        <p className={stale ? "field-note field-note--warn" : "field-hint"}>
+          {t(stale ? "offline.savedStale" : "offline.savedAt", { time: savedAt })}
+        </p>
 
-      {queue.length ? (
-        <section className="field-section" aria-labelledby="off-waiting">
-          <h2 id="off-waiting" className="field-section__title">
-            {t("offline.waiting.title", { count: queue.length })}
-          </h2>
-          <PendingList items={queue} currency={pack.currency ?? ""} timeZone={tz} />
-          {online ? (
-            <button type="button" className="field-button" onClick={sendNow} disabled={sending}>
-              {sending ? t("offline.sending") : t("offline.sendNow")}
+        {queue.length ? (
+          <section className="field-section" aria-labelledby="off-waiting">
+            <h2 id="off-waiting" className="field-section__title">
+              {t("offline.waiting.title", { count: queue.length })}
+            </h2>
+            <PendingList items={queue} />
+            {online ? (
+              <button type="button" className="field-button" onClick={sendNow} disabled={sending}>
+                {sending ? t("offline.sending") : t("offline.sendNow")}
+              </button>
+            ) : null}
+          </section>
+        ) : null}
+
+        {results.length ? (
+          <section className="field-section" aria-labelledby="off-results">
+            <h2 id="off-results" className="field-section__title">
+              {t("offline.results.title")}
+            </h2>
+            <OutcomeList results={results} />
+            <button
+              type="button"
+              className="field-button"
+              onClick={async () => {
+                await clearResults(pack.staff_id);
+                setResults([]);
+              }}
+            >
+              {t("offline.results.clear")}
             </button>
-          ) : null}
-        </section>
-      ) : null}
+          </section>
+        ) : null}
 
-      {results.length ? (
-        <section className="field-section" aria-labelledby="off-results">
-          <h2 id="off-results" className="field-section__title">
-            {t("offline.results.title")}
-          </h2>
-          <OutcomeList results={results} currency={pack.currency ?? ""} />
-          <button
-            type="button"
-            className="field-button"
-            onClick={async () => {
-              await clearResults(pack.staff_id);
-              setResults([]);
-            }}
-          >
-            {t("offline.results.clear")}
-          </button>
-        </section>
-      ) : null}
-
-      {open ? (
-        <OfflineJobView
-          key={open.job.id}
-          item={open}
-          pack={pack}
-          queue={queue}
-          onBack={() => setOpenId(null)}
-          add={add}
-        />
-      ) : (
-        <section className="field-section" aria-labelledby="off-jobs">
-          <h2 id="off-jobs" className="field-section__title">
-            {t("offline.jobs.title")}
-          </h2>
-          {jobs.length ? (
-            <ul className="offline-jobs">
-              {jobs.map((j) => {
-                const stage = shownStage(j, queue);
-                return (
-                  <li key={j.job.id}>
-                    <button
-                      type="button"
-                      className="offline-job"
-                      onClick={() => setOpenId(j.job.id)}
-                    >
-                      <span className="offline-job__top">
-                        <strong>{t("field.job.title", { number: j.job.job_number })}</strong>
-                        <span className="offline-job__stage">
-                          {stage === "saved"
-                            ? (j.job.stage?.name ?? "")
-                            : t(`offline.stage.${stage}`)}
+        {open ? (
+          <OfflineJobView
+            key={open.job.id}
+            item={open}
+            pack={pack}
+            queue={queue}
+            onBack={() => setOpenId(null)}
+            add={add}
+          />
+        ) : (
+          <section className="field-section" aria-labelledby="off-jobs">
+            <h2 id="off-jobs" className="field-section__title">
+              {t("offline.jobs.title")}
+            </h2>
+            {jobs.length ? (
+              <ul className="offline-jobs">
+                {jobs.map((j) => {
+                  const stage = shownStage(j, queue);
+                  return (
+                    <li key={j.job.id}>
+                      <button
+                        type="button"
+                        className="offline-job"
+                        onClick={() => setOpenId(j.job.id)}
+                      >
+                        <span className="offline-job__top">
+                          <strong>{t("field.job.title", { number: j.job.job_number })}</strong>
+                          <span className="offline-job__stage">
+                            {stage === "saved"
+                              ? (j.job.stage?.name ?? "")
+                              : t(`offline.stage.${stage}`)}
+                          </span>
                         </span>
-                      </span>
-                      <span>{j.job.customer?.name}</span>
-                      <span className="field-hint">
-                        {j.job.address?.address_text ?? t("field.job.atBranch")}
-                      </span>
-                      {pendingFor(queue, j.job.id).length ? (
-                        <span className="offline-job__pending">
-                          {t("offline.jobs.pending", { count: pendingFor(queue, j.job.id).length })}
+                        <span>{j.job.customer?.name}</span>
+                        <span className="field-hint">
+                          {j.job.address?.address_text ?? t("field.job.atBranch")}
                         </span>
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="field-hint">{t("offline.jobs.none")}</p>
-          )}
-          <a className="field-button" href="/field">
-            {t("offline.backToField")}
-          </a>
-        </section>
-      )}
-    </div>
+                        {pendingFor(queue, j.job.id).length ? (
+                          <span className="offline-job__pending">
+                            {t("offline.jobs.pending", {
+                              count: pendingFor(queue, j.job.id).length,
+                            })}
+                          </span>
+                        ) : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="field-hint">{t("offline.jobs.none")}</p>
+            )}
+            <a className="field-button" href="/field">
+              {t("offline.backToField")}
+            </a>
+          </section>
+        )}
+      </div>
+    </RegionalProvider>
   );
 }
 
@@ -244,6 +245,7 @@ function OfflineJobView({
   onBack: () => void;
   add: Add;
 }) {
+  const formats = useFormats();
   const job = item.job;
   const can = offlineCan(item, queue);
   const stage = shownStage(item, queue);
@@ -351,8 +353,7 @@ function OfflineJobView({
         </span>
       </div>
       <p className="field-hint">
-        {job.workspace.name} · {t("field.job.requested")}{" "}
-        {formatDay(job.requested_on, pack.time_zone ?? "Asia/Kolkata")}
+        {job.workspace.name} · {t("field.job.requested")} {formats.day(job.requested_on)}
         {job.requested_window ? ` · ${job.requested_window}` : ""}
       </p>
       {error ? (
@@ -402,11 +403,7 @@ function OfflineJobView({
       {mine.length ? (
         <div className="field-section">
           <h3 className="field-section__title">{t("offline.waiting.onJob")}</h3>
-          <PendingList
-            items={mine}
-            currency={pack.currency ?? ""}
-            timeZone={pack.time_zone ?? "Asia/Kolkata"}
-          />
+          <PendingList items={mine} />
         </div>
       ) : null}
 
@@ -416,9 +413,7 @@ function OfflineJobView({
             {t(kind === "final" ? "offline.pay.titleFinal" : "offline.pay.titleAdvance")}
           </h3>
           {kind === "final" ? (
-            <p className="field-hint">
-              {t("offline.pay.due", { amount: `${pack.currency ?? ""} ${due.toFixed(2)}` })}
-            </p>
+            <p className="field-hint">{t("offline.pay.due", { amount: formats.money(due) })}</p>
           ) : (
             <p className="field-hint">{t("offline.pay.noInvoice")}</p>
           )}

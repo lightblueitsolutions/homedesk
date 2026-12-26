@@ -162,14 +162,7 @@ describe("Pay Later rules on the screen", () => {
 
 describe("Pay Later on the payment panel", () => {
   it("offers Pay Later for a final payment only, never for an advance", () => {
-    render(
-      <PaymentPanel
-        panel={panel()}
-        currency="INR"
-        timeZone="Asia/Kolkata"
-        actions={panelActions()}
-      />,
-    );
+    render(<PaymentPanel panel={panel()} currency="INR" actions={panelActions()} />);
     fireEvent.click(screen.getByRole("button", { name: "Take advance" }));
     const mode = screen.getByLabelText(/Payment mode/) as HTMLSelectElement;
     expect([...mode.options].map((o) => o.textContent)).toEqual(["Cash"]);
@@ -178,12 +171,7 @@ describe("Pay Later on the payment panel", () => {
   it("shows the customer's account and refuses above the limit for the desk", async () => {
     const recordPayment = vi.fn(async () => ok(null));
     render(
-      <PaymentPanel
-        panel={panel()}
-        currency="INR"
-        timeZone="Asia/Kolkata"
-        actions={panelActions({ recordPayment })}
-      />,
+      <PaymentPanel panel={panel()} currency="INR" actions={panelActions({ recordPayment })} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Take final payment" }));
     fireEvent.change(screen.getByLabelText(/Payment mode/), { target: { value: id(32) } });
@@ -200,7 +188,6 @@ describe("Pay Later on the payment panel", () => {
           pay_later: { balance: 300, limit: 1000, available: 700, may_override: true },
         })}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={panelActions({ recordPayment })}
       />,
     );
@@ -249,7 +236,6 @@ describe("Pay Later on the payment panel", () => {
           ],
         })}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={panelActions()}
       />,
     );
@@ -262,15 +248,7 @@ describe("Pay Later on the payment panel", () => {
 
 describe("Pay Later card on Customer 360", () => {
   it("shows owed, limit, available, oldest unpaid and the history", () => {
-    render(
-      <PayLaterCard
-        data={customer()}
-        currency="INR"
-        timeZone="Asia/Kolkata"
-        serverNow={NOW}
-        actions={plActions()}
-      />,
-    );
+    render(<PayLaterCard data={customer()} currency="INR" serverNow={NOW} actions={plActions()} />);
     expect(screen.getByText("₹600.00", { selector: "dd" })).toBeTruthy();
     expect(screen.getByText("₹400.00")).toBeTruthy();
     expect(screen.getByText("12 days ago")).toBeTruthy();
@@ -284,7 +262,6 @@ describe("Pay Later card on Customer 360", () => {
       <PayLaterCard
         data={customer()}
         currency="INR"
-        timeZone="Asia/Kolkata"
         serverNow={NOW}
         actions={plActions({ settle })}
       />,
@@ -316,7 +293,6 @@ describe("Pay Later card on Customer 360", () => {
       <PayLaterCard
         data={customer({ can: { set_limit: true, settle: true, write_off: true, remind: true } })}
         currency="INR"
-        timeZone="Asia/Kolkata"
         serverNow={NOW}
         actions={plActions({ writeOff })}
       />,
@@ -333,15 +309,7 @@ describe("Pay Later card on Customer 360", () => {
   });
 
   it("shows the reminder first, then opens WhatsApp with it (nothing is sent by HomeDesk)", async () => {
-    render(
-      <PayLaterCard
-        data={customer()}
-        currency="INR"
-        timeZone="Asia/Kolkata"
-        serverNow={NOW}
-        actions={plActions()}
-      />,
-    );
+    render(<PayLaterCard data={customer()} currency="INR" serverNow={NOW} actions={plActions()} />);
     fireEvent.click(screen.getByRole("button", { name: "Send reminder on WhatsApp" }));
     const link = await screen.findByRole("link", { name: "Open WhatsApp" });
     expect(link.getAttribute("href")).toContain("https://wa.me/919811100002?text=");
@@ -354,7 +322,6 @@ describe("Pay Later card on Customer 360", () => {
       <PayLaterCard
         data={customer({ own_limit: 2000, limit: 2000 })}
         currency="INR"
-        timeZone="Asia/Kolkata"
         serverNow={NOW}
         actions={plActions({ setLimit })}
       />,

@@ -9,6 +9,8 @@ import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type { CustomerOffers, Entitlement, OffersResult } from "../model";
 import { OffersErrors, newKey, useOffersAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
+import { localToIso } from "@/modules/vouchers/model";
 
 export interface FreeDeliveryActions {
   add: (input: {
@@ -21,14 +23,6 @@ export interface FreeDeliveryActions {
   remove: WithKey<(input: { entitlementId: string; reason: string }) => Promise<OffersResult>>;
 }
 
-const day = (iso: string, timeZone: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone,
-  }).format(new Date(iso));
-
 function AddDialog({
   customerId,
   data,
@@ -40,6 +34,7 @@ function AddDialog({
   onClose: () => void;
   add: FreeDeliveryActions["add"];
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [key] = useState(newKey);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
@@ -51,13 +46,13 @@ function AddDialog({
   const submit = async () => {
     let endsAt: string | null = null;
     if (!noEnd) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(endsOn)) {
+      // The end of the chosen day where the company is, wherever this browser is.
+      endsAt = localToIso(`${endsOn}T23:59`, formats.settings.timeZone);
+      // Never saved without it: an offer with no end is a different promise.
+      if (!endsAt) {
         setErrors(["ends_invalid"]);
         return;
       }
-      // The end of the chosen day in the company's time zone is close enough to the end of the
-      // day in the browser; the database checks it is in the future.
-      endsAt = new Date(`${endsOn}T23:59:00`).toISOString();
     }
     const ok = await run(() =>
       add({ customerId, workspaceIds: [...chosen], endsAt, reason, requestKey: key }),
@@ -177,14 +172,13 @@ function RemoveDialog({
 export function FreeDeliveryCard({
   customerId,
   data,
-  timeZone,
   actions,
 }: {
   customerId: string;
   data: CustomerOffers;
-  timeZone: string;
   actions: FreeDeliveryActions;
 }) {
+  const formats = useFormats();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Entitlement | null>(null);
   return (
@@ -217,7 +211,7 @@ export function FreeDeliveryCard({
               </div>
               <p className="dof-muted">
                 {e.ends_at
-                  ? t("deliveryOffers.customer.until", { date: day(e.ends_at, timeZone) })
+                  ? t("deliveryOffers.customer.until", { date: formats.date(e.ends_at) })
                   : t("deliveryOffers.customer.forever")}
                 {" · "}
                 {e.reason}
@@ -225,7 +219,7 @@ export function FreeDeliveryCard({
               <p className="dof-muted">
                 {t("deliveryOffers.customer.addedBy", {
                   name: e.created_by_name ?? "",
-                  date: day(e.created_at, timeZone),
+                  date: formats.date(e.created_at),
                 })}
               </p>
               {e.removed_at ? (

@@ -5,7 +5,6 @@ import { useId, useState } from "react";
 import { ActionButton, Button, Icon, Input, PageHeader, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatMoney } from "@/modules/money/model";
 import {
   draftProblems,
   nextTier,
@@ -21,6 +20,7 @@ import {
 } from "../model";
 import type { RulesActions } from "./RulesScreen";
 import { EarningsErrors, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /** One of 2 to 4 choices (Build Brief 3.1): segmented buttons, never radio dots or tick-boxes. */
 function Segmented<T extends string>({
@@ -375,6 +375,7 @@ function PreviewBox({
   preview: RulesActions["preview"];
   percentShares: boolean;
 }) {
+  const formats = useFormats();
   const [mode, setMode] = useState<"job" | "amount">("job");
   const [jobNumber, setJobNumber] = useState("");
   const [amount, setAmount] = useState("");
@@ -478,7 +479,7 @@ function PreviewBox({
         ) : (
           <div className="earn-section" role="status">
             <p className="earn-muted">
-              {t("earnings.preview.sales", { amount: formatMoney(result.sales ?? 0, currency) })}
+              {t("earnings.preview.sales", { amount: formats.money(result.sales ?? 0, currency) })}
             </p>
             {result.lines.length ? (
               <ul className="earn-list">
@@ -490,7 +491,7 @@ function PreviewBox({
                           {l.staff_id ? l.label : t("earnings.preview.person", { n: i + 1 })}
                           {l.is_lead ? ` · ${t("earnings.preview.lead")}` : ""}
                         </span>
-                        <span className="earn-amount">{formatMoney(l.amount, currency)}</span>
+                        <span className="earn-amount">{formats.money(l.amount, currency)}</span>
                       </div>
                       <span className="earn-muted">
                         {[

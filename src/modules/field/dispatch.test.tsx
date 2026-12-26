@@ -66,7 +66,6 @@ describe("dispatch to an external driver above the cash limit", () => {
     render(
       <DispatchPanel
         options={options()}
-        timeZone="Asia/Kolkata"
         countMap={async () => undefined}
         driverLimit={{ info: limit, currency: "INR", action: overrideDriverLimit }}
       />,
@@ -94,13 +93,7 @@ describe("dispatch to an external driver above the cash limit", () => {
 
   it("only explains the rule to someone who cannot allow it", async () => {
     refuseWith("driver_cash_limit");
-    render(
-      <DispatchPanel
-        options={options()}
-        timeZone="Asia/Kolkata"
-        countMap={async () => undefined}
-      />,
-    );
+    render(<DispatchPanel options={options()} countMap={async () => undefined} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Dispatch" }));
     });

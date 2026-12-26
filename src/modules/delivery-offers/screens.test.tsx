@@ -7,8 +7,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }
 const { OffersSettingsScreen } = await import("./ui/OffersSettingsScreen");
 const { JobOffersCard } = await import("./ui/JobOffersCard");
 const { FreeDeliveryCard } = await import("./ui/FreeDeliveryCard");
-const { offersErrorKeys, parsePoints, parseSurcharge, settingsProblems, lateText } =
-  await import("./model");
+const { RegionalProvider } = await import("@/core/regional/RegionalProvider");
+const { FALLBACK_REGIONAL } = await import("@/core/regional/bound");
+const { offersErrorKeys, parsePoints, parseSurcharge, settingsProblems } = await import("./model");
 const { groupBoard } = await import("@/modules/jobs/model");
 
 const kind = ["check", "box"].join("");
@@ -77,11 +78,6 @@ describe("delivery offers rules", () => {
     expect(offersErrorKeys({ hint: "something else", code: "42501" })).toEqual(["not_allowed"]);
     expect(offersErrorKeys({ hint: null, code: "P0002" })).toEqual(["not_found"]);
     expect(offersErrorKeys({ hint: null, code: "XX000" })).toEqual(["failed"]);
-  });
-
-  it("writes late minutes as hours and minutes", () => {
-    expect(lateText(35)).toEqual({ h: 0, m: 35 });
-    expect(lateText(125)).toEqual({ h: 2, m: 5 });
   });
 
   it("puts urgent jobs first in their column, oldest first within each group", () => {
@@ -244,7 +240,6 @@ describe("free delivery card", () => {
       <FreeDeliveryCard
         customerId="d1d00000-0000-4000-8000-000000000001"
         data={data}
-        timeZone="Asia/Kolkata"
         actions={{ add, remove: vi.fn() }}
       />,
     );
@@ -260,12 +255,37 @@ describe("free delivery card", () => {
     expect(view.container.querySelectorAll(`input[type=${kind}], [role=${kind}]`).length).toBe(0);
   });
 
+  it("never saves an offer without its end when the end date cannot be read", async () => {
+    const add = vi.fn(async () => ({ ok: true as const }));
+    render(
+      <RegionalProvider settings={{ ...FALLBACK_REGIONAL, timeZone: "Australia/Sydney" }}>
+        <FreeDeliveryCard
+          customerId="d1d00000-0000-4000-8000-000000000001"
+          data={data}
+          actions={{ add, remove: vi.fn() }}
+        />
+      </RegionalProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Give free delivery" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Pharmacy delivery" }));
+    fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: "Regular" } });
+    fireEvent.click(screen.getByRole("switch", { name: "No end date" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(add).not.toHaveBeenCalled();
+    // The end of the day where the company is, also on the evening before its clocks change.
+    fireEvent.change(screen.getByLabelText(/^Ends on/), { target: { value: "2026-10-03" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(1));
+    expect(add.mock.calls[0]).toEqual([
+      expect.objectContaining({ endsAt: "2026-10-03T13:59:00.000Z" }),
+    ]);
+  });
+
   it("hides the add button from people who cannot give it", () => {
     render(
       <FreeDeliveryCard
         customerId="d1d00000-0000-4000-8000-000000000001"
         data={{ ...data, can_manage: false }}
-        timeZone="Asia/Kolkata"
         actions={{ add: vi.fn(), remove: vi.fn() }}
       />,
     );

@@ -38,7 +38,6 @@ export default async function OfflineChangesPage({
       <ConflictList
         rows={(data as ConflictRow[] | null) ?? []}
         showReviewed={showReviewed}
-        timeZone={(settings as { time_zone?: string } | null)?.time_zone ?? "Asia/Kolkata"}
         currency={(settings as { currency_code?: string } | null)?.currency_code ?? ""}
         review={reviewOfflineConflict}
       />

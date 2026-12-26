@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { Button, Icon, PageHeader, Select, useSoftNavigate } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime } from "@/core/dates";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDay } from "@/modules/field/model";
 import {
   sheetFileName,
   sheetHref,
@@ -33,8 +32,9 @@ export function DailySheetScreen({
   // Another branch or day replaces only the sheet; the old one stays, dimmed, until the new one is
   // ready, and the page keeps its scroll (standard 8.1 section 25.6).
   const [pending, navigate] = useSoftNavigate();
+  const formats = useFormats();
   const day = sheet.day;
-  const dayText = formatDay(day, sheet.time_zone);
+  const dayText = formats.day(day);
   const go = (branchId: string, d: string | null) => navigate(sheetHref(branchId, d));
   const soft = (href: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // a new tab stays a new tab
@@ -119,14 +119,7 @@ export function DailySheetScreen({
           </h2>
           <p className="today-muted">
             {t("today.sheet.count", { count: sheet.jobs.length })} ·{" "}
-            <span suppressHydrationWarning>
-              {t("today.sheet.generated", {
-                time: `${formatDay(sheet.generated_at, sheet.time_zone)} ${formatClockTime(
-                  new Date(sheet.generated_at),
-                  sheet.time_zone,
-                )}`,
-              })}
-            </span>
+            {t("today.sheet.generated", { time: formats.dateTime(sheet.generated_at) })}
           </p>
         </header>
         {sheet.truncated ? (
@@ -150,12 +143,7 @@ export function DailySheetScreen({
             </thead>
             <tbody>
               {sheet.jobs.map((j) => (
-                <SheetRow
-                  key={j.id}
-                  job={j}
-                  customerLabel={customerLabel}
-                  timeZone={sheet.time_zone}
-                />
+                <SheetRow key={j.id} job={j} customerLabel={customerLabel} />
               ))}
             </tbody>
           </table>
@@ -165,15 +153,8 @@ export function DailySheetScreen({
   );
 }
 
-function SheetRow({
-  job,
-  customerLabel,
-  timeZone,
-}: {
-  job: SheetJob;
-  customerLabel: string;
-  timeZone: string;
-}) {
+function SheetRow({ job, customerLabel }: { job: SheetJob; customerLabel: string }) {
+  const formats = useFormats();
   return (
     <tr data-carried={job.is_carried_over ? "true" : undefined}>
       <td data-label={t("today.sheet.colNumber")}>
@@ -182,7 +163,7 @@ function SheetRow({
         </Link>
         {job.is_carried_over ? (
           <span className="today-tag">
-            {t("today.sheet.carriedOver", { date: formatDay(job.due_on, timeZone) })}
+            {t("today.sheet.carriedOver", { date: formats.day(job.due_on) })}
           </span>
         ) : null}
         {job.is_deferred ? <span className="today-tag">{t("today.sheet.deferred")}</span> : null}

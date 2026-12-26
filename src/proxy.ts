@@ -27,6 +27,8 @@ const PUBLIC = [
   /^\/api\/auth\/link$/,
   // The scheduled file-removal job: no one is signed in; the route checks CRON_SECRET itself.
   /^\/api\/cron\/file-removals$/,
+  // The nightly backup (DL-5230): the route checks CRON_SECRET itself.
+  /^\/api\/cron\/backup$/,
   // Failed and late scheduled jobs (DL-5213): the route checks CRON_SECRET itself.
   /^\/api\/cron\/job-health$/,
   // The customer's tracking page and its refresh (field module): a random code, no sign-in.

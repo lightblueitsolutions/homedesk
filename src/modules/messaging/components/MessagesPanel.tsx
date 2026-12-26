@@ -12,6 +12,7 @@ import type { PreparedMessage } from "../server/actions";
 import type { SmsOptionResult } from "@/modules/sms-options/model";
 import { LinkSmsButton } from "@/modules/sms-options/ui/LinkSmsButton";
 import "./messaging.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface MessagesPanelActions {
   openTemplate: WithKey<
@@ -23,16 +24,6 @@ export interface MessagesPanelActions {
   >;
 }
 
-const fmt = (iso: string, timeZone: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone,
-  }).format(new Date(iso));
-
 const stars = (n: number) => t("messaging.panel.stars", { n });
 
 /**
@@ -43,13 +34,11 @@ const stars = (n: number) => t("messaging.panel.stars", { n });
 export function MessagesPanel({
   jobId,
   panel,
-  timeZone,
   actions,
   ratingSms,
 }: {
   jobId: string;
   panel: MessagesPanelData;
-  timeZone: string;
   actions: MessagesPanelActions;
   /** "Send by SMS" beside "Send rating link" (Phase 3 section 14), when the company has it on. */
   ratingSms?:
@@ -57,6 +46,7 @@ export function MessagesPanel({
     | null;
 }) {
   const router = useRouter();
+  const formats = useFormats();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<MessagingErrorKey[]>([]);
   const [ready, setReady] = useState<PreparedMessage | null>(null);
@@ -98,7 +88,7 @@ export function MessagesPanel({
       text:
         replaces === "rating"
           ? t("messaging.panel.replaceRating", {
-              sent: panel.rating_link ? fmt(panel.rating_link.sent_at, timeZone) : "",
+              sent: panel.rating_link ? formats.dateTime(panel.rating_link.sent_at) : "",
             })
           : t("messaging.panel.replaceTracking"),
       go: work,
@@ -126,8 +116,8 @@ export function MessagesPanel({
         ? t("messaging.panel.ratingAfterCompleted")
         : link?.state === "open"
           ? t("messaging.panel.ratingLinkOpen", {
-              sent: fmt(link.sent_at, timeZone),
-              until: fmt(link.expires_at, timeZone),
+              sent: formats.dateTime(link.sent_at),
+              until: formats.dateTime(link.expires_at),
             })
           : link?.state === "expired"
             ? t("messaging.panel.ratingLinkExpired")
@@ -268,7 +258,7 @@ export function MessagesPanel({
                       : t("messaging.panel.logGoogle")}
               </span>
               <span className="msg-log__by">
-                {t("messaging.panel.logBy", { by: row.by, at: fmt(row.at, timeZone) })}
+                {t("messaging.panel.logBy", { by: row.by, at: formats.dateTime(row.at) })}
               </span>
             </li>
           ))}

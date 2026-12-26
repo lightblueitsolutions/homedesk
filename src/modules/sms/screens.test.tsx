@@ -118,7 +118,6 @@ describe("owner SMS screen", () => {
     render(
       <OwnerSmsScreen
         credits={credits(50)}
-        timeZone="Asia/Kolkata"
         messages={[
           {
             id: id(5),
@@ -138,7 +137,7 @@ describe("owner SMS screen", () => {
   });
 
   it("says only the Owner sees the numbers when there are none", () => {
-    render(<OwnerSmsScreen credits={null} messages={[]} timeZone="Asia/Kolkata" />);
+    render(<OwnerSmsScreen credits={null} messages={[]} />);
     expect(document.body.textContent).toMatch(/Only the Super Admin/);
   });
 });

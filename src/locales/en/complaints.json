@@ -67,11 +67,6 @@
       "resolved": "Resolved",
       "closed": "Closed",
       "all": "All"
-    },
-    "waited": {
-      "minutes": "{n} min",
-      "hours": "{n} h {m} min",
-      "days": "{n} d {m} h"
     }
   },
   "new": {

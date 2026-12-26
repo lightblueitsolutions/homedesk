@@ -6,11 +6,11 @@ import { useState } from "react";
 import { ActionButton, Badge, Button, Card, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDate } from "@/modules/customers/components/format";
 import type { JobReferral, ReferralResult, ReferrerMatch } from "../model";
 import { ReferredByPicker } from "./ReferredByPicker";
 import { ReferralErrors, useAction } from "./shared";
 import "./referrals.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface ReferralJobActions {
   find: (mobile: string) => Promise<ReferrerMatch[]>;
@@ -34,7 +34,6 @@ export function ReferralJobCard({
   jobId,
   data,
   notSaved,
-  timeZone,
   actions,
   countryCode,
 }: {
@@ -43,9 +42,9 @@ export function ReferralJobCard({
   data: JobReferral;
   /** First entry could not save the referral: say so, and offer to add it here. */
   notSaved?: boolean;
-  timeZone: string;
   actions: ReferralJobActions;
 }) {
+  const formats = useFormats();
   const [pick, setPick] = useState<ReferrerMatch | null>(null);
   const [adding, setAdding] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -87,7 +86,7 @@ export function ReferralJobCard({
               <span className="ref-muted ref-small">
                 {r.status === "rewarded"
                   ? t("referrals.job.rewardedOn", {
-                      date: formatDate(r.rewarded_at, timeZone),
+                      date: formats.date(r.rewarded_at),
                       job: r.rewarded_job_number ?? "",
                     }) +
                     (r.voucher_name
