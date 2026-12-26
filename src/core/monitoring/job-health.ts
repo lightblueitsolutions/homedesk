@@ -13,7 +13,7 @@ export interface JobFailure {
 }
 export interface JobHealth {
   failures: JobFailure[];
-  /** Standing problems due to be reported: "late:<job>" or "push-setup". */
+  /** Standing problems due to be reported: "late:<job>", "push-setup" or "backup-setup". */
   notices: string[];
 }
 interface ProblemReport {
@@ -39,12 +39,14 @@ const failureReport = (f: JobFailure): ProblemReport => ({
   fingerprint: ["job-failed", f.job, f.part, f.code],
 });
 
+const SETUP: Record<string, string> = {
+  "push-setup": "Push notifications are half set up: one key is missing or not valid",
+  "backup-setup": "The nightly backup is not set up: a setting is missing or too short",
+};
 const noticeReport = (notice: string): ProblemReport => ({
   message: notice.startsWith("late:")
     ? `Scheduled job is late: ${notice.slice(5)}`
-    : notice === "push-setup"
-      ? "Push notifications are half set up: one key is missing or not valid"
-      : `Scheduled job check could not read the database (${notice})`,
+    : (SETUP[notice] ?? `Scheduled job check could not read the database (${notice})`),
   fingerprint: ["job-notice", notice.startsWith("late:") ? notice : (notice.split(":")[0] ?? "")],
 });
 

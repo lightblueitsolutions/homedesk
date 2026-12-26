@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ErrorEvent } from "@sentry/nextjs";
+import * as Sentry from "@sentry/nextjs";
+import { createTransport } from "@sentry/core";
 import {
   reportEnvironment,
   reportTags,
@@ -155,6 +157,41 @@ describe("Sentry reports carry no personal data (standard 6.1 §1.5)", () => {
     expect(reportEnvironment({ SENTRY_ENVIRONMENT: "staging", VERCEL_ENV: "production" })).toBe(
       "staging",
     );
+  });
+
+  // The filter is only asked when speed records leave as a whole (SDK 11 sends them piece by piece by
+  // default and then ignores it), so this looks at what is really sent.
+  it("cleans a speed record on its way out", async () => {
+    const sent: string[] = [];
+    const dsn = "https://key@o0.ingest.sentry.io/0";
+    Sentry.getCurrentScope().setClient(undefined);
+    Sentry.init({
+      ...sentryOptions(dsn),
+      tracesSampleRate: 1,
+      transport: (options: Parameters<typeof createTransport>[0]) =>
+        createTransport(options, async (request) => {
+          sent.push(
+            typeof request.body === "string"
+              ? request.body
+              : new TextDecoder().decode(request.body),
+          );
+          return { statusCode: 200 };
+        }),
+    });
+    Sentry.startSpan(
+      // Named after the address, as the SDK does when it does not know the page.
+      {
+        name: "GET /customers?phone=9876543210",
+        op: "http.server",
+        attributes: { "sentry.segment.name.source": "url" },
+      },
+      () =>
+        Sentry.startSpan({ name: "GET https://x.example/rest?email=asha@example.com" }, () => null),
+    );
+    await Sentry.flush(2000);
+    Sentry.getCurrentScope().setClient(undefined);
+    expect(sent.join("")).toContain("GET /customers");
+    expect(sent.join("")).not.toMatch(/9876543210|asha@|phone=/);
   });
 
   it("keeps speed sampling low by default to stay in the free plan", () => {
