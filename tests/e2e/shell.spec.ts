@@ -257,7 +257,10 @@ test.describe("top-bar branch picker (standard 6.1 section 9.2)", () => {
       )!;
       bell.parentElement!.insertBefore(bell.cloneNode(true), bell);
     });
-    for (const width of [1280, 1366, 1440, 1536, 1600, 1699, 1700, 1720, 1859, 1860, 1939, 1940]) {
+    for (const width of [
+      1280, 1366, 1440, 1499, 1500, 1535, 1536, 1599, 1600, 1699, 1700, 1720, 1859, 1860, 1939,
+      1940,
+    ]) {
       await page.setViewportSize({ width, height: 900 });
       const at = await page.evaluate(() => {
         const box = (el: Element) => el.getBoundingClientRect();
@@ -282,7 +285,8 @@ test.describe("top-bar branch picker (standard 6.1 section 9.2)", () => {
       });
       expect.soft(at.end, `right end at ${width}`).toBeLessThanOrEqual(at.screen + 0.5);
       expect(at.titleWidth, `title at ${width}`).toBeGreaterThan(30);
-      expect(at.titleEnd, `title covered at ${width}`).toBeLessThanOrEqual(at.next + 0.5);
+      // With some room to spare: a letter is a little wider on another computer.
+      expect.soft(at.titleEnd + 4, `title covered at ${width}`).toBeLessThanOrEqual(at.next);
     }
   });
 });
