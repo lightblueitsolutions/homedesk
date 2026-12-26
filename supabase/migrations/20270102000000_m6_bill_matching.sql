@@ -235,18 +235,47 @@ begin
 end;
 $$;
 
--- The columns chosen last time: this location's, else the company's latest. Column names only.
-create function public.reconciliation_columns(p_branch_id uuid) returns jsonb
+-- The locations this person may match for, each with the columns chosen last time: the location's
+-- own, else the company's latest. Column names only. A location that has closed can still be matched.
+create function public.reconciliation_places() returns jsonb
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select u.column_map from public.reconciliation_uploads u
-  where u.tenant_id = (select app.current_tenant_id())
-    and p_branch_id = any ((select app.branch_ids_with('insights.reconciliation_upload'))::uuid[])
-  order by (u.branch_id is not distinct from p_branch_id) desc, u.created_at desc, u.id
-  limit 1
+  select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'is_active', b.is_active, 'own_format', b.uses_own_format, 'columns',
+           (select u.column_map from public.reconciliation_uploads u where u.tenant_id = b.tenant_id
+            order by (u.branch_id is not distinct from b.id) desc, u.created_at desc, u.id limit 1))
+           order by b.is_active desc, b.name, b.id), '[]')
+  from public.branches b
+  where b.tenant_id = (select app.current_tenant_id())
+    and b.id = any ((select app.branch_ids_with('insights.reconciliation_upload'))::uuid[])
+$$;
+
+-- Earlier results, newest first, with who made them and where: one page, or one result by its id. The
+-- same people as the rule on the table; the lines themselves are read from their table under its rule.
+create function public.reconciliation_history(p_id uuid default null, p_limit integer default 20, p_offset integer default 0)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with mine as (
+    select u.* from public.reconciliation_uploads u
+    where u.tenant_id = (select app.current_tenant_id())
+      and u.branch_id = any ((select app.branch_ids_with('insights.reconciliation_upload'))::uuid[])
+      and (p_id is null or u.id = p_id)
+  )
+  select jsonb_build_object(
+    'total', (select count(*) from mine),
+    'items', coalesce((
+      select jsonb_agg((to_jsonb(p) - array['tenant_id', 'request_key', 'created_by'])
+                       || jsonb_build_object('branch_name', b.name, 'made_by', s.full_name) order by p.created_at desc, p.id)
+      from (select * from mine order by created_at desc, id
+            limit least(greatest(coalesce(p_limit, 20), 1), 100) offset greatest(coalesce(p_offset, 0), 0)) p
+      join public.branches b on b.tenant_id = p.tenant_id and b.id = p.branch_id
+      join public.staff_profiles s on s.tenant_id = p.tenant_id and s.id = p.created_by), '[]'))
 $$;
 
 -- ------------------------------------------------------------------ 4. the door
@@ -270,8 +299,8 @@ $$;
 
 revoke all on function app.reconciliation_key(text), app.reconciliation_loose_key(text), app.reconciliation_compare(jsonb)
   from public, anon, authenticated, service_role;
-revoke all on function public.reconciliation_columns(uuid), public.reconciliation_action(uuid, inet, text, jsonb) from public, anon, authenticated;
-grant execute on function public.reconciliation_columns(uuid) to authenticated, service_role;
+revoke all on function public.reconciliation_places(), public.reconciliation_history(uuid, integer, integer), public.reconciliation_action(uuid, inet, text, jsonb) from public, anon, authenticated;
+grant execute on function public.reconciliation_places(), public.reconciliation_history(uuid, integer, integer) to authenticated, service_role;
 grant execute on function public.reconciliation_action(uuid, inet, text, jsonb) to service_role;
 
 -- The one-time key of every save (standard step 10): this door joins the list that is live now, whatever

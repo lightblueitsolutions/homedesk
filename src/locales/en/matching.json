@@ -1,0 +1,143 @@
+{
+  "nav": "Match bills",
+  "title": "Match bills",
+  "intro": "Compare the bill list of your billing software with the bills on your orders. Matching never changes an order or a bill.",
+  "breadcrumb": "Money",
+  "upload": {
+    "title": "New comparison",
+    "place": "{Loc}",
+    "closedPlace": "{name} (closed)",
+    "file": "Bill list from the billing software",
+    "help": "Excel (.xlsx) or CSV, up to {mb} MB and {lines} lines.",
+    "privacy": "The file stays on this device. HomeDesk keeps its name, and the bill number, amount and date of each line.",
+    "reading": "Reading the file…",
+    "other": "Choose another file"
+  },
+  "problems": {
+    "tooLarge": "This file is larger than {mb} MB. Export a shorter period.",
+    "old_excel": "This is an old Excel file, or it is locked with a password. Open it in Excel, save it as .xlsx without a password, and choose it again.",
+    "web_page": "This file is a web page with an Excel name. Open it in Excel, save it as .xlsx or CSV, and choose it again.",
+    "not_a_table": "This is not an Excel or CSV file.",
+    "broken": "This file is damaged and cannot be opened. Export it again.",
+    "empty": "This file has no lines.",
+    "too_big": "This file is too large to open here. Export a shorter period.",
+    "lines": "The file has {count} lines. Match at most {max} lines at a time: export a shorter period.",
+    "size": "These lines are too large to send together. Export a shorter period.",
+    "sameColumn": "Choose a different column for each.",
+    "needColumns": "Choose the columns with the bill number and the amount.",
+    "brokenQuote": "A quote mark in this file is never closed. Look at the first lines below before you match."
+  },
+  "map": {
+    "title": "Check the columns",
+    "remembered": "Filled in from last time.",
+    "sheet": "Sheet",
+    "header": "Line with the column names",
+    "headerLine": "Line {line}: {text}",
+    "noHeader": "The file has no column names",
+    "number": "Bill number",
+    "amount": "Bill amount",
+    "date": "Bill date (optional)",
+    "choose": "Choose a column",
+    "noDate": "No date column",
+    "preview": "The first lines, as HomeDesk reads them",
+    "line": "Line",
+    "unread": "Cannot read: {text}",
+    "blank": "Nothing here",
+    "facts": "{count} {count|line|lines} · total {total}",
+    "factsHelp": "Compare this total with the total in your billing software.",
+    "unreadLines": "{count} {count|line has|lines have} an amount or a date that cannot be read. {count|It is|They are} listed in the result.",
+    "emptyLines": "{count} {count|line has|lines have} none of these columns filled and {count|is|are} left out.",
+    "column": "Column {letter}",
+    "namedColumn": "{name} (column {letter})"
+  },
+  "period": {
+    "from": "First bill date",
+    "to": "Last bill date",
+    "help": "Bills on orders with these bill dates are compared.",
+    "outside": "{count} {count|line is|lines are} outside these dates and will be left out.",
+    "noDate": "Without a date column, every line of the file is compared with the bills of these dates."
+  },
+  "run": "Match",
+  "running": "Matching…",
+  "errors": {
+    "not_allowed": "You may not match bills for this {loc}.",
+    "dates_invalid": "Choose the first and the last bill date, in that order.",
+    "period_too_long": "Match at most one year at a time.",
+    "value_invalid": "Something in this file is not valid. Check the columns.",
+    "file_empty": "There are no lines to compare. Check the columns.",
+    "too_many_rows": "This file has too many lines. Export a shorter period.",
+    "not_signed_in": "You are signed out. Sign in and try again.",
+    "request_key_invalid": "This could not be sent. Try again.",
+    "failed": "This did not work. Check your connection and try again."
+  },
+  "range": "{from} to {to}",
+  "noPlaces": "You have no {loc} to match bills for. Ask your company admin for the permission \"Upload bills for matching\".",
+  "history": {
+    "title": "Earlier results",
+    "empty": "No comparisons yet. Choose a file above to make the first one.",
+    "made": "{when} by {who}",
+    "allMatch": "Everything matches",
+    "open": "{count} to look at",
+    "showing": "{from} to {to} of {total}",
+    "newer": "Newer",
+    "older": "Older"
+  },
+  "result": {
+    "title": "Bills of {from} to {to}",
+    "missing": "This result does not exist, or you may not see it.",
+    "new": "Match another file",
+    "made": "{place} · {file} · matched {when} by {who}",
+    "frozen": "This shows the orders as they were then. Correct a bill on its order, then match again to see it here.",
+    "outside": "{count} {count|line|lines} of the file outside these dates {count|was|were} left out.",
+    "withdrawn": "{count} {count|bill|bills} corrected to zero in HomeDesk and not in the file {count|was|were} left out.",
+    "allMatch": "Everything matches: {count} {count|bill|bills}, {total}.",
+    "tabs": "Results",
+    "none": "None.",
+    "showing": "{from} to {to} of {total}",
+    "back": "Previous",
+    "next": "Next",
+    "billing": "Billing {amount}",
+    "homedesk": "HomeDesk {amount}",
+    "kinds": {
+      "matched": "Match",
+      "amount_differs": "Amount differs",
+      "billing_only": "Only in billing",
+      "homedesk_only": "Only in HomeDesk",
+      "duplicate": "Repeated in the file",
+      "unreadable": "Could not be read"
+    },
+    "help": {
+      "matched": "The same bill number and the same amount on both sides.",
+      "amount_differs": "The same bill number with another amount. Open the order to see which one is right.",
+      "billing_only": "In the file, but on no order of this {loc} on these dates.",
+      "homedesk_only": "On an order, but not in the file.",
+      "duplicate": "The same bill number is on more than one line of the file, so it was not compared.",
+      "unreadable": "The bill number, amount or date on these lines could not be read, so they were not compared."
+    },
+    "columns": {
+      "number": "Bill number",
+      "billing": "In billing",
+      "homedesk": "In HomeDesk",
+      "difference": "Difference",
+      "date": "Bill date",
+      "lines": "Line in the file",
+      "order": "Order",
+      "note": "Note"
+    },
+    "cancelled": "cancelled",
+    "sum": "Sum of {count} {count|order|orders}",
+    "written": "Written {number} in HomeDesk",
+    "moreLines": "{lines} and {count} more",
+    "hints": {
+      "other_date": "HomeDesk has this number on {value}.",
+      "other_location": "HomeDesk has this number in another {loc}.",
+      "leading_zeros": "HomeDesk has {value}. Zeros at the front count as a difference."
+    },
+    "unread": {
+      "number_missing": "No bill number",
+      "number_unreadable": "The bill number is too long or has unusual signs",
+      "amount_unreadable": "The amount cannot be read",
+      "date_unreadable": "The date cannot be read"
+    }
+  }
+}

@@ -184,17 +184,37 @@ select is((select hint from public.reconciliation_rows where upload_id = (select
 select is(pg_temp.read_as(:a_manager, format('select to_jsonb(count(*)) from public.reconciliation_rows where upload_id = %L', (select id from up)))::int, 14, 'a colleague with the right at that location sees the result');
 select is(pg_temp.read_as(:a_reception, format('select to_jsonb(count(*)) from public.reconciliation_uploads where id = %L', (select id from up)))::int, 0, 'the front desk does not');
 select is(pg_temp.read_as(:b_owner, format('select to_jsonb(count(*)) from public.reconciliation_rows where upload_id = %L', (select id from up)))::int, 0, 'another company does not');
+create temp table taken as select * from public.role_permissions where permission_key = 'insights.reconciliation_upload' and role_id = (select role_id from public.staff_profiles where id = :a_cashier);
 delete from public.role_permissions where permission_key = 'insights.reconciliation_upload' and role_id = (select role_id from public.staff_profiles where id = :a_cashier);
 select is(pg_temp.read_as(:a_cashier, format('select to_jsonb(count(*)) from public.reconciliation_uploads where id = %L', (select id from up)))::int, 0, 'who lost the right no longer sees their own old results');
+insert into public.role_permissions select * from taken;
 
 -- ---------------------------------------------------------------- 4. the columns are remembered
-select is(pg_temp.read_as(:a_manager, format('select public.reconciliation_columns(%L)', :a_branch_parent)), '{"number": "Bill No", "amount": "Net", "date": "Bill Date"}', 'the last match of this location');
-select is(pg_temp.read_as(:a_owner, format('select public.reconciliation_columns(%L)', :a_branch_child)), '{"number": "Bill No", "amount": "Net", "date": "Bill Date"}', 'a location without one starts from the company''s last');
+create function pg_temp.columns_of(p_user uuid, p_branch uuid) returns text language sql as
+$$ select e ->> 'columns' from jsonb_array_elements(pg_temp.read_as(p_user, 'select public.reconciliation_places()')::jsonb) e where e ->> 'id' = p_branch::text $$;
+select is(pg_temp.columns_of(:a_manager, :a_branch_parent), '{"date": "Bill Date", "amount": "Net", "number": "Bill No"}', 'the last match of this location');
+select is(pg_temp.columns_of(:a_owner, :a_branch_child), '{"date": "Bill Date", "amount": "Net", "number": "Bill No"}', 'a location without one starts from the company''s last');
 select ok(pg_temp.door(:a_owner, 'compare', pg_temp.args('[[2, "X", "1", null]]', jsonb_build_object('branch_id', :a_branch_child, 'column_map', '{"number": "No", "amount": "Total"}'::jsonb))) ? 'id', 'the second location uses other columns');
-select is(pg_temp.read_as(:a_owner, format('select public.reconciliation_columns(%L)', :a_branch_child)), '{"number": "No", "amount": "Total"}', 'and keeps them');
-select is(pg_temp.read_as(:a_owner, format('select public.reconciliation_columns(%L)', :a_branch_parent)), '{"number": "Bill No", "amount": "Net", "date": "Bill Date"}', 'the first location keeps its own');
-select is(pg_temp.read_as(:a_reception, format('select public.reconciliation_columns(%L)', :a_branch_parent)), null, 'nobody else reads them');
-select is(pg_temp.read_as(:b_owner, format('select public.reconciliation_columns(%L)', :a_branch_parent)), null, 'nor another company');
+select is(pg_temp.columns_of(:a_owner, :a_branch_child), '{"amount": "Total", "number": "No"}', 'and keeps them');
+select is(pg_temp.columns_of(:a_owner, :a_branch_parent), '{"date": "Bill Date", "amount": "Net", "number": "Bill No"}', 'the first location keeps its own');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.read_as(:a_cashier, 'select public.reconciliation_places()')::jsonb)), 1, 'a Cashier is offered only their own location');
+select is(pg_temp.read_as(:a_reception, 'select public.reconciliation_places()'), '[]', 'who may not match is offered none');
+select is(pg_temp.columns_of(:b_owner, :a_branch_parent), null, 'nor another company');
+
+-- ---------------------------------------------------------------- 4b. earlier results
+create function pg_temp.earlier(p_user uuid, p_call text) returns jsonb language sql as
+$$ select pg_temp.read_as(p_user, 'select public.reconciliation_history(' || p_call || ')')::jsonb $$;
+select is((pg_temp.earlier(:a_owner, '') ->> 'total')::int, (select count(*)::int from public.reconciliation_uploads where tenant_id = :tenant_a), 'the Owner sees every result of the company');
+select is(pg_temp.earlier(:a_owner, '') -> 'items' -> 0 ->> 'id', (select id::text from public.reconciliation_uploads where tenant_id = :tenant_a order by created_at desc, id limit 1), 'the newest first');
+select is(jsonb_array_length(pg_temp.earlier(:a_owner, 'null, 2, 1') -> 'items'), 2, 'a page at a time');
+select is((pg_temp.earlier(:a_owner, 'null, 2, 1') ->> 'total')::int, (pg_temp.earlier(:a_owner, '') ->> 'total')::int, 'with the whole number of them');
+select ok((select count(*) > 1 and bool_and(e ->> 'branch_id' = :a_branch_parent) from jsonb_array_elements(pg_temp.earlier(:a_cashier, '') -> 'items') e), 'a Cashier sees only their location''s');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.earlier(:a_cashier, '') -> 'items') e where e ->> 'made_by' is null or e ->> 'branch_name' is null), 0, 'each with who made it and where');
+select is((select pg_temp.earlier(:a_owner, quote_literal(id)) -> 'items' -> 0 ->> 'file_name' from public.reconciliation_uploads where tenant_id = :tenant_a and branch_id = :a_branch_child limit 1),
+          (select file_name from public.reconciliation_uploads where tenant_id = :tenant_a and branch_id = :a_branch_child limit 1), 'one result by its own address');
+select is((select pg_temp.earlier(:a_cashier, quote_literal(id)) from public.reconciliation_uploads where tenant_id = :tenant_a and branch_id = :a_branch_child limit 1), '{"total": 0, "items": []}', 'not one of another location');
+select is((select string_agg(distinct e ->> 'branch_name', ',') from jsonb_array_elements(pg_temp.earlier(:b_owner, '') -> 'items') e), 'Test Branch', 'the other company sees its own and nothing else');
+select is(pg_temp.earlier(:a_reception, ''), '{"total": 0, "items": []}', 'nor without the right');
 
 -- ---------------------------------------------------------------- 5. what is refused, and what the server does not trust
 select is(pg_temp.door(:a_owner, 'compare', pg_temp.args('[]')) ->> 'error', 'file_empty', 'an empty file');

@@ -40,7 +40,14 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
   {
     id: "money",
     labelKey: "shell.nav.groups.money",
-    items: ["money-receive", "money-statement", "money-close", "money-overview", "money-pay-later"],
+    items: [
+      "money-receive",
+      "money-statement",
+      "money-close",
+      "money-overview",
+      "money-pay-later",
+      "money-matching",
+    ],
   },
   {
     id: "earnings",
@@ -96,6 +103,7 @@ export const RAIL_ICON: Record<string, string> = {
   "money-receive": "HandCoins",
   "money-statement": "ScrollText",
   "money-close": "CalendarCheck",
+  "money-matching": "Scale",
   "money-overview": "Landmark",
   "money-pay-later": "CreditCard",
   "earnings-mine": "Wallet",
