@@ -1,5 +1,10 @@
 # Change log
 
+## A press right after a page opens is not lost (26 Dec 2026)
+
+- A switch pressed in the first moment after a page opens, before the page's code is running, did nothing and had to be pressed again. The press is now kept and the switch turns as soon as the page is ready (DL-5505).
+- On a computer, everything below the page title jumped up by 4 to 56 dots while the page started, so a press could land beside the button. The page now has its final layout from the start (DL-5505).
+
 ## Switching mobile sign-in on (26 Dec 2026)
 
 - A company can switch sign-in with a mobile number on only when each of its people has a number of their own that nobody uses for sign-in elsewhere. Until then the switch stays off and Sign-in Rules lists the company's own people who need another number (DL-5256).

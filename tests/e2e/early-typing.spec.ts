@@ -105,4 +105,25 @@ test.describe("typing before the page is ready", () => {
       await expect(page.getByText(`Match the columns of ${fileName} (2 rows)`)).toBeVisible();
     });
   });
+
+  test.describe("signed in as the owner", () => {
+    test.use({ storageState: storageStateFor("owner") });
+
+    test("a switch pressed before the page is ready turns, once", async ({ page }) => {
+      // Seen in CI on 26 Dec 2026: a press on this switch in the first moment did nothing (DL-5505).
+      const go = await openBeforeCode(page, "/settings/jobs");
+      const sw = page.getByRole("switch", { name: "Only the assigned field person" });
+      const before = await sw.getAttribute("aria-checked");
+      const after = before === "true" ? "false" : "true";
+      await sw.click();
+      expect(await isLive(sw)).toBe(false);
+      await go();
+      await expect(sw).toHaveAttribute("aria-checked", after);
+      // Still so a little later: it was turned once, not there and back. Nothing is saved here.
+      await page.waitForTimeout(1000);
+      await expect(sw).toHaveAttribute("aria-checked", after);
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", before!);
+    });
+  });
 });
