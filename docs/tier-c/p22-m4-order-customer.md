@@ -48,3 +48,25 @@ until it is filled in, put on hold or cancelled.
 
 Recommendation: Approve.
 ```
+
+```
+TC-P22M4-08  ·  Search and pages: who can find and correct what
+Area: privacy and sign-in (migrations 20270101000400, 20270101000500
+and 20270101001100, DL-5913 to DL-5916, DL-5933)
+
+What changes
+1. A customer's page lists the orders this person may open, the payments
+   for people with the money right, the ratings, and who changed what.
+2. The search at the top finds orders by order number and bill number,
+   only those the person may already open.
+3. In My profile a person changes their own name and mobile number. A
+number that another person of the company has, or that signs somebody in
+at another company, is refused. The change is
+in the activity log.
+
+What could go wrong
+Somebody enters a wrong number and no longer signs in with it. Username
+and email still work, and the person who manages staff can correct it.
+
+Recommendation: Approve.
+```

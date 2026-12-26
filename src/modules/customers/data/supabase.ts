@@ -220,6 +220,9 @@ export function createSupabaseCustomersRepository(
     async byMobile(mobile) {
       return rpc("customer_by_mobile", { p_mobile: mobile });
     },
+    async history(id, limit) {
+      return rpc("customer_history", { p_customer_id: id, p_limit: limit });
+    },
     async get(id) {
       const customer = ok(await client.from("customers").select("*").eq("id", id).maybeSingle());
       if (!customer) return null;

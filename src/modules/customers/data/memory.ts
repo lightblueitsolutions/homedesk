@@ -10,6 +10,7 @@ import {
   type BranchOption,
   type Customer,
   type CustomerFlag,
+  type CustomerHistory,
   type FileRemoval,
   type CustomerListRow,
   type FlagType,
@@ -38,6 +39,8 @@ export interface MemoryStore {
   removals: FileRemoval[];
   /** Test switch: storage refuses deletions, so removals stay waiting. */
   storageDown?: boolean;
+  /** What happened with a customer, per id; none unless a test sets it. */
+  history: Record<string, CustomerHistory>;
   /** Directory extras (orders, points, member) per customer id; off unless a test sets them. */
   extras?: {
     pointsOn: boolean;
@@ -162,6 +165,7 @@ export function sampleCustomersStore(): MemoryStore {
     },
     files: {},
     removals: [],
+    history: {},
   };
 }
 
@@ -353,6 +357,21 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
         addresses: s.addresses
           .filter((a) => a.customer_id === c.id && !a.deleted_at && !a.erased_at)
           .sort((a, b) => Number(b.is_default) - Number(a.is_default)),
+      };
+    },
+    async history(cid, limit) {
+      const h = s.history[cid];
+      if (!h) return null;
+      const cut = <T extends { rows: unknown[] }>(x: T): T => ({
+        ...x,
+        rows: x.rows.slice(0, limit),
+      });
+      return {
+        ...h,
+        orders: cut(h.orders),
+        payments: cut(h.payments),
+        ratings: h.ratings && cut(h.ratings),
+        changes: cut(h.changes),
       };
     },
     async get(cid) {
