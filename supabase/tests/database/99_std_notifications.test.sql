@@ -48,7 +48,49 @@ reset role;
 select is((select array_agg(event_key order by event_key) from app.notification_catalogue() where push_default),
           (select array_agg(e order by e) from unnest(app.push_events()) e),
           'push is on by default for exactly the events that pushed before');
-select is((select count(*)::int from app.notification_catalogue()), 38, 'the catalogue lists 38 staff events');
+-- The whole list as it is live. The unit test of src/core/notifications/catalogue.ts reads these lines, so the page, this
+-- test and the database hold the same events. A new staff event gets its line here.
+select results_eq('select event_key, push_default, placeholders from app.notification_catalogue() order by event_key collate "C"', $list$ select * from (values
+  ('access.account_locked', true, array['staff_name']::text[]),
+  ('access.contact_changed', false, array[]::text[]),
+  ('access.owner_handover_cancelled', false, array['staff_name']::text[]),
+  ('access.owner_handover_declined', false, array['staff_name']::text[]),
+  ('access.owner_handover_done', false, array['from_name', 'to_name']::text[]),
+  ('access.owner_handover_waiting', false, array['staff_name']::text[]),
+  ('access.password_change_asked', false, array[]::text[]),
+  ('access.role_changed', false, array['locs', 'role']::text[]),
+  ('access.staff_document_expiring', false, array['date', 'name', 'type']::text[]),
+  ('access.two_factor_reset', false, array[]::text[]),
+  ('customers.free_delivery_ending', false, array['customer', 'ends_on']::text[]),
+  ('field.vehicle_clash_overridden', false, array['job_number']::text[]),
+  ('insights.file_ready', false, array[]::text[]),
+  ('jobs.booking_request', false, array['job_number', 'workspace']::text[]),
+  ('jobs.cancel_requested', true, array['job_number']::text[]),
+  ('jobs.complaint_assigned', true, array['complaint_number']::text[]),
+  ('jobs.complaint_escalated_bm', true, array['complaint_number', 'hours']::text[]),
+  ('jobs.complaint_escalated_ow', true, array['complaint_number', 'hours']::text[]),
+  ('jobs.delay_not_completed', true, array['job_number', 'length', 'workspace']::text[]),
+  ('jobs.delay_not_dispatched', true, array['job_number', 'length', 'workspace']::text[]),
+  ('jobs.job_assigned', true, array['job_number']::text[]),
+  ('jobs.job_cancelled', true, array['job_number']::text[]),
+  ('jobs.job_dispatched', true, array['job_number']::text[]),
+  ('jobs.new_job', false, array['job_number']::text[]),
+  ('jobs.pending_lead_reminder', true, array['job_number', 'length', 'workspace']::text[]),
+  ('jobs.pending_lead_waiting', true, array['job_number', 'workspace']::text[]),
+  ('jobs.verification_needed', true, array['job_number']::text[]),
+  ('loyalty.compensation_waiting', false, array['job_number', 'length']::text[]),
+  ('messaging.announcement', false, array['title']::text[]),
+  ('messaging.low_rating', true, array['job_number']::text[]),
+  ('messaging.sms_credits_low', true, array['balance']::text[]),
+  ('money.cash_overdue', true, array[]::text[]),
+  ('money.cash_recorded_for_you', false, array[]::text[]),
+  ('money.day_closed', false, array['branch', 'day', 'received', 'held', 'difference', 'reason']::text[]),
+  ('money.day_closed_cash_left', false, array['branch', 'day', 'amount']::text[]),
+  ('money.day_not_closed', false, array['branch', 'day']::text[]),
+  ('money.driver_cash_over_limit', true, array[]::text[]),
+  ('money.give_back', false, array['job_number', 'amount']::text[]),
+  ('money.handover_confirmed', false, array[]::text[])
+) v(k, p, w) order by k collate "C" $list$, 'the catalogue lists exactly the staff events, their push and their words');
 
 create temp table n as
 select app.notify(:tenant_a, :a_owner, 'jobs.job_assigned', '{"job_number":"LS-1"}') as pushy,

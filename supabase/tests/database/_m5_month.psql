@@ -1,0 +1,135 @@
+-- One made-up test month for the report tests (M5). Included after _fixtures.psql.
+-- Days are counted back from today, so every row is inside the last 30 days.
+\set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
+\set ws_ls '''d1a00000-0000-4000-8000-000000000002'''
+\set ws_b '''e2a00000-0000-4000-8000-000000000001'''
+\set c1 '''d1d00000-0000-4000-8000-000000000001'''
+\set c2 '''d1d00000-0000-4000-8000-000000000002'''
+\set c3 '''d1d00000-0000-4000-8000-000000000003'''
+\set b_customer '''e2d00000-0000-4000-8000-000000000001'''
+\set today 'app.tenant_today(''d1000000-0000-4000-8000-000000000000'')'
+
+create function pg_temp.stage(p_ws uuid, p_tag text) returns uuid
+language sql as $$ select id from public.workspace_stages where workspace_id = p_ws and tag = p_tag limit 1 $$;
+create function pg_temp.job(p_number text) returns uuid
+language sql as $$ select id from public.jobs where job_number = p_number $$;
+create function pg_temp.mode(p_tenant uuid, p_key text) returns uuid
+language sql as $$ select id from public.payment_modes where tenant_id = p_tenant and base_key = p_key $$;
+-- Noon, so many days ago, in the company's time zone.
+create function pg_temp.noon(p_days int) returns timestamptz
+language sql as $$ select ((app.tenant_today('d1000000-0000-4000-8000-000000000000') - p_days)::timestamp + interval '12 hours') at time zone 'Asia/Kolkata' $$;
+
+create function pg_temp.read_as(p_user uuid, p_sql text) returns jsonb
+language plpgsql as $$
+declare v jsonb;
+begin
+  perform pg_temp.login_as(p_user);
+  perform set_config('role', 'authenticated', true);
+  execute p_sql into v;
+  perform set_config('role', 'none', true);
+  return v;
+end;
+$$;
+
+-- Orders: number, location, workspace, customer, entered, completed, cancelled (days ago), stage.
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         stage_id, stage_changed_at, completed_at, completed_by, cancelled_at, cancelled_by, cancel_reason,
+                         cancel_reason_text, is_pending_lead, first_entry_by, created_by, created_at)
+select :tenant_a, v.branch::uuid, v.ws::uuid, v.num, v.cust::uuid, 'phone', :today - v.entered, 'M5 test',
+       case when v.pending then null
+            else pg_temp.stage(v.ws::uuid, case when v.cancelled is not null then 'cancelled' when v.done is not null then 'completed' else 'new' end) end,
+       pg_temp.noon(coalesce(v.cancelled, v.done, v.entered)),
+       pg_temp.noon(v.done), case when v.done is not null then :a_reception::uuid end,
+       pg_temp.noon(v.cancelled), case when v.cancelled is not null then :a_manager::uuid end, v.reason, null,
+       v.pending, :a_reception, :a_reception, pg_temp.noon(v.entered)
+from (values
+  ('PD-950001', :a_branch_parent, :ws_pd, :c1, 10, 9, null::int, null, false),
+  ('PD-950002', :a_branch_parent, :ws_pd, :c2, 10, 8, null, null, false),
+  -- Billed and paid, then cancelled the day after: never a sale.
+  ('PD-950003', :a_branch_parent, :ws_pd, :c2, 5, null, 4, 'customer_cancelled', false),
+  ('PD-950004', :a_branch_parent, :ws_pd, :c1, 5, null, null, null, false),
+  ('LS-950005', :a_branch_child, :ws_ls, :c3, 6, 6, null, null, false),
+  ('PD-950006', :a_branch_parent, :ws_pd, :c3, 5, null, null, null, true),
+  -- A lead nobody confirmed: not an order and not a cancelled order.
+  ('PD-950007', :a_branch_parent, :ws_pd, :c3, 5, null, 5, 'pending_not_confirmed', false),
+  ('LS-950008', :a_branch_parent, :ws_ls, :c1, 7, 7, null, null, false)
+) as v(num, branch, ws, cust, entered, done, cancelled, reason, pending);
+
+-- Bills, with one correction.
+insert into public.invoice_rows (id, tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, corrects_row_id, reason,
+                                 business_date, request_key, created_by, created_at)
+select v.id::uuid, :tenant_a, j.branch_id, j.id, j.id, v.kind, v.num, v.amount, v.corrects::uuid, v.reason,
+       :today - v.day, gen_random_uuid(), :a_reception, pg_temp.noon(v.day)
+from (values
+  ('d1fb0000-0000-4000-8000-000000000001', 'PD-950001', 'invoice', 'M5-1', 1000::numeric, null, null, 9),
+  ('d1fb0000-0000-4000-8000-000000000002', 'PD-950001', 'correction', null, -100, 'd1fb0000-0000-4000-8000-000000000001', 'Discount given', 9),
+  -- Billed the day before it was completed.
+  ('d1fb0000-0000-4000-8000-000000000003', 'PD-950002', 'invoice', 'M5-2', 700, null, null, 9),
+  ('d1fb0000-0000-4000-8000-000000000004', 'PD-950003', 'invoice', 'M5-3', 999, null, null, 5),
+  ('d1fb0000-0000-4000-8000-000000000005', 'LS-950005', 'invoice', 'M5-4', 300, null, null, 6),
+  ('d1fb0000-0000-4000-8000-000000000006', 'LS-950008', 'invoice', '=M5-5', 250.50, null, null, 7)
+) as v(id, job, kind, num, amount, corrects, reason, day)
+join public.jobs j on j.job_number = v.job and j.tenant_id = :tenant_a;
+
+insert into public.payments (id, tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id,
+                             collected_by_external_driver_id, is_desk_collection, corrects_payment_id, reason, business_date, request_key, created_by, created_at)
+select v.id::uuid, :tenant_a, j.branch_id, j.id, j.id, v.kind, m.id, m.is_cash_like, v.amount,
+       case when v.driver then null when v.desk then :a_reception::uuid else :a_field1::uuid end,
+       case when v.driver then (select id from public.external_drivers where tenant_id = :tenant_a order by id limit 1) end,
+       v.desk, v.corrects::uuid, v.reason, :today - v.day, gen_random_uuid(), :a_reception, pg_temp.noon(v.day) + v.n * interval '1 minute'
+from (values
+  (1, 'd1fc0000-0000-4000-8000-000000000001', 'PD-950001', 'final', 'cash', 500::numeric, false, false, null, null, 9),
+  (2, 'd1fc0000-0000-4000-8000-000000000002', 'PD-950001', 'final', 'upi', 440, true, false, null, null, 9),
+  (3, 'd1fc0000-0000-4000-8000-000000000003', 'PD-950001', 'correction_minus', 'upi', 40, true, false, 'd1fc0000-0000-4000-8000-000000000002', 'Typed wrong', 9),
+  (4, 'd1fc0000-0000-4000-8000-000000000004', 'PD-950001', 'tip', 'cash', 50, false, false, null, null, 9),
+  (5, 'd1fc0000-0000-4000-8000-000000000005', 'PD-950001', 'correction_minus', 'cash', 20, false, false, 'd1fc0000-0000-4000-8000-000000000004', 'Tip was 30', 9),
+  (6, 'd1fc0000-0000-4000-8000-000000000006', 'PD-950002', 'final', 'card', 700, true, false, null, null, 8),
+  (7, 'd1fc0000-0000-4000-8000-000000000007', 'PD-950002', 'refund', 'card', 200, true, false, null, 'Item returned', 7),
+  (8, 'd1fc0000-0000-4000-8000-000000000008', 'PD-950003', 'final', 'cash', 999, true, false, null, null, 5),
+  (9, 'd1fc0000-0000-4000-8000-000000000009', 'PD-950003', 'refund', 'cash', 999, true, false, null, 'Order cancelled', 4),
+  (10, 'd1fc0000-0000-4000-8000-000000000010', 'PD-950004', 'advance', 'cash', 100, true, false, null, null, 5),
+  (11, 'd1fc0000-0000-4000-8000-000000000011', 'LS-950005', 'final', 'cash', 300, true, false, null, null, 6),
+  (12, 'd1fc0000-0000-4000-8000-000000000012', 'LS-950008', 'final', 'cash', 250.50, false, true, null, null, 7)
+) as v(n, id, job, kind, mode, amount, desk, driver, corrects, reason, day)
+join public.jobs j on j.job_number = v.job and j.tenant_id = :tenant_a
+join public.payment_modes m on m.tenant_id = :tenant_a and m.base_key = v.mode
+order by v.n;
+
+-- Another company, same days: never in any answer of tenant A.
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         stage_id, completed_at, completed_by, first_entry_by, created_by, created_at)
+values (:tenant_b, :b_branch, :ws_b, 'TD-950001', :b_customer, 'phone', :today - 9, 'B order',
+        pg_temp.stage(:ws_b, 'completed'), pg_temp.noon(9), :b_owner, :b_owner, :b_owner, pg_temp.noon(9));
+insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date, request_key, created_by)
+values (:tenant_b, :b_branch, pg_temp.job('TD-950001'), pg_temp.job('TD-950001'), 'invoice', 'B-1', 8888, :today - 9, gen_random_uuid(), :b_owner);
+
+-- Leads: two from an import (one became an order), one walk-in, one for the other location, one from last year.
+insert into public.leads (tenant_id, branch_id, owner_staff_id, mobile, name, source, campaign_name, status, interested_workspace_id,
+                          converted_job_id, converted_at, created_by, created_at)
+select :tenant_a, v.branch::uuid, v.owner::uuid, v.mobile, v.name, v.source, v.campaign, v.status, :ws_pd,
+       case when v.status = 'converted' then pg_temp.job(v.job) end, case when v.status = 'converted' then pg_temp.noon(v.conv) end,
+       v.owner::uuid, pg_temp.noon(v.days)
+from (values
+  (:a_branch_parent, :a_manager, '+919700009501', 'M5 lead one', 'import', null, 'converted', 'PD-950002', 9, 10),
+  (:a_branch_parent, :a_manager, '+919700009502', 'M5 lead two', 'import', null, 'follow_up', null, null, 9),
+  (:a_branch_parent, :a_reception, '+919700009503', 'M5 lead three', 'walk_in_enquiry', null, 'new', null, null, 8),
+  (:a_branch_child, :a_reception, '+919700009504', 'M5 lead four', 'import', null, 'new', null, null, 8),
+  -- Entered long ago, became an order in the period.
+  (:a_branch_parent, :a_manager, '+919700009505', 'M5 lead five', 'campaign', 'Old campaign', 'converted', 'PD-950001', 10, 300)
+) as v(branch, owner, mobile, name, source, campaign, status, job, conv, days);
+
+-- A late order: over the limit on its first stage.
+insert into app.delay_alerts_sent (tenant_id, job_id, kind, started_at, branch_id, stage_id, limit_minutes, counted_until, open_seconds, recipients)
+select j.tenant_id, j.id, v.kind, pg_temp.noon(5), j.branch_id, j.stage_id, 60, pg_temp.noon(5) + interval '3 hours', 10800, 1
+from (values ('not_dispatched'), ('not_completed')) v(kind), public.jobs j where j.job_number = 'PD-950004';
+
+-- One reading helper for every report test: the value of one column in the row where another column has a value.
+create function pg_temp.col(p_run jsonb, p_key text) returns int
+language sql as $$ select (n - 1)::int from jsonb_array_elements(p_run -> 'columns') with ordinality c(x, n) where x ->> 'key' = p_key $$;
+create function pg_temp.cell(p_run jsonb, p_where text, p_is text, p_key text) returns text
+language sql as $$ select r ->> pg_temp.col(p_run, p_key) from jsonb_array_elements(p_run -> 'rows') r where r ->> pg_temp.col(p_run, p_where) = p_is limit 1 $$;
+create function pg_temp.total(p_run jsonb, p_key text) returns numeric
+language sql as $$ select (p_run -> 'totals' ->> p_key)::numeric $$;
+create function pg_temp.run(p_user uuid, p_key text, p_filters jsonb default '{}', p_page int default 1, p_size int default 50) returns jsonb
+language sql as $$ select pg_temp.read_as(p_user, format('select public.report_run(%L, %L, %L, %L)', p_key,
+  jsonb_build_object('from', app.tenant_today('d1000000-0000-4000-8000-000000000000') - 20, 'to', app.tenant_today('d1000000-0000-4000-8000-000000000000') - 1) || p_filters, p_page, p_size)) $$;

@@ -8108,3 +8108,206 @@ Question: Six internal tables had no row rules, and the browser accepted scripts
 Decision: Yes. Row rules are on for every internal table, without a policy, so a right given by mistake later still shows no row; only the product's own functions, which own the tables, use them, and nobody's rights change. The content security policy now names where scripts come from: HomeDesk itself, the small scripts Next.js writes into each page, and WebAssembly for the bill photo reader. Scripts inside the page stay allowed: taking that away needs a new one-time value on every page, which stops pages from being served ready-made. Vercel's comment bar is allowed on test links only. A new outside script needs its address added in next.config.ts, with a decision here.
 Decided by: Builder
 Tier: C (TC-P22M4-15) · Affects: six app tables, every page's headers · Supersedes: none
+
+## DL-5800 · 26 Dec 2026
+
+Question: The dashboard, Money overview, reports and the day-end close each added up sales and collections in their own way. Which figure is right?
+Decision: One database rule per figure, in the views app.fig_orders, app.fig_payments and app.fig_money_lines and the function app.money_day_figures. The dashboard, every report, every file and the Money overview read them, and a test compares them to the rupee. The rules in plain words are in docs/reports.md, section 1. Tips are never sales or collections; a cancelled order is never a sale, also when it was billed and paid first.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: dashboard, money overview, reports · Supersedes: none
+
+## DL-5801 · 26 Dec 2026
+
+Question: An order is billed on Monday and cancelled on Wednesday. Does Monday's billed amount change?
+Decision: No. Billed, delivery fees billed and urgent surcharges billed count what was written on that day: each new amount less the one before it. A later cancellation never takes it back, so a day that was closed and a report of that day always agree. Recorded sales is the other figure: bills on completed orders, on the day they were completed. Money in is Received without what Pay Later, points or prepaid balance settled, because no money comes in then.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: money reports, day-end close (M3 uses the same rule) · Supersedes: none
+
+## DL-5802 · 26 Dec 2026
+
+Question: How is a report added without writing the limits again each time?
+Decision: A report is one row in app.reports and its columns in app.report_columns, written by migrations only. The screen, the total row, the file and the background job all go through app.report_plan, which applies the limits on locations, money, customers, phone numbers and staff names once for all. A later milestone adds a report with one insert and its words in the language file. Reports that do not work yet are not in the list.
+Decided by: Builder (finish plan M5)
+Tier: C (database), permissions · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5803 · 26 Dec 2026
+
+Question: Who opens the Reports page?
+Decision: Anyone with View reports or View money reports. A report is listed only if the person may open it, and asking for another one answers nothing. A column the person may not see is left out of the answer, not blanked.
+Decided by: Builder (finish plan M5)
+Tier: C (permissions) · Card: TC-P22M5-01 · Affects: reports, left menu · Supersedes: none
+
+## DL-5806 · 26 Dec 2026
+
+Question: When can a report show several locations?
+Decision: One location at a time, unless the person has Compare all locations. Then all locations of one type can be shown together; types are never added up. Report limits per location from the roles batch are read where they exist.
+Decided by: Builder (finish plan M5)
+Tier: C (permissions) · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5807 · 26 Dec 2026
+
+Question: Which reports are built now?
+Decision: All of the 28 except bill matching and the month-end statement (M6), repeating orders (M7), disputes (M8), win-back and scorecards (M9), which come with those parts. The points, vouchers and campaign reports keep their own screens and now also give PDF and Excel. The delivery fee share of an order stands beside its driver cost.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports · Supersedes: none
+
+## DL-5813 · 26 Dec 2026
+
+Question: One customer's full record holds several tables. How is it one report?
+Decision: It is one report with sections: details, orders, bills, payments, Pay Later, points and complaints. A section the person may not see is left out, on the screen and in the file: each one follows its own part of HomeDesk (orders, money, points, messages), and complaints show only to people who handle them. Membership sales are among the payments.
+Decided by: Builder (finish plan M5)
+Tier: C (privacy) · Card: TC-P22M5-01 · Affects: reports, customer page · Supersedes: none
+
+## DL-5816 · 26 Dec 2026
+
+Question: What may an own report hold, and who sees it?
+Decision: One of five bases (orders, bills, payments, customers, incentive lines), any of its columns in any order, filters and a name. It can be shared with roles of the same company. A reader sees their own rows and columns, never the maker's; if every column is closed to them the report says so. Only the maker changes or removes it, and a removed report is kept.
+Decided by: Builder (finish plan M5)
+Tier: C (permissions) · Card: TC-P22M5-01 · Affects: saved_reports, reports · Supersedes: none
+
+## DL-5820 · 26 Dec 2026
+
+Question: Where is a report file made and kept?
+Decision: Asking writes one row in export_jobs. The file is made after the page has its answer, or by the every-minute job when that did not finish; no new timer was added. It is made with the sign-in and the rights of the person who asked, checked when asked, when made and at each opening. It is kept in a private store and removed after 24 hours at most. The rows are read once, in one statement, and the writer reports how many it wrote: a different number means no file.
+Decided by: Builder (finish plan M5)
+Tier: C (exports, privacy) · Card: TC-P22M5-01 · Affects: export_jobs, new private store report-files, /api/cron/push · Supersedes: none
+
+## DL-5821 · 26 Dec 2026
+
+Question: How does a person open a finished file?
+Decision: Through a HomeDesk link that works only for them and only while signed in. HomeDesk checks their rights again, writes the opening in the audit trail, and passes them to the store with an address that works for one minute. The file itself never passes through the web server.
+Decided by: Builder (finish plan M5)
+Tier: C (exports, privacy) · Card: TC-P22M5-01 · Affects: reports, audit trail · Supersedes: none
+
+## DL-5823 · 26 Dec 2026
+
+Question: How long may making a file take?
+Decision: The pages where a file is asked for, and the every-minute job, may run for 300 seconds, which the present plan allows. A file of 100,000 orders was measured well inside that (docs/reports.md, section 5). Two runs never make the same file, and a run that stopped is taken up again.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports, today, /api/cron/push · Supersedes: none
+
+## DL-5828 · 26 Dec 2026
+
+Question: How is a list kept from stopping silently?
+Decision: Every report shows its true number of rows, whatever page is open. A file says how many rows it holds, and 100,000 orders are a test: every report's first page inside 4 seconds, and a file with all rows. There is no row limit: a file that cannot be made in its time is refused with the advice to choose a shorter period, never cut.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports · Supersedes: none
+
+## DL-5830 · 26 Dec 2026
+
+Question: The dashboard showed one day. What does it show now?
+Decision: Any period up to five years, one workspace or all, and beside the orders and sales: sales today, this week and this month; open orders by stage, late, and cancelled with reasons; cash held, overdue and with outside drivers; Pay Later owed and the oldest debt; leads and ratings. Each part shows only to people who may already see it on its own page, and cash, Pay Later, leads and ratings follow what is switched off for them at a location. Sales, stages, late and cancelled follow the dashboard permission itself, as the dashboard always did (DL-5244). Cash and Pay Later count closed locations too when no location is chosen, because the money is still owed.
+Decided by: Builder (finish plan M5)
+Tier: C (permissions) · Card: TC-P22M5-01 · Affects: dashboard · Supersedes: none
+
+## DL-5835 · 26 Dec 2026
+
+Question: The Money overview counted tips inside the money received and read at most 20,000 rows. What changes?
+Decision: It draws the shared figures (public.money_overview_days), added up in the database, so there is no row limit any more and tips stand on their own line. What it draws is Money in: Pay Later, points and prepaid balance bring no money on that day; an order put on Pay Later counts once, on the day the customer pays. Before, it counted twice. The day's figure can be lower than before by exactly the tips and those.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: money overview · Supersedes: none
+
+## DL-5840 · 26 Dec 2026
+
+Question: How do PDF, Excel and CSV stay equal?
+Decision: The three writers read one document: title, company, filters, date, columns, rows and totals. They are written in this repository; there is no paid library or outside service. Amounts, dates and numbers follow the company's formats; in Excel they stay real numbers and dates, so they can be added up.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports · Supersedes: none
+
+## DL-5842 · 26 Dec 2026
+
+Question: Customer text can start with = and act as a formula. What happens?
+Decision: In Excel such a cell is stored as text and marked so that opening it does not turn it into a formula. In CSV an apostrophe is put in front, as DL-1496 already did; the wide signs of other keyboards and signs behind marks nobody sees count too, and a semicolon is kept inside quotes. Excel has no Indian grouping of numbers, so each amount gets the format of its own size, with its minus sign.
+Decided by: Builder (finish plan M5)
+Tier: C (exports) · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5843 · 26 Dec 2026
+
+Question: Can a PDF show names in Malayalam, Hindi and Arabic?
+Decision: Yes. The free fonts Noto Sans for ten scripts are kept with the code and only the letters a file uses are put into it. Two new packages do the work: harfbuzzjs 1.6.4 (MIT licence, joins letters correctly) and bidi-js 1.1.0 (MIT licence, right-to-left order). The fonts have the SIL Open Font License 1.1 (src/modules/reports/files/fonts/OFL.txt). They run on the server only and are not in any page.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports, package.json · Supersedes: none
+
+## DL-5845 · 26 Dec 2026
+
+Question: Reports are part of the Insights plan part, but points and the daily order list are not. What does a company without Insights see?
+Decision: The Reports page is in every plan and the database lists only what the plan holds: the points and vouchers reports go with Loyalty, the daily order list with orders, everything else with Insights.
+Decided by: Builder (finish plan M5)
+Tier: C (plans) · Card: TC-P22M5-01 · Affects: reports, left menu · Supersedes: none
+
+## DL-5846 · 26 Dec 2026
+
+Question: The points, vouchers and campaign reports had their own menu rows and a CSV download made by the web server. What happens to them?
+Decision: They are in the list on the one Reports page and download like every report. The old download address is removed; what it promised is tested on the new one.
+Decided by: Builder (finish plan M5)
+Tier: C (exports) · Card: TC-P22M5-01 · Affects: campaign reports, left menu · Supersedes: DL-1495 (the way the file is made)
+
+## DL-5847 · 26 Dec 2026
+
+Question: The points, offers and campaign reports were made before the shared figures. Do they follow the same rules now?
+Decision: Yes. Sales in them are the bills on completed orders, as everywhere; before, an order that was open or cancelled counted too, so these sales can be lower than they were. They show one location, or the locations of one type for people who may compare locations; before, every type was added up, also for people who may not compare. Locations where that part of HomeDesk is switched off for the person are left out. The database functions report_points, report_vouchers and report_campaigns take a location type for this.
+Decided by: Builder (finish plan M5)
+Tier: C (database, permissions) · Card: TC-P22M5-01 · Affects: campaign reports · Supersedes: the figures part of DL-1493 and DL-1494
+
+## DL-5848 · 26 Dec 2026
+
+Question: The offers report stopped at 500 offers and the campaign report at 200. What now?
+Decision: Both hold every row, on the screen in pages of 100 and in the file, and their totals are over every row.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: campaign reports · Supersedes: none
+
+## DL-5849 · 26 Dec 2026
+
+Question: A person collected cash at two locations and still holds some. At which location does it stand?
+Decision: At one: where they last collected cash, among the locations the reader may see (app.fig_cash_places). A refund or a correction is not a collection: it decides only when the reader sees no collection of that person. So for a reader who sees every location, the cash of all of them added up is the cash that exists, and a reader who sees one location still finds the cash of a person who last collected somewhere else. The day-end close names the person at every location whose cash they carry, because each of them must ask for it; that is a list of people, never a sum.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: cash reports, dashboard · Supersedes: none
+
+## DL-5850 · 26 Dec 2026
+
+Question: What ends a finished file before its 24 hours?
+Decision: The person loses the right to the report, to download, or to a location or column in it; or a customer is removed and the file has customers or typed words in it, because a name can stand in typed words too. A stored file that belongs to no ready file is taken out by the every-minute job after an hour.
+Decided by: Builder (finish plan M5)
+Tier: C (exports, privacy) · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5851 · 26 Dec 2026
+
+Question: Where do the reports show bills that are not paid in full, and money to give back?
+Decision: As two more views of the Day-end summary, Balance due and Money to give back, from the rule the day-end close uses (app.money_open_balances). They need "View money reports" and follow the Money area, like every money report. Money to give back holds only money; what is put right by correcting a payment stands in its own column.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5852 · 26 Dec 2026
+
+Question: Which reason does the Day-end summary show for a closed day?
+Decision: Every reason the closer wrote: the one about the cash first, then each group that differs, in the order of the day-end page. The managers' notice about a close says the same. The reasons of the groups show only to people who may see that close, as on the day-end page; for others the report keeps the reason about the cash. A list of this moment (Balance due, Money to give back) keeps the days chosen before for the way back, and says "Nothing at this moment." when it is empty.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5853 · 26 Dec 2026
+
+Question: Where do the four totals on top of the Money overview come from, now that the reports have one set of figures?
+Decision: From the same figures. The database adds up this month and the last by day (money received, tips, taken on delivery, advances) and counts the orders; the page no longer reads single payments, so nothing is cut off at 20,000 rows and the note about it is gone. What counts is as decided in DL-5245 and DL-5250.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: money overview · Supersedes: DL-2185 where the totals say they may be incomplete
+
+## DL-5854 · 26 Dec 2026
+
+Question: The points, offers and campaign reports now name the type of location they count. What do the pages of before get, which run for some minutes after the database has changed, or stay open longer?
+Decision: What they always got. The old form of the three database functions, without a type, stays next to the new one and counts every location the person may see in that report, because those pages write "all" above the answer. Locations where Loyalty is switched off for the person are left out in both. The new form must be asked for with its type, so the two are never mixed up. The old form is removed in a later change, once nothing asks for it.
+Decided by: Builder (finish plan M5)
+Tier: C (database) · Card: TC-P22M5-01 · Affects: campaign reports · Supersedes: the last sentence of DL-5847
+
+## DL-5855 · 26 Dec 2026
+
+Question: Alerts, console emails and report files are sent and made by one every-minute run. In which order?
+Decision: Alerts and emails first, side by side; report files only when those are out. A long file takes much memory, and an alert is marked as sent before it goes, so a run that breaks down over a file must have no alert left in its hands.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports, notifications · Supersedes: none
+
+## DL-5856 · 26 Dec 2026
+
+Question: What does the dashboard do on the browser's back button, and when the location picked in the top bar has no dashboard for this person?
+Decision: Back and forward bring back the days, location and workspace of that address, figures and buttons alike. When the location has no dashboard for the person, the page shows their own view for the same days; only when that gives nothing either, today.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: dashboard · Supersedes: none
