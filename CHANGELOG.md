@@ -1,5 +1,9 @@
 # Change log
 
+## Points, prepaid balance and free delivery (27 Dec 2026)
+
+- A customer's points, prepaid balance and free delivery, the points, vouchers and memberships on an order, and the offers settings open only for people whose role gives the right to them. The roles that a company starts with see what they saw before (DL-6220).
+
 ## Too many sign-in tries in a minute (27 Dec 2026)
 
 - After more than 30 sign-in tries a minute from one internet address the screen says "Too many tries. Wait a minute." (DL-5261).
