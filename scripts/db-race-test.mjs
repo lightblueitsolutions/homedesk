@@ -1244,6 +1244,7 @@ try {
   const pid29 = await b.send("select pg_backend_pid();");
   let err29 = null;
   await a.send("begin;");
+  await a.send(`select 1 from public.jobs where id = '${w3}' for update;`);
   await a.send(`update public.jobs set proof_note = 'Left at the gate' where id = '${w3}';`);
   const answer29 = b.send(capture29).catch((e) => (err29 = e));
   check(await waitsOnLock(pid29), "race 29: the customer's answer waits for the driver's save");
