@@ -7,7 +7,8 @@ import { userClient } from "@/core/auth/supabase";
 import { BalanceDueScreen } from "@/modules/money/components/BalanceDueScreen";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import type { BalanceDue } from "@/modules/money/model";
-import { loadBalanceDue } from "../actions";
+import { loadBalanceDue, loadBillsToCheck } from "../actions";
+import { markBillPhotoSeen } from "../bill-photos";
 
 export const metadata: Metadata = {
   title: `${t("money.due.title")} · ${t("shell.product.name")}`,
@@ -46,8 +47,9 @@ export default async function BalanceDuePage() {
   return (
     <BalanceDueScreen
       initial={data}
+      initialToCheck={await loadBillsToCheck(data.branch_id)}
       currency={settings.currency}
-      actions={{ load: loadBalanceDue }}
+      actions={{ load: loadBalanceDue, seen: markBillPhotoSeen }}
     />
   );
 }

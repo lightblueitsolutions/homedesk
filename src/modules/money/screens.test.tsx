@@ -5,7 +5,14 @@ import { FieldCashScreen } from "./components/FieldCashScreen";
 import { ReceiveCashScreen } from "./components/ReceiveCashScreen";
 import { BalanceDueScreen } from "./components/BalanceDueScreen";
 import { DayCloseScreen } from "./components/DayCloseScreen";
-import type { BalanceDue, DayClosePreview, JobPanel, MoneyResult, MyCash } from "./model";
+import type {
+  BalanceDue,
+  BillToCheck,
+  DayClosePreview,
+  JobPanel,
+  MoneyResult,
+  MyCash,
+} from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -821,8 +828,15 @@ describe("Balance due (DL-5706)", () => {
       },
     ],
   };
-  const show = (over: Partial<BalanceDue> = {}, load = vi.fn()) =>
-    render(<BalanceDueScreen initial={{ ...data, ...over }} currency="INR" actions={{ load }} />);
+  const show = (over: Partial<BalanceDue> = {}, toCheck: BillToCheck[] = [], load = vi.fn()) =>
+    render(
+      <BalanceDueScreen
+        initial={{ ...data, ...over }}
+        initialToCheck={toCheck}
+        currency="INR"
+        actions={{ load, seen: vi.fn(async () => ok(null)) }}
+      />,
+    );
 
   it("lists who still owes, why, and what is owed back, each opening its order", () => {
     show();
@@ -833,11 +847,13 @@ describe("Balance due (DL-5706)", () => {
     expect(screen.queryByText(/not paid in money/i)).toBeNull();
     expect(screen.getAllByText("₹200.00").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "LS-000002" })).toBeTruthy();
+    expect(screen.queryByText(/bills to check/i)).toBeNull();
   });
   it("keeps the location that was open, and says so, when another could not be opened", async () => {
     const branches = [...data.branches, { id: id(81), name: "North" }];
     show(
       { branches },
+      [],
       vi.fn(async () => null),
     );
     await act(
@@ -856,5 +872,19 @@ describe("Balance due (DL-5706)", () => {
   it("says so when nobody owes anything", () => {
     show({ due: [], give_back: [] });
     expect(screen.getByText(/nobody owes/i)).toBeTruthy();
+  });
+  it("shows Bills to check only when a photo differs (DL-5734)", () => {
+    show({}, [
+      {
+        attachment_id: id(90),
+        job_id: id(1),
+        job_number: "PD-000003",
+        bill_amount: 900,
+        read_amount: 850,
+        at: "2026-11-22T10:00:00Z",
+      },
+    ]);
+    expect(screen.getByRole("heading", { name: /bills to check/i })).toBeTruthy();
+    expect(screen.getByText(/photo shows ₹850\.00.*bill says ₹900\.00/i)).toBeTruthy();
   });
 });

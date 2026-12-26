@@ -2,34 +2,41 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { PageHeader, Select } from "@/core/ui";
+import { ActionButton, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { useFormats } from "@/core/regional/RegionalProvider";
-import { type BalanceDue } from "../model";
-import { MoneyErrors, MoneyLine, MoneySection } from "./shared";
+import { type BalanceDue, type BillToCheck, type MoneyResult } from "../model";
+import { MoneyErrors, MoneyLine, MoneySection, useAction } from "./shared";
 
 /**
  * Balance due (DL-5706): finished orders still not paid in full, with the reason, and money the
  * company owes back. Each opens its order, where the later payment or the refund is recorded.
+ * "Bills to check" (DL-5734) shows only when a bill photo read as another amount.
  */
 export function BalanceDueScreen({
   initial,
+  initialToCheck,
   currency,
   actions,
 }: {
   initial: BalanceDue;
+  initialToCheck: BillToCheck[];
   currency: string;
   actions: {
-    load: (branchId: string) => Promise<BalanceDue | null>;
+    load: (branchId: string) => Promise<{ list: BalanceDue; toCheck: BillToCheck[] } | null>;
+    seen: (attachmentId: string) => Promise<MoneyResult<unknown>>;
   };
 }) {
   const [data, setData] = useState(initial);
+  const [toCheck, setToCheck] = useState(initialToCheck);
   const [branchId, setBranchId] = useState(initial.branch_id);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   // Only the latest choice may land, so a slow earlier answer never shows.
   const latest = useRef(0);
+  const page = useRef<HTMLDivElement>(null);
+  const { busy, errors, run } = useAction(false);
   const formats = useFormats();
   const money = (n: number) => formats.money(n, currency);
 
@@ -46,7 +53,8 @@ export function BalanceDueScreen({
       setBranchId(data.branch_id);
       return setFailed(true);
     }
-    setData(next);
+    setData(next.list);
+    setToCheck(next.toCheck);
   };
 
   const total = data.due.reduce((sum, d) => sum + Number(d.balance), 0);
@@ -59,6 +67,8 @@ export function BalanceDueScreen({
 
   return (
     <div
+      ref={page}
+      tabIndex={-1}
       className="app-stack money-screen hd-live"
       data-refreshing={loading || undefined}
       aria-busy={loading}
@@ -128,6 +138,46 @@ export function BalanceDueScreen({
                   <p>{t("money.panel.notMoney", { amount: money(d.other) })}</p>
                 ) : null}
                 <p className="money-muted">{formats.dateTime(d.since)}</p>
+              </li>
+            ))}
+          </ul>
+        </MoneySection>
+      ) : null}
+
+      {toCheck.length ? (
+        <MoneySection title={t("money.due.checkTitle")}>
+          <p className="money-muted">{t("money.due.checkHint")}</p>
+          <MoneyErrors errors={errors} />
+          <ul className="money-list">
+            {toCheck.map((c) => (
+              <li key={c.attachment_id} className="money-item">
+                <div className="money-item__main">
+                  {order(c)}
+                  <span>
+                    {t("money.due.checkLine", {
+                      read: money(c.read_amount),
+                      bill: money(c.bill_amount),
+                    })}
+                  </span>
+                </div>
+                <div className="money-actions">
+                  <ActionButton
+                    size="sm"
+                    variant="secondary"
+                    busy={busy}
+                    doneLabel={false}
+                    onAction={() =>
+                      run(() => actions.seen(c.attachment_id)).then((r) => {
+                        if (r === null) return;
+                        setToCheck((l) => l.filter((x) => x.attachment_id !== c.attachment_id));
+                        // Its button is gone: the keyboard stays on this page, not at the top.
+                        page.current?.focus({ preventScroll: true });
+                      })
+                    }
+                  >
+                    {t("money.due.seen")}
+                  </ActionButton>
+                </div>
               </li>
             ))}
           </ul>

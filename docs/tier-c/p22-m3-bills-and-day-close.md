@@ -1,9 +1,9 @@
 # Tier C review cards: bills, tips and the day-end close (P22-M3)
 
-Rules asked for by Ibrahim on 26 Dec 2026, in plain words in docs/bills-and-day-close.md. Decisions DL-5701 to DL-5726.
-Migrations 20261230000100_m3_bills.sql and 20261230000200_m3_day_close.sql. They add tables
+Rules asked for by Ibrahim on 26 Dec 2026, in plain words in docs/bills-and-day-close.md. Decisions DL-5701 to DL-5735.
+Migrations 20261230000100_m3_bills.sql, 20261230000200_m3_day_close.sql, 20261230000300_m3_bill_photos.sql. They add tables
 and columns and rewrite functions; no existing row is changed or removed.
-Tests: 99_m3_bills (416), 99_m3_day_close (72), tests/acceptance/bills-and-close.spec.ts.
+Tests: 99_m3_bills (419), 99_m3_day_close (72), 99_m3_bill_photos (56), tests/acceptance/bills-and-close.spec.ts.
 
 ```
 TC-P22M3-01  ·  Who enters the bill
@@ -105,6 +105,30 @@ How we guard against it
 Can it be undone?
 A closed day never changes; corrections belong to the next day. The new page
 can be replaced by the old one; the closes made stay.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-05  ·  Photos of the bill
+Area: storage, order page (DL-5730 to DL-5735)
+
+What changes
+Up to 5 photos or PDF files of the bill on an order. A check that compares the
+photo with the typed amount is built but switched off for every company and
+shown on no screen.
+
+What could go wrong
+- Someone who may not see the order's money opens a bill photo.
+- A wrong answer of the check stops an order.
+How we guard against it
+- The storage rule asks for the order's money permission (tested for each
+  role and for the other company).
+- The check never stops, pays or closes anything.
+
+Can it be undone?
+Yes. Photos stay on record; the switch keeps the check off.
 
 Recommendation
 Approve.

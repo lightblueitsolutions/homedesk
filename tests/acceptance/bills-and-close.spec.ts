@@ -55,6 +55,19 @@ test("a bill paid short, its balance, and the day closed while cash is still out
     await expect(page.getByRole("status").filter({ hasText: "Dispatch saved" })).toBeVisible();
   });
 
+  await test.step("the photo of the bill is added by the office; nothing about checking it is shown", async () => {
+    await page.goto(`/jobs/${id}`);
+    const photos = page.getByRole("region", { name: "Photos of the bill" });
+    await expect(photos).toContainText("No photo of the bill yet.");
+    await photos.locator('input[type="file"]').setInputFiles({
+      name: "bill.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n%%EOF\n"),
+    });
+    await expect(photos.getByRole("listitem")).toHaveCount(1);
+    await expect(photos).not.toContainText("Comparing");
+  });
+
   await test.step("at the door the customer pays less: a reason, and the bill stays as it is", async () => {
     await fp.goto(`/field/jobs/${id}`);
     const start = fp.getByRole("button", { name: "Deliver this order" });

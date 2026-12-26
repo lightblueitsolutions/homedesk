@@ -7457,6 +7457,41 @@ Decision: The location's manager, the Super Admins and everyone who may close th
 Decided by: Builder (finish plan of 26 Dec 2026)
 Tier: C (money) · Card: TC-P22M3-04 · Affects: notifications, Settings, Orders · Supersedes: none
 
+## DL-5730 · 26 Dec 2026
+
+Question: Where do photos of the bill belong, and how many?
+Decision: On the order, up to 5 photos or PDF files of 5 MB each, in private storage. In a product delivery workspace the office adds them; in a service workspace also the person who enters the bill. Whoever may see the order's money sees them; nobody else.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money, customer papers) · Card: TC-P22M3-05 · Affects: order page, field order page, storage · Supersedes: none
+
+## DL-5731 · 26 Dec 2026
+
+Question: May a photo of a bill be removed?
+Decision: Until the order is completed by the person who added it, and by office staff at any time, except on a cancelled order. The photo is marked removed with the reason and stays on record outside the recycle bin, so it is neither wiped nor put back.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money, customer papers) · Card: TC-P22M3-05 · Affects: order page · Supersedes: none
+
+## DL-5734 · 26 Dec 2026
+
+Question: What happens when the photo check says the amounts differ?
+Decision: Nothing is stopped. The order goes on a "Bills to check" list on the Balance due page until someone of the office says they have looked. Each answer is a line that cannot be changed.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-05 · Affects: Balance due page · Supersedes: none
+
+## DL-5735 · 26 Dec 2026
+
+Question: Who sees the photo check now?
+Decision: Nobody. Its switch (is_bill_photo_check_on) is off for every company and appears on no screen until a trial with a real phone and printed bills has passed. While it is off, nothing is read, and the server refuses an answer.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-05 · Affects: tenant settings · Supersedes: none
+
+## DL-5740 · 26 Dec 2026
+
+Question: Can HomeDesk notice that the amount typed differs from the bill photo, without paying for a reading service or sending bills to anyone?
+Decision: Yes, with an open-source reader (Tesseract) that runs in the person's own browser; its files are served from HomeDesk's own address and load only when a photo is checked. The trial's pass mark was 27 of 30 totals right, no false match and under 10 seconds: it reached 30 of 30 on made-up photos it had never seen, none of 16,552 wrong amounts was called a match over 270 photos, and the slowest took 9.5 seconds at a quarter of the test computer's speed (first download not counted). It answers matches, differs or could not read; anything it cannot prove from the bill itself is "could not read". It stops after 12 seconds and saving never waits for it. The answer is a hint: it never refuses, pays or closes anything. The bill number is only a help, because it was found on 26 of the 30. Real paper, a real phone and handwriting are not proven, so no screen uses it until a trial with a real phone has passed.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: B · Card: none · Affects: src/modules/money/bill-photo, public/bill-reader, package.json (tesseract.js 7.0.0) · Supersedes: none
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?

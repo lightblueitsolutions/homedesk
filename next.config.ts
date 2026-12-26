@@ -35,6 +35,11 @@ const config: NextConfig = {
     return [
       { source: "/:path*", missing: onConsole, headers: securityHeaders },
       { source: "/:path*", has: onConsole, headers: CONSOLE_SERVER_HEADERS },
+      {
+        // The bill photo reader's files: the folder is named after their version, so they never change.
+        source: "/bill-reader/:path*",
+        headers: [{ key: "Cache-Control", value: "private, max-age=31536000, immutable" }],
+      },
     ];
   },
 };
