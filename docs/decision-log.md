@@ -7387,6 +7387,13 @@ Decision: Boxes where a number is typed or changed (the value must stay real), t
 Decided by: Builder
 Tier: C (TC-P10M126-01) · Affects: as above · Supersedes: none
 
+## DL-5247 · 26 Dec 2026
+
+Question: Does "Hide phone numbers on screen" also hold for the AI Assistant, the message list of the SMS page, and number boxes nobody can type in?
+Decision: Yes. The AI Assistant's answers carry only the last four digits while the switch is on, and if the switch cannot be read the numbers stay hidden. A number box that cannot be typed in (the mobile on a customer's page; the alternate phone for people who may not edit) shows the last four digits as text. The SMS page's message list, which always hid the middle of a number, shows the last four digits only. A lead with no name is called "No name given" when it is converted, never by its number.
+Decided by: Builder (standard 6.1 section 12.6; independent review 26 Dec 2026)
+Tier: C (TC-P10M126-01) · Affects: AI Assistant, customer page, SMS page, lead conversion · Supersedes: none
+
 ## DL-3472 · 12 Dec 2026
 
 Question: Section 12.6 also says exports carry personal data only when needed and permitted, else masked. What does HomeDesk export?

@@ -7,6 +7,8 @@ import { CustomerDirectory } from "./components/CustomerDirectory";
 import { Customer360 } from "./components/Customer360";
 import { createMemoryCustomersRepository, sampleCustomersStore } from "./data/memory";
 import type { Viewer } from "./types";
+import { PhoneMaskProvider } from "@/core/phone/PhoneMaskProvider";
+import { setBrowserPhoneMask } from "@/core/phone/mask";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -246,6 +248,33 @@ describe("customer screens", () => {
     );
     expect(store.customers.find((c) => c.id === C1)?.name).toBe("Removed Customer");
     expect(store.addresses.find((a) => a.customer_id === C1)?.address_text).toBe("Removed");
+  });
+});
+
+describe("when the company hides phone numbers (DL-3471)", () => {
+  const shown = (container: HTMLElement) =>
+    container.textContent + [...container.querySelectorAll("input")].map((i) => i.value).join(" ");
+
+  it("the customer page shows only the last four digits, in the heading and in the profile", async () => {
+    try {
+      const plain = wrap(<Customer360 id={C1} />);
+      await plain.findByRole("heading", { level: 1 });
+      const mobile = (await plain.store.customers.find((c) => c.id === C1))!.mobile!;
+      const local = mobile.slice(-10);
+      const digits = (el: HTMLElement) => shown(el).replace(/\D/g, "");
+      await waitFor(() => expect(digits(plain.container)).toContain(local));
+      plain.unmount();
+
+      const hidden = wrap(
+        <PhoneMaskProvider masked>
+          <Customer360 id={C1} />
+        </PhoneMaskProvider>,
+      );
+      await waitFor(() => expect(shown(hidden.container)).toContain(`•••• ${mobile.slice(-4)}`));
+      expect(digits(hidden.container)).not.toContain(local);
+    } finally {
+      setBrowserPhoneMask(false);
+    }
   });
 });
 

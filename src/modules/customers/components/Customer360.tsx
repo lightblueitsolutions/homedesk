@@ -39,7 +39,7 @@ import {
   type Source,
 } from "../types";
 import { useFormats } from "@/core/regional/RegionalProvider";
-import { displayPhone } from "@/core/phone";
+import { displayPhone, isPhoneMaskOn } from "@/core/phone";
 
 type TabId = "profile" | "addresses" | "notes" | "photos" | "history";
 type Pending =
@@ -456,20 +456,29 @@ function ProfileCard({
           />
         </Field>
         <Field label={t("customers.fields.mobile")} hint={t("customers.detail.mobileHint")}>
-          <PhoneInput
-            value={c.mobile ?? ""}
-            defaultCode={viewer.countryCode}
-            disabled
-            onChange={() => undefined}
-          />
+          {/* Never typed here, so it follows the company's "Hide phone numbers" switch (DL-3471). */}
+          {isPhoneMaskOn() ? (
+            <Input value={displayPhone(c.mobile)} disabled />
+          ) : (
+            <PhoneInput
+              value={c.mobile ?? ""}
+              defaultCode={viewer.countryCode}
+              disabled
+              onChange={() => undefined}
+            />
+          )}
         </Field>
         <Field label={t("customers.fields.alternatePhone")}>
-          <PhoneInput
-            disabled={!canEdit}
-            value={form.alternate_phone ?? ""}
-            defaultCode={viewer.countryCode}
-            onChange={(v) => set("alternate_phone", v)}
-          />
+          {!canEdit && isPhoneMaskOn() ? (
+            <Input value={displayPhone(c.alternate_phone)} disabled />
+          ) : (
+            <PhoneInput
+              disabled={!canEdit}
+              value={form.alternate_phone ?? ""}
+              defaultCode={viewer.countryCode}
+              onChange={(v) => set("alternate_phone", v)}
+            />
+          )}
         </Field>
         <Field label={t("customers.fields.dateOfBirth")}>
           <Input
