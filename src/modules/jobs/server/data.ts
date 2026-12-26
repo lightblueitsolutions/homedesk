@@ -9,6 +9,8 @@ import {
   type Sheet,
   type WorkspaceOption,
 } from "../model";
+import type { JobExtras } from "../extras";
+import type { TripSheet } from "../trip";
 import { flattenTopQuick, pickTopQuickButtons, type TopQuickButton } from "../top-quick";
 
 // Reads for the jobs screens. Every one runs as the signed-in person (the caller passes the
@@ -146,6 +148,13 @@ export async function loadSheet(db: SupabaseClient, jobId: string): Promise<Shee
   return data as Sheet;
 }
 
+/** One trip with its orders and its total, or null when the person may see none of its orders. */
+export async function loadTrip(db: SupabaseClient, tripId: string): Promise<TripSheet | null> {
+  const { data, error } = await db.rpc("trip_sheet", { p_trip_id: tripId });
+  if (error) throw new Error(`trip_sheet: ${error.code}`);
+  return (data as TripSheet | null) ?? null;
+}
+
 /** The saved addresses an order can be moved to: its customer's own, with the order's always there. */
 export async function loadSavedAddresses(
   db: SupabaseClient,
@@ -214,4 +223,19 @@ export async function loadTopQuickButtons(
     )
     .eq("is_active", true);
   return pickTopQuickButtons({ myBranchIds: branchIds, ...flattenTopQuick(rows(r)) });
+}
+
+/**
+ * Flags, staff notes, which files this person may take away and the whole history of one order
+ * (DL-5901..5907). Null when they may not see the order, or for Support looking in. The phone page
+ * leaves the history out.
+ */
+export async function loadExtras(
+  db: SupabaseClient,
+  jobId: string,
+  withHistory = true,
+): Promise<JobExtras | null> {
+  const { data, error } = await db.rpc("job_extras", { p_job_id: jobId, p_history: withHistory });
+  if (error) throw new Error(`job_extras: ${error.code}`);
+  return (data as JobExtras | null) ?? null;
 }

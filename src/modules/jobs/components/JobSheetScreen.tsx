@@ -36,6 +36,11 @@ import {
   type SheetStage,
 } from "../model";
 import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
+import { FlagChips } from "@/modules/customers/components/FlagChips";
+import { showExtraCharge, type JobExtras } from "../extras";
+import { JobHistory } from "./JobHistory";
+import { JobNotesPanel, type JobNoteActions } from "./JobNotesPanel";
+import { RemoveDialog } from "./RemoveDialog";
 import { OrderTimers, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
 import {
@@ -95,6 +100,9 @@ export interface JobSheetActions {
   prepareUpload: WithKey<(meta: FileMeta) => Promise<JobsResult<UploadTicket>>>;
   abandonUpload: WithKey<(attachmentId: string) => Promise<Done>>;
   fileLink: (path: string) => Promise<string | null>;
+  /** Takes a wrong photo off the order (DL-5905). */
+  removeFile?: WithKey<(input: { attachmentId: string; reason: string }) => Promise<Done>>;
+  notes?: JobNoteActions;
 }
 
 /**
@@ -106,27 +114,6 @@ export interface SheetCollect {
   payment: JobPayment;
   currency: string;
   action: CompleteAndCollect;
-}
-
-const AUTO_CLOSE_REASONS = new Set([
-  "invoice_missing",
-  "balance_due",
-  "payment_due",
-  "fields_missing",
-  "proof_needed",
-  "upload_needed",
-  "mobile_pending",
-  "verification_required",
-  "checklist_needed",
-]);
-
-/** Why the day-end auto-close left an order open (DL-2522): the rules' keys, in plain words. */
-function autoCloseReasons(reason: string | null): string {
-  const keys = (reason ?? "").split(",").filter(Boolean);
-  const words = keys.map((k) =>
-    t(`jobs.autoCloseReason.${AUTO_CLOSE_REASONS.has(k) ? k : "other"}`),
-  );
-  return [...new Set(words)].join(", ") || t("jobs.autoCloseReason.other");
 }
 
 /** Money reasons a job cannot be completed: the collect window asks for them instead. */
@@ -156,8 +143,13 @@ export function JobSheetScreen({
   codeCancel,
   countryCode = "",
   request,
+  extras = null,
+  currency = "",
 }: {
   sheet: Sheet;
+  /** Flags, staff notes and the whole history (DL-5901..5907). */
+  extras?: JobExtras | null;
+  currency?: string;
   serverTime: string;
   /** The company's phone country code, for the number box (standard 12.4). */
   countryCode?: string;
@@ -191,9 +183,11 @@ export function JobSheetScreen({
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<
-    null | "cancel" | "hold" | "reject" | "decideCancel" | "request"
+    null | "cancel" | "hold" | "reject" | "decideCancel" | "request" | "removeFile"
   >(null);
+  const [fileToRemove, setFileToRemove] = useState<string | null>(null);
   const [collecting, setCollecting] = useState(false);
+  const [heldUp, setHeldUp] = useState<{ id: string; number: string; why: string } | null>(null);
   // The empty details that stopped the last step: named in the message and marked on their boxes.
   const { needed, need } = useNeededFields();
   const askFor = (missing: SheetField[]) => {
@@ -228,6 +222,7 @@ export function JobSheetScreen({
   const run = async (fn: () => Promise<Done>, missing: SheetField[] = []) => {
     setBusy(true);
     setErrors([]);
+    setHeldUp(null);
     const r = await fn().catch((): Done => ({ ok: false, errors: ["failed"] }));
     if (!r.ok) {
       setBusy(false);
@@ -236,8 +231,14 @@ export function JobSheetScreen({
       if (dialog) setErrors(r.errors);
       // Somebody else was first: behind the window the page already shows what they changed.
       if (r.errors.includes("request_changed")) void refreshAndWait();
-      else if (missing.length && r.errors.includes("fields_missing")) askFor(missing);
-      else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
+      else if (missing.length && !r.heldUpBy && r.errors.includes("fields_missing"))
+        askFor(missing);
+      else {
+        const why = r.errors.map((e) => t(`jobs.errors.${e}`)).join(" ");
+        // Another order of the trip stays on the page with a button to open it (DL-5910).
+        if (r.heldUpBy) setHeldUp({ ...r.heldUpBy, why });
+        else toast.error(why);
+      }
       return false;
     }
     setDialog(null);
@@ -326,6 +327,11 @@ export function JobSheetScreen({
           }
         />
 
+        {extras?.flags.length ? <FlagChips flags={extras.flags} /> : null}
+        {open && showExtraCharge(Boolean(job.external_driver_id), extras) ? (
+          <p className="jobs-notice">{t("jobs.sheet.extraCharge")}</p>
+        ) : null}
+
         {created > 1 ? (
           <p className="jobs-notice" role="status">
             {t("jobs.sheet.createdTrip", { count: created })}
@@ -334,6 +340,14 @@ export function JobSheetScreen({
           <p className="jobs-notice" role="status">
             {t("jobs.sheet.created")}
           </p>
+        ) : null}
+        {heldUp ? (
+          <div className="jobs-notice jobs-notice--warn" role="alert">
+            {t("jobs.trip.heldUp", { number: heldUp.number, reason: heldUp.why })}{" "}
+            <Link className="jobs-link-button jobs-link-button--quiet" href={`/jobs/${heldUp.id}`}>
+              {t("jobs.trip.openOrder", { number: heldUp.number })}
+            </Link>
+          </div>
         ) : null}
 
         <div className="jobs-timers-row">
@@ -588,6 +602,21 @@ export function JobSheetScreen({
                 <>
                   <dt>{t("jobs.entry.callBackOn")}</dt>
                   <dd>{formats.day(job.call_back_on)}</dd>
+                  <dt>{t("jobs.sheet.deferWhy")}</dt>
+                  <dd>
+                    {[
+                      job.defer_reason ? t(`jobs.defer.${job.defer_reason}`) : "",
+                      job.defer_reason_text ?? "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </dd>
+                  {job.defer_offer ? (
+                    <>
+                      <dt>{t("jobs.sheet.deferOffer")}</dt>
+                      <dd>{job.defer_offer}</dd>
+                    </>
+                  ) : null}
                 </>
               ) : null}
               <dt>{t("jobs.sheet.team")}</dt>
@@ -624,6 +653,16 @@ export function JobSheetScreen({
                   </span>
                 ))}
               </p>
+            ) : null}
+            {job.trip_id ? (
+              <div className="jobs-actions">
+                <Link
+                  className="jobs-link-button jobs-link-button--quiet"
+                  href={`/jobs/trip/${job.trip_id}`}
+                >
+                  {t("jobs.trip.open")}
+                </Link>
+              </div>
             ) : null}
           </Panel>
         </div>
@@ -663,6 +702,10 @@ export function JobSheetScreen({
           </Panel>
         ) : null}
 
+        {extras && actions.notes ? (
+          <JobNotesPanel jobId={job.id} notes={extras.notes} actions={actions.notes} />
+        ) : null}
+
         {uploads}
         {checklist}
 
@@ -673,9 +716,25 @@ export function JobSheetScreen({
                 <li key={f.id}>
                   <span>{t(`jobs.purpose.${f.purpose}`)}</span>
                   <span className="jobs-muted">{f.file_name ?? ""}</span>
-                  <Button size="sm" variant="ghost" onClick={() => openFile(f.storage_path)}>
-                    {t("jobs.sheet.view")}
-                  </Button>
+                  <span className="order-uploads__buttons">
+                    <Button size="sm" variant="ghost" onClick={() => openFile(f.storage_path)}>
+                      {t("jobs.sheet.view")}
+                    </Button>
+                    {actions.removeFile && extras?.removable_files.includes(f.id) ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => {
+                          setErrors([]);
+                          setFileToRemove(f.id);
+                          setDialog("removeFile");
+                        }}
+                      >
+                        {t("jobs.sheet.removeFile")}
+                      </Button>
+                    ) : null}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -694,28 +753,15 @@ export function JobSheetScreen({
         </Panel>
 
         <Panel title={t("jobs.sheet.historyTitle")}>
-          <ol className="jobs-history">
-            {sheet.history.map((h, i) => (
-              <li key={i}>
-                <span className="jobs-history__when">{formats.dateTime(h.at)}</span>
-                <span>
-                  {t(`jobs.event.${h.event}`, {
-                    from: stageName(h.from_stage_id),
-                    to: stageName(h.to_stage_id),
-                    reason: h.event === "auto_close_skipped" ? autoCloseReasons(h.reason) : "",
-                  })}
-                  {h.reason &&
-                  h.reason !== "category" &&
-                  h.event !== "auto_closed" &&
-                  h.event !== "auto_close_skipped"
-                    ? ` · ${t(`jobs.cancelReason.${h.reason}`)}`
-                    : ""}
-                  {h.reason_text ? ` · ${h.reason_text}` : ""}
-                </span>
-                <span className="jobs-muted">{h.by ?? t("jobs.sheet.system")}</span>
-              </li>
-            ))}
-          </ol>
+          <JobHistory
+            // Without the whole history (Support looking in), the stage moves are still told.
+            entries={
+              extras?.history ??
+              sheet.history.map((h) => ({ kind: "stage" as const, is_system: !h.by, ...h }))
+            }
+            stageName={stageName}
+            currency={currency}
+          />
         </Panel>
 
         {dialog === "cancel" && codeCancel && !can.approveCancel && !job.is_pending_lead ? (
@@ -744,6 +790,19 @@ export function JobSheetScreen({
               const r = await keyed(actions.cancel)(input);
               return r.ok ? { ok: true as const, data: "cancelled" as const } : r;
             }}
+          />
+        ) : null}
+        {dialog === "removeFile" && fileToRemove && actions.removeFile ? (
+          <RemoveDialog
+            title={t("jobs.sheet.removeFileTitle")}
+            label={t("jobs.sheet.removeFileReason")}
+            hint={t("jobs.sheet.removeFileHint")}
+            busy={busy}
+            errors={errors}
+            onClose={() => setDialog(null)}
+            onRemove={(reason) =>
+              run(() => keyed(actions.removeFile!)({ attachmentId: fileToRemove, reason }))
+            }
           />
         ) : null}
         {dialog === "hold" && moves.onHold ? (

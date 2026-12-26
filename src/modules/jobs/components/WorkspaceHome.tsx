@@ -61,7 +61,7 @@ export interface WorkspaceHomeActions extends PendingLeadActions {
 // new pending leads every 30 seconds even in a hidden tab.
 const POLL_MS = 30_000;
 
-type BoardFilter = "all" | "delayed" | "mine";
+type BoardFilter = "all" | "delayed" | "mine" | "noMobile";
 
 /**
  * The workspace home (Ibrahim's requirements 2 to 5): pending leads first and largest, oldest on
@@ -436,7 +436,16 @@ function BoardArea({
   const [filter, setFilter] = useState<BoardFilter>("all");
   const [switching, setSwitching] = useState(false);
   const view = useMemo(
-    () => boardView(board, { delayedOnly: filter === "delayed", myOnly: filter === "mine" }, now),
+    () =>
+      boardView(
+        board,
+        {
+          delayedOnly: filter === "delayed",
+          myOnly: filter === "mine",
+          noMobileOnly: filter === "noMobile",
+        },
+        now,
+      ),
     [board, filter, now],
   );
   const deliveredOn = board.is_delivered_column_on !== false;
@@ -454,6 +463,15 @@ function BoardArea({
               label: t("jobs.board.delayedOnlyCount", { count: view.delayedCount }),
             },
             { value: "mine", label: t("jobs.board.mine") },
+            // Only while there is one, or while the person is looking at them.
+            ...(view.noMobileCount > 0 || filter === "noMobile"
+              ? [
+                  {
+                    value: "noMobile" as const,
+                    label: t("jobs.board.noMobileCount", { count: view.noMobileCount }),
+                  },
+                ]
+              : []),
           ]}
         />
         {canSwitchDelivered ? (
