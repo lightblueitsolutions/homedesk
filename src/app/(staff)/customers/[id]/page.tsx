@@ -67,7 +67,6 @@ async function PayLaterSection({ customerId }: { customerId: string }) {
     <PayLaterCard
       data={data}
       currency={settings.currency}
-      timeZone={settings.timeZone}
       serverNow={new Date().toISOString()}
       actions={{
         setLimit: setPayLaterLimit,
@@ -84,18 +83,14 @@ async function PayLaterSection({ customerId }: { customerId: string }) {
  * it (the database decides what this person sees).
  */
 async function FreeDeliverySection({ customerId }: { customerId: string }) {
-  const me = await requireStaff();
+  await requireStaff();
   const db = await userClient();
-  const [settings, data] = await Promise.all([
-    loadMoneySettings(db, me.tenantId),
-    loadCustomerOffers(db, customerId),
-  ]);
+  const data = await loadCustomerOffers(db, customerId);
   if (!data || (!data.can_manage && data.entitlements.length === 0)) return null;
   return (
     <FreeDeliveryCard
       customerId={customerId}
       data={data}
-      timeZone={settings.timeZone}
       actions={{ add: addFreeDelivery, remove: removeFreeDelivery }}
     />
   );
@@ -108,8 +103,7 @@ async function FreeDeliverySection({ customerId }: { customerId: string }) {
 async function PointsSection({ customerId }: { customerId: string }) {
   const me = await requireStaff();
   const db = await userClient();
-  const [settings, data, loyalty, customer] = await Promise.all([
-    loadMoneySettings(db, me.tenantId),
+  const [data, loyalty, customer] = await Promise.all([
     loadPointsCustomer(db, customerId),
     db.from("loyalty_settings").select("is_loyalty_on").eq("tenant_id", me.tenantId).maybeSingle(),
     db.from("customers").select("mobile").eq("id", customerId).maybeSingle(),
@@ -127,7 +121,6 @@ async function PointsSection({ customerId }: { customerId: string }) {
     <PointsCard
       customerId={customerId}
       data={data}
-      timeZone={settings.timeZone}
       whatsAppMobile={whatsAppDigits(mobile, code)}
       correct={can(me, "loyalty.manage_settings") ? correctPoints : null}
     />
@@ -138,17 +131,13 @@ async function PointsSection({ customerId }: { customerId: string }) {
 async function VipSection({ customerId }: { customerId: string }) {
   const me = await requireStaff();
   const db = await userClient();
-  const [vip, settings] = await Promise.all([
-    loadCustomerVip(db, customerId),
-    loadMoneySettings(db, me.tenantId),
-  ]);
+  const vip = await loadCustomerVip(db, customerId);
   if (!vip) return null;
   return (
     <VipCard
       customerId={customerId}
       isVip={vip.is_vip}
       vipSince={vip.vip_since}
-      timeZone={settings.timeZone}
       setVip={can(me, "customers.set_vip") ? setVip : null}
     />
   );
@@ -173,7 +162,6 @@ async function MembershipsSection({ customerId }: { customerId: string }) {
       customerId={customerId}
       data={data}
       currency={settings.currency}
-      timeZone={settings.timeZone}
       actions={{
         sell: data.may_sell ? sellMembership : null,
         extend: data.may_extend ? extendMembership : null,

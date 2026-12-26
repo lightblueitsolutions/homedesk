@@ -13,9 +13,10 @@ import {
   refusalText,
   statusLine,
 } from "@/modules/ai-assistant/lib/view";
-import { aiActivity, companyTimeZone, myAiState } from "@/modules/ai-assistant/server/data";
+import { aiActivity, myAiState } from "@/modules/ai-assistant/server/data";
 import "@/modules/access/ui/admin/admin.css";
 import "@/modules/ai-assistant/components/ai-assistant.css";
+import { getFormats } from "@/core/regional/server";
 
 export const metadata: Metadata = {
   title: `${t("aiAssistant.mine.title")} · ${t("shell.product.name")}`,
@@ -45,13 +46,13 @@ function origin(h: Headers): string {
  * person's role allows it; opening the address otherwise says why it is not available.
  */
 export default async function MyAiAssistantPage({ searchParams }: { searchParams: Params }) {
-  await requireStaff();
+  const me = await requireStaff();
   const filters = filtersFrom(await searchParams);
   const link = `${origin(await headers())}${CONNECT_PATH}`;
-  const [s, activity, timeZone] = await Promise.all([
+  const [s, activity, formats] = await Promise.all([
     myAiState(),
     aiActivity(false, filters),
-    companyTimeZone(),
+    getFormats(me.tenantId),
   ]);
   const rows = s?.connections ?? [];
   const acts = activity ?? [];
@@ -131,9 +132,9 @@ export default async function MyAiAssistantPage({ searchParams }: { searchParams
                     <p className="aia-card-name">{r.ai_app}</p>
                     <dl className="aia-facts">
                       <dt>{t("aiAssistant.common.connectedOn")}</dt>
-                      <dd>{formatWhen(r.connected_at, timeZone)}</dd>
+                      <dd>{formatWhen(r.connected_at, formats)}</dd>
                       <dt>{t("aiAssistant.common.lastUsed")}</dt>
-                      <dd>{formatWhen(r.last_used_at, timeZone)}</dd>
+                      <dd>{formatWhen(r.last_used_at, formats)}</dd>
                       <dt>{t("aiAssistant.common.actions7d")}</dt>
                       <dd>{r.actions_7d ?? 0}</dd>
                     </dl>
@@ -163,7 +164,6 @@ export default async function MyAiAssistantPage({ searchParams }: { searchParams
           >
             <AiActivityTable
               rows={acts}
-              timeZone={timeZone}
               filters={filters}
               apps={apps}
               action="/me/ai-assistant#activity"

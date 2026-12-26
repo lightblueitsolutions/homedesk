@@ -3,6 +3,10 @@
   "regions": ["bom1"],
   "crons": [
     {
+      "path": "/api/cron/backup",
+      "schedule": "30 * * * *"
+    },
+    {
       "path": "/api/cron/file-removals",
       "schedule": "30 21 * * *"
     },

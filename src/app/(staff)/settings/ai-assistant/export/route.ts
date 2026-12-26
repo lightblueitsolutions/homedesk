@@ -6,6 +6,8 @@ import { keyedRpc } from "@/core/idempotency/server";
 import { t } from "@/core/i18n";
 import { activityArgs, activityText, csvCell, filtersFrom } from "@/modules/ai-assistant/lib/view";
 import type { AiActivityRow } from "@/modules/ai-assistant/lib/view";
+import { getFormats } from "@/core/regional/server";
+import { dayIn } from "@/core/regional/days";
 
 /**
  * CSV export of the company's AI Activity (standard 6.1 §22.7), under the activity log download
@@ -27,13 +29,14 @@ export async function GET(req: NextRequest) {
     newRequestKey(),
   );
   if (logged.error) return new NextResponse(null, { status: 403 });
+  const formats = await getFormats(me.tenantId);
   const changed = t("aiAssistant.activity.changed");
   const viewed = t("aiAssistant.activity.viewed");
   const lines = [
     t("aiAssistant.activity.csvHead"),
     ...rows.map((r) =>
       [
-        r.at,
+        formats.dateTime(r.at, { seconds: true }),
         r.user_name,
         r.role_name,
         r.ai_app,
@@ -49,7 +52,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse(`﻿${lines.join("\n")}`, {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="ai-activity-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "content-disposition": `attachment; filename="ai-activity-${dayIn(formats.settings.timeZone)}.csv"`,
       "cache-control": "no-store",
     },
   });

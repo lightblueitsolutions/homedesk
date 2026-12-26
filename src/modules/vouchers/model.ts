@@ -4,6 +4,7 @@
 // company's billing software (assumption 03-5).
 
 import { isValidPhone, toE164 } from "@/core/phone/phone";
+import { isoToZoned, zonedToIso } from "@/core/regional/days";
 
 export const VOUCHER_ERRORS = [
   "not_signed_in",
@@ -129,44 +130,19 @@ export function parseMobiles(v: unknown, countryCode = "+91"): string[] | null {
   return [...new Set(parts as string[])];
 }
 
-/** The wall-clock parts of a moment in a time zone. */
-function wallParts(ms: number, timeZone: string): number[] {
-  const f = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
-  return [p.year, p.month, p.day, p.hour, p.minute, p.second].map((x) => Number(x ?? 0));
-}
-
 /**
  * A date and time as typed on the screen ("2026-12-05T17:00"), read in the company's time zone, as
  * an ISO moment. Null when not valid.
  */
 export function localToIso(local: unknown, timeZone: string): string | null {
-  if (typeof local !== "string") return null;
-  const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})$/.exec(local.trim());
-  if (!m) return null;
-  const [y = 0, mo = 0, d = 0, h = 0, mi = 0] = m.slice(1).map(Number);
-  const guess = Date.UTC(y, mo - 1, d, h, mi);
-  if (Number.isNaN(guess)) return null;
+  const text = typeof local === "string" ? local.trim() : "";
+  // "30 February" is refused, not turned into 2 March.
+  const read = new Date(`${text}:00.000Z`);
+  if (Number.isNaN(read.getTime()) || read.toISOString().slice(0, 16) !== text) return null;
   try {
-    const w = wallParts(guess, timeZone);
-    const [wy = 0, wmo = 0, wd = 0, wh = 0, wmi = 0, ws = 0] = w;
-    const asUtc = Date.UTC(wy, wmo - 1, wd, wh, wmi, ws);
-    const ms = guess - (asUtc - guess);
-    const back = wallParts(ms, timeZone);
-    if (back[0] !== y || back[1] !== mo || back[2] !== d || back[3] !== h || back[4] !== mi)
-      return null;
-    return new Date(ms).toISOString();
+    return zonedToIso(text, timeZone);
   } catch {
-    return null;
+    return null; // a time zone nobody knows
   }
 }
 
@@ -175,9 +151,7 @@ export function isoToLocal(iso: string | null | undefined, timeZone: string): st
   if (!iso) return "";
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return "";
-  const [y = 0, mo = 0, d = 0, h = 0, mi = 0] = wallParts(ms, timeZone);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${y}-${p(mo)}-${p(d)}T${p(h)}:${p(mi)}`;
+  return isoToZoned(iso, timeZone);
 }
 
 /** A voucher as the managers' list returns it. */
@@ -236,14 +210,16 @@ export interface OfferedVoucher {
 export interface VouchersForJob {
   is_open: boolean;
   is_vip: boolean;
-  delivery_fee: number;
+  /** Empty where amounts are switched off for the reader at this location. */
+  delivery_fee: number | null;
   points_block: boolean;
   use: {
     id: string;
     voucher_id: string;
     name: string;
     kind: VoucherKind;
-    discount: number;
+    /** Empty where amounts are switched off for the reader at this location. */
+    discount: number | null;
     created_at: string;
     by: string | null;
     is_coupon: boolean;

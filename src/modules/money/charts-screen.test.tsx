@@ -124,7 +124,6 @@ describe("money overview pictures", () => {
       <CashOverviewScreen
         initial={overview}
         currency="INR"
-        timeZone="Asia/Kolkata"
         charts={charts}
         customerPlural="Patients"
         actions={{ load, reverse: vi.fn(), charts: reload }}
@@ -147,7 +146,6 @@ describe("money overview pictures", () => {
       <CashOverviewScreen
         initial={overview}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={{ load: vi.fn(), reverse: vi.fn() }}
       />,
     );

@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Button, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
+import { can } from "@/core/auth/access";
+import { requireSetting } from "@/modules/settings/server/frame";
+import { getFormats } from "@/core/regional/server";
 import {
   EXPORT_MAX_ROWS,
   LOG_MODULES,
@@ -10,12 +12,7 @@ import {
   labelOr,
   parseActivityFilters,
 } from "@/modules/access/activity-model";
-import {
-  loadActivityPage,
-  loadBranches,
-  loadStaffNames,
-  loadTenantBasics,
-} from "@/modules/access/server/admin-data";
+import { loadActivityPage, loadBranches, loadStaffNames } from "@/modules/access/server/admin-data";
 import { ActivityList } from "@/modules/access/ui/admin/ActivityList";
 import "@/modules/access/ui/admin/admin.css";
 
@@ -55,12 +52,11 @@ export default async function ActivityPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const me = await requireStaff("access.view_activity_log");
+  const me = await requireSetting("access.view_activity_log", "/activity");
   const q = parseActivityFilters(await searchParams);
-  const [rows, names, basics, branches] = await Promise.all([
+  const [rows, names, branches] = await Promise.all([
     loadActivityPage(q, PAGE),
     loadStaffNames(),
-    loadTenantBasics(me.tenantId),
     loadBranches(),
   ]);
   const nameOf = new Map(names.map((n) => [n.id, n.name]));
@@ -182,7 +178,12 @@ export default async function ActivityPage({
         </div>
       </form>
       {q.recordId ? <p className="adm-note">{t("access.admin.activity.oneRecord")}</p> : null}
-      <ActivityList rows={rows} nameOf={nameOf} branchOf={branchOf} timeZone={basics.timeZone} />
+      <ActivityList
+        rows={rows}
+        nameOf={nameOf}
+        branchOf={branchOf}
+        formats={await getFormats(me.tenantId)}
+      />
       {nextHref ? (
         <Link className="adm-link-button adm-link-button--secondary" href={nextHref}>
           {t("access.admin.activity.older")}

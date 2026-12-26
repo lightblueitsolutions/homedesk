@@ -5,7 +5,13 @@
     "turnAllOn": "Turn all on",
     "turnAllOff": "Turn all off",
     "selectAll": "Select all",
-    "selectRow": "Select row"
+    "selectRow": "Select row",
+    "some": "Some"
+  },
+  "time": {
+    "days": "{n} d",
+    "hours": "{n} h",
+    "minutes": "{n} min"
   },
   "table": {
     "empty": "Nothing here yet."

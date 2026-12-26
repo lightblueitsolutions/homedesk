@@ -7,13 +7,7 @@ import { AnnouncementCard } from "./AnnouncementList";
 import "./announcements.css";
 
 /** Announcements shown at the top of every screen until read (at most three; the rest are on the list). */
-export async function AnnouncementBanner({
-  timeZone,
-  listPath,
-}: {
-  timeZone: string;
-  listPath: string;
-}) {
+export async function AnnouncementBanner({ listPath }: { listPath: string }) {
   const db = await userClient();
   const waiting = bannerItems(await loadMine(db));
   if (waiting.length === 0) return null;
@@ -21,7 +15,7 @@ export async function AnnouncementBanner({
   return (
     <section className="ann-banner" aria-label={t("announcements.banner")}>
       {shown.map((a) => (
-        <AnnouncementCard key={a.id} item={a} timeZone={timeZone} compact />
+        <AnnouncementCard key={a.id} item={a} compact />
       ))}
       {waiting.length > shown.length ? (
         <p className="ann-more">

@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Badge, Button, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatMoney } from "@/modules/money/model";
 import {
   describeVoucher,
   parseAmount,
@@ -15,6 +14,7 @@ import {
 } from "../model";
 import { VoucherErrors, newKey } from "./Feedback";
 import "./vouchers.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface VoucherJobActions {
   apply: (input: unknown) => Promise<VoucherResult<{ discount: number; name?: string }>>;
@@ -53,7 +53,9 @@ function OnJob({
   return (
     <div className="vch-form">
       <p className="vch-muted">{t("vouchers.job.on", { name: data.name })}</p>
-      <p className="vch-give">{t("vouchers.job.give", { amount: money(data.discount) })}</p>
+      {data.discount === null ? null : (
+        <p className="vch-give">{t("vouchers.job.give", { amount: money(data.discount) })}</p>
+      )}
       {data.by ? <p className="vch-muted">{t("vouchers.job.by", { name: data.by })}</p> : null}
       {remove && data.may_remove ? (
         open ? (
@@ -106,8 +108,9 @@ export function VoucherJobCard({
   currency: string;
   actions: VoucherJobActions;
 }) {
+  const formats = useFormats();
   const router = useRouter();
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
   const auto = data.vouchers.find((v) => v.is_automatic);
   const [pick, setPick] = useState(auto?.id ?? "");
   const [code, setCode] = useState("");

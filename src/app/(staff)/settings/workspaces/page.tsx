@@ -1,9 +1,9 @@
-import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { WorkspacesScreen } from "@/modules/settings/components/WorkspacesScreen";
 
 export default async function Page() {
-  const me = await requireStaff("access.manage_settings");
+  const me = await requireScreen("workspaces", "/settings/workspaces");
   // Only someone who sees every branch can be told that a workspace is on at none of them.
   const seesAll = me.isOwner || Boolean(me.permissions["access.all_branches"]);
   const on = seesAll

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { loadWalletPage } from "@/modules/memberships/server/data";
 import { WalletView } from "@/modules/memberships/ui/WalletView";
+import { linkFormats } from "@/core/regional/server";
 
 export const metadata: Metadata = {
   title: `${t("memberships.wallet.title")} · ${t("shell.product.name")}`,
@@ -14,5 +15,6 @@ export const metadata: Metadata = {
  */
 export default async function WalletSharePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  return <WalletView page={await loadWalletPage(code)} />;
+  const [page, formats] = await Promise.all([loadWalletPage(code), linkFormats("wallet", code)]);
+  return <WalletView page={page} formats={formats} />;
 }

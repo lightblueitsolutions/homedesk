@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, Icon, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatMoney } from "@/modules/money/model";
-import { monthLabel, shiftMonth, type Mine } from "../model";
+import { shiftMonth, type Mine } from "../model";
 import { LineRow, TotalsGrid } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * My earnings (Phase 1 section 10.1): every staff member's own incentive lines of a month and the
@@ -26,6 +26,7 @@ export function MyEarningsScreen({
   /** The incentive calculator, when the company has it switched on. */
   calculatorHref?: string;
 }) {
+  const formats = useFormats();
   const [mine, setMine] = useState(initial);
   const [m, setM] = useState(month);
   const [busy, setBusy] = useState(false);
@@ -55,14 +56,14 @@ export function MyEarningsScreen({
           ) : null}
           <div className="earn-unpaid">
             <span>{t("earnings.mine.unpaid")}</span>
-            <span>{formatMoney(mine.unpaid_total, currency)}</span>
+            <span>{formats.money(mine.unpaid_total, currency)}</span>
           </div>
           <div className="earn-month">
             <Button variant="secondary" onClick={() => void go(shiftMonth(m, -1))}>
               {t("earnings.common.previousMonth")}
             </Button>
             <span className="earn-month__label" aria-live="polite">
-              {monthLabel(m)}
+              {formats.month(m)}
             </span>
             <Button
               variant="secondary"

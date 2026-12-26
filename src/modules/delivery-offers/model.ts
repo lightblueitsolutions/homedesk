@@ -154,9 +154,3 @@ export function isUuid(v: unknown): v is string {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
   );
 }
-
-/** Whole minutes as "35 min" or "2 h 5 min". */
-export function lateText(minutes: number): { h: number; m: number } {
-  const n = Math.max(0, Math.round(minutes));
-  return { h: Math.floor(n / 60), m: n % 60 };
-}

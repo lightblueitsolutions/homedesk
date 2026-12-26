@@ -38,7 +38,9 @@ export async function uploadDirect<E extends string>(
   abandon: WithKey<(attachmentId: string) => Promise<unknown>>,
   meta: FileMeta,
   file: File,
-): Promise<{ ok: true; data: undefined } | { ok: false; errors: (E | "failed")[] }> {
+): Promise<
+  { ok: true; data: undefined; attachmentId: string } | { ok: false; errors: (E | "failed")[] }
+> {
   // One key for this file's record (a repeat of the tap records it once), another for the undo.
   const ticket = await keyed(prepare)(meta);
   if (!ticket.ok) return ticket;
@@ -62,7 +64,7 @@ export async function uploadDirect<E extends string>(
     await keyed(abandon)(ticket.data.attachmentId).catch(() => undefined);
     return { ok: false, errors: ["failed"] };
   }
-  return { ok: true, data: undefined };
+  return { ok: true, data: undefined, attachmentId: ticket.data.attachmentId };
 }
 
 /** Same as uploadDirect, reading the job, purpose and file from a form. */
@@ -82,4 +84,59 @@ export function uploadForm<E extends string>(
     metaOf(jobId, file, typeof purpose === "string" ? purpose : undefined),
     file,
   );
+}
+
+/** What an order photo may be; the server and the storage check the same again. */
+export const ORDER_PHOTO_MB = 5;
+export const ORDER_PHOTO_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+];
+
+/**
+ * A company's own photo detail (DL-5409): the photo joins the order's photos, then fills the detail.
+ * When the detail is refused, the photo is taken off again, so a try never uses up a place. After an
+ * answer that got lost it stays: the detail may have been saved.
+ */
+export async function savePhotoDetail<E extends string>(
+  actions: {
+    prepareUpload: WithKey<(meta: FileMeta) => Promise<TicketResult<E>>>;
+    abandonUpload: WithKey<(attachmentId: string) => Promise<unknown>>;
+    setValue: WithKey<
+      (input: {
+        jobId: string;
+        fieldId: string;
+        value: string;
+        reason: null;
+      }) => Promise<{ ok: true; data: unknown } | { ok: false; errors: E[] }>
+    >;
+  },
+  jobId: string,
+  fieldId: string,
+  file: File,
+): Promise<
+  | { ok: true; data: unknown }
+  | { ok: false; errors: (E | "failed" | "file_too_big" | "photo_type_invalid")[] }
+> {
+  if (file.size > ORDER_PHOTO_MB * 1024 * 1024) return { ok: false, errors: ["file_too_big"] };
+  if (!ORDER_PHOTO_TYPES.includes(file.type)) return { ok: false, errors: ["photo_type_invalid"] };
+  const sent = await uploadDirect(
+    actions.prepareUpload,
+    actions.abandonUpload,
+    metaOf(jobId, file, "job_photo"),
+    file,
+  );
+  if (!sent.ok) return sent;
+  const saved = await keyed(actions.setValue)({
+    jobId,
+    fieldId,
+    value: sent.attachmentId,
+    reason: null,
+  });
+  if (!saved.ok && !(saved.errors as string[]).includes("failed"))
+    await keyed(actions.abandonUpload)(sent.attachmentId).catch(() => undefined);
+  return saved;
 }

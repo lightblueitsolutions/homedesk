@@ -42,6 +42,9 @@ describe("vouchers model", () => {
   it("reads dates in the company's time zone, both ways", () => {
     expect(localToIso("2026-12-05T17:00", "Asia/Kolkata")).toBe("2026-12-05T11:30:00.000Z");
     expect(isoToLocal("2026-12-05T11:30:00.000Z", "Asia/Kolkata")).toBe("2026-12-05T17:00");
+    // The evening before a clock change is a real time (audit review, 25 Dec 2026).
+    expect(localToIso("2026-10-03T23:59", "Australia/Sydney")).toBe("2026-10-03T13:59:00.000Z");
+    expect(localToIso("2026-09-26T23:59", "Pacific/Auckland")).toBe("2026-09-26T11:59:00.000Z");
     expect(localToIso("2026-02-30T10:00", "Asia/Kolkata")).toBeNull();
     expect(localToIso("tomorrow", "Asia/Kolkata")).toBeNull();
   });

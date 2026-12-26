@@ -281,6 +281,7 @@ export const ERROR_KEYS = [
   "pending_lead",
   "photo_limit",
   "photo_required",
+  "photo_type_invalid",
   "proof_needed",
   "purpose_invalid",
   "reason_required",
@@ -511,9 +512,12 @@ export const PENDING_URGENT_MINUTES = 10;
 
 /**
  * What the delivery slip says about money (Ibrahim: "already paid, or to collect with the
- * amount"). From the bill's totals: nothing entered yet, fully paid, or a balance to collect.
+ * amount"). From the bill's totals: nothing entered yet, fully paid, or a balance to collect. No
+ * bill at all: the amounts are switched off for whoever prints it, so the slip must not say that
+ * nothing was entered.
  */
 export type SlipPayment =
+  | { kind: "hidden" }
   | { kind: "not_entered" }
   | { kind: "paid"; total: number }
   | { kind: "collect"; total: number; paid: number; balance: number };
@@ -525,10 +529,11 @@ export function slipPayment(
     balance_due: number | string;
   } | null,
 ): SlipPayment {
-  const total = Number(totals?.grand_total ?? 0);
-  const paid = Number(totals?.paid ?? 0);
-  const balance = Number(totals?.balance_due ?? 0);
-  if (!totals || !(total > 0)) return { kind: "not_entered" };
+  if (!totals) return { kind: "hidden" };
+  const total = Number(totals.grand_total);
+  const paid = Number(totals.paid);
+  const balance = Number(totals.balance_due);
+  if (!(total > 0)) return { kind: "not_entered" };
   if (balance > 0) return { kind: "collect", total, paid, balance };
   return { kind: "paid", total };
 }

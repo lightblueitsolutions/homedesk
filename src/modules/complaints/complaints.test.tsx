@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
-const { nextStatuses, hoursProblems, hoursOf, escalationLevel, waitedText, complaintErrorKeys } =
+const { nextStatuses, hoursProblems, hoursOf, escalationLevel, complaintErrorKeys } =
   await import("./model");
 const { ComplaintSettingsScreen } = await import("./ui/ComplaintSettingsScreen");
 const { JobComplaintsPanel } = await import("./ui/JobComplaintsPanel");
@@ -31,13 +31,6 @@ describe("complaint rules", () => {
     expect(escalationLevel({ escalated_to_bm_at: null, escalated_to_ow_at: null })).toBeNull();
     expect(escalationLevel({ escalated_to_bm_at: "x", escalated_to_ow_at: null })).toBe("manager");
     expect(escalationLevel({ escalated_to_bm_at: "x", escalated_to_ow_at: "y" })).toBe("owner");
-  });
-
-  it("writes how long it has waited", () => {
-    const t0 = Date.parse("2026-11-30T00:00:00Z");
-    expect(waitedText("2026-11-29T23:30:00Z", t0)).toEqual({ key: "minutes", n: 30 });
-    expect(waitedText("2026-11-29T20:40:00Z", t0)).toEqual({ key: "hours", n: 3, m: 20 });
-    expect(waitedText("2026-11-26T20:00:00Z", t0)).toEqual({ key: "days", n: 3, m: 4 });
   });
 
   it("turns a database refusal into a known key", () => {
