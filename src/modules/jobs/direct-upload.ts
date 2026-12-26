@@ -8,7 +8,7 @@ import { keyed, type WithKey } from "@/core/idempotency/keyed";
 // storage grants it only when its rules allow this person to add that exact recorded file. The
 // browser then sends the file straight to storage with that ticket. No service key is ever used,
 // and the bucket still enforces its 5 MB limit and file types. If the upload fails, the record
-// is cleared away ("Upload did not finish").
+// is cleared away ("Upload not finished or not accepted").
 import { createClient } from "@supabase/supabase-js";
 
 export interface UploadTicket {
@@ -88,6 +88,8 @@ export function uploadForm<E extends string>(
 
 /** What an order photo may be; the server and the storage check the same again. */
 export const ORDER_PHOTO_MB = 5;
+/** How many photos of its own an order holds; the database counts the same. */
+export const ORDER_PHOTO_MAX = 5;
 export const ORDER_PHOTO_TYPES = [
   "image/jpeg",
   "image/png",

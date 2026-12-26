@@ -312,6 +312,92 @@ describe("a detail that holds a photo", () => {
     expect(prepareUpload).not.toHaveBeenCalled();
   });
 
+  it("can use a photo that is already on the order, also when no more fit", async () => {
+    const files = [1, 2, 3, 4, 5].map((n) => ({
+      id: id(70 + n),
+      purpose: "job_photo",
+      file_name: `m${n}.jpg`,
+      storage_path: `t/m${n}.jpg`,
+    }));
+    const setValue = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    const prepareUpload = vi.fn();
+    const fileLink = vi
+      .fn<(path: string) => Promise<string | null>>()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue("https://x.test/m");
+    show(
+      {
+        ...photo(null),
+        files: [...files, { ...files[0], id: id(80), purpose: "verification_photo" }] as never,
+      },
+      { actions: { ...actionsOf(), prepareUpload, setValue, fileLink } },
+    );
+    // The order is full: the detail's own box is the list, so "Needed first" opens something usable.
+    const list = screen.getByLabelText("Meter") as HTMLSelectElement;
+    expect(list.tagName).toBe("SELECT");
+    expect([...list.options].map((o) => o.text)).toEqual([
+      "Choose a photo",
+      "Photo 1, m1.jpg",
+      "Photo 2, m2.jpg",
+      "Photo 3, m3.jpg",
+      "Photo 4, m4.jpg",
+      "Photo 5, m5.jpg",
+    ]);
+    expect(list.closest(".jobs-field")!.textContent).toContain("has all 5 of its photos");
+    // Moving through the list saves nothing yet.
+    fireEvent.change(list, { target: { value: id(72) } });
+    fireEvent.change(list, { target: { value: id(73) } });
+    const save = () =>
+      act(async () => {
+        fireEvent.click(
+          within(list.closest(".jobs-field") as HTMLElement).getByRole("button", { name: "Save" }),
+        );
+      });
+    // The first try finds no picture behind the photo.
+    await save();
+    expect(setValue).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("could not be opened");
+    await save();
+    expect(fileLink).toHaveBeenCalledWith("t/m3.jpg");
+    expect(setValue).toHaveBeenCalledWith(
+      { jobId: id(1), fieldId: id(20), value: id(73), reason: null },
+      expect.any(String),
+    );
+    expect(prepareUpload).not.toHaveBeenCalled();
+  });
+
+  it("offers the photos beside the file box while there is room, and no list without photos", () => {
+    show(photo(id(77)));
+    expect((screen.getByLabelText("Meter") as HTMLInputElement).type).toBe("file");
+    expect(
+      (screen.getByLabelText("Meter: or use a photo of this order") as HTMLSelectElement).value,
+    ).toBe(id(77));
+    act(() => document.body.replaceChildren());
+    show(photo(null));
+    expect(screen.queryByLabelText("Meter: or use a photo of this order")).toBeNull();
+  });
+
+  it("forgets a choice in the list when a new photo is taken, so Save cannot put the old one back", async () => {
+    const other = {
+      id: id(72),
+      purpose: "job_photo",
+      file_name: "m2.jpg",
+      storage_path: "t/m2.jpg",
+    };
+    show({ ...photo(null), files: [other] as never });
+    const list = screen.getByLabelText("Meter: or use a photo of this order") as HTMLSelectElement;
+    fireEvent.change(list, { target: { value: id(72) } });
+    const box = list.closest(".jobs-fields") as HTMLElement;
+    expect(within(box).getByRole("button", { name: "Save" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Meter"), {
+        target: { files: [new File(["x"], "m.jpg", { type: "image/jpeg" })] },
+      });
+    });
+    expect(list.value).toBe("");
+    expect(within(box).queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
   it("opens the saved photo", async () => {
     const fileLink = vi.fn(async () => null);
     show(photo(id(77)), { actions: { ...actionsOf(), fileLink } });

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { t } from "@/core/i18n";
 import { Button, Field, Input, Select, Toggle } from "@/core/ui";
-import { ORDER_PHOTO_MB, ORDER_PHOTO_TYPES } from "../direct-upload";
+import { ORDER_PHOTO_MAX, ORDER_PHOTO_MB, ORDER_PHOTO_TYPES } from "../direct-upload";
 import { fieldBoxId, type SheetField } from "../model";
 
 /** Brings a detail's box into view and puts the cursor in it. */
@@ -43,6 +43,8 @@ export function CustomField({
   attention = false,
   onSave,
   onPhoto,
+  photos = [],
+  photosFull = false,
   onView,
 }: {
   field: SheetField;
@@ -53,6 +55,10 @@ export function CustomField({
   onSave: (value: string | number | boolean | null, reason: string | null) => Promise<boolean>;
   /** Sends a chosen photo and saves it as this detail. */
   onPhoto: (file: File) => Promise<boolean>;
+  /** The photos already on the order, numbered as the screen shows them: one can be this detail. */
+  photos?: { id: string; n: number; name?: string | null }[];
+  /** The order holds all the photos it can: no file box, only the list. */
+  photosFull?: boolean;
   /** Opens the saved photo; left out where the order's photos are listed on the same screen. */
   onView?: () => void;
 }) {
@@ -79,29 +85,74 @@ export function CustomField({
   const error = attention && empty ? t("jobs.sheet.fillThis") : undefined;
 
   if (field.type === "photo") {
+    // An order holds a set number of photos and none is taken off again: once it is full, the
+    // detail is filled from them, so a needed photo can never leave an order stuck.
     const allowed = t("jobs.sheet.photoHint", { mb: ORDER_PHOTO_MB });
+    const list = (boxId: string) => (
+      <Select
+        id={boxId}
+        value={photos.some((p) => p.id === value) ? value : ""}
+        disabled={disabled}
+        onChange={(e) => setValue(e.target.value || initial)}
+        options={[
+          { value: "", label: t("jobs.sheet.photoChoose") },
+          ...photos.map((p) => ({
+            value: p.id,
+            label: p.name
+              ? t("jobs.sheet.photoNamed", { n: p.n, name: p.name })
+              : t("jobs.sheet.photoNumber", { n: p.n }),
+          })),
+        ]}
+      />
+    );
+    const rule = photosFull ? t("jobs.sheet.photosFull", { n: ORDER_PHOTO_MAX }) : allowed;
+    if (photosFull && !photos.length && empty) {
+      return (
+        <div className="jobs-field" id={id} tabIndex={-1} role="group" aria-label={field.label}>
+          <strong>{field.label}</strong>
+          {hint ? <p className="jobs-muted">{hint}</p> : null}
+          <p className="jobs-muted">{t("jobs.sheet.photosUnusable", { n: ORDER_PHOTO_MAX })}</p>
+        </div>
+      );
+    }
     return (
       <div className="jobs-field">
-        <Field
-          label={field.label}
-          hint={hint ? `${hint} · ${allowed}` : allowed}
-          error={error}
-          id={id}
-        >
-          <input
-            id={id}
-            type="file"
-            accept={ORDER_PHOTO_TYPES.join(",")}
-            className="cust-file"
-            disabled={disabled}
-            onChange={(e) => {
-              const input = e.target;
-              const file = input.files?.[0];
-              // Emptied after each try, so the same photo can be chosen again after a refusal.
-              if (file) void onPhoto(file).finally(() => (input.value = ""));
-            }}
-          />
+        <Field label={field.label} hint={hint ? `${hint} · ${rule}` : rule} error={error} id={id}>
+          {photosFull ? (
+            list(id)
+          ) : (
+            <input
+              id={id}
+              type="file"
+              accept={ORDER_PHOTO_TYPES.join(",")}
+              className="cust-file"
+              disabled={disabled}
+              onChange={(e) => {
+                const input = e.target;
+                const file = input.files?.[0];
+                // A choice in the list that was not saved gives way to the new photo.
+                setValue(initial);
+                // Emptied after each try, so the same photo can be chosen again after a refusal.
+                if (file) void onPhoto(file).finally(() => (input.value = ""));
+              }}
+            />
+          )}
         </Field>
+        {!photosFull && photos.length ? (
+          <Field label={t("jobs.sheet.photoExisting", { label: field.label })} id={`${id}-list`}>
+            {list(`${id}-list`)}
+          </Field>
+        ) : null}
+        {value !== initial ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={disabled}
+            onClick={() => void onSave(value, null)}
+          >
+            {t("jobs.common.save")}
+          </Button>
+        ) : null}
         <p className="jobs-field__photo">
           <span>{t(empty ? "jobs.sheet.photoMissing" : "jobs.sheet.photoAdded")}</span>
           {!empty && onView ? (

@@ -80,7 +80,36 @@ test("a photo detail is filled at the desk, then replaced on the phone", async (
     expect(saved()).toContain("image/png");
     for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "order page");
   });
-  const first = saved();
+
+  await test.step("one of the photos of an order that has its five", async () => {
+    const files = page.locator(".jobs-upload");
+    for (let n = 2; n <= 5; n += 1) {
+      await files
+        .locator('input[type="file"]')
+        .setInputFiles({ ...png, name: `more${n}-${"long".repeat(30)}.png` });
+      await files.getByRole("button", { name: "Upload" }).click();
+      await expect(page.getByText(new RegExp(`^more${n}-`))).toBeVisible();
+    }
+    await page.reload();
+    const list = page.getByRole("combobox", { name: LABEL });
+    await untilLive(list);
+    await expect(box).toContainText("has all 5 of its photos");
+    await list.selectOption({ index: 3 });
+    await box.getByRole("button", { name: "Save" }).click();
+    await expect
+      .poll(() =>
+        sql(
+          `select a.file_name like 'more3-%' from public.job_custom_values v join public.attachments a on a.id = v.value_attachment_id where v.job_id = '${id}'`,
+        ),
+      )
+      .toBe("t");
+    for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "full order");
+    // Room again for the phone's own photo below.
+    sql(
+      `update public.attachments set deleted_at = now(), delete_reason = 'Test' where job_id = '${id}' and file_name like 'more%' and file_name not like 'more3-%'`,
+    );
+  });
+  const second = saved();
 
   await test.step("on the phone of the person it went out with", async () => {
     await page.getByRole("link", { name: "Dispatch", exact: true }).click();
@@ -101,7 +130,7 @@ test("a photo detail is filled at the desk, then replaced on the phone", async (
     // A file chosen before the page's code runs is lost.
     await untilLive(fp.getByLabel(LABEL, { exact: true }));
     await fp.getByLabel(LABEL, { exact: true }).setInputFiles(png);
-    await expect.poll(saved).not.toBe(first);
+    await expect.poll(saved).not.toBe(second);
     for (const width of [320, 360, 390]) await expectNoSidewaysScroll(fp, width, "field job");
     await field.close();
   });

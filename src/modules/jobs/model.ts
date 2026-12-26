@@ -284,6 +284,7 @@ export const ERROR_KEYS = [
   "path_invalid",
   "pending_lead",
   "photo_limit",
+  "photo_not_stored",
   "photo_required",
   "photo_type_invalid",
   "proof_needed",
