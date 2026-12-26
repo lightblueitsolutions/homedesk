@@ -153,7 +153,7 @@ export async function loadSavedAddresses(
 ): Promise<Array<{ id: string; text: string }>> {
   const r = await db
     .from("customer_addresses")
-    .select("id, address_text, pin_code, landmark, label_text")
+    .select("id, address_text, pin_code, landmark, label, label_text")
     .eq("customer_id", sheet.job.customer_id)
     .is("deleted_at", null)
     .is("erased_at", null)

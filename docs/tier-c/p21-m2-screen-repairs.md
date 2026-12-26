@@ -116,8 +116,8 @@ What changes
    that very moment can still refuse one of the two, who then tries
    again; that part follows after the roles change.
 8. Lists of saved addresses, here and in New entry, also show the
-   landmark and the name, so two doors at one address can be told
-   apart.
+   landmark and the name (Home, Work or your own word), so two doors
+   at one address can be told apart.
 
 What could go wrong
 - The address is changed while the driver is on the way. The driver's
@@ -134,9 +134,11 @@ What could go wrong
 - If the address was deleted before the number is added, the order has
   no address and no map link afterwards. The order page says so, and
   staff add it. A very old address without any postal code does not go
-  along either; there the order keeps its map link.
-- Typing the same address with another name, "Office" for "Home", keeps
-  the first name. Names are changed on the customer's page.
+  along either; there the order keeps its map link, and the address
+  that staff then type gets that link too.
+- Typing the same address again with "Work" instead of "Home" does
+  not change the name. That is done on the customer's page. A name in
+  your own words that differs is saved as another address.
 
 Recommendation: Approve.
 ```

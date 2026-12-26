@@ -1259,6 +1259,7 @@ try {
 
   // 30: the answer has the link and does not have the order yet when the desk changes the address, sets the
   // point or adds the number. Taking the order and then waiting for the link would end in a deadlock.
+  // The number is a known customer's, so the order's address and its open link go to that customer.
   const w4 = await walkIn(950301);
   const deskActions = {
     "changes the address": jobsDoor(manager, "update_job_request", {
@@ -1266,7 +1267,7 @@ try {
       patch: { new_address: { address_text: "30 Race Road", pin_code: "682020" } },
     }),
     "sets the point": `select public.locate_action('${manager}'::uuid, '198.51.100.9'::inet, 'set_point', '${JSON.stringify({ job_id: w4, source: "pin", latitude: 9.92, longitude: 76.22 })}'::jsonb) is not null;`,
-    "adds the number": jobsDoor(manager, "set_job_mobile", { job_id: w4, mobile: "9811100930" }),
+    "adds the number": jobsDoor(manager, "set_job_mobile", { job_id: w4, mobile: "9811100927" }),
   };
   await b.send("select set_config('role', 'service_role', false);");
   for (const [n30, [what, sql]] of Object.entries(deskActions).entries()) {

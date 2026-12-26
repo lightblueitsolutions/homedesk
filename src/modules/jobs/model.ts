@@ -2,6 +2,8 @@
 // the screens, the server actions and the unit tests all use the same rules.
 import { formatPhone, telHref as coreTelHref } from "@/core/phone";
 import { errorCodesFrom } from "@/core/errors/codes";
+import { t } from "@/core/i18n";
+import type { AddressLabel } from "@/modules/customers/types";
 
 export type StageTag =
   | "new"
@@ -610,5 +612,16 @@ export const addressChoice = (a: {
   address_text?: string | null;
   pin_code?: string | null;
   landmark?: string | null;
+  label?: AddressLabel | null;
   label_text?: string | null;
-}) => [a.address_text, a.pin_code, a.landmark, a.label_text].filter(Boolean).join(" · ");
+}) =>
+  [
+    a.address_text,
+    a.pin_code,
+    a.landmark,
+    a.label === "other" && a.label_text
+      ? a.label_text
+      : a.label && t(`customers.address.labels.${a.label}`),
+  ]
+    .filter(Boolean)
+    .join(" · ");

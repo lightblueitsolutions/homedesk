@@ -292,10 +292,22 @@ describe("stageMoves", () => {
 
 describe("a saved address in a list", () => {
   it("tells two doors at one address apart", () => {
-    const door = (landmark: string | null, label_text: string | null = null) =>
-      addressChoice({ address_text: "5 Hill Road", pin_code: "682001", landmark, label_text });
+    const door = (
+      landmark: string | null,
+      label: "home" | "work" | "other" | null = null,
+      label_text: string | null = null,
+    ) =>
+      addressChoice({
+        address_text: "5 Hill Road",
+        pin_code: "682001",
+        landmark,
+        label,
+        label_text,
+      });
     expect(door("Gate A")).toBe("5 Hill Road · 682001 · Gate A");
-    expect(door("Gate B", "Office")).toBe("5 Hill Road · 682001 · Gate B · Office");
+    expect(door("Gate B", "other", "Mother")).toBe("5 Hill Road · 682001 · Gate B · Mother");
+    expect(door(null, "home")).toBe("5 Hill Road · 682001 · Home");
+    expect(door(null, "work")).toBe("5 Hill Road · 682001 · Work");
     expect(door(null)).toBe("5 Hill Road · 682001");
   });
 });
