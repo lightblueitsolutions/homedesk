@@ -176,10 +176,12 @@ export function rateStateKey(state: string): string {
   return "messaging.rate.notFound";
 }
 
+const MONEY_FIGURES = ["amount", "received", "held", "difference"];
+
 /** The language key and values for a notification's text. */
 export function bellText(
   item: Pick<BellItem, "event_key" | "params">,
-  formats: Pick<Formats, "duration" | "money">,
+  formats: Pick<Formats, "duration" | "money" | "day">,
 ): {
   key: string;
   vars: Record<string, string>;
@@ -189,8 +191,10 @@ export function bellText(
     if (typeof v === "string" || typeof v === "number") vars[k] = String(v);
   }
   // Money events carry plain figures; each reader sees them as their company writes them.
-  if (item.event_key.startsWith("money.") && vars.amount !== undefined)
-    vars.amount = formats.money(vars.amount);
+  if (item.event_key.startsWith("money.")) {
+    for (const k of MONEY_FIGURES) if (vars[k] !== undefined) vars[k] = formats.money(vars[k]);
+    if (vars.day) vars.day = formats.day(vars.day);
+  }
   // "3 h 5 min", not "185 min".
   if (vars.minutes)
     vars.length = formats.duration(Number(vars.minutes), {

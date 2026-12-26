@@ -1,9 +1,9 @@
-# Tier C review cards: bills and tips (P22-M3)
+# Tier C review cards: bills, tips and the day-end close (P22-M3)
 
-Rules asked for by Ibrahim on 26 Dec 2026, in plain words in docs/bills-and-day-close.md. Decisions DL-5701 to DL-5709.
-Migration 20261230000100_m3_bills.sql. It adds tables
-and columns and rewrites functions; no existing row is changed or removed.
-Tests: 99_m3_bills (415), tests/acceptance/bills-and-close.spec.ts.
+Rules asked for by Ibrahim on 26 Dec 2026, in plain words in docs/bills-and-day-close.md. Decisions DL-5701 to DL-5726.
+Migrations 20261230000100_m3_bills.sql and 20261230000200_m3_day_close.sql. They add tables
+and columns and rewrite functions; no existing row is changed or removed.
+Tests: 99_m3_bills (416), 99_m3_day_close (72), tests/acceptance/bills-and-close.spec.ts.
 
 ```
 TC-P22M3-01  ·  Who enters the bill
@@ -75,6 +75,36 @@ How we guard against it
 
 Can it be undone?
 Yes. Lines already worked out keep their figure and history.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-04  ·  The day-end close
+Area: day close, cash handover, notifications (DL-5721 to DL-5726)
+
+What changes
+Seven groups are confirmed one by one, or marked with what differs. Unfinished
+orders are kept with the close. Everyone still holding company cash gets a
+notice with all they hold; it stays until the desk has the cash. Managers and the Owner get one
+line per close. They and those who may close get one alert if a day is not
+closed by the set time.
+
+What could go wrong
+- The day is closed on figures that changed a moment ago.
+- Someone confirms their own cash.
+- A tip is counted as a sale.
+How we guard against it
+- The figures seen are checked again in the same save; if one moved, the
+  close is refused.
+- Nobody can receive their own cash (tested).
+- One test proves that the order, cash pages, close and overview agree to
+  the rupee, with tips apart.
+
+Can it be undone?
+A closed day never changes; corrections belong to the next day. The new page
+can be replaced by the old one; the closes made stay.
 
 Recommendation
 Approve.

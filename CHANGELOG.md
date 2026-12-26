@@ -1,10 +1,11 @@
 # Change log
 
-## Bills and balance due (26 Dec 2026)
+## Bills, balance due and the day-end close (26 Dec 2026)
 
 - Product deliveries: the office enters the bill before the order leaves; without a bill or "No invoice" it stays. In service workspaces the person who did the work still enters it before completing (DL-5701, DL-5702).
 - A customer who pays less leaves a balance with a reason. The new page Money, Balance due lists it, with money to give back after a cancelled order (DL-5704 to DL-5706).
 - An advance can be taken while the request is entered (DL-5707).
+- The day-end close confirms seven groups, keeps the unfinished orders with it, tells everyone who still holds cash, and sends managers and the Owner one line. If a day is not closed by the set time they are told (DL-5721 to DL-5726).
 - A driver's pay that depends on the bill or the delivery fee follows a later change until it is approved (DL-5703).
 
 ## The Product Admin Console (26 Dec 2026)

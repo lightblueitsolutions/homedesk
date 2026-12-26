@@ -5,7 +5,7 @@ import { FieldCashScreen } from "./components/FieldCashScreen";
 import { ReceiveCashScreen } from "./components/ReceiveCashScreen";
 import { BalanceDueScreen } from "./components/BalanceDueScreen";
 import { DayCloseScreen } from "./components/DayCloseScreen";
-import type { BalanceDue, DayClosePreview, JobPanel, MyCash } from "./model";
+import type { BalanceDue, DayClosePreview, JobPanel, MoneyResult, MyCash } from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -398,6 +398,7 @@ describe("payment panel on the job sheet", () => {
 });
 
 const myCash = (over: Partial<MyCash> = {}): MyCash => ({
+  day_closed: [],
   cash_in_hand: 450,
   overdue: 0,
   oldest_collected_at: "2026-11-22T08:00:00Z",
@@ -432,6 +433,17 @@ describe("field cash in hand", () => {
     expect(screen.getByText(/go to the desk/i)).toBeTruthy();
     expect(screen.getByText("Recorded as collected by you by Desk One.")).toBeTruthy();
     expect(screen.queryByLabelText(/Type the code/)).toBeNull();
+  });
+
+  it("says what was still with the person when the day was closed (DL-5724)", () => {
+    render(
+      <FieldCashScreen
+        initial={myCash({ day_closed: [{ branch: "South", day: "2026-11-22", amount: 450 }] })}
+        currency="INR"
+        actions={{ refresh: vi.fn(async () => myCash()), confirm: vi.fn() }}
+      />,
+    );
+    expect(screen.getByText(/South closed 22 Nov 2026.*₹450\.00.*in total/)).toBeTruthy();
   });
 
   it("asks for the desk's code, one big action, and reports a wrong code", async () => {
@@ -522,6 +534,7 @@ describe("desk: receive cash", () => {
 });
 
 describe("day-end close", () => {
+  const job = (n: number, number: string) => ({ id: id(n), job_number: number });
   const preview: DayClosePreview = {
     branch_id: id(90),
     day: "2026-11-22",
@@ -529,58 +542,256 @@ describe("day-end close", () => {
     today: "2026-11-22",
     closed: null,
     checklist: {
-      in_progress: [{ id: id(1), job_number: "LS-000001" }],
-      out_with_staff: [
-        { id: id(1), job_number: "LS-000001", person_name: "Field One" },
-        { id: id(2), job_number: "PD-000007", person_name: "Field Two" },
-      ],
+      figures: "f1",
+      finished: [job(3, "PD-000003")],
+      unfinished: [{ ...job(1, "LS-000001"), stage: "On the way" }],
+      out_with_staff: [{ id: id(1), job_number: "LS-000001", person_name: "Field One" }],
       number_pending: [],
-      field_cash: [{ name: "Field Two", amount: 50 }],
-      driver_cash: [],
+      billed: { invoices: 900, delivery_fees: 50 },
+      received: [
+        { mode_id: id(30), name: "Cash", amount: 600 },
+        { mode_id: id(31), name: "UPI", amount: 300 },
+      ],
+      tips: 50,
+      handed_over: 400,
+      field_cash: [{ staff_id: id(6), name: "Field Two", amount: 50, overdue_amount: 20 }],
+      driver_cash: [
+        { driver_id: id(8), name: "Outside Driver", amount: 30, mobile: "+919000000001" },
+      ],
+      receivables: { count: 1, amount: 200 },
+      give_back: [{ ...job(4, "PD-000004"), amount: 150, other: 40 }],
       corrections: [],
       expected_desk_cash: 1000,
     },
     recent_closes: [],
   };
-
-  it("lists what is still open and asks for a reason only when the count differs", async () => {
-    const close = vi.fn(async () => ok(null));
+  const show = (
+    close = vi.fn(async (): Promise<MoneyResult<unknown>> => ok(null)),
+    load = vi.fn(async () => preview),
+    initial = preview,
+  ) => {
     render(
       <DayCloseScreen
         branches={[
           { id: id(90), name: "Main", can_receive: true, can_close: true, is_level2: true },
+          { id: id(91), name: "North", can_receive: true, can_close: true, is_level2: true },
         ]}
         initialBranchId={id(90)}
-        initial={preview}
+        initial={initial}
         currency="INR"
-        actions={{ load: vi.fn(async () => preview), close }}
+        actions={{ load, close }}
       />,
     );
-    // Sent out counts, not only started; each order is named with the person who has it (DL-5411).
-    expect(screen.getByText("Orders still out with staff: 2")).toBeTruthy();
+    return { close, load };
+  };
+  const confirm = (name: RegExp) => fireEvent.click(screen.getByRole("switch", { name }));
+  const confirmAll = () => screen.getAllByRole("switch").forEach((s) => fireEvent.click(s));
+  const button = () => screen.getByRole<HTMLButtonElement>("button", { name: /Close 22 Nov 2026/ });
+  const count = (value: string) =>
+    fireEvent.change(screen.getByLabelText(/Desk cash counted/), { target: { value } });
+
+  it("shows the day's groups with their figures and what is still open", () => {
+    show();
     expect(screen.getByRole("link", { name: "LS-000001" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "PD-000007" }).parentElement!.textContent).toBe(
-      "PD-000007 Field Two",
+    expect(screen.getByText("Not finished at day end: 1")).toBeTruthy();
+    expect(screen.getByText("₹900.00", { selector: ".money-line--strong *" })).toBeTruthy();
+    expect(screen.getByText(/Field Two · ₹50.00/)).toBeTruthy();
+    expect(screen.getByText(/₹20.00 overdue/)).toBeTruthy();
+    expect(screen.getByText(/Outside Driver · ₹30.00/)).toBeTruthy();
+    // An order that is out is named with the person who has it (DL-5411).
+    expect(screen.getByRole("link", { name: "LS-000001" }).parentElement!.textContent).toBe(
+      "LS-000001 Field One",
     );
-    const counted = screen.getByLabelText(/Desk cash counted/);
-    fireEvent.change(counted, { target: { value: "1000" } });
-    expect(screen.queryByLabelText(/Reason for the difference/)).toBeNull();
-    fireEvent.change(counted, { target: { value: "990" } });
-    expect(screen.getByText("-₹10.00")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(/Reason for the difference/), {
-      target: { value: "Coin short" },
+    expect(screen.getByText(/PD-000004 · ₹150.00/)).toBeTruthy();
+    expect(screen.getByText(/₹40.00 was not paid in money/)).toBeTruthy();
+    expect(screen.getAllByRole("switch")).toHaveLength(7);
+  });
+
+  it("closes only when every group is confirmed or has a reason", async () => {
+    const { close } = show();
+    count("1000");
+    expect(button().disabled).toBe(true);
+    confirmAll();
+    expect(button().disabled).toBe(false);
+    confirm(/Received/);
+    expect(button().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Received: something differs/ }));
+    expect(button().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/What differs in Received/), {
+      target: { value: "UPI list shows 200 less" },
     });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Close 22 Nov 2026/ }));
-    });
+    expect(button().disabled).toBe(false);
+    await act(async () => void fireEvent.click(button()));
     expect(close).toHaveBeenCalledWith(
       expect.objectContaining({
         branchId: id(90),
         day: "2026-11-22",
-        countedAmount: "990",
-        differenceReason: "Coin short",
+        countedAmount: "1000",
+        differenceReason: null,
+        figures: "f1",
+        groups: expect.objectContaining({
+          orders: { ok: true },
+          received: { ok: false, reason: "UPI list shows 200 less" },
+        }),
       }),
     );
+  });
+
+  it("asks for a reason only when the desk cash differs", async () => {
+    const { close } = show();
+    confirmAll();
+    count("1000");
+    expect(screen.queryByLabelText(/Reason for the difference/)).toBeNull();
+    count("990");
+    expect(screen.getByText("-₹10.00")).toBeTruthy();
+    expect(button().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Reason for the difference/), {
+      target: { value: "Coin short" },
+    });
+    await act(async () => void fireEvent.click(button()));
+    expect(close).toHaveBeenCalledWith(
+      expect.objectContaining({ countedAmount: "990", differenceReason: "Coin short" }),
+    );
+  });
+
+  it("shows the new figures and asks again when they changed while the page was open", async () => {
+    const newer = { ...preview, checklist: { ...preview.checklist, figures: "f2", tips: 85 } };
+    show(
+      vi.fn(async (): Promise<MoneyResult<unknown>> => ({
+        ok: false,
+        errors: ["figures_changed"],
+      })),
+      vi.fn(async () => newer),
+    );
+    confirmAll();
+    count("1000");
+    await act(async () => void fireEvent.click(button()));
+    expect(screen.getByRole("alert").textContent).toMatch(/changed while this page was open/);
+    expect(screen.getByText("₹85.00")).toBeTruthy();
+    expect(button().disabled).toBe(true);
+  });
+
+  it("shows the orders that were out on a day closed before the groups existed", () => {
+    show(undefined, undefined, {
+      ...preview,
+      closed: {
+        at: "2026-11-22T15:00:00Z",
+        by: "Cashier",
+        expected: 1000,
+        counted: 1000,
+        difference: 0,
+        reason: null,
+        groups: {},
+      },
+      checklist: { out_with_staff: [{ ...job(7, "PD-000007"), person_name: "Field Two" }] },
+    });
+    expect(screen.getByText("Orders still out with staff: 1")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "PD-000007" })).toBeTruthy();
+  });
+  it("shows a closed day with what was confirmed and nothing to press", () => {
+    show(undefined, undefined, {
+      ...preview,
+      closed: {
+        at: "2026-11-22T15:00:00Z",
+        by: "Cashier",
+        expected: 1000,
+        counted: 1000,
+        difference: 0,
+        reason: null,
+        groups: { received: { ok: false, reason: "UPI list shows 200 less" } },
+      },
+    });
+    expect(screen.getByText(/UPI list shows 200 less/)).toBeTruthy();
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
+  });
+
+  it("does not show made-up zeros for a day closed before these groups were kept", () => {
+    show(undefined, undefined, {
+      ...preview,
+      checklist: { number_pending: [], field_cash: [], driver_cash: [], corrections: [] },
+      closed: {
+        at: "2026-11-01T15:00:00Z",
+        by: "Cashier",
+        expected: 1000,
+        counted: 1000,
+        difference: 0,
+        reason: null,
+        groups: {},
+      },
+    });
+    expect(screen.getAllByText("Not kept for this day.")).toHaveLength(6);
+    expect(screen.queryByText("₹0.00", { selector: ".money-group *" })).toBeNull();
+    expect(screen.getByText("Nobody is holding cash")).toBeTruthy();
+  });
+
+  it("says which day is being closed as a heading, and what of the bills is on cancelled orders", () => {
+    show(undefined, undefined, {
+      ...preview,
+      checklist: {
+        ...preview.checklist,
+        billed: { invoices: 900, delivery_fees: 50, surcharges: 70, cancelled: 120 },
+      },
+    });
+    expect(screen.getByRole("heading", { name: "Closing 22 Nov 2026" })).toBeTruthy();
+    expect(screen.getByText("Urgent surcharges").parentElement?.textContent).toMatch(/70\.00/);
+    expect(screen.getByText(/on orders cancelled later/i).parentElement?.textContent).toMatch(
+      /120\.00/,
+    );
+  });
+
+  it("cannot close or confirm while another location is opening", async () => {
+    let finish: (value: DayClosePreview) => void = () => {};
+    const load = vi.fn(() => new Promise<DayClosePreview>((r) => (finish = r)));
+    const { close } = show(undefined, load as never);
+    confirmAll();
+    count("1000");
+    expect(button().disabled).toBe(false);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: id(91) } });
+    expect(button().disabled).toBe(true);
+    for (const s of screen.getAllByRole("switch"))
+      expect((s as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.submit(button().closest("form")!);
+    expect(close).not.toHaveBeenCalled();
+    await act(async () => finish({ ...preview, branch_id: id(91) }));
+    expect((screen.getAllByRole("switch")[0] as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("keeps the location that was open, and says so, when another could not be opened", async () => {
+    show(
+      undefined,
+      vi.fn(async () => null as never),
+    );
+    await act(
+      async () =>
+        void fireEvent.change(screen.getByRole("combobox"), { target: { value: id(91) } }),
+    );
+    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe(id(90));
+    expect(screen.getByRole("alert").textContent).toMatch(/did not work/i);
+    expect(screen.getAllByRole("switch")).toHaveLength(7);
+  });
+
+  it("shows the closed day when someone else closed it first", async () => {
+    const closed = {
+      ...preview,
+      closed: {
+        at: "2026-11-22T15:00:00Z",
+        by: "Another Cashier",
+        expected: 1000,
+        counted: 1000,
+        difference: 0,
+        reason: null,
+        groups: {},
+      },
+    };
+    show(
+      vi.fn(async (): Promise<MoneyResult<unknown>> => ({ ok: false, errors: ["day_closed"] })),
+      vi.fn(async () => closed),
+    );
+    confirmAll();
+    count("1000");
+    await act(async () => void fireEvent.click(button()));
+    expect(screen.getByText(/Another Cashier/)).toBeTruthy();
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
   });
 });
 

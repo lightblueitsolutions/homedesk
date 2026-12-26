@@ -357,6 +357,15 @@ language sql as $$
          app.money_open_date(j.tenant_id, j.branch_id), gen_random_uuid(), j.created_by
   from public.jobs j where j.id = p_job
 $$;
+-- What the day-close page sends besides the cash counted (DL-5722): every group of figures confirmed, and the
+-- mark of the figures shown. For tests whose subject is not the confirmation itself.
+create function pg_temp.close_confirmed(p_branch uuid, p_day date) returns jsonb
+language sql as $$
+  select jsonb_build_object(
+    'groups', (select jsonb_object_agg(g, '{"ok": true}'::jsonb) from unnest(app.money_day_groups()) g),
+    'figures', app.money_day_checklist(b.tenant_id, b.id, p_day) ->> 'figures')
+  from public.branches b where b.id = p_branch
+$$;
 -- Makes a job's money ready for Completed (Phase 1 section 7.6), as a given person: "No invoice for
 -- this job" when it has no invoice amount, then the bill's balance due as a final cash payment. For
 -- tests whose subject is the job rules, not the money.
@@ -423,7 +432,8 @@ begin
   perform pg_temp.money('close_day', jsonb_build_object('branch_id', 'd1b00000-0000-4000-8000-000000000002',
                                                          'business_date', (app.tenant_today('d1000000-0000-4000-8000-000000000000') - 1)::text,
                                                          'counted_amount', '0',
-                                                         'request_key', 'a0000000-0000-4000-8000-0000000000a7'));
+                                                         'request_key', 'a0000000-0000-4000-8000-0000000000a7')
+                                  || pg_temp.close_confirmed('d1b00000-0000-4000-8000-000000000002', app.tenant_today('d1000000-0000-4000-8000-000000000000') - 1));
   perform pg_temp.money('override_driver_limit', jsonb_build_object('job_id', v_ls,
                                                                      'external_driver_id', 'd1f10000-0000-4000-8000-000000000001',
                                                                      'reason', 'Fixture: only driver free'));
@@ -448,7 +458,8 @@ begin
   perform pg_temp.money('close_day', jsonb_build_object('branch_id', 'e2b00000-0000-4000-8000-000000000001',
                                                          'business_date', (app.tenant_today('e2000000-0000-4000-8000-000000000000') - 1)::text,
                                                          'counted_amount', '0',
-                                                         'request_key', 'b0000000-0000-4000-8000-0000000000b5'));
+                                                         'request_key', 'b0000000-0000-4000-8000-0000000000b5')
+                                  || pg_temp.close_confirmed('e2b00000-0000-4000-8000-000000000001', app.tenant_today('e2000000-0000-4000-8000-000000000000') - 1));
   perform pg_temp.money('override_driver_limit', jsonb_build_object('job_id', v_td,
                                                                      'external_driver_id', 'e2f10000-0000-4000-8000-000000000001',
                                                                      'reason', 'Fixture: only driver free'));

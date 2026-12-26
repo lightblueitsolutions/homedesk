@@ -339,8 +339,8 @@ select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from
           'driver_pay_job (driver_payouts), driver_pay_payouts (driver_payouts)', 'Staff pay off: only what an outside driver is paid, for whoever sends orders out');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'jobs' and area = 'jobs'),
           'activity_log_page (jobs), activity_log_page (trips), dashboard_day (jobs), driver_pay_payouts (jobs), earnings_lines (jobs), '
-          || 'money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs)',
-          'Jobs off: only the order number beside a payment, points or pay');
+          || 'money_day_close_preview (jobs), money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs)',
+          'Jobs off: only the order number beside a payment, points or pay, and on the day close (finished or not, DL-5721)');
 select is((select string_agg(who || ': ' || f || ' (' || src || ')', ', ' order by who, f, src) from shown
            where who = area and who in ('leads', 'field', 'messages', 'insights')),
           null, 'Leads, Field, Messages, Insights off: nothing');

@@ -7436,6 +7436,27 @@ Decision: Pay Later is followed order by order. Money that comes in, and a write
 Decided by: Ibrahim (approved on 26 Dec 2026, card cmsg_018iPxArNKZrka8CPzWioQG1ABjLQhvQsQQZrbvxYUvbvL, first line), after reviews of the same day. Before this the customer's whole balance was used, so one order's payment or write-off could clear another order's debt and be given back as well.
 Tier: C (money) · Card: TC-P22M3-06 · Affects: cancelling, payment corrections, refunds, points and prepaid give-back, Balance due · Supersedes: DL-704 and DL-705 on how much is taken off, nothing else
 
+## DL-5721 · 26 Dec 2026
+
+Question: How does a location close its day?
+Decision: One page with seven groups: orders, billed, received by payment mode, tips, handed over, cash still with each person, and customers who owe. Each is confirmed with its own switch, or marked "Something differs" with what differs. Orders not finished are listed and kept with the close. The figures the person looked at are sent along: if one changed meanwhile, the close is refused and the page shows the new figures. The answers and figures are kept with the close and never change. Billed is what was written that day: bills with their corrections, delivery fees and urgent surcharges, each on its own line. An order cancelled later takes nothing back from the day; what of the bills is on cancelled orders is shown beside it. Every money figure is checked again in the save, money to give back included; the lists of finished and unfinished orders are taken at the moment of closing. Tips are their own figure, never part of billed or received. A day closed before these groups existed says so instead of showing zeros.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-04 · Affects: Money, Day-end close · Supersedes: none
+
+## DL-5724 · 26 Dec 2026
+
+Question: Who is told when a day closes?
+Decision: Each staff member still holding company cash of that location gets one notice per location closed. The amount is all the cash they hold, said as "in total", because cash in hand is kept per person and not per location. The notice stays on their Cash in hand page until the desk has received that cash. External drivers have no sign-in, so the page lists them to be called. The location's manager and the Super Admins of the company get one line with the figures of the close; "received" there leaves out Pay Later, points and prepaid balance, because no money came in with them. Nobody can receive or confirm their own cash.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-04 · Affects: Money, Day-end close, Cash in hand, notifications · Supersedes: none
+
+## DL-5726 · 26 Dec 2026
+
+Question: What if a location is not closed?
+Decision: The location's manager, the Super Admins and everyone who may close that day are told once, at a time the company sets (Settings, Orders; 7:00 the next morning unless changed; only the Owner changes it). A day with nothing to close raises no alert; a day with only bills does. Closing by the clock (DL-2520) stays off.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-04 · Affects: notifications, Settings, Orders · Supersedes: none
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?

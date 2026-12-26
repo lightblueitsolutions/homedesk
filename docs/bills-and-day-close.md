@@ -1,4 +1,4 @@
-# Bills and tips: the rules in plain words
+# Bills, tips and the day-end close: the rules in plain words
 
 Decided by the product owner on 26 December 2026. Decision log: DL-5701 onward. The database enforces
 every rule here; the screens only make them easy to follow.
@@ -48,3 +48,20 @@ every rule here; the screens only make them easy to follow.
 - Pay that depends on the bill or the delivery fee is worked out again when either changes, as long as the line
   is still "Calculated" and nobody has typed another amount. The earlier figure stays in the line's history.
 - An approved or settled line never changes. A correction is a new line.
+
+## Closing the day
+
+- Anyone with "Close the day" at the location may close it.
+- One page shows: orders finished, orders not finished, billed, received by each payment mode, tips, handed over,
+  cash still with each person, and customers who still owe.
+- "Billed" is what was written that day: bills, delivery fees and urgent surcharges, each on its own line. An order
+  cancelled later takes nothing back from the day; the page only says how much of the bills is on such orders.
+- Each group is confirmed with its own switch. If a money figure changes while the page is open, the close is refused
+  and the page shows the new figures. The lists of orders are taken at the moment of closing.
+- A cash count that differs from the expected amount needs a reason.
+- After the close, each staff member still holding company cash gets one notice for that location, with all the
+  cash they hold in total, also what they took at another location. It stays on their Cash in hand page until the cash is received. External drivers have no sign-in, so they are on a list to call.
+- The location's manager and the Super Admins get one line about every close.
+- If a location is not closed by its set time, they and everyone who may close its day are told once.
+- Nobody can receive their own cash.
+- A closed day never changes. Money recorded later belongs to the next day.
