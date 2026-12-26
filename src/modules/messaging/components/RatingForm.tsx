@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { t } from "@/core/i18n";
+import { LegalLinks } from "@/modules/legal/LegalLinks";
 import { rateStateKey, starRows, type WorkspaceType } from "../model";
 
 type Row = "product" | "driver" | "service";
@@ -116,6 +117,7 @@ export function RatingForm({
       <button type="submit" className="msg-rate__submit" disabled={busy} aria-busy={busy}>
         {busy ? t("messaging.rate.sending") : t("messaging.rate.submit")}
       </button>
+      <LegalLinks forCustomer />
     </form>
   );
 }

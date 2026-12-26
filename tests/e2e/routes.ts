@@ -18,6 +18,8 @@ export const routes: RouteEntry[] = [
   { path: "/me", kind: "staff", as: "staff" },
   { path: "/field", kind: "field", as: "field" },
   { path: "/sign-in", kind: "both", as: "nobody" },
+  { path: "/privacy", kind: "both", as: "nobody" },
+  { path: "/terms", kind: "both", as: "nobody" },
   { path: "/sign-in?reason=idle", kind: "both", as: "nobody" },
   { path: "/sign-in/email-code", kind: "both", as: "nobody" },
   {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/core/i18n";
+import { LegalLinks } from "@/modules/legal/LegalLinks";
 import type { CaptureState, PageState } from "../model";
 import "./locate.css";
 
@@ -133,6 +134,7 @@ export function CapturePage({
             <h1 className="locate-page__title">{t("locate.page.title")}</h1>
             <p>{t("locate.page.why", { branch: branch ?? t("shell.product.name") })}</p>
             <p className="locate-muted">{t("locate.page.privacy")}</p>
+            <LegalLinks forCustomer />
             <button
               type="button"
               className="locate-page__share"
