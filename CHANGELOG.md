@@ -22,6 +22,10 @@
 
 - Where people may sign in with their mobile number, a number that already signs somebody in at another company cannot be given to a person. Before, it was accepted and then neither person could sign in with it (DL-5254).
 
+## A suspended company sees why (26 Dec 2026)
+
+- People of a company whose subscription is suspended can sign in and see one page: that it is suspended, since when, and until when their records are kept. The Super Admin also sees the plan and how to renew. Every other page stays closed. Before, they were signed out without a reason (DL-3360 to DL-3364).
+
 ## Your company's words on one page (26 Dec 2026)
 
 - Settings has a page "Terminology" with every word a company may rename: the word for a location and for the person in charge of one, for a customer and for the front desk, each with its default and a Reset button. The words left Organisation Profile; nothing about the words themselves changed (DL-3320, DL-3321).
