@@ -42,6 +42,7 @@ export const ADMIN_ERRORS = [
   "workspaces_required",
   "managers_invalid",
   "in_charge_invalid",
+  "in_charge_not_here",
   "branch_has_children",
   "last_branch",
   // Phase 4 section 6.4: the plan's number of branches (app.tg_p4_branch_limit).

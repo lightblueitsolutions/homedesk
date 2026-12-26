@@ -11,6 +11,8 @@ export interface Who {
   tenantId: string;
   isOwner: boolean;
   permissions: Record<string, string>;
+  /** The person's own locations; the row rules may also name others, for orders only (DL-5923). */
+  branchIds?: readonly string[];
 }
 
 export type Outcome = { status: number; body: Record<string, unknown> };
@@ -275,7 +277,11 @@ export async function handleCustomers(
         return out(200, { ok: true });
       }
       case "branches":
-        return out(200, { rows: await repo.branches() });
+        return out(200, {
+          rows: (await repo.branches()).filter(
+            (b) => !who.branchIds || who.branchIds.includes(b.id),
+          ),
+        });
       case "changeMobile":
         if (!allowed(who, "customers.change_mobile")) return out(403, { error: "forbidden" });
         if (!isId(body.id) || !text(body.mobile, 30) || !text(body.reason, 300)) return bad();

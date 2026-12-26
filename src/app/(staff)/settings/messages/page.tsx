@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 /** Rating requests, the Google review prompt, who sees ratings, and branch review links. */
 export default async function MessagingSettingsPage() {
   const me = await requireSetting("access.manage_settings", "/settings/messages");
-  const initial = await loadRatingSettings(await userClient(), me.tenantId);
+  const initial = await loadRatingSettings(await userClient(), me.tenantId, me.branchIds);
   return (
     <RatingSettingsScreen
       initial={initial}

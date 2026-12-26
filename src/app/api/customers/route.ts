@@ -32,7 +32,12 @@ export async function POST(request: Request) {
   // A change saves through the database's keyed doors with the screen's one-time key.
   const requestKey = needsRequestKey(b) && isRequestKey(b.requestKey) ? b.requestKey : null;
   const result = await handleCustomers(
-    { tenantId: access.tenantId, isOwner: access.isOwner, permissions: access.permissions },
+    {
+      tenantId: access.tenantId,
+      isOwner: access.isOwner,
+      permissions: access.permissions,
+      branchIds: access.branchIds,
+    },
     createSupabaseCustomersRepository(db, access.tenantId, undefined, requestKey),
     b,
   );

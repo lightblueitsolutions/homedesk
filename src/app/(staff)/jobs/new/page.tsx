@@ -37,7 +37,7 @@ export default async function NewEntryPage({
 }) {
   const me = await requireStaff("jobs.create_first_entry");
   const { w } = await searchParams;
-  const ctx = await loadContext(await userClient(), me.tenantId, me.branchIds);
+  const ctx = await loadContext(await userClient(), me.tenantId, me.jobBranchIds);
   if (!ctx.workspaces.length || !ctx.branches.length)
     return <p className="app-empty">{t("jobs.home.noWorkspaces")}</p>;
   const today = dayIn(ctx.settings.timeZone);

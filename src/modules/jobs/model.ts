@@ -306,6 +306,7 @@ export const ERROR_KEYS = [
   "not_in_verification",
   "not_number_pending",
   "not_pending",
+  "own_request",
   "not_signed_in",
   "outcome_invalid",
   "path_invalid",

@@ -21,6 +21,11 @@ export interface StaffAccess {
   idleMinutes: number;
   mayChangeOwnPassword: boolean;
   branchIds: string[];
+  /**
+   * The locations whose orders the person handles: their own, or every one when the company has one
+   * front desk for all of them (DL-5923). Only for orders; everything else uses `branchIds`.
+   */
+  jobBranchIds: string[];
   permissions: Record<string, Scope>;
   /** Whether the user menu shows AI Assistant: company switch On and the role allows it (§22.6). */
   aiMenu: boolean;
@@ -56,6 +61,7 @@ interface RawAccess {
   platform_role?: PlatformRole;
   may_change_own_password?: boolean;
   branch_ids?: string[];
+  job_branch_ids?: string[];
   permissions?: Record<string, Scope>;
   ai_menu?: boolean;
   words?: unknown;
@@ -96,6 +102,7 @@ export const getAccess = cache(async (): Promise<Access | null> => {
     idleMinutes: a.idle_minutes,
     mayChangeOwnPassword: Boolean(a.may_change_own_password),
     branchIds: a.branch_ids ?? [],
+    jobBranchIds: a.job_branch_ids ?? a.branch_ids ?? [],
     permissions: a.permissions ?? {},
     aiMenu: a.ai_menu === true,
     words,

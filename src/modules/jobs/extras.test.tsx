@@ -95,12 +95,12 @@ describe("the history of an order in plain words", () => {
         (k) => `payment_${k}`,
       ),
       ...["payment_pay_later_settlement", "payment_membership_sale"],
-      ...["pay_advance", "pay_on_delivery"],
+      ...["pay_advance", "pay_on_delivery", "short"],
     ])
       expect(line({ kind: "bill", what, amount: "1", name: "x" } as never)).not.toContain("jobs.");
     for (const purpose of [
       ...["job_photo", "verification_photo", "proof_of_delivery", "customer_photo"],
-      ...["order_upload", "checklist_photo"],
+      ...["order_upload", "checklist_photo", "invoice_photo"],
     ])
       for (const what of ["added", "removed", "restored"])
         expect(line({ kind: "file", what, purpose } as never)).not.toContain("jobs.");
@@ -132,6 +132,8 @@ describe("the extra charge line", () => {
     removable_files: [],
     history: null,
     is_customer_paying_delivery: paying,
+    may_decide_cancellation: false,
+    is_own_cancel_request: false,
   });
   it("shows for an outside driver only while the customer pays no delivery fee", () => {
     expect(showExtraCharge(true, extras(false))).toBe(true);

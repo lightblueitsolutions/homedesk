@@ -86,6 +86,11 @@ export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonl
     "is_field_payment_allowed",
     "is_advance_hold_dispatch",
     "pending_auto_cancel_at",
+    "proof_of_delivery",
+    "is_team_allowed",
+    "is_lead_worker_used",
+    "lead_worker_share_percent",
+    "team_split",
   ],
   workspace_stages: ["workspace_id", "name", "tag", "colour", "sort_order", "is_hidden"],
   workspace_custom_fields: [
@@ -133,6 +138,8 @@ export interface Who {
   tenantId: string;
   isOwner: boolean;
   permissions: Record<string, string>;
+  /** The person's own locations; the row rules may also name others, for orders only (DL-5923). */
+  branchIds?: readonly string[];
 }
 
 /** The part of the database client this handler uses (the real Supabase client fits). */
@@ -303,6 +310,8 @@ export async function handleSettings(
     const { data, error } = await q.order(table === "branches" ? "name" : "created_at");
     if (error) return failure(error);
     if (table === "workspaces") return out(200, { rows: await withJobFlag(db, data ?? []) });
+    if (table === "branches" && who.branchIds)
+      return out(200, { rows: (data ?? []).filter((r) => who.branchIds!.includes(String(r.id))) });
     return out(200, { rows: data ?? [] });
   }
 

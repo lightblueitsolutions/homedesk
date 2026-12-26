@@ -4,6 +4,13 @@
 
 - The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
 
+## Settings that did nothing now work, and four new ones (26 Dec 2026)
+
+- A workspace has settings for proof of delivery, several staff on one order, a lead worker with a share, and how a team shares its incentive. A change counts for orders finished after it (DL-5920, DL-5921).
+- The person in charge of a child location can approve cancellations and correct finished orders there, when their switches are on (DL-5922).
+- "One front desk for every location" opens the orders of every location to the front desk. Money, approvals and complaints stay with a person's own locations, and a location can be closed to a person (DL-5923, DL-5924).
+- A location's place on the map also comes from a short map link, or from its PIN code (DL-5925).
+
 ## A new entry holds everything the caller says (26 Dec 2026)
 
 - The workspace's own details, up to five photos and a free time slot can be given while the entry is written (DL-5918).
