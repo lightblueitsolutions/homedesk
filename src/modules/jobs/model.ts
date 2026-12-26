@@ -1,7 +1,9 @@
 // The jobs module's shared shapes and small pure helpers. No framework and no database here, so
 // the screens, the server actions and the unit tests all use the same rules.
-import { formatPhone, telHref as coreTelHref } from "@/core/phone";
+import { displayPhone, telHref as coreTelHref } from "@/core/phone";
 import { errorCodesFrom } from "@/core/errors/codes";
+import { t } from "@/core/i18n";
+import type { AddressLabel } from "@/modules/customers/types";
 
 export type StageTag =
   | "new"
@@ -178,6 +180,8 @@ export interface Sheet {
     person_id: string | null;
     location_kind: LocationKind;
     location_link: string | null;
+    /** Set also when this person may not see the address itself. */
+    address_id?: string | null;
     driver_staff_id: string | null;
     external_driver_id: string | null;
     transport_option_id: string | null;
@@ -289,6 +293,8 @@ export const ERROR_KEYS = [
   "source_invalid",
   "staff_invalid",
   "staff_required",
+  "slot_booked",
+  "request_changed",
   "stage_invalid",
   "team_not_allowed",
   "too_old",
@@ -309,6 +315,7 @@ export const ERROR_KEYS = [
   "field_payment_off",
   // Hold dispatch until the advance is paid (DL-5340).
   "advance_unpaid",
+  "bill_missing",
   "upload_off",
   "upload_limit",
   "upload_last_needed",
@@ -539,9 +546,13 @@ export function slipPayment(
   return { kind: "paid", total };
 }
 
-/** A mobile number written for reading aloud and dialling by hand: "98470 12345". */
+/**
+ * A mobile number written for reading aloud and dialling by hand: "98470 12345", or its last four
+ * digits when the company hides numbers on screen (standard 6.1 section 12.6). The tel: link
+ * (telHref) always keeps the full number.
+ */
 export function formatDialNumber(mobile: string): string {
-  return formatPhone(mobile);
+  return displayPhone(mobile);
 }
 
 /** The tel: link for a stored +country number (an older national value takes the company's code). */
@@ -605,3 +616,22 @@ export function boardView(board: Board, filters: BoardFilters, nowMs: number): B
     delayedCount: board.jobs.filter((j) => isDelayed(j, nowMs)).length,
   };
 }
+
+/** A saved address in a list to choose from. Two doors at one address differ only in their landmark or name. */
+export const addressChoice = (a: {
+  address_text?: string | null;
+  pin_code?: string | null;
+  landmark?: string | null;
+  label?: AddressLabel | null;
+  label_text?: string | null;
+}) =>
+  [
+    a.address_text,
+    a.pin_code,
+    a.landmark,
+    a.label === "other" && a.label_text
+      ? a.label_text
+      : a.label && t(`customers.address.labels.${a.label}`),
+  ]
+    .filter(Boolean)
+    .join(" · ");

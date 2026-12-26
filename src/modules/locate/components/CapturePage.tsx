@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/core/i18n";
+import { LegalLinks } from "@/modules/legal/LegalLinks";
 import type { CaptureState, PageState } from "../model";
 import "./locate.css";
 
@@ -133,6 +135,7 @@ export function CapturePage({
             <h1 className="locate-page__title">{t("locate.page.title")}</h1>
             <p>{t("locate.page.why", { branch: branch ?? t("shell.product.name") })}</p>
             <p className="locate-muted">{t("locate.page.privacy")}</p>
+            <LegalLinks forCustomer />
             <button
               type="button"
               className="locate-page__share"
@@ -192,8 +195,7 @@ export function CapturePage({
       </main>
 
       <footer className="locate-page__foot">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/homedesk-mark.svg" alt="" width={20} height={20} />
+        <Image src="/brand/homedesk-mark.svg" alt="" width={20} height={20} />
         <span>{t("locate.page.poweredBy")}</span>
       </footer>
     </div>

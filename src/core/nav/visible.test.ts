@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mayOpen } from "./visible";
+import { mayOpen, menuAccessOf } from "./visible";
 
 describe("menu items with more than one permission", () => {
   const item = {
@@ -15,5 +15,22 @@ describe("menu items with more than one permission", () => {
     expect(mayOpen(item, ["access.manage_staff"])).toBe(true);
     expect(mayOpen(item, ["jobs.view"])).toBe(false);
     expect(mayOpen(item, "all")).toBe(true);
+  });
+});
+
+describe("menu items for those who hold a permission in full", () => {
+  const item = {
+    id: "x",
+    labelKey: "x",
+    href: "/x",
+    icon: "grid",
+    fullPermission: "money.record_payment",
+    alsoPermissions: ["money.view_all_cash"],
+  };
+  it("stay hidden from a person who holds it for their own orders only", () => {
+    expect(mayOpen(item, menuAccessOf(false, { "money.record_payment": "own" }))).toBe(false);
+    expect(mayOpen(item, menuAccessOf(false, { "money.record_payment": "full" }))).toBe(true);
+    expect(mayOpen(item, menuAccessOf(false, { "money.view_all_cash": "full" }))).toBe(true);
+    expect(mayOpen(item, menuAccessOf(true, {}))).toBe(true);
   });
 });

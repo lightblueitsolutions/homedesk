@@ -48,7 +48,10 @@ describe("the authenticator key is kept encrypted", () => {
     expect(sealed).not.toContain("JBSWY3DPEHPK3PXP");
     expect(unseal(sealed, "server-key-one")).toBe("JBSWY3DPEHPK3PXP");
     expect(unseal(sealed, "server-key-two")).toBeNull();
-    expect(unseal(sealed.slice(0, -2) + "AA", "server-key-one")).toBeNull();
+    // One character is changed to another one: a fixed ending is now and then the one already there.
+    const [v, iv, body] = sealed.split(".") as [string, string, string];
+    const changed = `${v}.${iv}.${body[0] === "A" ? "B" : "A"}${body.slice(1)}`;
+    expect(unseal(changed, "server-key-one")).toBeNull();
   });
   it("set-up gives a QR code and a typed key but no key without a server secret", () => {
     const old = { ...process.env };

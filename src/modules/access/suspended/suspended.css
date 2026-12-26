@@ -1,0 +1,35 @@
+/* The Super Admin's subscription block on the "Subscription suspended" page. */
+.suspended-sub {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.suspended-sub h2 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+.suspended-sub dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.suspended-sub dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.suspended-sub dt {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.suspended-sub dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}

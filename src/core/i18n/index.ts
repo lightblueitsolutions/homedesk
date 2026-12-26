@@ -1,7 +1,14 @@
 import { en } from "@/locales/en/index.generated";
 import { currentWords, wordVars } from "./words";
 
-export { NEUTRAL_WORDS, parseWords, wordVars, withWords, type CompanyWords } from "./words";
+export {
+  NEUTRAL_WORDS,
+  currentWords,
+  parseWords,
+  wordVars,
+  withWords,
+  type CompanyWords,
+} from "./words";
 
 type Vars = Record<string, string | number>;
 

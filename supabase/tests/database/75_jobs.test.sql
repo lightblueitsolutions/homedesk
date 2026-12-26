@@ -169,6 +169,7 @@ select is(pg_temp.try_as(:a_reception, format('select public.set_job_dispatch(%L
   jsonb_build_object('assigned_staff_id', :a_field1::text, 'transport_option_id',
     (select id from public.transport_options where tenant_id = :tenant_a and not needs_driver and not is_external order by sort_order limit 1)))),
   'ok', 'a receptionist sets the dispatch details');
+select pg_temp.with_bill(pg_temp.job('PD-000001'));
 select is(pg_temp.try_as(:a_reception, pg_temp.move('PD-000001', 'dispatched')), 'ok', 'then the job is dispatched');
 select is((select count(*) from public.notifications n where n.record_id = pg_temp.job('PD-000001')
            and n.event_key = 'jobs.job_assigned' and n.recipient_staff_id = :a_field1), 1::bigint,

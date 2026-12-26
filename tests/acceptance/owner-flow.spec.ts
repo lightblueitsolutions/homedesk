@@ -167,6 +167,17 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
     expect(Number(hist)).toBeGreaterThanOrEqual(3);
   });
 
+  await test.step("the desk types the bill from its billing software, before the order leaves (DL-5701)", async () => {
+    await page.goto(`/jobs/${jobId}`);
+    await untilLive(page.getByRole("button", { name: "Add invoice row" }));
+    await page.getByRole("button", { name: "Add invoice row" }).click();
+    const d = page.getByRole("dialog");
+    await d.getByRole("textbox", { name: "Invoice number" }).fill(`ACC-${mobile}`);
+    await d.getByRole("textbox", { name: "Amount" }).fill("250");
+    await d.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator("section.money-panel")).toContainText(/Balance due\s*₹250\.00/);
+  });
+
   await test.step("dispatch to a field person", async () => {
     await page.goto(`/jobs/${jobId}/dispatch`);
     await page
@@ -179,17 +190,6 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
         `select s.tag from public.jobs j join public.workspace_stages s on s.id = j.stage_id where j.id = '${jobId}'`,
       ),
     ).toBe("dispatched");
-  });
-
-  await test.step("the desk types the bill from its billing software", async () => {
-    await page.goto(`/jobs/${jobId}`);
-    await untilLive(page.getByRole("button", { name: "Add invoice row" }));
-    await page.getByRole("button", { name: "Add invoice row" }).click();
-    const d = page.getByRole("dialog");
-    await d.getByRole("textbox", { name: "Invoice number" }).fill(`ACC-${mobile}`);
-    await d.getByRole("textbox", { name: "Amount" }).fill("250");
-    await d.getByRole("button", { name: "Save" }).click();
-    await expect(page.locator("section.money-panel")).toContainText(/Balance due\s*₹250\.00/);
   });
 
   const field = await contextAs(browser, baseURL!, "demo.field1", phone);
@@ -241,6 +241,9 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
   await test.step("R7: at delivery the field person collects the balance and completes in one save", async () => {
     await fp.getByRole("button", { name: "Collect payment and complete" }).click();
     const d = fp.getByRole("dialog");
+    // The office's bill is shown to the field person, never asked again (DL-5701).
+    await expect(d.getByRole("list", { name: "Bill" })).toContainText(`ACC-${mobile}`);
+    await expect(d.getByRole("textbox", { name: "Invoice number" })).toHaveCount(0);
     await expect(d).toContainText("₹250.00");
     await d.getByRole("radio", { name: "Cash" }).click();
     await expect(d).toContainText("Full amount covered.");

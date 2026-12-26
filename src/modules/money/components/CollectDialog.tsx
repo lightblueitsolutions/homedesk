@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ActionButton, Button, Dialog, Icon, Input, Select } from "@/core/ui";
+import { useRouter } from "next/navigation";
+import { useMemo, useRef, useState } from "react";
+import { ActionButton, Button, Dialog, Icon, Input, Select, Toggle } from "@/core/ui";
 import { Field } from "@/modules/customers/components/Field";
 import { t } from "@/core/i18n";
 import {
   collectCheck,
+  liveBills,
   parseAmount,
   payLaterCheck,
   type CollectLine,
@@ -28,6 +30,8 @@ export interface CompleteAndCollectInput {
     payLaterOverrideReason: string | null;
   }>;
   proofNote: string | null;
+  /** The customer paid less than the bill (DL-5704): why. The rest stays due. */
+  shortReason: string | null;
   /** Who has the money: null means the person saving (review B2). */
   collectedByStaffId: string | null;
   collectedByDriverId: string | null;
@@ -39,11 +43,15 @@ export interface CompleteAndCollectInput {
 export type CompleteAndCollect = (input: CompleteAndCollectInput) => Promise<MoneyResult<unknown>>;
 
 const MAX_LINES = 6;
+/** Refusals that mean the page behind this window is out of date. */
+const OUT_OF_DATE = new Set(["due_changed", "invoice_exists", "invoice_missing", "bill_missing"]);
 
 /**
- * The last step of a job (DL-854 to DL-857): the invoice if it is still missing, the balance in one
- * or more of the company's payment modes, and Completed, in one save. Nothing is asked before this
- * step. Phone-first: one column, big buttons, the total and what is left always in view.
+ * The last step of a job (DL-854 to DL-857): the balance in one or more of the company's payment
+ * modes, and Completed, in one save. Whoever may enter the bill is asked for it here when it is
+ * still missing; everyone else sees the bill and cannot change it (DL-5701). When the customer pays
+ * less, the order is completed with a reason and the rest stays due (DL-5704). Phone-first: one
+ * column, big buttons, the total and what is left always in view.
  */
 export function CollectDialog({
   open,
@@ -65,6 +73,7 @@ export function CollectDialog({
   /** The person on the job leaves a delivery note here (the phone). */
   withNote?: boolean;
 }) {
+  const router = useRouter();
   const formats = useFormats();
   const money = (n: number | string) => formats.money(n, currency);
   // Points are used only through "Use points", with the customer's code (Phase 3, DL-931).
@@ -80,6 +89,8 @@ export function CollectDialog({
   );
   const [override, setOverride] = useState("");
   const [note, setNote] = useState("");
+  const [isShort, setIsShort] = useState(false);
+  const [shortReason, setShortReason] = useState("");
   const [requestKey] = useState(newKey);
   const { busy, errors, run } = useAction();
 
@@ -107,13 +118,17 @@ export function CollectDialog({
     return "me";
   });
 
-  const askInvoice = payment.needs_invoice;
+  const askInvoice = payment.needs_invoice && panel.can.bill;
+  const waitsForOffice = payment.needs_invoice && !panel.can.bill;
+  const bills = liveBills(panel);
   const check = collectCheck(balance, askInvoice ? invoiceAmount : null, lines);
   // A newly typed invoice changes what is due: keep a single line in step with it.
   const syncSingle = (amount: string) => {
     setInvoiceAmount(amount);
     const due = collectCheck(balance, amount, []).due;
-    if (lines.length <= 1 && due > 0) {
+    // The advance covers it: the one line made for the amount before is not needed.
+    if (due <= 0 && lines.length === 1) return setLines([]);
+    if (lines.length <= 1 && due > 0 && !isShort) {
       setLines([
         {
           key: lines[0]?.key ?? newKey(),
@@ -143,6 +158,18 @@ export function CollectDialog({
     ]);
   };
   const removeLine = (key: string) => setLines((ls) => ls.filter((l) => l.key !== key));
+  // The pressed button goes away with the line, so the keyboard moves on to the reason.
+  const body = useRef<HTMLDivElement>(null);
+  const nothingNow = () => {
+    setLines([]);
+    setIsShort(true);
+    requestAnimationFrame(() =>
+      body.current?.querySelector<HTMLElement>("[data-reason] input")?.focus(),
+    );
+  };
+  // Less than the bill: only while something is left, and never with a line that is not valid.
+  const canBeShort = check.left > 0 && !check.badLine;
+  const short = isShort && canBeShort;
 
   const payLaterMode = modes.find((m) => m.base_key === "pay_later")?.id ?? null;
   const payLaterLine = lines.find((l) => l.modeId === payLaterMode);
@@ -150,15 +177,21 @@ export function CollectDialog({
   const invoiceOk =
     !askInvoice || (invoiceNumber.trim() !== "" && Boolean(parseAmount(invoiceAmount)));
   const canSave =
+    !waitsForOffice &&
     invoiceOk &&
-    check.ok &&
+    (check.ok || (short && shortReason.trim() !== "")) &&
     payLaterState !== "over_limit" &&
     payLaterState !== "off" &&
     (payLaterState !== "override" || override.trim() !== "");
 
+  // Closing without a save shows the newest bill: the office may have entered it meanwhile.
+  const leave = () => {
+    onClose();
+    router.refresh();
+  };
   const save = async () => {
-    const done = await run(() =>
-      action({
+    const done = await run(async () => {
+      const r = await action({
         jobId: panel.job_id,
         invoiceNumber: askInvoice ? invoiceNumber.trim() : null,
         invoiceAmount: askInvoice ? invoiceAmount.trim() : null,
@@ -169,13 +202,16 @@ export function CollectDialog({
           payLaterOverrideReason:
             l.modeId === payLaterMode && override.trim() ? override.trim() : null,
         })),
+        shortReason: short ? shortReason.trim() : null,
         proofNote: withNote ? note.trim() || null : null,
         collectedByStaffId: lines.length && collector.startsWith("s:") ? collector.slice(2) : null,
         collectedByDriverId: lines.length && collector.startsWith("d:") ? collector.slice(2) : null,
         expectedBalance: String(payment.balance_due),
         requestKey,
-      }),
-    );
+      });
+      if (!r.ok && r.errors.some((e) => OUT_OF_DATE.has(e))) router.refresh();
+      return r;
+    });
     if (done !== null) {
       onDone?.();
       onClose();
@@ -188,10 +224,10 @@ export function CollectDialog({
     <Dialog
       open={open}
       title={title}
-      onClose={onClose}
+      onClose={leave}
       footer={
         <div className="money-collect__footer">
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
+          <Button variant="secondary" onClick={leave} disabled={busy}>
             {t("money.common.cancel")}
           </Button>
           <ActionButton
@@ -202,23 +238,49 @@ export function CollectDialog({
             onAction={() => save()}
             disabled={!canSave}
           >
-            {check.due > 0
-              ? t("money.collect.saveWithMoney", { amount: money(check.due) })
+            {check.due > 0 && (lines.length || !short)
+              ? t("money.collect.saveWithMoney", {
+                  amount: money(short ? check.entered : check.due),
+                })
               : t("money.collect.save")}
           </ActionButton>
         </div>
       }
     >
-      <div className="money-collect">
+      <div ref={body} className="money-collect">
         <div className="money-collect__due" aria-live="polite">
           <span className="money-collect__due-label">{t("money.collect.toCollect")}</span>
-          <span className="money-collect__due-value">{money(check.due)}</span>
+          <span className="money-collect__due-value">{money(Math.max(0, check.due))}</span>
           {Number(payment.paid) > 0 ? (
             <span className="money-muted">
               {t("money.collect.alreadyPaid", { amount: money(payment.paid) })}
             </span>
           ) : null}
+          {check.due < 0 && !waitsForOffice && (!askInvoice || invoiceOk) ? (
+            <span className="money-strong">
+              {t("money.collect.goesBack", { amount: money(-check.due) })}
+            </span>
+          ) : null}
         </div>
+
+        {waitsForOffice ? (
+          <p className="money-errors" role="alert">
+            {t("money.collect.waitsForOffice")}
+          </p>
+        ) : null}
+        {bills.length ? (
+          <ul className="money-list" aria-label={t("money.collect.billTitle")}>
+            {bills.map((b) => (
+              <li key={b.id} className="money-item">
+                <div className="money-item__main">
+                  <span className="money-muted">{t("money.collect.billTitle")}</span>
+                  <span className="money-strong">{b.number}</span>
+                  <span className="money-amount">{money(b.amount)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         {askInvoice ? (
           <fieldset className="money-collect__group">
@@ -300,7 +362,12 @@ export function CollectDialog({
             })}
             {lines.length < MAX_LINES && freeMode ? (
               <Button variant="secondary" icon={<Icon name="plus" size={16} />} onClick={addLine}>
-                {t("money.collect.addLine")}
+                {lines.length ? t("money.collect.addLine") : t("money.collect.addPayment")}
+              </Button>
+            ) : null}
+            {lines.length === 1 ? (
+              <Button variant="ghost" onClick={nothingNow}>
+                {t("money.collect.nothingNow")}
               </Button>
             ) : null}
             <div
@@ -313,7 +380,34 @@ export function CollectDialog({
                   ? t("money.collect.left", { amount: money(check.left) })
                   : t("money.collect.tooMuch", { amount: money(-check.left) })}
             </div>
-            {collectors.length > 1 ? (
+            {canBeShort ? (
+              <>
+                <Toggle
+                  checked={isShort}
+                  onChange={setIsShort}
+                  label={t("money.collect.paidLess")}
+                  hint={t("money.collect.paidLessHint")}
+                />
+                {isShort ? (
+                  <>
+                    <div data-reason>
+                      {" "}
+                      <Field label={t("money.common.reason")} required>
+                        <Input
+                          value={shortReason}
+                          maxLength={300}
+                          onChange={(e) => setShortReason(e.target.value)}
+                        />
+                      </Field>
+                    </div>
+                    <p className="money-muted">
+                      {t("money.collect.staysDue", { amount: money(check.left) })}
+                    </p>
+                  </>
+                ) : null}
+              </>
+            ) : null}
+            {collectors.length > 1 && lines.length ? (
               <Field
                 label={t("money.collect.whoHasMoney")}
                 hint={t("money.collect.whoHasMoneyHint")}

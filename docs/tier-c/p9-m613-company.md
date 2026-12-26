@@ -1,6 +1,6 @@
 # Tier C review card: company rules from standard 6.1 §2
 
-Decisions: DL-3341 to DL-3343, DL-5613. Migration: 20261229001000_company_first_location.sql. Tests: 17 database tests (99_std61_company), onboarding tests (99_p4_onboarding, 99_console_doors), unit tests for both onboarding forms and the setup gate, one browser test in the console.
+Decisions: DL-3341 to DL-3343, DL-5613. Migration: 20261230950000_company_first_location.sql. Tests: 17 database tests (99_std61_company), onboarding tests (99_p4_onboarding, 99_console_doors), unit tests for both onboarding forms and the setup gate, one browser test in the console.
 
 ```
 TC-P9M613-03  ·  New companies: 120-character names, first location when a company is created, set-up first

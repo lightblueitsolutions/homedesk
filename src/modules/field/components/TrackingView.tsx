@@ -1,7 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { t } from "@/core/i18n";
+import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
+import { isTimeFormat } from "@/core/regional/formats";
 import type { TrackingData } from "../model";
 import { LiveMap } from "./LiveMap";
 import { TechnicianCard } from "@/modules/field-extras/ui/TechnicianCard";
@@ -33,11 +36,13 @@ export function TrackingView({ code, initial }: { code: string; initial: Trackin
   }, [code, live]);
 
   const stale = data.point?.is_stale === true;
-  const updated = data.point?.recorded_at
-    ? new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(
-        new Date(data.point.recorded_at),
-      )
-    : null;
+  // The branch's clock, not the phone's: a customer abroad reads the same time as the desk (DL-5415).
+  const formats = bindFormats({
+    ...FALLBACK_REGIONAL,
+    ...(data.time_zone ? { timeZone: data.time_zone } : {}),
+    ...(isTimeFormat(data.time_format) ? { timeFormat: data.time_format } : {}),
+  });
+  const updated = data.point?.recorded_at ? formats.time(data.point.recorded_at) : null;
 
   return (
     <div className="track">
@@ -126,8 +131,7 @@ export function TrackingView({ code, initial }: { code: string; initial: Trackin
       </main>
 
       <footer className="track-foot">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/homedesk-mark.svg" alt="" width={20} height={20} />
+        <Image src="/brand/homedesk-mark.svg" alt="" width={20} height={20} />
         <span>{t("field.tracking.poweredBy")}</span>
       </footer>
     </div>

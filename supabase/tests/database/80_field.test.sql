@@ -279,9 +279,19 @@ insert into t select 'link1b', pg_temp.act_json(:a_reception, 'tracking_link', j
 
 insert into t select 'page1', pg_temp.page((select v from t where k = 'link1b'))::text;
 select is((select v::jsonb ->> 'state' from t where k = 'page1'), 'live', 'the started order shows the live map');
+-- DL-5415: the page prints its times on the branch's clock, whatever phone opens it.
+select is((select concat_ws(' ', v::jsonb ->> 'time_zone', v::jsonb ->> 'time_format') from t where k = 'page1'),
+  (select concat_ws(' ', time_zone, time_format) from public.tenant_settings where tenant_id = :tenant_a),
+  'the page gets the company''s time zone and clock');
+update public.branches set uses_own_format = true, override_time_zone = 'Asia/Dubai', override_time_format = '24h'
+where tenant_id = :tenant_a and id = (select branch_id from public.jobs where id = (select v from t where k = 'job1')::uuid);
+select is((select concat_ws(' ', x ->> 'time_zone', x ->> 'time_format') from pg_temp.page((select v from t where k = 'link1b')) x),
+  'Asia/Dubai 24h', 'a branch with its own time zone and clock sends its own');
+update public.branches set uses_own_format = false, override_time_zone = null, override_time_format = null
+where tenant_id = :tenant_a and id = (select branch_id from public.jobs where id = (select v from t where k = 'job1')::uuid);
 select is((select v::jsonb -> 'point' ->> 'latitude' from t where k = 'page1'), '9.955000', 'the page shows the driver''s latest point');
 select ok((select (array(select jsonb_object_keys(v::jsonb)) <@ array['state', 'branch', 'job_number', 'address', 'destination',
-                                                                       'point', 'others', 'driver'])
+                                                                       'point', 'others', 'driver', 'time_zone', 'time_format'])
            from t where k = 'page1'), 'the page carries only the allowed fields');
 select ok((select v not like '%9811100101%' and v not like '%Field Test%' from t where k = 'page1'),
   'the page never shows the customer''s name or number');

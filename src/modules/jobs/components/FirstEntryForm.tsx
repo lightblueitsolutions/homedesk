@@ -37,6 +37,7 @@ import {
   DEFER_REASONS,
   LOCATION_KINDS,
   ORDER_SOURCES,
+  addressChoice,
   type BranchOption,
   type DuplicateJob,
   type JobsErrorKey,
@@ -54,6 +55,8 @@ import { ErrorList } from "./ErrorList";
 import { ReferredByPicker } from "@/modules/referrals/components/ReferredByPicker";
 import type { ReferrerMatch } from "@/modules/referrals/model";
 import { PaymentChoice } from "@/modules/money/components/CollectDialog";
+import { AdvanceNow, advanceModes, advanceProblem } from "@/modules/money/components/AdvanceNow";
+import type { PanelMode } from "@/modules/money/model";
 
 export interface EntryPayload {
   branchId: string;
@@ -128,6 +131,17 @@ export function FirstEntryForm(props: {
   listPeople: (customerId: string) => Promise<Person[]>;
   /** Advance payment or Pay on delivery for the orders just saved (DL-852). */
   setPaymentChoices?: (input: { jobIds: string[]; isAdvance: boolean }) => Promise<{ ok: boolean }>;
+  /** Records an advance paid while the request is written down (DL-5707); left out for who may not. */
+  takeAdvance?: {
+    modes: PanelMode[];
+    record: (input: {
+      jobId: string;
+      kind: "advance";
+      modeId: string;
+      amount: string;
+      requestKey: string;
+    }) => Promise<{ ok: boolean }>;
+  };
   /** Closed weekdays and holidays per branch: a closed requested day warns, never blocks. */
   calendars?: BranchCalendar[];
   /** "Referred by" (Phase 3 section 7), given only while the company has referrals on. */
@@ -183,6 +197,7 @@ function EntryForm({
   submit,
   listPeople,
   setPaymentChoices,
+  takeAdvance,
   calendars,
   referral,
   setUrgent,
@@ -233,6 +248,12 @@ function EntryForm({
   }, [attempt]);
   /** How the customer pays: null follows the workspace default (DL-850). */
   const [advance, setAdvance] = useState<boolean | null>(null);
+  const advModes = advanceModes(takeAdvance?.modes ?? []);
+  const [advAmount, setAdvAmount] = useState("");
+  const [advMode, setAdvMode] = useState(
+    (advModes.find((m) => m.is_cash_like) ?? advModes[0])?.id ?? "",
+  );
+  const [advKey] = useState(() => crypto.randomUUID());
   const [people, setPeople] = useState<Person[]>([]);
   const [personChoice, setPersonChoice] = useState<string>(HOLDER);
   const [personName, setPersonName] = useState("");
@@ -294,6 +315,9 @@ function EntryForm({
     : undefined;
   const savedLink = chosenAddress?.map_link ?? null;
   const isLead = chosenWs.some((w) => w.isPendingLeadsOn);
+  // An advance is taken here only on an order: a request that is first confirmed has no bill yet.
+  const canTakeAdvance = isAdvance === true && advModes.length > 0 && !isLead;
+  const advProblem = canTakeAdvance && advanceProblem(advAmount);
   // A service at the branch needs no location; otherwise staff say how it came.
   const kind: LocationKind | null = needsAddress
     ? (locationKind ?? (savedLink ? "map_link" : null))
@@ -385,6 +409,21 @@ function EntryForm({
       }).catch(() => null);
       choiceSaved = Boolean(saved?.ok);
     }
+    // The advance goes on the first order: orders made together share one bill. If it is refused the
+    // orders stay, and the job sheet says it is not recorded (DL-5707).
+    let advanceSaved = true;
+    if (canTakeAdvance && advAmount.trim() && takeAdvance && r.data.jobs[0]) {
+      const saved = await takeAdvance
+        .record({
+          jobId: r.data.jobs[0].id,
+          kind: "advance",
+          modeId: advMode,
+          amount: advAmount,
+          requestKey: advKey,
+        })
+        .catch(() => null);
+      advanceSaved = Boolean(saved?.ok);
+    }
     // Urgent is one save for all the orders, right after them; if it is refused the job sheet says
     // so and it can be marked there (DL-1425).
     let urgentSaved = true;
@@ -424,6 +463,7 @@ function EntryForm({
       urgentSaved ? "" : "&urgent=not_saved",
       referralSaved ? "" : "&referral=not_saved",
       choiceSaved ? "" : "&payment=not_saved",
+      advanceSaved ? "" : "&advance=not_saved",
     ].join("");
     if (notSaved && first)
       router.push(`/jobs/${first.id}?created=${r.data.jobs.length}${notSaved}`);
@@ -443,6 +483,7 @@ function EntryForm({
       !kind ||
       linkProblem ||
       locateProblem ||
+      advProblem ||
       !needs.trim() ||
       !chosen.length
     ) {
@@ -604,6 +645,17 @@ function EntryForm({
             <div className="jobs-entry__payment">
               <PaymentChoice value={isAdvance} onChange={setAdvance} />
               {mixedDefaults ? <p className="money-muted">{t("money.timing.mixed")}</p> : null}
+              {canTakeAdvance ? (
+                <AdvanceNow
+                  modes={advModes}
+                  modeId={advMode}
+                  amount={advAmount}
+                  onMode={setAdvMode}
+                  onAmount={setAdvAmount}
+                />
+              ) : isAdvance === true && isLead && takeAdvance ? (
+                <p className="money-muted">{t("money.timing.advanceAfterLead")}</p>
+              ) : null}
             </div>
           ) : null}
           {setUrgent && chosenWs.length ? (
@@ -647,7 +699,7 @@ function EntryForm({
                 options={[
                   ...card.addresses.map((a) => ({
                     value: a.id,
-                    label: `${a.address_text}${a.pin_code ? ` · ${a.pin_code}` : ""}`,
+                    label: addressChoice(a),
                   })),
                   { value: "", label: t("jobs.entry.newAddress") },
                 ]}

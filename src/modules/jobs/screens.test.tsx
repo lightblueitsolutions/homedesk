@@ -4,6 +4,9 @@ import { WorkspaceHome } from "./components/WorkspaceHome";
 import { Toaster, toast } from "@/core/ui/toast";
 import { JobSettingsScreen } from "./components/JobSettingsScreen";
 import { AutoClosePanel } from "./components/AutoClosePanel";
+import { FALLBACK_REGIONAL } from "@/core/regional/bound";
+import { RegionalProvider } from "@/core/regional/RegionalProvider";
+import { DayCloseAlertPanel } from "./components/DayCloseAlertPanel";
 import { DuplicateWarning } from "./components/DuplicateWarning";
 import type { Board, BoardJob } from "./model";
 
@@ -358,6 +361,32 @@ describe("job rules", () => {
       expect.any(String),
     );
     expect(screen.getAllByText("Saved")).toHaveLength(2);
+  });
+});
+
+describe("alert when a day is not closed (DL-5726)", () => {
+  it("is saved by the Owner as a time of day", async () => {
+    const save = vi.fn(async () => ({ ok: true as const, data: { at: "09:30" } }));
+    render(<DayCloseAlertPanel at="07:00:00" canEdit save={save} />);
+    fireEvent.change(screen.getByDisplayValue("7:00 AM"), { target: { value: "9.30am" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save alert time" }));
+    });
+    expect(save).toHaveBeenCalledWith("9.30am");
+    expect(screen.getByDisplayValue("9:30 AM")).toBeTruthy();
+  });
+  it("shows the time on the company's own clock", () => {
+    render(
+      <RegionalProvider settings={{ ...FALLBACK_REGIONAL, timeFormat: "24h" }}>
+        <DayCloseAlertPanel at="19:30:00" canEdit save={vi.fn()} />
+      </RegionalProvider>,
+    );
+    expect(screen.getByDisplayValue("19:30")).toBeTruthy();
+  });
+  it("is read only for everyone else", () => {
+    render(<DayCloseAlertPanel at="07:00:00" canEdit={false} save={vi.fn()} />);
+    expect((screen.getByDisplayValue("7:00 AM") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save alert time" })).toBeNull();
   });
 });
 
