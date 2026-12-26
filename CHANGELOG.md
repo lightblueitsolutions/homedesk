@@ -1,5 +1,9 @@
 # Change log
 
+## Switching mobile sign-in on (26 Dec 2026)
+
+- A company can switch sign-in with a mobile number on only when each of its people has a number of their own that nobody uses for sign-in elsewhere. Until then the switch stays off and Sign-in Rules lists the company's own people who need another number (DL-5256).
+
 ## Bills, balance due and the day-end close (26 Dec 2026)
 
 - Product deliveries: the office enters the bill before the order leaves; without a bill or "No invoice" it stays. In service workspaces the person who did the work still enters it before completing (DL-5701, DL-5702).
