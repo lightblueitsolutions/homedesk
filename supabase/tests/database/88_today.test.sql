@@ -366,6 +366,7 @@ select is(pg_temp.numbers(pg_temp.sheet(:b_owner, :b_branch)), 'TD-910001,TD-910
 
 -- ======================================================================== out now: also what is on its way (DL-6413)
 -- PD-910001 leaves with the driver. The order that is being done comes first, then the one on its way.
+select pg_temp.money_settle(:a_manager, pg_temp.job('PD-910001'));
 update public.jobs set stage_id = pg_temp.stage(:ws_pd, 'dispatched'), stage_changed_at = now(), dispatched_at = now()
 where id = pg_temp.job('PD-910001');
 insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, created_by)

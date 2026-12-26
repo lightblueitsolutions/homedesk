@@ -199,7 +199,7 @@ test("R2: a company can add any number of its own stages, and the board shows th
   await expect(page.getByRole("region", { name: new RegExp(`^${name}`) })).toBeVisible();
   // Put it back: stages are never deleted, only hidden.
   await page.goto("/settings/stages");
-  await page.getByRole("switch", { name: `Select row: ${name}: Shown` }).click();
+  await page.getByRole("switch", { name: `${name}: Shown` }).click();
   await expect
     .poll(() => sql(`select is_hidden from public.workspace_stages where name = '${name}'`))
     .toBe("t");
