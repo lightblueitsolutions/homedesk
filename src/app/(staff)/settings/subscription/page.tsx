@@ -23,6 +23,7 @@ const MODULE_ORDER = [
   "messaging",
   "leads",
   "insights",
+  "ai_assistant",
   "appointments",
 ];
 

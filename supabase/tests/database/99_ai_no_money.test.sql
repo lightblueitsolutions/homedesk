@@ -106,7 +106,7 @@ $$;
 
 
 -- The Super Admin's own AI app: the person with every right.
-select is(pg_temp.browser(:a_owner, 'select public.set_ai_assistant_access(true)') ->> 'ok', 'true', 'the company allows AI apps');
+select is(pg_temp.browser(:a_owner, 'select public.set_my_ai_access(true)') ->> 'ok', 'true', 'the Super Admin switches their own AI access on');
 select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'ok', 'true', 'the Super Admin connects one');
 
 -- What an insert of an empty row is refused with: by the lock, or later by the table's own rules.

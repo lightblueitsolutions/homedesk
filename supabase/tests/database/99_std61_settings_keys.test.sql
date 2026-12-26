@@ -70,11 +70,10 @@ select is((select count(*)::int from public.role_permissions rp join public.role
   'no role but the Owner''s (which always holds everything) was given a Settings key: nobody gains anything');
 select ok(not has_function_privilege('anon', 'app.may_setting(text, text, boolean)', 'execute'),
   'signed-out visitors cannot ask');
--- §22 (main's 20261213100000): an AI app acts with the person's own permissions; the old per-key
--- AI filter is gone. The AI Assistant screen keeps its own two keys (not a settings.* key yet).
-select ok((select count(*) from public.permission_keys where key in ('ai_assistant.view', 'ai_assistant.manage')) = 2
-          and not exists (select 1 from public.permission_keys where key like 'settings.ai_assistant.%'),
-  'the AI Assistant screen is opened by its own §22 keys, not a Settings key');
+-- §22 (DL-3921): the AI Assistant screen is the Owner's alone and no key opens it.
+select ok(app.settings_legacy_key('ai_assistant') is null
+          and not exists (select 1 from public.permission_keys where key like '%ai\_assistant.%'),
+  'no key opens the AI Assistant screen: it is the Owner''s alone');
 
 -- ======================================================================== may_setting
 select is(pg_temp.as_user(:a_owner, $$select app.may_setting('stages', 'delete')$$), 'true', 'the Owner may use every screen');

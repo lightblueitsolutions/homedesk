@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { can } from "@/core/auth/access";
+import Link from "next/link";
 import { requireSetting } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
 import { AiActivityTable } from "@/modules/ai-assistant/components/AiActivityTable";
-import { AiSwitch, DisconnectButton } from "@/modules/ai-assistant/components/AiForms";
+import { DisconnectButton } from "@/modules/ai-assistant/components/AiForms";
 import { ConnectionsTable } from "@/modules/ai-assistant/components/ConnectionsTable";
 import { filterQuery, filtersFrom } from "@/modules/ai-assistant/lib/view";
 import { aiActivity, aiAssistantSettings } from "@/modules/ai-assistant/server/data";
@@ -19,15 +19,15 @@ export const metadata: Metadata = {
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
 /**
- * Rule Settings, General, AI Assistant (standard 6.1 §22.4): the company's switch (Off by
- * default), every connected AI app with View activity, Disconnect and Disconnect all, and AI
- * Activity for every person (§22.7), one person at a time with the User filter. Every change here
- * is audited by the database, which also checks who may see and change it.
+ * Rule Settings, General, AI Assistant (standard 6.1 §22), Super Admin only: every connected AI
+ * app with View activity, Disconnect and Disconnect all, and AI Activity for every person (§22.7),
+ * one person at a time with the User filter. There is no company switch: which roles may use an
+ * AI assistant is the one "AI assistant (MCP)" setting on each role in Role Master. Every change
+ * here is audited by the database, which also checks who may see and change it.
  */
 export default async function AiAssistantSettingsPage({ searchParams }: { searchParams: Params }) {
-  const me = await requireSetting("ai_assistant.view", "/settings/ai-assistant");
+  await requireSetting("ai_assistant.view", "/settings/ai-assistant");
   const filters = filtersFrom(await searchParams);
-  const manage = can(me, "ai_assistant.manage");
   const db = await userClient();
   const [settings, activity, { data: people }, { data: roles }] = await Promise.all([
     aiAssistantSettings(),
@@ -41,7 +41,6 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
     ...new Set([...rows.map((r) => r.ai_app), ...acts.map((a) => a.ai_app ?? "").filter(Boolean)]),
   ].sort();
   const qs = filterQuery(filters);
-  const mayExport = can(me, "access.export_activity_log");
 
   return (
     <div className="app-stack">
@@ -52,17 +51,18 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
       <p className="adm-muted">{t("aiAssistant.settings.description")}</p>
 
       <Card title={t("aiAssistant.settings.accessTitle")}>
-        <div className="aia-stack">
-          <AiSwitch
-            kind="tenant"
-            checked={settings?.on === true}
-            disabled={!manage}
-            label={t("aiAssistant.settings.switchLabel")}
-            hint={t("aiAssistant.settings.switchHelp")}
-            confirmOff={t("aiAssistant.settings.confirmOff")}
-            testId="ai-tenant-switch"
-          />
-          <p className="aia-note">{t("aiAssistant.settings.rolesNote")}</p>
+        <div className="aia-stack" data-testid="ai-roles-note">
+          <p className="aia-text">
+            {t("aiAssistant.settings.rolesNote")}{" "}
+            <Link href="/staff/roles" className="adm-link">
+              {t("aiAssistant.settings.rolesLink")}
+            </Link>
+          </p>
+          {settings && !settings.plan_ok ? (
+            <p className="aia-note" data-testid="ai-plan-note">
+              {t("aiAssistant.settings.planNote")}
+            </p>
+          ) : null}
         </div>
       </Card>
 
@@ -72,7 +72,7 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
           rows.length ? t("aiAssistant.common.connectedCount", { count: rows.length }) : undefined
         }
         actions={
-          manage && rows.length ? (
+          rows.length ? (
             <DisconnectButton
               scope="all"
               label={t("aiAssistant.common.disconnectAll")}
@@ -83,7 +83,7 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
         }
         flush
       >
-        <ConnectionsTable rows={rows} manage={manage} />
+        <ConnectionsTable rows={rows} manage />
       </Card>
 
       <section id="ai-activity" className="aia-anchor">
@@ -101,9 +101,7 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
               name: p.full_name,
             }))}
             roles={(roles ?? []) as { id: string; name: string }[]}
-            exportHref={
-              mayExport ? `/settings/ai-assistant/export${qs ? `?${qs}` : ""}` : undefined
-            }
+            exportHref={`/settings/ai-assistant/export${qs ? `?${qs}` : ""}`}
             action="/settings/ai-assistant#ai-activity"
           />
         </Card>

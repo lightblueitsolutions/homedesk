@@ -7,8 +7,8 @@ import { postJson } from "./post";
 import { prepareSignOut } from "@/modules/offline/sync";
 
 /**
- * Top-bar account controls: My profile, AI Assistant (only when the company and the person's role
- * allow it, standard 6.1 §22.6) and Sign out.
+ * Top-bar account controls: My profile, AI Assistant (only when the person's role has "AI
+ * assistant (MCP)" and the plan includes it, standard 6.1 §22.6) and Sign out.
  */
 export function UserMenu({
   name,
