@@ -24,7 +24,6 @@ import { AddressFields, addressProblems, cleanAddress, emptyAddress } from "./Ad
 import { useAddressSetup } from "@/core/address/AddressForm";
 import { errorText } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
-import { formatPhone } from "../lib/phone";
 import {
   GENDERS,
   SOURCES,
@@ -40,6 +39,7 @@ import {
   type Source,
 } from "../types";
 import { useFormats } from "@/core/regional/RegionalProvider";
+import { displayPhone } from "@/core/phone";
 
 type TabId = "profile" | "addresses" | "notes" | "photos" | "history";
 type Pending =
@@ -122,7 +122,7 @@ export function Customer360({ id }: { id: string }) {
         meta={
           c.mobile ? (
             <a className="cust-phone" href={`tel:${c.mobile}`}>
-              {formatPhone(c.mobile)}
+              {displayPhone(c.mobile)}
             </a>
           ) : null
         }

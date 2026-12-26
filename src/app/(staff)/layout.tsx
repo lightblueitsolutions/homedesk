@@ -4,6 +4,7 @@ import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
 import { ReportTags } from "@/core/monitoring/ReportTags";
 import { tagServerReports } from "@/core/monitoring/tag-server";
 import { AppShell } from "@/core/shell/AppShell";
+import { PhoneMaskProvider } from "@/core/phone/PhoneMaskProvider";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
@@ -46,7 +47,9 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     // The menu uses the company's own customer word (for example "Members" or "Clients").
     supabase
       .from("tenant_settings")
-      .select("customer_label_singular, customer_label_plural, phone_country_code, clock_show_date")
+      .select(
+        "customer_label_singular, customer_label_plural, phone_country_code, clock_show_date, mask_phones",
+      )
       .eq("tenant_id", me.tenantId)
       .maybeSingle(),
     // The person's own left menu colour (light or dark), read as themselves.
@@ -73,50 +76,55 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     <CompanyWordsProvider words={me.words}>
       <ReportTags tenantId={me.tenantId} role={me.isOwner ? "owner" : me.roleName} />
       <RegionalProvider settings={regional}>
-        <AppShell
-          labelVars={customerLabelVars(label)}
-          railTone={railTone}
-          railCounts={railCounts}
-          workspaces={workspaces}
-          clockShowDate={(data as { clock_show_date?: boolean } | null)?.clock_show_date === true}
-          railUser={{ name: me.fullName, role: me.roleName }}
-          homeHref={typeof landing.data === "string" ? landing.data : "/"}
-          menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
-          modulesOff={plan?.modulesOff ?? []}
-          quickEntry={
-            quickButtons.length ? (
-              <TopQuickEntry
-                buttons={quickButtons}
-                countryCode={
-                  (data as { phone_country_code?: string } | null)?.phone_country_code ?? "+91"
-                }
-                submit={createQuickEntry}
-              />
-            ) : undefined
-          }
-          account={
-            <>
-              <NotificationBell />
-              <HelpMenu
-                contact={support}
-                settingsHref={me.isOwner ? "/settings/company" : undefined}
-              />
-              <UserMenu
-                name={me.fullName}
-                profileHref="/me"
-                // AI Assistant only when the company and the role allow it (§22.6). my_access
-                // already carries the answer, so the frame makes no extra trip.
-                aiHref={me.aiMenu ? "/me/ai-assistant" : undefined}
-                signInPath="/sign-in"
-              />
-              <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
-            </>
-          }
+        {/* Standard 6.1 section 12.6: the company may hide phone numbers on screen. */}
+        <PhoneMaskProvider
+          masked={(data as { mask_phones?: boolean } | null)?.mask_phones === true}
         >
-          <CompanyStatusBanner plan={plan} />
-          <AnnouncementBanner listPath="/announcements" />
-          {children}
-        </AppShell>
+          <AppShell
+            labelVars={customerLabelVars(label)}
+            railTone={railTone}
+            railCounts={railCounts}
+            workspaces={workspaces}
+            clockShowDate={(data as { clock_show_date?: boolean } | null)?.clock_show_date === true}
+            railUser={{ name: me.fullName, role: me.roleName }}
+            homeHref={typeof landing.data === "string" ? landing.data : "/"}
+            menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
+            modulesOff={plan?.modulesOff ?? []}
+            quickEntry={
+              quickButtons.length ? (
+                <TopQuickEntry
+                  buttons={quickButtons}
+                  countryCode={
+                    (data as { phone_country_code?: string } | null)?.phone_country_code ?? "+91"
+                  }
+                  submit={createQuickEntry}
+                />
+              ) : undefined
+            }
+            account={
+              <>
+                <NotificationBell />
+                <HelpMenu
+                  contact={support}
+                  settingsHref={me.isOwner ? "/settings/company" : undefined}
+                />
+                <UserMenu
+                  name={me.fullName}
+                  profileHref="/me"
+                  // AI Assistant only when the company and the role allow it (§22.6). my_access
+                  // already carries the answer, so the frame makes no extra trip.
+                  aiHref={me.aiMenu ? "/me/ai-assistant" : undefined}
+                  signInPath="/sign-in"
+                />
+                <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
+              </>
+            }
+          >
+            <CompanyStatusBanner plan={plan} />
+            <AnnouncementBanner listPath="/announcements" />
+            {children}
+          </AppShell>
+        </PhoneMaskProvider>
       </RegionalProvider>
     </CompanyWordsProvider>
   );

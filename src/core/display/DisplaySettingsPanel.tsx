@@ -53,6 +53,13 @@ export function DisplaySettingsPanel({
         disabled={busy}
         onChange={(on) => void change({ ...value, clockShowDate: on })}
       />
+      <Toggle
+        label={t("shell.display.maskPhones")}
+        hint={t("shell.display.maskPhonesHint")}
+        checked={value.maskPhones}
+        disabled={busy}
+        onChange={(on) => void change({ ...value, maskPhones: on })}
+      />
       {failed ? (
         <p role="alert" className="adm-errors">
           {t("shell.display.failed")}
