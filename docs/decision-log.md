@@ -7323,6 +7323,13 @@ Decision: Everything a company or its customers read follows the company's choic
 Decided by: Builder (audit FEAT-01; standard 4.1 step 4)
 Tier: C (database) · Card: TC-P17M1-07 · Affects: every staff and customer screen, message texts, alerts, appointments, downloads, offline pack · Supersedes: none
 
+## DL-5385 · 25 Dec 2026
+
+Question: HomeDesk had no privacy notice and no terms (audit SEC-04). What is shown before a lawyer has checked the text?
+Decision: Two plain pages, /privacy and /terms, open to everyone, each with "Draft, being checked by a lawyer" above the text. They say only what HomeDesk does today and name what is still open; they promise no time limits, prices or level of service. The sign-in screens link to both; the location, booking and rating pages, where a customer gives information, link to the privacy notice, which opens beside the page being filled in. No company, person, industry or service provider is named. Search engines are asked not to list the pages. The text lives in src/locales/en/legal.json; the final text replaces it there. A separate review compared every sentence with the code; what the product does not do yet (telling companies about planned work or a data incident) is written as still open. Tested in src/modules/legal/legal.test.tsx.
+Decided by: Ibrahim, 26 Dec 2026 ("Show the draft now"); the text is a draft until a lawyer has read it
+Tier: C (privacy; the open-page list in src/proxy.ts) · Card: TC-P17M1-08 · Affects: src/app/(public)/privacy, src/app/(public)/terms, sign-in screens, location page, booking page, rating page · Supersedes: none
+
 ## DL-5502 · 26 Dec 2026
 
 Question: The Product Admin Console's address (product.admin.console.<domain>) is being connected before the console is built. What does it show until then?
@@ -7491,3 +7498,10 @@ Question: Section 12.6 also says exports carry personal data only when needed an
 Decision: The report downloads carry no phone numbers. The only export with phone numbers is the Owner's full company export, which is needed (backup and moving away) and permitted (Owner only). No masking variant is needed; recorded for the re-audit.
 Decided by: Builder
 Tier: B · Affects: Exports · Supersedes: none
+
+## DL-5614 · 26 Dec 2026
+
+Question: A window made narrow, or a tablet turned upright, showed the page wider than the screen for one drawn moment: the clock in the top bar was taken away by script, after the first drawing. What decides that the clock is not there?
+Decision: The style does, at the same width as before (below 768 px); the script still stops the clock from ticking there. The test reads the width before any script can react. It was found by the delivery slip's width test, which failed once in a full run.
+Decided by: Builder
+Tier: B · Affects: top bar of every staff page · Supersedes: none
