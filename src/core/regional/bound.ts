@@ -8,6 +8,7 @@ import {
   formatDateTime,
   formatNumber,
   formatTime,
+  MONTHS,
   type RegionalSettings,
 } from "./formats";
 
@@ -27,20 +28,6 @@ export const FALLBACK_REGIONAL: RegionalSettings = {
 const SIGNS: Record<string, string> = { INR: "₹", USD: "$", EUR: "€", GBP: "£", JPY: "¥" };
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 type Moment = Date | string | number | null | undefined;
 type Amount = number | string | null | undefined;
@@ -51,7 +38,7 @@ export interface Formats {
   date(at: Moment): string;
   /** A moment's time in the company's time zone and clock. */
   time(at: Moment, opts?: { seconds?: boolean }): string;
-  dateTime(at: Moment): string;
+  dateTime(at: Moment, opts?: { seconds?: boolean }): string;
   /** A calendar day ("2026-11-24"). It has no time zone, so it never moves to the day before. */
   day(day: string | null | undefined): string;
   /** A calendar day with its weekday: "Tue 24/11/2026". */
@@ -62,8 +49,11 @@ export interface Formats {
   clock(time: string): string;
   /** A calendar month ("2026-11") as "November 2026", or "Nov 2026" when short. */
   month(month: string, opts?: { short?: boolean }): string;
-  /** A length of time, in its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". */
-  duration(minutes: number): string;
+  /**
+   * A length of time, in its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". Opening time is
+   * counted in hours only ("36 h"), because a day of it is not 24 hours.
+   */
+  duration(minutes: number, opts?: { hoursOnly?: boolean }): string;
   /** A whole number, e.g. a count of rows. */
   count(n: Amount): string;
   number(n: Amount, decimals?: number): string;
@@ -104,9 +94,9 @@ export function bindFormats(rs: RegionalSettings): Formats {
       const d = toDate(at);
       return d ? formatTime(d, rs, opts) : "";
     },
-    dateTime: (at) => {
+    dateTime: (at, opts) => {
       const d = toDate(at);
-      return d ? formatDateTime(d, rs) : "";
+      return d ? formatDateTime(d, rs, opts) : "";
     },
     day,
     weekday: (text) => {
@@ -127,9 +117,10 @@ export function bindFormats(rs: RegionalSettings): Formats {
       const name = MONTHS[Number(m) - 1];
       return name ? `${opts?.short ? name.slice(0, 3) : name} ${y}` : month;
     },
-    duration: (minutes) => {
+    duration: (minutes, opts) => {
       const all = Math.max(0, Math.floor(minutes));
-      const [d, h, m] = [Math.floor(all / 1440), Math.floor(all / 60) % 24, all % 60];
+      const d = opts?.hoursOnly ? 0 : Math.floor(all / 1440);
+      const [h, m] = [Math.floor(all / 60) - d * 24, all % 60];
       const parts = [
         d ? t("core.time.days", { n: number(d, 0) }) : "",
         h ? t("core.time.hours", { n: h }) : "",

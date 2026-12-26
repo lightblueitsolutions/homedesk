@@ -18,6 +18,14 @@ describe("calendar days in a company's time zone", () => {
     // The day the clocks go back in New York: 10:30 is already winter time.
     expect(zonedToIso("2026-11-01T10:30", "America/New_York")).toBe("2026-11-01T15:30:00.000Z");
   });
+  it("moves a time the clocks skip to just after the skip, never to the day before", () => {
+    // New York skips 2:00 to 3:00; Santiago starts this day at 1:00.
+    expect(zonedToIso("2026-03-08T02:30", "America/New_York")).toBe("2026-03-08T07:30:00.000Z");
+    expect(zonedDayStart("2026-09-06", "America/Santiago").toISOString()).toBe(
+      "2026-09-06T04:00:00.000Z",
+    );
+    expect(zonedToIso("2026-03-29T00:00", "Asia/Beirut")).toBe("2026-03-28T22:00:00.000Z");
+  });
   it("starts a day at its own midnight", () => {
     expect(zonedDayStart("2026-11-23", "Asia/Kolkata").toISOString()).toBe(
       "2026-11-22T18:30:00.000Z",

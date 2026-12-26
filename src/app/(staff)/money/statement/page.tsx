@@ -23,7 +23,6 @@ export default async function DeskStatementPage() {
       initial={(data as DeskStatement | null) ?? null}
       day={day}
       currency={settings.currency}
-      timeZone={settings.timeZone}
       load={loadDeskStatement}
     />
   );

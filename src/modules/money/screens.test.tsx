@@ -103,14 +103,7 @@ const panelActions = (over: Partial<PaymentPanelActions> = {}): PaymentPanelActi
 
 describe("payment panel on the job sheet", () => {
   it("shows one bill for the whole trip: rows + fee, paid, balance due", () => {
-    render(
-      <PaymentPanel
-        panel={panel()}
-        currency="INR"
-        timeZone="Asia/Kolkata"
-        actions={panelActions()}
-      />,
-    );
+    render(<PaymentPanel panel={panel()} currency="INR" actions={panelActions()} />);
     expect(screen.getByRole("heading", { name: "Trip bill and payments" })).toBeTruthy();
     expect(screen.getByText("₹1,050.00")).toBeTruthy();
     expect(screen.getByText("₹750.00")).toBeTruthy();
@@ -121,12 +114,7 @@ describe("payment panel on the job sheet", () => {
   it("takes the final payment for the balance, recorded by the person at the desk", async () => {
     const recordPayment = vi.fn(async () => ok(null));
     render(
-      <PaymentPanel
-        panel={panel()}
-        currency="INR"
-        timeZone="Asia/Kolkata"
-        actions={panelActions({ recordPayment })}
-      />,
+      <PaymentPanel panel={panel()} currency="INR" actions={panelActions({ recordPayment })} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Take final payment" }));
     const amount = screen.getByLabelText(/Amount/) as HTMLInputElement;
@@ -152,12 +140,7 @@ describe("payment panel on the job sheet", () => {
       errors: ["more_than_due" as const],
     }));
     render(
-      <PaymentPanel
-        panel={panel()}
-        currency="INR"
-        timeZone="Asia/Kolkata"
-        actions={panelActions({ recordPayment })}
-      />,
+      <PaymentPanel panel={panel()} currency="INR" actions={panelActions({ recordPayment })} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Take advance" }));
     fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: "5000" } });
@@ -182,7 +165,6 @@ describe("payment panel on the job sheet", () => {
           },
         })}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={panelActions()}
       />,
     );
@@ -193,12 +175,7 @@ describe("payment panel on the job sheet", () => {
 
   it("offers corrections only to people with the correction permission", () => {
     const { rerender } = render(
-      <PaymentPanel
-        panel={panel()}
-        currency="INR"
-        timeZone="Asia/Kolkata"
-        actions={panelActions()}
-      />,
+      <PaymentPanel panel={panel()} currency="INR" actions={panelActions()} />,
     );
     expect(screen.queryByRole("button", { name: "Correct amount" })).toBeNull();
     rerender(
@@ -214,7 +191,6 @@ describe("payment panel on the job sheet", () => {
           },
         })}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={panelActions()}
       />,
     );
@@ -238,7 +214,6 @@ describe("payment panel on the job sheet", () => {
           totals: { invoice: 0, delivery_fee: 0, grand_total: 0, paid, balance_due: -paid },
         }}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={panelActions()}
       />
     );
@@ -271,7 +246,6 @@ describe("payment panel on the job sheet", () => {
           },
         })}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={panelActions({ overrideDriverLimit })}
       />,
     );
@@ -290,14 +264,7 @@ describe("payment panel on the job sheet", () => {
   });
 
   it("does not offer the driver override to the desk", () => {
-    render(
-      <PaymentPanel
-        panel={panel()}
-        currency="INR"
-        timeZone="Asia/Kolkata"
-        actions={panelActions()}
-      />,
-    );
+    render(<PaymentPanel panel={panel()} currency="INR" actions={panelActions()} />);
     expect(screen.queryByText("External driver cash limit")).toBeNull();
   });
 });
@@ -330,7 +297,6 @@ describe("field cash in hand", () => {
       <FieldCashScreen
         initial={myCash()}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={{ refresh: vi.fn(async () => myCash()), confirm: vi.fn() }}
       />,
     );
@@ -355,7 +321,6 @@ describe("field cash in hand", () => {
       <FieldCashScreen
         initial={myCash({ waiting })}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={{ refresh: vi.fn(async () => myCash({ waiting })), confirm }}
       />,
     );
@@ -405,7 +370,6 @@ describe("desk: receive cash", () => {
           server_time: new Date().toISOString(),
         }}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={{
           list: vi.fn(async () => null),
           detail: vi.fn(async () => ({ cash_in_hand: 450, overdue: 0, held: [] })),

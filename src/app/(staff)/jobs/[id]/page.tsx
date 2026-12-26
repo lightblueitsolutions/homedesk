@@ -8,10 +8,9 @@ import { AddressSetupProvider } from "@/core/address/AddressForm";
 import { getAddressSetup } from "@/core/address/server";
 import { BranchFormats } from "@/core/regional/BranchFormats";
 import { dayIn } from "@/core/regional/days";
-import { getRegionalSettings } from "@/core/regional/server";
-import { isUuid } from "@/modules/jobs/model";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { customersViewer } from "@/modules/customers/server/viewer";
+import { isUuid } from "@/modules/jobs/model";
 import { loadSavedAddresses, loadSettings, loadSheet } from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
 import { loadPanel } from "@/modules/messaging/server/data";
@@ -38,9 +37,9 @@ import {
   moveStage,
   setCustomValue,
   setJobMobile,
+  updateJobRequest,
   abandonJobFile,
   prepareJobFile,
-  updateJobRequest,
 } from "../actions";
 import {
   addInvoiceRow,
@@ -170,14 +169,11 @@ export default async function JobSheetPage({
     moduleOn("loyalty"),
   ]);
   if (!sheet) notFound();
-  // Every panel of the page prints on the clock of the order's own branch (DL-5410).
-  const [regional, addressSetup, viewer, addresses] = await Promise.all([
-    getRegionalSettings(me.tenantId, sheet.job.branch_id),
+  const [addressSetup, viewer, addresses] = await Promise.all([
     getAddressSetup(me.tenantId),
     customersViewer(me),
     sheet.can_edit ? loadSavedAddresses(db, sheet) : [],
   ]);
-  const timeZone = regional?.timeZone ?? settings.timeZone;
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
   const pay = (driverPay.data as JobDriverPay | null) ?? null;
@@ -262,7 +258,6 @@ export default async function JobSheetPage({
                     <PaymentPanel
                       panel={bill}
                       currency={money.currency}
-                      timeZone={timeZone}
                       payment={payment}
                       choiceNotSaved={paymentFlag === "not_saved"}
                       freeDelivery={offers?.free_delivery ?? false}
@@ -333,7 +328,6 @@ export default async function JobSheetPage({
                       jobId={id}
                       data={referred}
                       notSaved={referralFlag === "not_saved"}
-                      timeZone={timeZone}
                       actions={{
                         find: findReferrer,
                         record: recordReferral,
@@ -380,7 +374,6 @@ export default async function JobSheetPage({
           <MessagesPanel
             jobId={id}
             panel={messages}
-            timeZone={timeZone}
             actions={{ openTemplate, sendRatingLink, openGoogleReview }}
             ratingSms={smsOptions.ratingBySms ? sendRatingSms : null}
           />

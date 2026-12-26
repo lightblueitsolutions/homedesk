@@ -9,6 +9,7 @@ import {
   type ActivityFilterValues,
   type AiActivityRow,
 } from "../lib/view";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * AI Activity (standard 6.1 §22.7): date and time, AI app, the action in plain words, the record
@@ -17,7 +18,6 @@ import {
  */
 export function AiActivityTable({
   rows,
-  timeZone,
   filters,
   apps,
   people,
@@ -26,7 +26,6 @@ export function AiActivityTable({
   action,
 }: {
   rows: AiActivityRow[];
-  timeZone: string;
   filters: ActivityFilterValues;
   apps: string[];
   people?: { id: string; name: string }[];
@@ -35,11 +34,12 @@ export function AiActivityTable({
   /** The page the filter form reloads. */
   action: string;
 }) {
+  const formats = useFormats();
   const columns: Column<AiActivityRow>[] = [
     {
       key: "at",
       header: t("aiAssistant.activity.colWhen"),
-      render: (r) => formatWhen(r.at, timeZone),
+      render: (r) => formatWhen(r.at, formats),
     },
     ...(people
       ? [

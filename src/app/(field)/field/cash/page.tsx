@@ -34,7 +34,6 @@ export default async function FieldCashPage() {
     <FieldCashScreen
       initial={cash}
       currency={settings.currency}
-      timeZone={settings.timeZone}
       actions={{ refresh: loadMyCash, confirm: confirmHandover }}
     />
   );

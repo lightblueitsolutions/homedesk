@@ -132,7 +132,6 @@ describe("points on Customer 360", () => {
     render(
       <PointsCard
         customerId={id(1)}
-        timeZone="Asia/Kolkata"
         whatsAppMobile="919876543210"
         correct={null}
         data={{

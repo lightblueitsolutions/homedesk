@@ -23,6 +23,16 @@ describe("bindFormats", () => {
     expect(berlin.dateTime(at)).toBe("23.11.2026, 21:05");
     expect(berlin.time(at, { seconds: true })).toBe("21:05:00");
   });
+  it("writes the same short month as the database: Sep, never Sept", () => {
+    const words = bindFormats(FALLBACK_REGIONAL);
+    expect(words.day("2026-09-10")).toBe("10 Sep 2026");
+    expect(words.day("2026-05-03")).toBe("3 May 2026");
+  });
+  it("shows seconds where the order of events matters", () => {
+    expect(india.dateTime("2026-11-23T20:05:09Z", { seconds: true })).toBe(
+      "24/11/2026, 1:35:09 AM",
+    );
+  });
   it("never moves a calendar day, whatever the time zone", () => {
     const honolulu = bindFormats({ ...germany, timeZone: "Pacific/Honolulu" });
     expect(honolulu.day("2026-11-24")).toBe("24.11.2026");
@@ -57,6 +67,7 @@ describe("bindFormats", () => {
     expect(india.duration(60)).toBe("1 h");
     expect(india.duration(185)).toBe("3 h 5 min");
     expect(india.duration(24 * 60)).toBe("1 d");
+    expect(india.duration(24 * 60 + 15, { hoursOnly: true })).toBe("24 h 15 min");
     expect(india.duration(335 * 60 + 21)).toBe("13 d 23 h");
     expect(india.duration(1200 * 24 * 60)).toBe("1,200 d");
     expect(india.duration(-20)).toBe("0 min");

@@ -12,6 +12,7 @@ import {
   saveSlotSettings,
 } from "../server/actions";
 import "./booking.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 function Status({ error, saved }: { error: BookingErrorKey | null; saved: boolean }) {
   return (
@@ -28,10 +29,6 @@ function Status({ error, saved }: { error: BookingErrorKey | null; saved: boolea
 
 const noSubscribe = () => () => {};
 const asInt = (v: string) => (/^\d{1,4}$/.test(v) ? Number(v) : NaN);
-const madeOnText = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(
-    new Date(iso),
-  );
 
 /**
  * Booking link and Appointments settings (Phase 3 section 9). The company switches are the
@@ -98,6 +95,7 @@ function BranchCard({
   branch: BranchBookingSettings;
   appointmentsOn: boolean;
 }) {
+  const formats = useFormats();
   const [on, setOn] = useState(branch.link?.is_on ?? false);
   // The code is never read back: HomeDesk keeps only its hash (DL-2501). It is known here only
   // right after this page made the link or a new code, and is shown that once.
@@ -313,7 +311,7 @@ function BranchCard({
           <p className="bk-label">{t("booking.settings.linkTitle")}</p>
           <p className="bk-muted">
             {madeAt
-              ? t("booking.settings.linkMadeOn", { date: madeOnText(madeAt) })
+              ? t("booking.settings.linkMadeOn", { date: formats.date(madeAt) })
               : t("booking.settings.linkMade")}{" "}
             {t("booking.settings.linkHidden")}
           </p>

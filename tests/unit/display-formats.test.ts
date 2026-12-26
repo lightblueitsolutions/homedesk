@@ -30,13 +30,16 @@ describe("dates, times, numbers and amounts", () => {
     // A new file or a higher number: use core/regional. A lower number: lower it in the list too.
     expect(found).toEqual(waiting);
   });
-
-  it("are asked for with useFormats() only in browser components: a server page would crash", () => {
-    const wrong = sources(join(root, "src")).filter((file) => {
-      if (file.includes(join("src", "core", "regional"))) return false;
-      const text = readFileSync(file, "utf8");
-      return /\buseFormats\(\)/.test(text) && !/^["']use client["']/.test(text);
-    });
-    expect(wrong.map((f) => relative(root, f))).toEqual([]);
+  it("take useFormats() only in client files; a server screen is given its formats", () => {
+    const wrong = sources(join(root, "src"))
+      .filter((file) => {
+        const text = readFileSync(file, "utf8");
+        return (
+          /\buseFormats\(\)/.test(text.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "")) &&
+          !/^"use client"/m.test(text)
+        );
+      })
+      .map((file) => relative(root, file));
+    expect(wrong).toEqual([]);
   });
 });

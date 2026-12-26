@@ -2,7 +2,7 @@
 // for a person: what people read comes from useFormats() or getFormats(). Framework-free.
 
 /** The calendar day at a moment in a time zone, as "2026-11-24". */
-export function dayIn(timeZone: string, at: Date = new Date()): string {
+export function dayIn(timeZone: string, at: Date | number = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
@@ -50,8 +50,13 @@ export function zonedToIso(local: string, timeZone: string): string | null {
   if (Number.isNaN(asUtc)) return null;
   // Twice, so a day whose offset differs from the day before still lands on the right moment.
   const guess = asUtc - offsetAt(asUtc, timeZone);
-  const exact = new Date(asUtc - offsetAt(guess, timeZone));
-  return Number.isNaN(exact.getTime()) ? null : exact.toISOString();
+  const exact = asUtc - offsetAt(guess, timeZone);
+  if (Number.isNaN(exact)) return null;
+  const iso = new Date(exact).toISOString();
+  // A time the clocks skip that day (2:30 on a spring morning) is the moment just after the skip.
+  return isoToZoned(iso, timeZone) === local.trim()
+    ? iso
+    : new Date(Math.max(guess, exact)).toISOString();
 }
 
 /** A moment as a date-and-time box holds it ("2026-11-24T10:30"), in the time zone. */

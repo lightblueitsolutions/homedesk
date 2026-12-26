@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { formatClockTime, formatShortDate } from "@/core/dates";
 import { checkLink } from "@/core/auth/links";
 import { AuthFrame } from "@/modules/access/ui/AuthFrame";
 import { LinkForm } from "@/modules/access/ui/LinkForm";
+import { linkFormats } from "@/core/regional/server";
 
 // The link itself is the secret: never indexed, never sent on to other sites.
 export const metadata: Metadata = {
@@ -49,7 +49,7 @@ export default async function LinkPage({ params }: { params: Promise<{ token: st
       {info.expiresAt ? (
         <p className="auth-help">
           {t("access.link.validUntil", {
-            time: `${formatShortDate(new Date(info.expiresAt))}, ${formatClockTime(new Date(info.expiresAt))}`,
+            time: (await linkFormats("sign_in", token)).dateTime(info.expiresAt),
           })}
         </p>
       ) : null}

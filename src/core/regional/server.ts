@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { userClient } from "@/core/auth/supabase";
+import { serverKeyClient, userClient } from "@/core/auth/supabase";
 import { bindFormats, FALLBACK_REGIONAL, type Formats } from "./bound";
 import {
   countryName,
@@ -10,6 +10,7 @@ import {
   isTimeFormat,
   resolveRegional,
   type BranchOverrides,
+  type CompanyRegionalRow,
   type RegionalSettings,
   type RegionCountry,
   type RegionState,
@@ -42,6 +43,19 @@ export const getRegionalSettings = cache(
 /** The same formats as useFormats(), for server pages, messages and downloads. */
 export async function getFormats(tenantId: string, branchId?: string | null): Promise<Formats> {
   return bindFormats((await getRegionalSettings(tenantId, branchId)) ?? FALLBACK_REGIONAL);
+}
+
+/**
+ * The formats for a page nobody signs in to, found from the link's own code: a rating or
+ * tracking link (the branch's formats), a booking link, a shared wallet page or a sign-in link (the
+ * company's).
+ */
+export async function linkFormats(
+  kind: "booking" | "rating" | "tracking" | "wallet" | "sign_in",
+  token: string,
+): Promise<Formats> {
+  const { data } = await serverKeyClient().rpc("link_regional", { p_kind: kind, p_token: token });
+  return bindFormats(data ? resolveRegional(data as CompanyRegionalRow, null) : FALLBACK_REGIONAL);
 }
 
 /** The company's support contact (standard §2.3), or null when the Owner has not given one yet. */

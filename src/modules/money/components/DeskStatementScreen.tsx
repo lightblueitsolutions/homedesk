@@ -4,9 +4,9 @@ import { useRef, useState } from "react";
 import { Badge, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDateTime } from "@/modules/customers/components/format";
-import { formatMoney, isDay, statementTotals, type DeskStatement } from "../model";
+import { isDay, statementTotals, type DeskStatement } from "../model";
 import { MoneyLine, MoneySection } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * Desk statement (Phase 1 section 9.1): per desk user per day, the cash received in handovers and
@@ -16,20 +16,19 @@ export function DeskStatementScreen({
   initial,
   day,
   currency,
-  timeZone,
   load,
 }: {
   initial: DeskStatement | null;
   day: string;
   currency: string;
-  timeZone: string;
   load: (input: { day: string; staffId: string | null }) => Promise<DeskStatement | null>;
 }) {
+  const formats = useFormats();
   const [s, setS] = useState(initial);
   const [d, setD] = useState(day);
   const [staffId, setStaffId] = useState<string | null>(initial?.staff_id ?? null);
   const [busy, setBusy] = useState(false);
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
 
   // Only the latest choice may land; the old figures stay, dimmed, until it does (25.6).
   const latest = useRef(0);
@@ -101,7 +100,7 @@ export function DeskStatementScreen({
                       <span className="money-strong">
                         {r.kind === "reverse" ? t("money.statement.reverse") : (r.from_name ?? "")}
                       </span>
-                      <span className="money-muted">{formatDateTime(r.at, timeZone)}</span>
+                      <span className="money-muted">{formats.dateTime(r.at)}</span>
                       <span
                         className={`money-amount${r.signed_amount < 0 ? " money-amount--minus" : ""}`}
                       >

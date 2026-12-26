@@ -4,12 +4,12 @@ import {
   bannerItems,
   errorKeysFrom,
   isUuid,
-  localInputValue,
   parseAudience,
   parseMine,
   parseReadList,
   parseSent,
 } from "./model";
+import { isoToZoned } from "@/core/regional/days";
 
 const mine = (over: Record<string, unknown> = {}) => ({
   id: "00000000-0000-4000-8000-000000000001",
@@ -95,8 +95,6 @@ describe("announcement model", () => {
   });
 
   it("writes a date-time field's text in the company's own time zone", () => {
-    expect(localInputValue(new Date("2026-11-23T18:30:00Z"), "Asia/Kolkata")).toBe(
-      "2026-11-24T00:00",
-    );
+    expect(isoToZoned("2026-11-23T18:30:00Z", "Asia/Kolkata")).toBe("2026-11-24T00:00");
   });
 });
