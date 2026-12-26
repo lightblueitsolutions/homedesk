@@ -17,8 +17,10 @@
 - Product deliveries: the office enters the bill before the order leaves; without a bill or "No invoice" it stays. In service workspaces the person who did the work still enters it before completing (DL-5701, DL-5702).
 - A customer who pays less leaves a balance with a reason. The new page Money, Balance due lists it, with money to give back after a cancelled order (DL-5704 to DL-5706).
 - An advance can be taken while the request is entered (DL-5707).
+- Photos of the bill, up to 5 per order (DL-5730).
 - The day-end close confirms seven groups, keeps the unfinished orders with it, tells everyone who still holds cash, and sends managers and the Owner one line. If a day is not closed by the set time they are told (DL-5721 to DL-5726).
 - A driver's pay that depends on the bill or the delivery fee follows a later change until it is approved (DL-5703).
+- Two people who correct the same received Pay Later payment at once can no longer take back more than was received (DL-5710).
 
 ## The Product Admin Console (26 Dec 2026)
 
@@ -162,6 +164,10 @@
 ## The admin console's address is reserved (26 Dec 2026)
 
 - The address set aside for HomeDesk's own admin console shows only "Not found" until the console is ready. No company page or sign-in opens there (DL-5502).
+
+## A bill photo reader, not in use yet (26 Dec 2026)
+
+- HomeDesk can compare the total on a bill photo with the amount typed, in the person's own browser. No screen uses it: it waits for a trial with a real phone and printed bills (DL-5740, docs/bill-photo-check.md).
 
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 

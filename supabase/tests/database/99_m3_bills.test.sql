@@ -398,6 +398,7 @@ select ok(:a_reception::uuid not in (select app.money_closing_staff(:tenant_a, :
 
 -- The list is for those who may record payments for the location, or see all its cash (DL-5706).
 select is(pg_temp.read_as(:a_verifier, format('select public.money_balance_due(%L)', :a_branch_parent)), null, 'someone who only checks orders has no such list');
+select is(pg_temp.read_as(:a_verifier, format('select public.money_bills_to_check(%L)', :a_branch_parent)), null, 'nor "Bills to check"');
 
 -- One order of a trip is cancelled: the driver's pay follows the smaller bill.
 select pg_temp.new_job('PD-996026', :ws_pd, 'ready');
@@ -535,12 +536,14 @@ select is((select params ->> 'amount' from public.notifications where event_key 
   '70.00', 'the second is cancelled: now they are told');
 
 -- Money switched off for a person at a location.
+select isnt(pg_temp.read_as(:a_manager, format('select public.money_bills_to_check(%L)', :a_branch_parent)), null, 'a manager opens "Bills to check"');
 select pg_temp.login_as(:a_reception);
 select ok((select app.money_is_office(j) from public.jobs j where job_number = 'PD-996038'), 'the desk is the office here');
 insert into public.staff_module_exclusions (tenant_id, staff_id, branch_id, area)
 values (:tenant_a, :a_manager, :a_branch_parent, 'money'), (:tenant_a, :a_reception, :a_branch_parent, 'money');
 select ok((select not app.money_is_office(j) from public.jobs j where job_number = 'PD-996038'), 'with Money off at the location it is not');
 select is(pg_temp.read_as(:a_manager, format('select public.money_balance_due(%L)', :a_branch_parent)), null, 'the manager then has no Balance due there');
+select is(pg_temp.read_as(:a_manager, format('select public.money_bills_to_check(%L)', :a_branch_parent)), null, 'nor "Bills to check"');
 delete from public.staff_module_exclusions where area = 'money' and staff_id in (:a_manager, :a_reception);
 
 -- ======================================================================== third review of 26 Dec 2026

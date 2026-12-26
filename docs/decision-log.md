@@ -7688,6 +7688,13 @@ Decision: Pay Later is followed order by order. Money that comes in, and a write
 Decided by: Ibrahim (approved on 26 Dec 2026, card cmsg_018iPxArNKZrka8CPzWioQG1ABjLQhvQsQQZrbvxYUvbvL, first line), after reviews of the same day. Before this the customer's whole balance was used, so one order's payment or write-off could clear another order's debt and be given back as well.
 Tier: C (money) · Card: TC-P22M3-06 · Affects: cancelling, payment corrections, refunds, points and prepaid give-back, Balance due · Supersedes: DL-704 and DL-705 on how much is taken off, nothing else
 
+## DL-5710 · 26 Dec 2026
+
+Question: Two people correct the same received Pay Later payment downwards in the same moment. What is left of it?
+Decision: The second person waits for the first, and what is left is read only after that. Before this it was read first, so both corrections could be accepted, together for more than was received: in a test with two connections 500 received was corrected down by 400 twice, and the customer owed 800 instead of 400.
+Decided by: Builder; waits for the card
+Tier: C (money) · Card: TC-P22M3-07 · Affects: correcting a Pay Later settlement · Supersedes: none
+
 ## DL-5711 · 26 Dec 2026
 
 Question: Once today was closed, the day-end close page opened on tomorrow, with a Close button that could only answer "That day has not started yet." What should it show?
@@ -7715,6 +7722,41 @@ Question: What if a location is not closed?
 Decision: The location's manager, the Super Admins and everyone who may close that day are told once, at a time the company sets (Settings, Orders; 7:00 the next morning unless changed; only the Owner changes it). A day with nothing to close raises no alert; a day with only bills does. Closing by the clock (DL-2520) stays off.
 Decided by: Builder (finish plan of 26 Dec 2026)
 Tier: C (money) · Card: TC-P22M3-04 · Affects: notifications, Settings, Orders · Supersedes: none
+
+## DL-5730 · 26 Dec 2026
+
+Question: Where do photos of the bill belong, and how many?
+Decision: On the order, up to 5 photos or PDF files of 5 MB each, in private storage. In a product delivery workspace the office adds them; in a service workspace also the person who enters the bill. Whoever may see the order's money sees them; nobody else.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money, customer papers) · Card: TC-P22M3-05 · Affects: order page, field order page, storage · Supersedes: none
+
+## DL-5731 · 26 Dec 2026
+
+Question: May a photo of a bill be removed?
+Decision: Until the order is completed by the person who added it, and by office staff at any time, except on a cancelled order. The photo is marked removed with the reason and stays on record outside the recycle bin, so it is neither wiped nor put back.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money, customer papers) · Card: TC-P22M3-05 · Affects: order page · Supersedes: none
+
+## DL-5734 · 26 Dec 2026
+
+Question: What happens when the photo check says the amounts differ?
+Decision: Nothing is stopped. The order goes on a "Bills to check" list on the Balance due page until someone of the office says they have looked. Each answer is a line that cannot be changed.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-05 · Affects: Balance due page · Supersedes: none
+
+## DL-5735 · 26 Dec 2026
+
+Question: Who sees the photo check now?
+Decision: Nobody. Its switch (is_bill_photo_check_on) is off for every company and appears on no screen until a trial with a real phone and printed bills has passed. While it is off, nothing is read, and the server refuses an answer.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-05 · Affects: tenant settings · Supersedes: none
+
+## DL-5740 · 26 Dec 2026
+
+Question: Can HomeDesk notice that the amount typed differs from the bill photo, without paying for a reading service or sending bills to anyone?
+Decision: Yes, with an open-source reader (Tesseract) that runs in the person's own browser; its files are served from HomeDesk's own address and load only when a photo is checked. The trial's pass mark was 27 of 30 totals right, no false match and under 10 seconds: it reached 30 of 30 on made-up photos it had never seen, none of 16,552 wrong amounts was called a match over 270 photos, and the slowest took 9.5 seconds at a quarter of the test computer's speed (first download not counted). It answers matches, differs or could not read; anything it cannot prove from the bill itself is "could not read". It stops after 12 seconds and saving never waits for it. The answer is a hint: it never refuses, pays or closes anything. The bill number is only a help, because it was found on 26 of the 30. Real paper, a real phone and handwriting are not proven, so no screen uses it until a trial with a real phone has passed.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: B · Card: none · Affects: src/modules/money/bill-photo, public/bill-reader, package.json (tesseract.js 7.0.0) · Supersedes: none
 
 ## DL-5600 · 26 Dec 2026
 

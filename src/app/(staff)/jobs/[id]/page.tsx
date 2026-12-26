@@ -18,7 +18,14 @@ import { MessagesPanel } from "@/modules/messaging/components/MessagesPanel";
 import { openGoogleReview, openTemplate, sendRatingLink } from "@/modules/messaging/server/actions";
 import { PaymentPanel } from "@/modules/money/components/PaymentPanel";
 import { loadMoneySettings } from "@/modules/money/server/data";
-import type { JobPanel, JobPayment } from "@/modules/money/model";
+import { oneBillOf, type BillPhotos, type JobPanel, type JobPayment } from "@/modules/money/model";
+import { BillPhotosPanel } from "@/modules/money/components/BillPhotosPanel";
+import {
+  abandonBillPhoto,
+  prepareBillPhoto,
+  removeBillPhoto,
+  sendBillPhotoCheck,
+} from "@/app/(staff)/money/bill-photos";
 import "@/modules/money/components/money.css";
 import { EarningsJobPanel } from "@/modules/earnings/components/EarningsJobPanel";
 import type { JobEarnings } from "@/modules/earnings/model";
@@ -151,6 +158,7 @@ export default async function JobSheetPage({
     vouchers,
     visits,
     loyaltyOn,
+    billPhotos,
   ] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
@@ -174,6 +182,7 @@ export default async function JobSheetPage({
     loadVouchersForJob(db, id),
     loadMembershipsForJob(db, id),
     moduleOn("loyalty"),
+    db.rpc("money_bill_photos", { p_job_id: id }),
   ]);
   if (!sheet) notFound();
   const [addressSetup, viewer, addresses] = await Promise.all([
@@ -279,6 +288,21 @@ export default async function JobSheetPage({
                         recordPayment,
                         correctPayment,
                         overrideDriverLimit,
+                      }}
+                    />
+                  ) : null}
+                  {bill ? (
+                    <BillPhotosPanel
+                      jobId={id}
+                      data={(billPhotos.data as BillPhotos | null) ?? null}
+                      bill={oneBillOf(bill)}
+                      currency={money.currency}
+                      actions={{
+                        prepare: prepareBillPhoto,
+                        abandon: abandonBillPhoto,
+                        remove: removeBillPhoto,
+                        sendCheck: sendBillPhotoCheck,
+                        fileLink,
                       }}
                     />
                   ) : null}
