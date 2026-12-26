@@ -66,8 +66,7 @@ begin
     raise exception 'A file can have at most 5,000 rows.' using errcode = '22023';
   end if;
   -- The branch the new customers belong to: one this person can see (DL-5417).
-  if p_branch_id is not null and not exists (select 1 from public.branches b
-       where b.tenant_id = v_tenant and b.id = p_branch_id and app.can_see_branch(b.id)) then
+  if p_branch_id is not null and not (p_branch_id = any (app.branch_ids_with('customers.import'))) then
     raise exception 'Choose one of your branches.' using errcode = '22023', hint = 'branch_invalid';
   end if;
   v_cc := app.tenant_phone_country_code(v_tenant);

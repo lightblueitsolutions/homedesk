@@ -67,9 +67,23 @@ select is((select count(distinct transport_option_id) || ' ' || count(transport_
   'both have the same transport');
 
 -- The other way round: what the opened order does not use is not taken from the other one.
-select is(pg_temp.dispatch('visit', jsonb_build_object('lead_worker_id', :a_field1)), 'ok', 'the visit with a lead worker and no team');
 select is(pg_temp.dispatch('delivery'), 'ok', 'the delivery is sent again');
-select is(pg_temp.crew('visit'), 'assigned lead', 'the visit keeps its lead worker');
+select is(pg_temp.crew('visit'), 'accompanying lead, assigned', 'the visit keeps its team and its lead worker');
+select is(pg_temp.dispatch('delivery', jsonb_build_object('assigned_staff_id', :a_verifier)), 'ok', 'the delivery is given to the other person of the visit');
+select is(pg_temp.crew('visit'), 'assigned lead', 'who is still the lead worker of the visit');
+select is(pg_temp.dispatch('visit', jsonb_build_object('lead_worker_id', :a_field1)), 'ok', 'the visit with another lead worker and no team');
+select is(pg_temp.crew('visit'), 'assigned lead', 'has that one');
+select is(pg_temp.dispatch('delivery', jsonb_build_object('assigned_staff_id', :a_verifier)), 'ok', 'the delivery goes to somebody who was not on the visit');
+select is(pg_temp.crew('visit'), 'assigned', 'and the lead worker who left is not kept');
+
+-- Two orders that both take a team and a lead worker: what is chosen counts for both, "no team" too.
+update public.workspaces set is_team_allowed = true, is_lead_worker_used = true where id = :ws_pd;
+select is(pg_temp.dispatch('delivery', jsonb_build_object('accompanying_staff_ids', jsonb_build_array(:a_verifier), 'lead_worker_id', :a_verifier)), 'ok',
+  'a team for both');
+select is(pg_temp.crew('visit'), 'accompanying lead, assigned', 'is on both');
+select is(pg_temp.dispatch('delivery'), 'ok', 'then no team');
+select is(pg_temp.crew('visit'), 'assigned', 'is no team on both');
+update public.workspaces set is_team_allowed = false, is_lead_worker_used = false where id = :ws_pd;
 
 -- The rules of the opened order still hold.
 select is(pg_temp.dispatch('delivery', jsonb_build_object('accompanying_staff_ids', jsonb_build_array(:a_verifier))), 'error team_not_allowed',
@@ -96,6 +110,10 @@ insert into public.external_driver_branches (tenant_id, driver_id, branch_id) va
 select is(pg_temp.has_driver(), false, 'a driver of another branch alone cannot');
 insert into public.external_driver_branches (tenant_id, driver_id, branch_id) values (:tenant_a, 'd1f10000-0000-4000-8000-000000000001', :a_branch_parent);
 select is(pg_temp.has_driver(), true, 'a driver of this branch can');
+update public.external_driver_branches set is_enabled = false where driver_id = 'd1f10000-0000-4000-8000-000000000001' and branch_id = :a_branch_parent;
+select is(pg_temp.has_driver(), false, 'one who is switched off here cannot, as at dispatch');
+update public.jobs set external_driver_id = 'd1f10000-0000-4000-8000-000000000001' where id = (select id from t where k = 'delivery');
+select is(pg_temp.has_driver(), true, 'unless the order is already with them');
 
 select * from finish();
 rollback;

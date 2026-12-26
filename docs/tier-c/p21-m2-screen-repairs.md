@@ -44,8 +44,10 @@ Area: money, public.money_receive_list (migration 20261228000200, DL-5413)
 What changes
 A driver with no branch switched on, who collected money on this
 branch's orders, now appears on Receive cash. A driver with no branch
-switched on can also be allowed above the cash limit on the order
-page, as dispatch already offers them (migration 20261228000700).
+of their own can also be allowed above the cash limit on the order
+page, as dispatch already offers them. A driver who is switched off
+for the branch is no longer offered there, unless the order is already
+with them (migration 20261228000700).
 
 What could go wrong
 A driver who has taken money at two branches shows at both, with all
@@ -114,8 +116,8 @@ What changes
 6. The driver's map button uses the customer's map link before the
    middle of a pin code area.
 7. A customer who shares the location at the very moment staff save
-   the same order, or send a new location link for it, is no longer
-   refused.
+   the same order is no longer refused. When staff send a new location
+   link first, only the new link works, as before.
 8. Lists of saved addresses, here and in New entry, also show the
    landmark and the name (Home, Work or your own word), so two doors
    at one address can be told apart.
@@ -194,7 +196,9 @@ Area: orders, public.set_job_dispatch (migration 20261228000700, DL-5421)
 What changes
 1. When one order of a trip goes out with a team or a lead worker, another
    order of the trip whose workspace takes no team no longer stops it. That order goes with the assigned person alone.
-2. A workspace that uses a lead worker can send out an order without
+2. When the order that goes out takes no team or lead worker, the other
+   order keeps its own team and lead worker.
+3. A workspace that uses a lead worker can send out an order without
    choosing one. Until now that ended in an error.
 
 What could go wrong
