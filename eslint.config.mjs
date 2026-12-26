@@ -4,7 +4,16 @@ import nextTs from "eslint-config-next/typescript";
 const config = [
   ...nextVitals,
   ...nextTs,
-  { ignores: [".next/**", "docs/**", "src/core/ui/ds/**", "node_modules/**", "**/*.generated.ts"] },
+  {
+    ignores: [
+      ".next/**",
+      "docs/**",
+      "src/core/ui/ds/**",
+      "node_modules/**",
+      "**/*.generated.ts",
+      "public/bill-reader/**",
+    ],
+  },
   {
     // G14: no hard-coded user-facing text in components. Text comes from src/locales.
     files: ["src/**/*.tsx"],
