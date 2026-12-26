@@ -245,6 +245,37 @@ export function describeVoucher(
   return t("vouchers.describe.flat", { amount: money(Number(v.value)) });
 }
 
+/** Telling the staff about a flash sale: who the person may tell, and the announcement's own send. */
+export interface TellStaff {
+  audience: { allBranches: boolean; branches: { id: string }[] };
+  send: (
+    input: {
+      title: string;
+      message: string;
+      branchIds: string[];
+      roleIds: string[];
+      mustAcknowledge: boolean;
+      showFrom: string;
+      showUntil: string;
+    },
+    requestKey: string,
+  ) => Promise<{ ok: boolean }>;
+}
+
+/**
+ * The locations an announcement about a voucher goes to: those of the voucher that the person may
+ * tell. An empty list means everybody in the company; null means that there is nobody to tell.
+ */
+export function branchesToTell(
+  audience: TellStaff["audience"],
+  voucherBranchIds: string[],
+): string[] | null {
+  const mine = audience.branches.map((b) => b.id);
+  const told = mine.filter((id) => voucherBranchIds.includes(id));
+  if (!told.length) return null;
+  return audience.allBranches && told.length === mine.length ? [] : told;
+}
+
 /** Coupon codes as a CSV file's text (one column, a header, then one code per line). */
 export function couponCsv(codes: { code: string; used_at: string | null }[]): string {
   const lines = ["code,used"];

@@ -9,6 +9,7 @@
 - Orders: dispatching a trip again tells only the people for whom something changed, and two people can dispatch the same trip at the same moment (DL-6414).
 - Order page: the files of an order show for every role that may see the order, also without "View customers" (DL-6415).
 - Free delivery can end at a time of the day, and the wallet page a customer opens shows for which work it is and when it has no end date (DL-6416).
+- Vouchers: when you save a flash sale you can tell the staff about it in the same step (DL-6417).
 
 ## Merging customers with a map point (26 Dec 2026)
 

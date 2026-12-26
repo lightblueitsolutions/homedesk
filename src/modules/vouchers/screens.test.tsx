@@ -4,6 +4,7 @@ import { VoucherJobCard } from "./ui/VoucherJobCard";
 import { VoucherScreen } from "./ui/VoucherScreen";
 import { VipCard } from "./ui/Vip";
 import type { VoucherRow, VouchersForJob } from "./model";
+import { toast, Toaster } from "@/core/ui";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -296,6 +297,118 @@ describe("vouchers settings", () => {
       }),
       expect.any(String),
     ]);
+  });
+
+  describe("telling the staff about a flash sale (DL-6417)", () => {
+    const start = (tell: Parameters<typeof VoucherScreen>[0]["tellStaff"], a = actions()) => {
+      render(
+        <>
+          <Toaster />
+          <VoucherScreen
+            vouchers={[]}
+            {...lists}
+            named={{}}
+            timeZone="Asia/Kolkata"
+            currency="INR"
+            now="2026-11-23T10:00:00Z"
+            actions={a}
+            tellStaff={tell}
+          />
+        </>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "New voucher" }));
+      fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Friday evening" } });
+      fireEvent.change(screen.getByLabelText(/^Amount off/), { target: { value: "50" } });
+      fireEvent.change(screen.getByLabelText(/^Ends/), { target: { value: "2027-01-31T20:00" } });
+      return a;
+    };
+    const everyone = { allBranches: true, branches: [{ id: id(30), name: "Main" }], roles: [] };
+    const flash = () => {
+      fireEvent.click(screen.getByRole("switch", { name: "Flash sale" }));
+      for (const d of ["Mon", "Tue", "Wed", "Thu", "Sat", "Sun"])
+        fireEvent.click(screen.getByRole("switch", { name: d }));
+    };
+
+    it("offers it for a flash sale only, and sends the words the person sees after the save", async () => {
+      const send = vi.fn(async () => ({ ok: true as const, data: { notified: 4 } }));
+      const a = start({ audience: everyone, send });
+      expect(screen.queryByRole("switch", { name: /Tell the staff/ })).toBeNull();
+      flash();
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      const words = screen.getByLabelText(/^What the staff read/) as HTMLTextAreaElement;
+      expect(words.value).toBe(
+        "₹50.00 off. Fri, 5:00 PM to 7:00 PM. The sale ends on 31 Jan 2027, 8:00 PM.",
+      );
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save voucher" })));
+      expect(a.save).toHaveBeenCalledTimes(1);
+      expect(send.mock.calls[0]).toEqual([
+        {
+          title: "Friday evening",
+          message: words.value,
+          // Every location of the company: everybody.
+          branchIds: [],
+          roleIds: [],
+          mustAcknowledge: false,
+          showFrom: "",
+          showUntil: "2027-01-31T20:00",
+        },
+        expect.any(String),
+      ]);
+    });
+
+    it("sends nothing when the voucher is refused, or when it was not asked for", async () => {
+      const send = vi.fn(async () => ({ ok: true as const, data: { notified: 4 } }));
+      const a = start({ audience: everyone, send });
+      flash();
+      const press = () =>
+        act(async () => fireEvent.click(screen.getByRole("button", { name: "Save voucher" })));
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      a.save.mockResolvedValueOnce({ ok: false, errors: ["name_required"] } as never);
+      await press();
+      expect(a.save).toHaveBeenCalledTimes(1);
+      expect(send).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      await press();
+      expect(a.save).toHaveBeenCalledTimes(2);
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it("shows a sale of more than a year for a week, as the longest announcement is a year", async () => {
+      const send = vi.fn(async () => ({ ok: true as const, data: { notified: 4 } }));
+      start({ audience: everyone, send });
+      flash();
+      fireEvent.change(screen.getByLabelText(/^Ends/), { target: { value: "2036-01-31T20:00" } });
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save voucher" })));
+      expect(send.mock.calls[0]).toEqual([
+        expect.objectContaining({ showUntil: "" }),
+        expect.any(String),
+      ]);
+    });
+
+    it("says that the voucher is saved when only the announcement failed", async () => {
+      toast.clear();
+      const send = vi.fn(async () => ({ ok: false as const, errors: ["failed" as const] }));
+      start({ audience: { ...everyone, allBranches: false }, send });
+      flash();
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save voucher" })));
+      // A person of some locations tells the staff of those.
+      expect(send.mock.calls[0]).toEqual([
+        expect.objectContaining({ branchIds: [id(30)] }),
+        expect.any(String),
+      ]);
+      expect(document.querySelector(".hd-toast")?.textContent).toMatch(
+        /voucher is saved, but the staff were not told/,
+      );
+      expect(screen.getByRole("button", { name: "New voucher" })).toBeTruthy();
+    });
+
+    it("is not offered to somebody who may not send announcements", () => {
+      start(null);
+      flash();
+      expect(screen.queryByRole("switch", { name: /Tell the staff/ })).toBeNull();
+    });
   });
 
   it("keeps a coupon a coupon when changing it", () => {

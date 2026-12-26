@@ -9,6 +9,7 @@ import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
   describeVoucher,
+  type TellStaff,
   type VoucherErrorKey,
   type VoucherResult,
   type VoucherRow,
@@ -102,6 +103,7 @@ export function VoucherScreen({
   currency,
   now,
   actions,
+  tellStaff = null,
 }: {
   vouchers: VoucherRow[];
   workspaces: Named[];
@@ -113,6 +115,8 @@ export function VoucherScreen({
   /** The page's time (server), for "Ended". */
   now: string;
   actions: VoucherScreenActions;
+  /** For people who may send announcements: a flash sale can be told to the staff (DL-6417). */
+  tellStaff?: TellStaff | null;
 }) {
   const formats = useFormats();
   const router = useRouter();
@@ -133,7 +137,9 @@ export function VoucherScreen({
             : editing.named_customer_ids.flatMap((id) => (named[id] ? [named[id]] : []))
         }
         timeZone={timeZone}
+        currency={currency}
         save={actions.save}
+        tellStaff={tellStaff}
         onDone={() => {
           setEditing(null);
           router.refresh();

@@ -7554,3 +7554,10 @@ Question: Free delivery could end on a day only, and an offer with no end was no
 Decision: The form has a time beside the day; left alone it is 11:59 PM, as before. The customer page shows the day and the time. The shared wallet page lists every free delivery that counts now, with the work it is for, and "no end date" when it has none, so the customer reads what the desk reads. The old field of the page's data stays for pages that are open during the update.
 Decided by: Builder (finish plan M10)
 Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: free delivery on the customer page, the shared wallet page · Supersedes: none
+
+## DL-6417 · 26 Dec 2026
+
+Question: The Owner should be able to tell the staff about a flash sale while making it. How?
+Decision: The voucher form has a switch, off by default, that shows for a flash sale and only to somebody who may send announcements. It shows the words the staff will read, made from the form (what it gives, days, hours, end), and they can be changed. The announcement goes out after the voucher is saved, through the same send as the Announcements page, to the staff of the voucher's locations, or to everybody when it is for all of them. It shows until the sale ends. When only the announcement fails, the screen says that the voucher is saved, so nobody saves it twice.
+Decided by: Builder (finish plan M10)
+Tier: B · Card: none · Affects: Settings, Vouchers · Supersedes: none
