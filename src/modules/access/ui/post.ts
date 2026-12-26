@@ -13,8 +13,10 @@ export async function postJson(
       credentials: "same-origin",
       cache: "no-store",
     });
-    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (res.status === 429 && typeof data.error !== "string") data.error = "wait_a_minute";
+    const answer: unknown = await res.json().catch(() => null);
+    const data = (answer && typeof answer === "object" ? answer : {}) as Record<string, unknown>;
+    if (res.status === 429 && typeof data.error !== "string" && url.startsWith("/api/auth/"))
+      data.error = "wait_a_minute";
     return { ok: res.ok, status: res.status, data };
   } catch {
     return { ok: false, status: 0, data: { error: "unavailable" } };

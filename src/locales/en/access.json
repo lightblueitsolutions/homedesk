@@ -52,7 +52,8 @@
       "unavailable": "This is not available right now. Try again in a minute.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
       "wrongApp": "That code is not right. Check the app and try again.",
-      "wait_a_minute": "Too many tries. Wait a minute."
+      "wait_a_minute": "Too many tries. Wait a minute.",
+      "signed_out": "You are signed out. Sign in again."
     },
     "emailTitle": "Send an OTP via email",
     "emailLine": "If we find your account and your company allows sign-in with an OTP alone, we email a 6-digit OTP to its address. It works for 10 minutes.",
@@ -762,7 +763,8 @@
       "needs_number": "Use at least one number.",
       "not_needed": "Your password does not need changing. Sign in again if this page stays.",
       "unavailable": "This is not available right now. Try again in a minute.",
-      "wait_a_minute": "Too many tries. Wait a minute."
+      "wait_a_minute": "Too many tries. Wait a minute.",
+      "signed_out": "You are signed out. Sign in again."
     }
   },
   "handover": {

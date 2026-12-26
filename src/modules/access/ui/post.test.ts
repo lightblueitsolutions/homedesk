@@ -12,6 +12,7 @@ describe("too many tries (TC-P22M4-21, DL-5261)", () => {
     ["a page", "<html>Too many requests</html>"],
     ["its own JSON", '{"error":{"code":"429","message":"Too Many Requests"}}'],
     ["nothing", ""],
+    ["an empty JSON answer", "null"],
   ])("the firewall's refusal as %s reads as wait a minute", async (_, body) => {
     answer(body, 429);
     const res = await postJson("/api/auth/sign-in", {});
