@@ -1,3 +1,4 @@
+import { setBrowserPhoneMask } from "@/core/phone/mask";
 import { FALLBACK_REGIONAL } from "@/core/regional/bound";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -116,6 +117,31 @@ const page = (s: Sheet, over: Partial<React.ComponentProps<typeof JobSheetScreen
 afterEach(() => {
   act(() => toast.clear());
   window.location.hash = "";
+});
+
+describe("calling the customer from the order (DL-5248)", () => {
+  afterEach(() => setBrowserPhoneMask(false));
+
+  it("shows the number and calls it", () => {
+    show(sheet());
+    const call = screen.getByRole("link", { name: "Call Asha on +91 98470 12345" });
+    expect(call.getAttribute("href")).toBe("tel:+919847012345");
+  });
+
+  it("still calls the full number when the company hides numbers on screen", () => {
+    setBrowserPhoneMask(true);
+    const { container } = show(sheet());
+    const call = screen.getByRole("link", { name: "Call Asha on •••• 2345" });
+    expect(call.getAttribute("href")).toBe("tel:+919847012345");
+    expect(container.textContent).not.toContain("98470");
+  });
+
+  it("offers no call for a customer without a number", () => {
+    const { container } = show(
+      sheet({ customer: { id: id(80), name: "Asha", mobile: null, status: "active" } }),
+    );
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
+  });
 });
 
 describe("one Dispatch action (it always needs a person)", () => {

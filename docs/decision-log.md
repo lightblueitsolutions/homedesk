@@ -7394,6 +7394,13 @@ Decision: Yes. In the AI Assistant's answers every phone number field carries on
 Decided by: Builder (standard 6.1 section 12.6; independent review 26 Dec 2026)
 Tier: C (TC-P10M126-01) · Affects: AI Assistant, customer page, SMS page, lead conversion · Supersedes: none
 
+## DL-5248 · 26 Dec 2026
+
+Question: With numbers hidden on screen, can everyone who needs a customer's number for the work still reach the customer?
+Decision: Yes, by pressing it. The driver's order page has Call and WhatsApp buttons made from the full number. The lead card, the follow-up pages and the customer page have a call link with the full number behind it. The order page showed the number as plain text, so the desk could not have called from there; it is now a call link too. The delivery slip keeps the full number. A person at a computer without a calling app opens the slip or asks the Owner to leave the switch off.
+Decided by: Builder (standard 6.1 section 12.6)
+Tier: C (TC-P10M126-01) · Affects: order page · Supersedes: none
+
 ## DL-3472 · 12 Dec 2026
 
 Question: Section 12.6 also says exports carry personal data only when needed and permitted, else masked. What does HomeDesk export?

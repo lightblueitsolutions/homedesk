@@ -3,6 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
+import { Phone } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ActionButton,
@@ -26,6 +27,7 @@ import {
   fieldBoxId,
   missingFields,
   stageMoves,
+  telHref,
   type CancelCategory,
   type JobsErrorKey,
   type JobsResult,
@@ -521,7 +523,11 @@ export function JobSheetScreen({
                     }
                   />
                 ) : (
-                  <p className="jobs-mono">{displayPhone(sheet.customer.mobile)}</p>
+                  <CallNumber
+                    name={sheet.person?.name ?? sheet.customer.name}
+                    mobile={sheet.customer.mobile}
+                    countryCode={countryCode}
+                  />
                 )}
               </>
             ) : null}
@@ -800,6 +806,33 @@ function VerificationBox({
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * The customer's number, and one press to call it. With numbers hidden on screen this link is how
+ * the desk reaches the customer from the order (DL-5248).
+ */
+function CallNumber({
+  name,
+  mobile,
+  countryCode,
+}: {
+  name: string;
+  mobile: string | null;
+  countryCode: string;
+}) {
+  if (!mobile) return null;
+  const number = displayPhone(mobile);
+  return (
+    <a
+      className="jobs-dial hd-focusable"
+      href={telHref(mobile, countryCode)}
+      aria-label={t("jobs.home.dial", { name, number })}
+    >
+      <Phone size={16} aria-hidden="true" />
+      <span className="jobs-mono">{number}</span>
+    </a>
   );
 }
 
