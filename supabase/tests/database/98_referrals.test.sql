@@ -673,5 +673,44 @@ select throws_ok(format($$ update public.referrals set new_customer_voucher_id =
                            where status = 'waiting' and tenant_id = %L $$, :'v_fix', :tenant_a),
                  '42501', null, 'nor is one added to a referral that was not rewarded');
 
+-- ======================================================================== the paths nothing else runs (finding 36)
+\set nobody '''00000000-0000-4000-8000-0000000000ff'''
+select is(pg_temp.door(:a_owner, 'give_away', '{}'), 'value_invalid', 'an unknown referrals action is refused');
+create function pg_temp.settings(p_change jsonb) returns text
+language sql as $$
+  select pg_temp.door('d1c00000-0000-4000-8000-000000000001', 'save_settings', '{"is_referrals_on": true, "referrer_reward_points": "100"}'::jsonb || p_change)
+$$;
+select is(pg_temp.settings('{"new_customer_reward": "gift"}'), 'value_invalid', 'a reward is points, a voucher or none');
+select is(pg_temp.settings('{"new_customer_reward": "voucher", "new_customer_voucher_id": "x"}'), 'voucher_invalid', 'a voucher that is none');
+select is(pg_temp.settings('{"promoter_pay_amount": "-1"}'), 'amount_invalid', 'promoter pay is 0 or more');
+select is(pg_temp.door(:a_owner, 'save_promoter', '{"id": "x", "name": "Ravi", "mobile": "9811111119"}'), 'value_invalid', 'an id that is no id');
+select is(pg_temp.door(:a_owner, 'save_promoter', jsonb_build_object('id', :nobody, 'name', 'Ravi', 'mobile', '9811111119')), 'not_found', 'a promoter who is not there');
+select is(pg_temp.door(:a_owner, 'record', '{"job_id": "x"}'), 'value_invalid', 'an order that is none');
+select pg_temp.settings('{"promoter_pay_amount": "200"}');
+select pg_temp.customer('9833333301', 'Finding One') as f1 \gset
+select pg_temp.job('PD-989901', :'f1') as fj1 \gset
+select is(pg_temp.door(:a_verifier, 'record', jsonb_build_object('job_id', :'fj1', 'promoter_id', :'p_out')), 'not_allowed', 'who does not change an order names no referrer on it');
+select is(pg_temp.door(:a_owner, 'cancel', '{"referral_id": "x", "reason": "R"}'), 'value_invalid', 'a referral that is none');
+
+-- Promoter pay lines, on a referral by the outside promoter.
+select is(pg_temp.door(:a_owner, 'record', jsonb_build_object('job_id', :'fj1', 'promoter_id', :'p_out')), 'ok', 'the Super Admin names the promoter');
+select is(pg_temp.read_as(:a_owner, format('select public.referral_for_job(%L)', :'fj1')) -> 'referral' ->> 'name', 'Ravi Outside', 'whose name the order shows');
+select pg_temp.complete(:'fj1');
+select id as line7 from public.promoter_pay_lines where job_id = :'fj1' \gset
+select is(pg_temp.door(:a_owner, 'approve', '{"line_ids": ["x"]}'), 'value_invalid', 'a line that is none');
+select is(pg_temp.door(:a_owner, 'approve', '{"line_ids": []}'), 'lines_required', 'at least one line');
+select is(pg_temp.door(:a_owner, 'settle', jsonb_build_object('line_ids', jsonb_build_array(:'line7'), 'note', repeat('n', 201))), 'note_invalid',
+  'a note of at most 200 characters');
+select is(pg_temp.door(:a_field1, 'settle', jsonb_build_object('line_ids', jsonb_build_array(:'line7'))), 'not_allowed', 'a field person settles nothing');
+select is((select status from public.promoter_pay_lines where id = :'line7'), 'pending_approval', 'the line still waits');
+select throws_ok(format('update public.promoter_pay_lines set status = %L, settled_at = now() where id = %L', 'settled', :'line7'), '42501',
+  'A promoter pay line cannot move from pending_approval to settled.', 'it never skips its approval, not even inside the database');
+select is(pg_temp.door(:a_owner, 'approve', jsonb_build_object('line_ids', jsonb_build_array(:'line7'))), 'ok', 'it is approved');
+select throws_ok(format('update public.promoter_pay_lines set status = %L, settled_at = now(), decided_at = now() + interval %L where id = %L', 'settled', '1 day', :'line7'), '42501',
+  'The approval of a promoter pay line never changes.', 'and when it was approved stays');
+select is(pg_temp.read_as(:super_admin, 'select public.promoter_pay_list(null, null, true)'), null, 'a Product Admin sees no promoter pay');
+select is(pg_temp.read_as(:a_owner, 'select public.promoter_pay_list(''2027-01'', ''lost'')'), null, 'a status that is none');
+select is(pg_temp.read_as(:super_admin, 'select public.referral_find(''9811111111'')'), '{"matches": []}'::jsonb, 'someone outside the company finds nobody by number');
+
 select * from finish();
 rollback;
