@@ -357,6 +357,37 @@ test("a person's User ID is on their own profile and on the staff page", async (
   await visitor.dispose();
 });
 
+// Standard 8.1 §7.3 (DL-5942).
+test("field staff copy both IDs from their profile, on every width", async ({ browser }) => {
+  const [demoOrg, num] = sql(
+    "select t.organisation_id || '|' || s.user_number from public.staff_profiles s join public.tenants t on t.id = s.tenant_id where s.username = 'demo.field1'",
+  ).split("|");
+  const visitor = await signIn(COMPANY, "demo.field1");
+  const ctx = await browser.newContext({
+    baseURL: COMPANY,
+    storageState: await visitor.storageState(),
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const me = await ctx.newPage();
+  await me.goto("/me");
+  for (const [what, value] of [
+    ["Organisation ID", demoOrg!],
+    ["User ID", num!],
+  ] as const) {
+    await me.getByRole("button", { name: `Copy ${what}` }).click();
+    await expect(me.getByRole("button", { name: `Copied: ${what}` })).toBeVisible();
+    expect(await me.evaluate(() => navigator.clipboard.readText())).toBe(value);
+  }
+  for (const width of [360, 768, 1280]) {
+    await me.setViewportSize({ width, height: 900 });
+    expect(
+      await me.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+  }
+  await ctx.close();
+  await visitor.dispose();
+});
+
 test("no file a visitor's browser can fetch holds the console's words", async () => {
   const words = JSON.parse(readFileSync("src/locales/en/console.json", "utf8")) as {
     signIn: { appHint: string };
