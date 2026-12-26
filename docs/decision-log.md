@@ -7512,3 +7512,10 @@ Question: What does a person see who opens a page of a part that is off in the c
 Decision: Home, with one line that says the part is not in the plan, and whom to ask; a Super Admin gets a link to the plan. Referral settings and Promoter pay belong to Loyalty & Offers, so they go with it. A person whose home is the dashboard stays on home when the plan has no dashboard.
 Decided by: Builder (finish plan M10)
 Tier: B · Card: none · Affects: menu, home · Supersedes: none
+
+## DL-6411 · 26 Dec 2026
+
+Question: How do the shared settings lists (custom fields, vehicles, transport, outside drivers, message templates, Quick Entry) save, switch and add?
+Decision: Save reads Saving…, the dialog closes and the green tick shows. A switch is announced by its row and what it does ("Own bike: Active"), never as "Select row". Add stands beside the list and its workspace, not in the top bar, and says when a workspace must be switched on first. One sentence says that an entry is switched off, not deleted, because older records use it; the stages page says the same about hiding.
+Decided by: Builder (finish plan M10)
+Tier: B · Card: none · Affects: settings lists · Supersedes: none

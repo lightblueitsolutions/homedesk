@@ -12,7 +12,7 @@ import {
   Icon,
   Input,
   PageHeader,
-  RowToggle,
+  Toggle,
   Select,
   StageTrack,
   type Column,
@@ -171,10 +171,10 @@ export function StagesScreen({
       key: "shown",
       header: t("settings.stages.shown"),
       render: (s) => (
-        <RowToggle
+        <Toggle
           checked={!s.is_hidden}
           disabled={isSystemStage(s)}
-          rowLabel={`${s.name}: ${t("settings.stages.shown")}`}
+          ariaLabel={`${s.name}: ${t("settings.stages.shown")}`}
           onChange={(n) => void run(() => repo.update("workspace_stages", s.id, { is_hidden: !n }))}
         />
       ),
@@ -228,6 +228,7 @@ export function StagesScreen({
         <WorkspacePicker workspaces={active} value={workspaceId} onChange={setWorkspaceId} />
       )}
       <p className="settings-note">{t("settings.stages.intro")}</p>
+      <p className="settings-note">{t("settings.stages.hideNotDelete")}</p>
       {workspace?.is_pending_leads_on ? (
         <p className="settings-note">{t("settings.stages.pendingOn")}</p>
       ) : null}
