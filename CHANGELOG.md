@@ -63,6 +63,10 @@
 
 - With a location picked, the cash page and Today counted a person's or outside driver's cash at every location where they had ever taken cash, so the same cash was shown at two locations. It now stands at the location where they last took cash. The total of all locations and every stored amount are unchanged (DL-5253).
 
+## Extra locks behind the screens (26 Dec 2026)
+
+- The last six internal tables have their row rules on, and the browser loads script files only from HomeDesk's own address. Nothing changes for anybody who uses HomeDesk (DL-5255).
+
 ## Merging customers with a map point (26 Dec 2026)
 
 - Two customers can be merged also when an address of theirs has a map point (DL-5422).
