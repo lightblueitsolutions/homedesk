@@ -8144,6 +8144,146 @@ Decision: Yes. Row rules are on for every internal table, without a policy, so a
 Decided by: Builder
 Tier: C (TC-P22M4-15) · Affects: six app tables, every page's headers · Supersedes: none
 
+## DL-5900 · 26 Dec 2026
+
+Question: A button pressed in the first moment of a page, before the page's code runs, does nothing and says nothing. On a slowed-down processor every one of 36 early presses on one screen was lost. DL-3000 left this out. What happens now?
+Decision: The press is kept and acts once, as soon as the page can. The same small script that keeps early typing (DL-3000) now also holds a press on a button or on a table row that opens something, and the button looks pressed and waiting until its press has been acted on. A held press never reaches the page's code at that moment, not even half way, so the one time it is passed on is the only time it acts: pressing Save or Take payment three times acts once. While a press is held, everything the person does after it waits behind it, so choices, text, presses and sending a form happen in the order they were done; the same button pressed again after more typing acts once, with all of the text; for example "Card" and then Save never saves "Cash". If a button is gone, switched off, or lies behind a window that has opened by its turn, then the page is no longer what the person saw: that press and all that followed it are let go, and the buttons look normal again. A press waits at most 30 seconds after the page's code starts. Links are the browser's own work and are left alone. Not covered: a button that opens a file picker or a new tab may be refused by the browser when the page needs more than about five seconds, because browsers allow those only right after a press.
+Decided by: Builder (asked for by the lead of the finish plan)
+Tier: B · Affects: every button; src/core/ui/early-input.ts, src/app/globals.css · Supersedes: the last sentence of DL-3000 ("Not covered: switches and buttons") and "Only switches" in DL-5505: any other button keeps its press too, and lets it go when the page has changed by its turn
+
+## DL-5901 · 26 Dec 2026
+
+Question: Phase 1 section 7.4 promises internal notes on an order. Who reads and writes them, and can one be taken away?
+Decision: Everyone who may see the order reads its notes and may add one, up to 1,000 characters, at the desk and on the phone. A note is never changed. Its writer may remove it within 24 hours; the Super Admin and the manager of the branch may remove any. Removing asks for a reason and moves the note to the recycle bin list; the order's history tells who wrote, who removed and why, without the words of the note. The customer never sees a note. When a customer's details are erased, the words of the notes on their orders go too.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: public.job_notes, public.order_action, public.job_extras, order page, field order page · Supersedes: none
+
+## DL-5902 · 26 Dec 2026
+
+Question: The history of an order named what changed, not from what to what. The activity log leaves typed words out on purpose. How is the full history of sections 7.4 and 7.8 shown?
+Decision: The old and the new words of what is needed, the time asked for, the note on a proof and the workspace's own details are kept beside the order, not in the activity log, and only for people who may see the order. The history on the order page is one list, newest at the end: stages, edits with old and new value, people put on and taken off, notes, files, messages, payments. Payment lines, a payment that was less than the bill, and photos of the bill show only to those who may see the order's money. These rows cannot be changed or deleted; erasing a customer's details blanks the words, the reasons typed for taking a note or a photo away included, and keeps the fact; a change made after that keeps no words. Changes made before this went live show that a part was changed, without the words, because they were never kept. What is needed stays readable on the order itself after an erase, as before (DL-077).
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: public.job_value_changes, app.job_history_rows, order page · Supersedes: none
+
+## DL-5903 · 26 Dec 2026
+
+Question: Who sees a customer's flags, such as "Difficult address", while handling an order?
+Decision: Everyone who may see the order, at the top of the order page and of the driver's page. Flags that were taken off or switched off do not show.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-01 · Affects: public.job_extras, order page, field order page · Supersedes: none
+
+## DL-5904 · 26 Dec 2026
+
+Question: An order kept for later kept its reason and offer, but no page showed them, and "Other" could be chosen without a word. What now?
+Decision: The order page says why the order is kept, the words typed, and the offer that was made. "Other" needs words, on the screen and in the database.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: app.jobs_create_entry, New entry, order page · Supersedes: none
+
+## DL-5905 · 26 Dec 2026
+
+Question: Who may take a wrong photo off an order (section 7.9)?
+Decision: The person who added it, while the order is still open; after that the manager of the branch for as long as they may correct a finished order, and the Super Admin at any time; on a cancelled order both, at any time. A reason is needed, and it stays out of the activity log. A photo that one of the order's details uses is refused. So is the only photo that a completed order's proof or an approved check rests on: the right one is added first. The file is only marked as removed and stands in the recycle bin list, so it can be found again until the clean-up rule of the company deletes it.
+Decided by: Builder
+Tier: C (compliance data) · Card: TC-P22M4-01 · Affects: public.order_action, order page · Supersedes: none
+
+## DL-5906 · 26 Dec 2026
+
+Question: Where does "Do not pay the driver any extra charge" stand?
+Decision: On the delivery slip, on the dispatch page and at the end of the dispatch message, when the driver is from outside and the customer pays no delivery fee. When a delivery fee is on the order, the customer does pay for the delivery, so the line is left out everywhere.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: app.job_customer_pays_delivery, app.msg_open_template, delivery slip, dispatch page · Supersedes: none
+
+## DL-5907 · 26 Dec 2026
+
+Question: An outside driver has no sign-in, so there is nothing to follow on a map, yet the dispatch message promised it. What does the message say?
+Decision: For an outside driver the sentence with the tracking link is left out, and the driver's own name stands where a member of staff's name would.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: app.msg_open_template · Supersedes: none
+
+## DL-5910 · 26 Dec 2026
+
+Question: Orders made in one entry are one trip (section 5.3), but each was sent out on its own. How does a trip go out?
+Decision: One dispatch sends every order of the trip, with the same person and vehicle. If one of them may not leave yet (a detail is empty, its check is not approved), nothing moves, and that order is named with a button to open it. An order that is approved but waits in its check is named too when the person sending may not move it on. An order the person may not open is not named: they are told to ask the front desk. A route batch names the order it holds back as well. Orders that are not part of today's work stay where they are and do not hold the others: a pending lead, an order kept for later, on hold, asked to be cancelled, or already ended.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-02 · Affects: public.move_job_stage, app.field_dispatch, app.trip_order_state, app.trip_send_rest, dispatch page, route batches · Supersedes: the last sentence of DL-5421 (the other orders kept their own stage)
+
+## DL-5911 · 26 Dec 2026
+
+Question: What does the trip's own page show, and to whom?
+Decision: The customer and address (only for people who may see customers), every order of the trip that the person may see with its step, who has it and when it left, and one total for the trip. The total shows only to people who may see that bill. "Dispatch the trip" shows only while something can go out and only to people who may dispatch.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-02 · Affects: public.trip_sheet, trip page, order page · Supersedes: none
+
+## DL-5912 · 26 Dec 2026
+
+Question: A trip goes out in a vehicle that is still out on another trip. The desk gives one reason. Which order is it kept with?
+Decision: The one reason covers every order of the trip, and the activity log notes it once for each of them. Nobody is asked twice.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-02 · Affects: app.tg_field_vehicle_clash · Supersedes: none
+
+## DL-5913 · 26 Dec 2026
+
+Question: What does the customer's page show of orders, payments and ratings, and to whom (Phase 1 section 6.1)?
+Decision: The tab "Jobs and history" lists open and past orders, payments with one total, and the ratings the customer gave. Nobody sees more than elsewhere: orders by the rule of the board and one's own work, payments by the rule for reading a payment, ratings only for the people the company named for them. An area switched off for a person at a location stays off here. A payment of an order the person may not open does not name the order.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
+
+## DL-5914 · 26 Dec 2026
+
+Question: How does the page say what was done on a customer's record, and by whom?
+Decision: One line per change with its time and the person: record, address, flag, note, photo, person under the number, merge, personal details removed. A line names what was changed, never the old or the new words, because the activity log keeps personal words out. Everyone who may open the customer sees these lines.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
+
+## DL-5915 · 26 Dec 2026
+
+Question: What counts in "Received in all" on the customer's page?
+Decision: Money that came in from the customer: advances, payments, memberships and settled Pay Later, less what was given back. Tips, points, prepaid balance and what is still on Pay Later are listed but not counted, and the page says so.
+Decided by: Builder
+Tier: C (money figure, read only) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
+
+## DL-5916 · 26 Dec 2026
+
+Question: What does the search at the top find, and for whom (Phase 1 sections 6.1 and 6.5)?
+Decision: Everybody may search. Orders are found by any part of the order number or of a bill number, three letters or digits at least, the exact number first. A shorter number counts only when it is typed in full. The bill number of a trip finds every order of it. The customer's name shows only to people who may see customers. A person finds only orders they could open from the board or as their own work, and a bill number finds something only for people who may see that bill. Customers are searched as before, for people who may see customers.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-08 · Affects: public.find_orders, search page · Supersedes: none
+
+## DL-5917 · 26 Dec 2026
+
+Question: Where are the orders that still have no mobile number (Phase 1 sections 7.1 and 7.3)?
+Decision: A fourth choice in the filter row of the board, "No mobile yet", with their count. It shows only while there is such an order. Pending leads stay in view whatever is chosen, as before.
+Decided by: Builder
+Tier: B · Affects: workspace board · Supersedes: none
+
+## DL-5918 · 26 Dec 2026
+
+Question: How do photos, the workspace's own details and a time slot come with a new entry (Phase 1 section 7.2, Phase 3 section 9.2)?
+Decision: They are filled on the entry and saved right after the orders exist, each through the same checked door the order page uses. All of them are optional there: a detail that is needed for a later step still stops that step. Anything refused never undoes the order; the order page then says what is missing. On a trip the photos go on every order, because each workspace works from its own; five photos in all for each order, a photo detail included. A slot is not offered for a customer who is not ready yet, and once every order has a slot the free-text time window is left out.
+Decided by: Builder
+Tier: B · Affects: new entry, lead and follow-up conversion, order page · Supersedes: none
+
+## DL-5919 · 26 Dec 2026
+
+Question: How are the open orders of a known mobile shown on a new entry (Phase 1 section 7.2)?
+Decision: Under the customer's card: up to five, newest first, with the count of all. Only orders the person may see. A link opens the order in a new tab, so a half-filled entry is never lost. If they cannot be read, nothing shows and the entry goes on.
+Decided by: Builder
+Tier: B · Affects: new entry · Supersedes: none
+
+## DL-5935 · 26 Dec 2026
+
+Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?
+Decision: The page makes that one request itself (src/core/files/send-to-ticket.ts). The ticket, the storage rules, the size and type limits and the way back after a failed upload stay as they were. The size limit stays as it is.
+Decided by: Builder
+Tier: B · Affects: order page, driver's order page, staff documents and every other page with an upload · Supersedes: none
+
+## DL-5505 · 26 Dec 2026
+
+Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?
+Decision: The product, in two ways; which of the two it was that time cannot be told from its record. First, a press before the page's code is running was lost: with the code held back the switch stayed off every time. Typed text was already kept in that moment (DL-3000); a press on a switch now is too, and is made once when the page is ready. Pressed twice in that moment it still turns once, because nothing moved after the first press. Only switches: another button may start something the person no longer wants by then, so it stays as it was. Second, on a computer the title and buttons of a page go up into the top bar when the page starts, and everything below jumped up by 4 to 56 dots, on 21 of the 22 pages measured. The jump could come between pressing and letting go, so the press landed beside the switch, or could have landed on another button. The header now takes its final room from the first moment; the title itself appears in the top bar when the page is running. On a slowed-down processor 80 of 80 presses on that switch now count; with only the first repair 13 of 80 were lost. The failing test is unchanged; two new browser tests cover both faults.
+Decided by: Builder
+Tier: B · Affects: every switch, every office page on a computer · Supersedes: part of DL-2011 (the title no longer shows in the page before it is running)
+
 ## DL-5256 · 26 Dec 2026
 
 Question: What happens when a company switches mobile sign-in on while a number of one of its people already signs somebody in elsewhere, or two of its people share one?

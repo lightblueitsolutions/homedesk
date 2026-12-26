@@ -11,7 +11,12 @@ import { dayIn } from "@/core/regional/days";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import { isUuid } from "@/modules/jobs/model";
-import { loadSavedAddresses, loadSettings, loadSheet } from "@/modules/jobs/server/data";
+import {
+  loadExtras,
+  loadSavedAddresses,
+  loadSettings,
+  loadSheet,
+} from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
 import { loadPanel } from "@/modules/messaging/server/data";
 import { MessagesPanel } from "@/modules/messaging/components/MessagesPanel";
@@ -62,6 +67,7 @@ import {
 } from "../../money/actions";
 import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
+import { addJobNote, removeJobFile, removeJobNote } from "../order-actions";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import { JobOffersCard } from "@/modules/delivery-offers/ui/JobOffersCard";
 import { loadJobOffers } from "@/modules/delivery-offers/server/data";
@@ -98,6 +104,7 @@ import { ReferralJobCard } from "@/modules/referrals/components/ReferralJobCard"
 import type { JobReferral } from "@/modules/referrals/model";
 import { cancelReferral, findReferrer, recordReferral } from "../../referrals/actions";
 import { Card } from "@/core/ui";
+import { missedKinds, unlinkedFrom } from "@/modules/jobs/entry-extras";
 import { JobSlotPanel } from "@/modules/booking/components/JobSlotPanel";
 import { loadJobAppointment } from "@/modules/booking/server/data";
 import { todayIn } from "@/modules/booking/model";
@@ -123,6 +130,8 @@ export default async function JobSheetPage({
     referral?: string;
     urgent?: string;
     advance?: string;
+    missed?: string;
+    from?: string;
   }>;
 }) {
   const me = await requireStaff();
@@ -133,6 +142,8 @@ export default async function JobSheetPage({
     referral: referralFlag,
     urgent: urgentFlag,
     advance: advanceFlag,
+    missed,
+    from,
   } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
@@ -159,6 +170,7 @@ export default async function JobSheetPage({
     visits,
     loyaltyOn,
     billPhotos,
+    extras,
   ] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
@@ -183,6 +195,7 @@ export default async function JobSheetPage({
     loadMembershipsForJob(db, id),
     moduleOn("loyalty"),
     db.rpc("money_bill_photos", { p_job_id: id }),
+    loadExtras(db, id),
   ]);
   if (!sheet) notFound();
   const [addressSetup, viewer, addresses] = await Promise.all([
@@ -207,6 +220,8 @@ export default async function JobSheetPage({
           <CustomersProvider viewer={viewer}>
             <JobSheetScreen
               sheet={sheet}
+              extras={extras}
+              currency={money.currency}
               // The day is the company's own, as the database checks it.
               request={{
                 today: dayIn(settings.timeZone),
@@ -218,6 +233,8 @@ export default async function JobSheetPage({
               serverTime={new Date().toISOString()}
               countryCode={settings.countryCode}
               created={Math.min(10, Math.max(0, Number(created) || 0))}
+              missed={missedKinds(missed)}
+              unlinked={unlinkedFrom(from)}
               categories={categories}
               collect={collect}
               codeCancel={
@@ -390,6 +407,8 @@ export default async function JobSheetPage({
                 prepareUpload: prepareJobFile,
                 abandonUpload: abandonJobFile,
                 fileLink,
+                removeFile: removeJobFile,
+                notes: { add: addJobNote, remove: removeJobNote },
               }}
             />
           </CustomersProvider>

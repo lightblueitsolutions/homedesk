@@ -57,6 +57,9 @@ export function createHttpCustomersRepository(): CustomersRepository {
     async byMobile(mobile) {
       return (await call<{ card: never }>({ op: "byMobile", mobile })).card;
     },
+    async history(id, limit) {
+      return (await call<{ history: never }>({ op: "history", id, limit })).history;
+    },
     async get(id) {
       return (await call<{ detail: never }>({ op: "get", id })).detail;
     },

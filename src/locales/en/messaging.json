@@ -21,6 +21,7 @@
     "ratingLinkReplaced": "An older rating link was replaced by a newer one.",
     "replaceTitle": "Send a new link?",
     "replaceRating": "A rating link was sent on {sent}. Sending again makes a new link, and the earlier link stops working for the customer.",
+    "extraCharge": "Do not pay the driver any extra charge.",
     "replaceTracking": "A tracking link is live for this order. Sending again makes a new tracking link, and the earlier link stops working for the customer.",
     "replaceGo": "Send a new link",
     "replaceCancel": "Cancel",

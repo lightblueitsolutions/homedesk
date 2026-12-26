@@ -7,11 +7,7 @@ import { Toaster, toast } from "@/core/ui/toast";
 import { JobSheetScreen } from "./components/JobSheetScreen";
 import { missingFields, type Sheet, type SheetField, type SheetStage } from "./model";
 
-vi.mock("@supabase/supabase-js", () => ({
-  createClient: () => ({
-    storage: { from: () => ({ uploadToSignedUrl: async () => ({ error: null }) }) },
-  }),
-}));
+vi.mock("@/core/files/send-to-ticket", () => ({ sendToTicket: async () => true }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -155,6 +151,30 @@ describe("one Dispatch action (it always needs a person)", () => {
   });
 
   const crew = [{ staff_id: id(60), role: "assigned", is_lead_worker: false, name: "Anu" }];
+
+  it("keeps the order that holds up the trip on the page, with a button to open it", async () => {
+    const move = vi.fn(async () => ({
+      ok: false as const,
+      errors: ["fields_missing" as const],
+      heldUpBy: { id: id(77), number: "LS-000002" },
+    }));
+    show(sheet({ team: crew }, { transport_option_id: id(61) }), {
+      actions: { ...actionsOf(), move },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Dispatch" }));
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(/^LS-000002 cannot leave yet/);
+    expect(screen.getByRole("link", { name: "Open LS-000002" }).getAttribute("href")).toBe(
+      `/jobs/${id(77)}`,
+    );
+  });
+
+  it("says where an order came from when it could not be linked (DL-603)", () => {
+    const back = `/leads/${id(5)}?unlinked=lead_closed&job=${id(1)}`;
+    show(sheet(), { unlinked: back });
+    expect(screen.getByRole("link", { name: "See why" }).getAttribute("href")).toBe(back);
+  });
 
   it("is one tap when the person and the transport are already chosen, as on a trip", async () => {
     const move = vi.fn(async () => ({ ok: true as const, data: undefined }));
@@ -551,5 +571,70 @@ describe("Edit request (DL-5419)", () => {
     expect(screen.queryByRole("combobox", { name: "Address" })).toBeNull();
     view.rerender(page(sheet({ can_edit: false }), { request: r }));
     expect(screen.queryByRole("button", { name: "Edit request" })).toBeNull();
+  });
+});
+
+describe("what the order page tells the people handling it (M4B)", () => {
+  const extras = {
+    flags: [{ flag_type_id: id(40), name: "Gate locked", tone: "danger" as const }],
+    notes: [],
+    removable_files: [id(50)],
+    is_customer_paying_delivery: false,
+    history: [],
+  };
+  it("shows the customer's flags", () => {
+    show(sheet(), { extras });
+    expect(screen.getByText("Gate locked")).toBeTruthy();
+  });
+  it("shows why an order is kept for later and what was offered", () => {
+    show(
+      sheet(
+        {},
+        {
+          is_deferred: true,
+          defer_reason: "other",
+          defer_reason_text: "Waiting for salary",
+          defer_offer: "Free delivery",
+          call_back_on: "2026-12-30",
+        },
+      ),
+    );
+    expect(screen.getByText("Other · Waiting for salary")).toBeTruthy();
+    expect(screen.getByText("Free delivery")).toBeTruthy();
+  });
+  it("offers to remove only a photo this person may take away, with a reason", async () => {
+    const removeFile = vi.fn(async () => ({ ok: true as const, data: null }));
+    const file = { purpose: "job_photo", file_name: "a.jpg", storage_path: "x", at: "" };
+    show(
+      sheet({
+        files: [
+          { ...file, id: id(50) },
+          { ...file, id: id(51) },
+        ],
+      }),
+      {
+        extras,
+        actions: { ...actionsOf(), removeFile },
+      },
+    );
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    const box = screen.getByRole("dialog");
+    fireEvent.change(within(box).getByRole("textbox"), { target: { value: "Wrong order" } });
+    await act(async () => fireEvent.click(within(box).getByRole("button", { name: "Remove" })));
+    expect(removeFile).toHaveBeenCalledWith(
+      { attachmentId: id(50), reason: "Wrong order" },
+      expect.any(String),
+    );
+  });
+  it("tells staff about the extra charge only while no delivery fee is on", () => {
+    const words = /Do not pay the driver any extra charge/;
+    const { unmount } = show(sheet({}, { external_driver_id: id(30) }), { extras });
+    expect(screen.getByText(words)).toBeTruthy();
+    unmount();
+    show(sheet({}, { external_driver_id: id(30) }), {
+      extras: { ...extras, is_customer_paying_delivery: true },
+    });
+    expect(screen.queryByText(words)).toBeNull();
   });
 });
