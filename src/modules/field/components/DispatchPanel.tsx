@@ -95,6 +95,8 @@ export function DispatchPanel({
   const clashIsNew = clash && (vehicle !== o.job.vehicle_id || !isOut);
   const teamChoices = useMemo(() => o.staff.filter((s) => s.id !== assigned), [o.staff, assigned]);
   const choose = { value: "", label: t("field.dispatch.choose") };
+  // The assigned person leads until the desk chooses another of the team (P1B-016).
+  const leadNow = lead && (lead === assigned || team.includes(lead)) ? lead : assigned;
 
   const save = async (move: boolean) => {
     setBusy(true);
@@ -107,7 +109,7 @@ export function DispatchPanel({
       dispatch: {
         assignedStaffId: isExternal ? null : assigned || null,
         accompanyingStaffIds: isExternal ? [] : team,
-        leadWorkerId: o.workspace.is_lead_worker_used && !isExternal ? lead || null : null,
+        leadWorkerId: o.workspace.is_lead_worker_used && !isExternal ? leadNow || null : null,
         transportOptionId: transport || null,
         vehicleId: needsDriver ? vehicle || null : null,
         driverStaffId: needsDriver ? driver || null : null,
@@ -363,10 +365,10 @@ export function DispatchPanel({
               <Field label={t("field.dispatch.lead")} id="dp-lead">
                 <Select
                   id="dp-lead"
-                  value={lead}
+                  value={leadNow}
                   onChange={(e) => setLead(e.target.value)}
                   options={[
-                    choose,
+                    ...(leadNow ? [] : [choose]),
                     ...o.staff
                       .filter((s) => s.id === assigned || team.includes(s.id))
                       .map((s) => ({ value: s.id, label: s.name })),

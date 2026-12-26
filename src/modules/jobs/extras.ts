@@ -61,6 +61,10 @@ export interface JobExtras {
   notes: JobNote[];
   removable_files: string[];
   is_customer_paying_delivery: boolean;
+  /** A cancellation waits and this person decides it: by role, or in charge of the location (DL-5922). */
+  may_decide_cancellation: boolean;
+  /** They asked for it themselves, so they can only take it back. */
+  is_own_cancel_request: boolean;
   history: HistoryEntry[] | null;
 }
 

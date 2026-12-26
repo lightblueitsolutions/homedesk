@@ -11,7 +11,7 @@ import { loadContext, withEntryOptions } from "@/modules/jobs/server/data";
  */
 export async function entryFormProps(me: StaffAccess) {
   const db = await userClient();
-  const ctx = await loadContext(db, me.tenantId, me.branchIds);
+  const ctx = await loadContext(db, me.tenantId, me.jobBranchIds);
   if (!ctx.workspaces.length || !ctx.branches.length) return null;
   const today = dayIn(ctx.settings.timeZone);
   // The last day a request may be for.

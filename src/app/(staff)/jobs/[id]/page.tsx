@@ -245,7 +245,10 @@ export default async function JobSheetPage({
               can={{
                 move: can(me, "jobs.move_stage"),
                 cancel: can(me, "jobs.cancel"),
-                approveCancel: can(me, "jobs.approve_cancellation"),
+                // Approving stays with the own locations (DL-5924); the database decides again.
+                approveCancel:
+                  can(me, "jobs.approve_cancellation") &&
+                  me.branchIds.includes(sheet.job.branch_id),
                 verify: can(me, "jobs.approve_verification"),
                 dispatch: can(me, "jobs.dispatch"),
               }}

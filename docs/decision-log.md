@@ -8270,6 +8270,55 @@ Decision: Under the customer's card: up to five, newest first, with the count of
 Decided by: Builder
 Tier: B · Affects: new entry · Supersedes: none
 
+## DL-5920 · 26 Dec 2026
+
+Question: Who sets proof of delivery, several staff on one order, the lead worker and the incentive split of a workspace, and where (Phase 1 section 5.1)?
+Decision: The Super Admin, on the workspace's page under Rules. Everyone else reads them. The database refuses a change by anyone else, whatever door it comes through. The lead worker and the split show only while several staff are allowed; the split only while no lead worker is used, because the lead's share decides then.
+Decided by: Builder
+Tier: C (staff pay) · Card: TC-P22M4-05 · Affects: workspaces, workspace page · Supersedes: none
+
+## DL-5921 · 26 Dec 2026
+
+Question: A lead worker or a split is changed. Which orders does it count for, and who leads when nobody was chosen?
+Decision: Orders finished after the change. The earlier rule is kept in a list that only grows, and an older order worked out again (a late bill, a correction) uses the rule it was finished under. While a lead worker is used, the dispatch page starts with the assigned person as the lead until the desk chooses another. An order without a lead worker keeps equal shares.
+Decided by: Builder
+Tier: C (staff pay) · Card: TC-P22M4-05 · Affects: workspace_team_rule_changes, incentive calculation, dispatch · Supersedes: none
+
+## DL-5922 · 26 Dec 2026
+
+Question: What do "Approve cancellations" and "Edit completed jobs" give the person in charge of a child location (Phase 1 section 4.5)?
+Decision: What the words say, at that location only, while they hold the post and Orders is not switched off there for them. They are told when a cancellation waits. Finished orders can be corrected for as many days as a branch manager has. The pay shares of a team are not part of it. Nobody approves a cancellation they asked for; they may take it back. The two switches can be given only to someone who works at that location and may see its orders, or to a Super Admin; a person who stops working there is no longer told and can no longer act. The same holds when the manager of the main location names the person.
+Decided by: Builder
+Tier: C (permissions) · Card: TC-P22M4-03 · Affects: decide_cancellation, order page · Supersedes: none
+
+## DL-5923 · 26 Dec 2026
+
+Question: What does "One front desk for every location" open, and for whom (Phase 1 section 3.2)?
+Decision: Everyone who may view the front-desk queue sees and handles the orders of every active location: board, home page, daily sheet, new entry, dispatch. They also see the names, opening hours and workspaces of those locations and the names of their staff, because an order would show blanks without them. A location can be closed to a person on their staff page (orders only), and that limit always wins. New order alerts still go to the staff of the order's own location; the home page shows the others.
+Decided by: Builder
+Tier: C (permissions) · Card: TC-P22M4-04 · Affects: visible_branch_ids_for, my_access, staff page · Supersedes: none
+
+## DL-5924 · 26 Dec 2026
+
+Question: What does the single front desk not open?
+Decision: Everything that is not the handling of orders stays with a person's own locations: bills and payments (also on the order page), urgent charges, driver pay, incentives and team shares, leads, follow-up calls, repeat plans, goodwill points, ratings, complaints, reports, the recycle bin, approving a cancellation and correcting a finished order. A cancellation asked for at another location waits for that location's approver. Who takes an order for another location says how it is paid and whether it is urgent, but does not see its bill afterwards; someone sent out on it does. Closing the location to them, switching it off or turning the single front desk off again does not open it; who worked there before keeps the orders they took, as today. Checking an order (verification) is part of handling it, so a person who may approve verifications may do so there.
+Decided by: Builder
+Tier: C (permissions) · Card: TC-P22M4-04 · Affects: home_branch_ids_for, is_hub_branch · Supersedes: none
+
+## DL-5925 · 26 Dec 2026
+
+Question: Where on the map is a location when its link is short or missing (Phase 1 section 4.5)?
+Decision: The same rule as a customer's address: the place in the map link; a short link is opened by the server when the location is saved; without a place the centre of the PIN code. Which of the two it is, is stored with the place and said on the location's page: the centre of a PIN code is never shown as the exact place. The server opens a short link only over https and only at the listed Google Maps addresses, and checks every redirect against the same list. Driver pay by distance starts at this place. A full map link gave its place before too; a location with a short link, or with no link, was measured from the centre of its PIN code. From its next save a location with a short link is measured from the exact place, and one whose full link names a pin from the pin, not from the middle of the map view. Pay that is approved does not change; pay that waits is worked out again only when the bill changes. Locations saved before this keep what they have until their next save.
+Decided by: Builder
+Tier: C (database, driver pay by distance) · Card: TC-P22M4-12, waits for Ibrahim · Affects: branches, location page · Supersedes: none
+
+## DL-5929 · 26 Dec 2026
+
+Question: May a workspace stage be hidden while open orders are in it (Phase 1 section 5.2)?
+Decision: No, as built. Orders in a hidden stage would drop out of sight. The page says to move them first.
+Decided by: Lead, taking the recommended answer
+Tier: B (no change) · Affects: workspace stages · Supersedes: the sentence in section 5.2
+
 ## DL-5935 · 26 Dec 2026
 
 Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?

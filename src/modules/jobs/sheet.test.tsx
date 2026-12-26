@@ -580,6 +580,8 @@ describe("what the order page tells the people handling it (M4B)", () => {
     notes: [],
     removable_files: [id(50)],
     is_customer_paying_delivery: false,
+    may_decide_cancellation: false,
+    is_own_cancel_request: false,
     history: [],
   };
   it("shows the customer's flags", () => {
@@ -636,5 +638,32 @@ describe("what the order page tells the people handling it (M4B)", () => {
       extras: { ...extras, is_customer_paying_delivery: true },
     });
     expect(screen.queryByText(words)).toBeNull();
+  });
+  it("offers the waiting cancellation to whoever may decide it, by role or in charge (DL-5922)", async () => {
+    const waiting = { cancel_requested_at: "2026-11-22T10:42:00Z", cancel_reason: "duplicate" };
+    const first = show(sheet({}, waiting), { extras });
+    expect(screen.queryByRole("button", { name: "Decide" })).toBeNull();
+    first.unmount();
+    const decideCancel = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    const second = show(sheet({}, waiting), {
+      extras: { ...extras, may_decide_cancellation: true },
+      actions: { ...actionsOf(), decideCancel },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Decide" }));
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Approve cancellation" })),
+    );
+    expect(decideCancel).toHaveBeenCalledWith(
+      { jobId: id(1), approve: true, note: null },
+      expect.any(String),
+    );
+    second.unmount();
+    // Their own request: they can take it back, and someone else approves.
+    show(sheet({}, waiting), {
+      extras: { ...extras, may_decide_cancellation: true, is_own_cancel_request: true },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Decide" }));
+    expect(screen.queryByRole("button", { name: "Approve cancellation" })).toBeNull();
+    expect(screen.getByText(/someone else approves it/)).toBeTruthy();
   });
 });

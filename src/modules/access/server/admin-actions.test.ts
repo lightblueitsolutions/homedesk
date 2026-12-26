@@ -33,7 +33,7 @@ vi.mock("@/core/auth/supabase", () => ({
 }));
 vi.mock("@/core/auth/email", () => ({ isEmailConfigured: () => emailReady }));
 
-const { saveCompanySettings } = await import("./admin-actions");
+const { saveBranch, saveCompanySettings } = await import("./admin-actions");
 
 const settings = (signInMethod: string) => ({
   displayName: "Demo Healthcare",
@@ -98,5 +98,59 @@ describe("company settings: the retired sign-in method (DL-3120)", () => {
     emailReady = true;
     rpc.mockClear();
     expect((await keyed(saveCompanySettings)(settings("email_otp"))).ok).toBe(true);
+  });
+});
+
+describe("the map link of a location (DL-5925)", () => {
+  const branch = (mapLink: string) => ({
+    branchId: "00000000-0000-4000-8000-000000000001",
+    name: "East Office",
+    tradeName: "Demo",
+    typeLabel: "Office",
+    parentBranchId: null,
+    address: { line1: "1 Road", line2: "", line3: "", city: "Kochi", state: "IN-KL" },
+    mapLink,
+    phone: "+914840000002",
+    googleReviewLink: "",
+    contactEmail: "east@example.com",
+    workspaceIds: [],
+    managerIds: [],
+    comparisonManagerIds: [],
+    inChargeStaffId: null,
+    inChargeCan: [],
+  });
+  const saved = async (link: string, answer: typeof fetch) => {
+    rpc.mockClear();
+    vi.stubGlobal("fetch", answer);
+    await saveBranch(branch(link), "00000000-0000-4000-8000-0000000000aa");
+    vi.unstubAllGlobals();
+    return JSON.stringify(rpc.mock.calls);
+  };
+  const to = (location: string) =>
+    vi.fn(async () => new Response(null, { status: 302, headers: { location } })) as typeof fetch;
+
+  it("opens a short link and keeps the full one", async () => {
+    const full = "https://www.google.com/maps/place/x/@10.1,76.2,17z";
+    expect(await saved("https://maps.app.goo.gl/abc", to(full))).toContain(full);
+  });
+  it("keeps only the place of a very long one", async () => {
+    const full = `https://www.google.com/maps/place/${"x".repeat(600)}/@10.1,76.2,17z`;
+    expect(await saved("https://maps.app.goo.gl/abc", to(full))).toContain(
+      "https://www.google.com/maps?q=10.1,76.2",
+    );
+  });
+  it("keeps the short link when it cannot be opened, or leads elsewhere", async () => {
+    const down = vi.fn(async () => {
+      throw new Error("down");
+    }) as unknown as typeof fetch;
+    expect(await saved("https://maps.app.goo.gl/abc", down)).toContain("goo.gl/abc");
+    const elsewhere = await saved("https://maps.app.goo.gl/abc", to("https://evil.example/?q=1,2"));
+    expect(elsewhere).toContain("goo.gl/abc");
+    expect(elsewhere).not.toContain("evil");
+  });
+  it("never opens any other address", async () => {
+    const f = to("https://www.google.com/maps?q=1,2");
+    await saved("https://evil.example/x", f);
+    expect(f).not.toHaveBeenCalled();
   });
 });

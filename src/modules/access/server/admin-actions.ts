@@ -1,5 +1,10 @@
 "use server";
 
+import {
+  coordsFromMapLink,
+  expandShortMapLink,
+  isShortMapLink,
+} from "@/modules/customers/lib/mapLink";
 import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
@@ -247,6 +252,7 @@ export async function saveBranch(
     {
       ...(branchId ? { branch_id: branchId } : {}),
       ...fields,
+      map_link: await fullMapLink(fields.map_link ?? ""),
       parent_branch_id: parent,
       is_active: a.isActive !== false,
       workspace_ids: ws,
@@ -260,6 +266,20 @@ export async function saveBranch(
     },
     requestKey,
   );
+}
+
+/**
+ * A short map link carries no place, so it is opened here and the full link is kept (DL-5925). When it
+ * cannot be opened the short link stays and the place comes from the PIN code.
+ */
+async function fullMapLink(link: string): Promise<string> {
+  const typed = link.trim();
+  if (!isShortMapLink(typed)) return link;
+  const full = await expandShortMapLink(typed);
+  if (!full) return link;
+  if (full.length <= 500) return full;
+  const point = coordsFromMapLink(full);
+  return point ? `https://www.google.com/maps?q=${point.latitude},${point.longitude}` : link;
 }
 
 /**

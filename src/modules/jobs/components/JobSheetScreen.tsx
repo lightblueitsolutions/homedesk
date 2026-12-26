@@ -404,7 +404,7 @@ export function JobSheetScreen({
                     : t(`jobs.cancelReason.${job.cancel_reason}`),
               })}
             </span>
-            {can.approveCancel ? (
+            {(extras ? extras.may_decide_cancellation : can.approveCancel) ? (
               <Button size="sm" variant="secondary" onClick={() => setDialog("decideCancel")}>
                 {t("jobs.sheet.decide")}
               </Button>
@@ -876,6 +876,7 @@ export function JobSheetScreen({
         ) : null}
         {dialog === "decideCancel" ? (
           <DecideCancelDialog
+            isOwn={Boolean(extras?.is_own_cancel_request)}
             busy={busy}
             errors={errors}
             onClose={() => setDialog(null)}
@@ -1149,11 +1150,14 @@ function RejectDialog({
 }
 
 function DecideCancelDialog({
+  isOwn,
   busy,
   errors,
   onClose,
   onDecide,
 }: {
+  /** They asked for it themselves: they can keep the order, and someone else approves (DL-5922). */
+  isOwn: boolean;
   busy: boolean;
   errors: JobsErrorKey[];
   onClose: () => void;
@@ -1174,17 +1178,20 @@ function DecideCancelDialog({
           >
             {t("jobs.sheet.keepJob")}
           </ActionButton>
-          <ActionButton
-            variant="danger"
-            disabled={busy}
-            onAction={() => onDecide(true, note.trim() || null)}
-          >
-            {t("jobs.sheet.approveCancel")}
-          </ActionButton>
+          {isOwn ? null : (
+            <ActionButton
+              variant="danger"
+              disabled={busy}
+              onAction={() => onDecide(true, note.trim() || null)}
+            >
+              {t("jobs.sheet.approveCancel")}
+            </ActionButton>
+          )}
         </div>
       }
     >
       <div className="app-stack">
+        {isOwn ? <p>{t("jobs.errors.own_request")}</p> : null}
         <Field label={t("jobs.sheet.note")}>
           <Input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
         </Field>

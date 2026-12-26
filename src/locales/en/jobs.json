@@ -163,7 +163,8 @@
     "proof_of_delivery": "Proof of delivery",
     "customer_photo": "Customer photo",
     "order_upload": "Order photo or file",
-    "checklist_photo": "Checklist photo"
+    "checklist_photo": "Checklist photo",
+    "invoice_photo": "Photo of the bill"
   },
   "event": {
     "entered": "Entered in {to}",
@@ -433,7 +434,8 @@
     "note_too_long": "A note can have up to 1000 letters.",
     "photo_in_use": "This photo is used in one of the order's details. Change that detail first, then remove the photo.",
     "photo_last_needed": "This order needs this photo. Add the right one first, then remove this one.",
-    "defer_words_required": "Write the reason in a few words when you choose Other."
+    "defer_words_required": "Write the reason in a few words when you choose Other.",
+    "own_request": "You asked for this cancellation, so someone else approves it. You can still keep the order."
   },
   "duplicate": {
     "title": "Possible duplicate",
@@ -654,7 +656,8 @@
       "payment_pay_later_settlement": "Pay Later settled: {amount}, {name}",
       "payment_membership_sale": "Membership paid: {amount}, {name}",
       "pay_advance": "Set to pay in advance",
-      "pay_on_delivery": "Set to pay on delivery"
+      "pay_on_delivery": "Set to pay on delivery",
+      "short": "The customer paid less, still due: {amount}"
     }
   }
 }
