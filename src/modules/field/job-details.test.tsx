@@ -139,10 +139,13 @@ describe("a photo detail on the phone", () => {
       mime_type: "image/jpeg",
     });
     show(d, {
-      files: [file(71, "job_photo"), file(72, "proof_of_delivery"), file(73, "job_photo")] as never,
+      files: [file(73, "job_photo"), file(71, "job_photo"), file(72, "proof_of_delivery")] as never,
     });
     const list = screen.getByLabelText("Meter: or use a photo of this order") as HTMLSelectElement;
-    expect([...list.options].map((o) => o.text)).toEqual(["Choose a photo", "Photo 1"]);
+    expect([...list.options].map((o) => o.text)).toEqual(["Choose a photo", "Photo 2"]);
+    // The list and the pictures above it use the same numbers, also after one that broke off.
+    const picture = screen.getByRole("img", { name: "Photo 2" });
+    expect(picture.closest("a")!.textContent).toBe("2");
     fireEvent.change(list, { target: { value: id(71) } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -177,6 +180,30 @@ describe("a photo detail on a full order, on the phone", () => {
     );
     expect(screen.getByLabelText("Meter").tagName).toBe("SELECT");
     expect(screen.getByText(/has all 5 of its photos/)).toBeTruthy();
+  });
+
+  it("says what to do when none of the five has its picture", () => {
+    const files = [81, 82, 83, 84, 85].map((n) => ({
+      id: id(n),
+      purpose: "job_photo",
+      storage_path: `t/${n}.jpg`,
+      mime_type: "image/jpeg",
+    }));
+    show(
+      details([
+        {
+          id: id(20),
+          label: "Meter",
+          type: "photo",
+          options: null,
+          required_before_stage_id: id(13),
+          value: null,
+        },
+      ]),
+      { files: files as never },
+    );
+    expect(screen.queryByRole("combobox", { name: "Meter" })).toBeNull();
+    expect(screen.getByText(/none of them opens/)).toBeTruthy();
   });
 });
 

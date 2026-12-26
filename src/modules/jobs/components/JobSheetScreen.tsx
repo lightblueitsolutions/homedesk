@@ -231,7 +231,7 @@ export function JobSheetScreen({
     });
   const orderPhotos = sheet.files
     .filter((file) => file.purpose === "job_photo")
-    .map((file) => ({ id: file.id, name: file.file_name }));
+    .map((file, i) => ({ id: file.id, n: i + 1, name: file.file_name }));
   const photoOf = (f: SheetField) =>
     f.type === "photo" ? sheet.files.find((file) => file.id === f.value) : undefined;
 

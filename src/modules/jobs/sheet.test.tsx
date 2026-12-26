@@ -353,10 +353,10 @@ describe("a detail that holds a photo", () => {
           within(list.closest(".jobs-field") as HTMLElement).getByRole("button", { name: "Save" }),
         );
       });
-    // The first try finds no picture behind the photo: it was never sent in full.
+    // The first try finds no picture behind the photo.
     await save();
     expect(setValue).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("never sent in full");
+    expect(screen.getByRole("alert").textContent).toContain("could not be opened");
     await save();
     expect(fileLink).toHaveBeenCalledWith("t/m3.jpg");
     expect(setValue).toHaveBeenCalledWith(
@@ -375,6 +375,27 @@ describe("a detail that holds a photo", () => {
     act(() => document.body.replaceChildren());
     show(photo(null));
     expect(screen.queryByLabelText("Meter: or use a photo of this order")).toBeNull();
+  });
+
+  it("forgets a choice in the list when a new photo is taken, so Save cannot put the old one back", async () => {
+    const other = {
+      id: id(72),
+      purpose: "job_photo",
+      file_name: "m2.jpg",
+      storage_path: "t/m2.jpg",
+    };
+    show({ ...photo(null), files: [other] as never });
+    const list = screen.getByLabelText("Meter: or use a photo of this order") as HTMLSelectElement;
+    fireEvent.change(list, { target: { value: id(72) } });
+    const box = list.closest(".jobs-fields") as HTMLElement;
+    expect(within(box).getByRole("button", { name: "Save" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Meter"), {
+        target: { files: [new File(["x"], "m.jpg", { type: "image/jpeg" })] },
+      });
+    });
+    expect(list.value).toBe("");
+    expect(within(box).queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   it("opens the saved photo", async () => {
