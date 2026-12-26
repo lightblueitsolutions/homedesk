@@ -1,5 +1,11 @@
 # Change log
 
+## Bill matching (26 Dec 2026)
+
+- New page Money, Match bills: a Super Admin, Branch Manager or Cashier chooses a location, up to a year of dates and the bill list of the billing software (Excel .xlsx or CSV). It shows which bills match, where the amount differs, what is only on one side, what is repeated in the file and what could not be read. No bill and no order is changed (DL-6000).
+- The file stays on the person's own device. HomeDesk keeps the file's name and the bill number, amount and date of each line, for those who may match bills in that location (DL-6001).
+- What is unclear in a file is left unread and named, never guessed (DL-6002).
+
 ## Bills, balance due and the day-end close (26 Dec 2026)
 
 - Product deliveries: the office enters the bill before the order leaves; without a bill or "No invoice" it stays. In service workspaces the person who did the work still enters it before completing (DL-5701, DL-5702).
@@ -58,6 +64,14 @@
 - HomeDesk's emails are sent by Zoho CPaaS (India) instead of Resend, from the same address. Nothing of Resend is left in the code (DL-6500).
 - A failed email is tried once more, then the screen says "We couldn't send the email, try again."; the failure is logged without the address or the code (DL-3852, DL-6501).
 - Supabase's own sign-in emails go through HomeDesk's one sender too; HomeDesk accounts never receive them (DL-3850).
+
+## Cash in hand is listed at one location (26 Dec 2026)
+
+- With a location picked, the cash page and Today counted a person's or outside driver's cash at every location where they had ever taken cash, so the same cash was shown at two locations. It now stands at the location where they last took cash. The total of all locations and every stored amount are unchanged (DL-5253).
+
+## Extra locks behind the screens (26 Dec 2026)
+
+- The last six internal tables have their row rules on, and the browser loads script files only from HomeDesk's own address. Nothing changes for anybody who uses HomeDesk (DL-5255).
 
 ## Merging customers with a map point (26 Dec 2026)
 

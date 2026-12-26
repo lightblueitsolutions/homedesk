@@ -7891,6 +7891,34 @@ Decision: These screens print through the shared company formats (DL-5380). A le
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none
 
+## DL-6000 · 26 Dec 2026
+
+Question: How are the bills of the billing software matched with the bills on orders (Phase 2 section 11.4)?
+Decision: One location and up to a year of bill dates at a time. Numbers are compared without spaces and without looking at capital letters, and shown as they were typed; nothing else is tidied, so 0012 and 12 are two numbers (the page says when HomeDesk has the other one). Amounts are compared to the last decimal, after the corrections of a bill. One number on several orders is compared by the sum, and every order is listed. A number that is on more than one line of the file is never guessed: it is a result of its own, "Repeated in the file". A line whose number, amount or date cannot be read is shown as that, never skipped. Lines dated outside the chosen dates are left out and counted. A bill corrected to zero in HomeDesk that the file does not have either is left out and counted. Cancelled orders take part, marked as cancelled. A number that HomeDesk has on another day, or in another location the person may match for, is said beside the line, and is still not a match. Matching writes its own result and changes nothing else: a test compares every table before and after. Tested in 99_m6_matching.test.sql; 20,000 lines in 99_m6_matching_speed.test.sql.
+Decided by: Phase 2 section 11.4 and finish plan M6; mechanics from the builder
+Tier: C (database, money figures) · Card: TC-P22M6-01 · Affects: reconciliation_uploads, reconciliation_rows, Money menu · Supersedes: none
+
+## DL-6001 · 26 Dec 2026
+
+Question: What is kept of the billing file, and who sees a result?
+Decision: The file is read in the person's browser and never leaves it, so there is no copy to protect or to delete. The server gets the line number, bill number, amount and date of each line, and keeps those with the file's name, the dates, the location, the time and who did it. A saved result never changes; it shows the orders as they were then. It belongs to the location: who holds "Upload bills for matching" there sees it, and who loses the right or the location no longer does, also not the results they made (the first rule on the table let the maker keep them). Such a person sees the bill amounts of that location for the chosen dates, which matching cannot do without, even when their role may not open money reports.
+Decided by: Finish plan M6 (shortest keeping); mechanics from the builder
+Tier: C (privacy, permissions) · Card: TC-P22M6-01 · Affects: reconciliation read rules · Supersedes: DL-203 for the maker's own results
+
+## DL-6002 · 26 Dec 2026
+
+Question: Files from billing software differ. How are they read without a wrong guess?
+Decision: The person sees the first lines the way HomeDesk reads them, and the total to compare with the billing software's own total, before anything is matched. The columns are found by the names used last time in that location (else the last in the company), then by usual names, and can be changed; so can the line with the column names and the sheet. Read: Excel .xlsx (also days, numbers shown with zeros in front, formulas by their saved answer), CSV with comma, semicolon, tab or bar, in UTF-8, UTF-16 or the old Windows letters. Amounts follow the location's number format and dates its day and month order. The file's own way wins only when nothing in the file speaks for the location's and at least half of the values that could show it are clear; the page then says so. When a file speaks against itself, every value that could mean two things is left unread, never guessed. Cr or Dr is accepted only when every amount in the file has the same one; beside a few it most likely marks a bill given back, so those lines are left unread. A quote mark in the wrong place is read as a letter and said on the page, so it takes no line with it. Refused with a reason and the way out: old .xls or locked files, web pages with an Excel name, damaged files, files over 10 MB, over 20,000 lines, or with more text than one request can carry (20,000 usual bills fit). A fresh review of this change found the first form guessed in some of these cases; each now has a test. A second fresh review tightened this: Cr or Dr on nearly every amount (ten to one, or all but the last line) is accepted and the few without it are left unread; three digits after a single decimal sign, with nothing in the file to say what they are, are left unread; so are lines with more cells than the heading has columns, days outside 1990 to 2100, and days Excel itself turned round. Each such line is counted and named on the page.
+Decided by: Builder
+Tier: B · Card: TC-P22M6-01 · Affects: src/core/files, src/modules/matching · Supersedes: none
+
+## DL-6004 · 26 Dec 2026
+
+Question: The largest file (20,000 lines) took 2 seconds on one computer and 46 on another. How is it always fast?
+Decision: The database plans a search by what it last counted in its tables. When many bills came in since then, it chose to walk all bills, or all orders, again for every line. The comparison now reads every table once and joins whole lists; the other way of joining is switched off for this one function. The result lines no longer carry the single order link of Phase 2 (reconciliation_rows.job_id), which nothing read and which was checked once per line: the orders behind a number are in orders. Tested with wrong counts on purpose: more than 60 seconds before, 2 to 3 seconds after. The limit in the test stays 4 seconds.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M6-01 · Affects: app.reconciliation_compare, reconciliation_rows · Supersedes: none
+
 ## DL-5411 · 26 Dec 2026
 
 Question: Day-end close listed only the orders whose work had started. An order sent out and not started yet was missing. What should the list name?
@@ -8129,3 +8157,17 @@ Question: What happens when many alert emails go at once (an announcement to 30 
 Decision: They leave four a second, because the email service refuses bursts and sign-in codes use the same account. A send the service clearly refuses for now (too many requests, or closed for a moment) goes back to the queue and is tried again after 1, 2, 4 and 8 minutes, five tries in all; a refusal that will not change is marked failed at once. Zoho has no one-time key that would stop a second copy (DL-6501), so an alert that may have arrived is never sent again: not after a try without an answer, not after a fault that does not say, and not when its run stopped half-way. Such a run leaves at most four emails, which are marked unknown after ten minutes. The bell always has the alert. Nothing older than a day is sent; it is marked failed.
 Decided by: Builder (independent review, 26 Dec 2026)
 Tier: C (TC-P22M4-10) · Affects: notification_outbox, src/modules/messaging/server/email-alerts.ts · Supersedes: "taken once" in DL-3527
+
+## DL-5253 · 26 Dec 2026
+
+Question: A person took cash at one location last month and at another today, and still holds some. At which location does the cash page list it?
+Decision: At the location where they last took cash, among the locations the reader may see. Cash in hand is one figure for the whole company, so with a location picked it was listed at every location where the person had ever taken cash, and two locations showed the same rupees. A reader who sees only the earlier location still finds the person there, so no cash goes unseen. Outside drivers follow the same rule. Money given back and corrections of an older payment do not move the person. No stored amount was wrong.
+Decided by: Builder
+Tier: C (TC-P22M4-13) · Affects: cash page, Today · Supersedes: none
+
+## DL-5255 · 26 Dec 2026
+
+Question: Six internal tables had no row rules, and the browser accepted scripts from any address. Is a second lock worth it where nobody has a right on those tables today?
+Decision: Yes. Row rules are on for every internal table, without a policy, so a right given by mistake later still shows no row; only the product's own functions, which own the tables, use them, and nobody's rights change. The content security policy now names where scripts come from: HomeDesk itself, the small scripts Next.js writes into each page, and WebAssembly for the bill photo reader. Scripts inside the page stay allowed: taking that away needs a new one-time value on every page, which stops pages from being served ready-made. Vercel's comment bar is allowed on test links only. A new outside script needs its address added in next.config.ts, with a decision here.
+Decided by: Builder
+Tier: C (TC-P22M4-15) · Affects: six app tables, every page's headers · Supersedes: none
