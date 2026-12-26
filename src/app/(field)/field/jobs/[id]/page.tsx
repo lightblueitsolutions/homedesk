@@ -34,7 +34,14 @@ import { loadJobLocation } from "@/modules/locate/server/data";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/money/components/money.css";
 import { loadMoneySettings } from "@/modules/money/server/data";
-import type { JobPanel, JobPayment } from "@/modules/money/model";
+import { oneBillOf, type BillPhotos, type JobPanel, type JobPayment } from "@/modules/money/model";
+import { BillPhotosPanel } from "@/modules/money/components/BillPhotosPanel";
+import {
+  abandonBillPhoto,
+  prepareBillPhoto,
+  removeBillPhoto,
+  sendBillPhotoCheck,
+} from "@/app/(staff)/money/bill-photos";
 import { completeAndCollect } from "@/app/(staff)/money/actions";
 
 export const metadata: Metadata = {
@@ -47,8 +54,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [job, settings, uploads, money, panel, timing, checklist, place, sheet] = await Promise.all(
-    [
+  const [job, settings, uploads, money, panel, timing, checklist, place, sheet, billPhotos] =
+    await Promise.all([
       loadFieldJob(db, id),
       loadFieldSettings(db, me.tenantId),
       db.rpc("order_uploads", { p_job_id: id }),
@@ -58,8 +65,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       loadJobChecklist(db, me.tenantId, id),
       loadJobLocation(db, id),
       loadSheet(db, id),
-    ],
-  );
+      db.rpc("money_bill_photos", { p_job_id: id }),
+    ]);
   if (!job) notFound();
   // Pay on delivery (DL-856): the person completing takes the money in the same save.
   const bill = (panel.data as JobPanel | null) ?? null;
@@ -124,6 +131,21 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
                 fileLink,
               }}
             />
+            {bill ? (
+              <BillPhotosPanel
+                jobId={id}
+                data={(billPhotos.data as BillPhotos | null) ?? null}
+                bill={oneBillOf(bill)}
+                currency={money.currency}
+                actions={{
+                  prepare: prepareBillPhoto,
+                  abandon: abandonBillPhoto,
+                  remove: removeBillPhoto,
+                  sendCheck: sendBillPhotoCheck,
+                  fileLink,
+                }}
+              />
+            ) : null}
           </>
         }
       />

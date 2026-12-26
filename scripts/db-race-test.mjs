@@ -392,6 +392,30 @@ try {
   const neg = await one("select count(*) from public.wallets where pay_later_balance_amount < 0;");
   check(neg === "0", "no wallet is below zero", neg);
 
+  // DL-5710: the settlement of 500 from race 7 is corrected down by 400 twice in the same moment.
+  // The second correction must read what is left after the first one, not before it.
+  const paidOff = await one(
+    `select p.id from public.payments p join public.wallet_entries e on e.payment_id = p.id
+     where p.kind = 'pay_later_settlement' and e.customer_id = '${cust3}' and p.amount = 500;`,
+  );
+  const less = () =>
+    moneyDoor(manager, "correct_payment", {
+      payment_id: paidOff,
+      direction: "minus",
+      amount: "400",
+      reason: "Race correction",
+      request_key: key(),
+    });
+  const rFix = await hold(less(), less());
+  check(rFix.blocked, "a second correction of the same settlement waits for the first");
+  check(
+    /correction_too_large/.test(rFix.bErr?.message ?? ""),
+    "and is then refused: only 100 of the 500 is left",
+    rFix.bErr?.message ?? "the second correction was accepted",
+  );
+  const balFix = await balance(cust3);
+  check(balFix === "400.00", "the customer owes 400 again, never 800", balFix);
+
   // Phase 2 section 8, driver pay (review S2 of PR 47). The payout line of a bill is made under a
   // per-bill lock, and every tip sync locks the bill's payout lines, so two saves on one bill run
   // one after the other.
@@ -1421,6 +1445,61 @@ try {
   check(code36.endsWith("checked"), "which goes on undisturbed", code36);
   await a.send("commit;");
   check((await third36).endsWith("ok"), "then the reset is done", await third36);
+
+  // Race 37 (DL-5256): mobile sign-in is switched while it is switched elsewhere or a number is saved.
+  const receptionist37 = "d1c00000-0000-4000-8000-000000000003";
+  const setNumber37 = (id, mobile) =>
+    `update public.staff_profiles set mobile = '${mobile}' where id = '${id}';`;
+  const switch37 = (on) =>
+    `select 'on=' || (r ->> 'is_mobile_sign_in_on') || ' people=' || coalesce(jsonb_array_length(r -> 'must_change'), 0)
+       from public.sign_in_action('${owner}'::uuid, '198.51.100.37'::inet, 'mobile_sign_in', '{"on": ${on}}') r;`;
+  await main.send(`update public.tenant_settings set is_mobile_sign_in_on = (tenant_id <> '${tenantA}');
+    with n as (select id, row_number() over (order by id) as i from public.staff_profiles)
+    update public.staff_profiles s set mobile = '+9198333' || lpad(n.i::text, 5, '0') from n where n.id = s.id;`);
+  const used37 = await one(
+    `select s.mobile from public.staff_profiles s where s.tenant_id <> '${tenantA}' and s.status = 'active' order by s.id limit 1;`,
+  );
+  const own37 = await one(
+    `select mobile from public.staff_profiles where id = '${receptionist37}';`,
+  );
+  /** A runs `first` and holds it; B runs `second` meanwhile and must wait; B's answer or error. */
+  const pair37 = async (first, second) => {
+    await a.send("begin;");
+    const one37 = await a.send(first);
+    const two37 = b.send(second).catch((e) => e.message);
+    const waited = await waitsOnLock(bPid33);
+    await a.send("commit;");
+    return { one: one37, two: await two37, waited };
+  };
+  const save37 = await pair37(setNumber37(receptionist37, used37), switch37(true));
+  check(save37.waited, "race 37: the switch waits for a number being saved", save37.two);
+  check(save37.two.endsWith("on=false people=1"), "and then lists that person", save37.two);
+  await main.send(setNumber37(receptionist37, own37));
+  const on37 = await pair37(switch37(true), setNumber37(receptionist37, used37));
+  check(on37.one.endsWith("on=true people=0"), "with a number each it goes on", on37.one);
+  check(on37.waited, "a number saved meanwhile waits for the switch", on37.two);
+  check(
+    on37.two.includes("cannot be used for sign-in here"),
+    "and is refused under the new setting",
+    on37.two,
+  );
+  await main.send(
+    `update public.staff_profiles set mobile = '${own37}' where id = 'd1c00000-0000-4000-8000-000000000006';`,
+  );
+  const tabs37 = await pair37(switch37(false), switch37(true));
+  check(tabs37.waited, "on in one tab waits for off in another", tabs37.two);
+  check(
+    tabs37.two.endsWith("on=false people=2"),
+    "and is asked about the shared number",
+    tabs37.two,
+  );
+  const self37 = await pair37(
+    `select count(*) from (select 1 from public.staff_profiles where id = 'd1c00000-0000-4000-8000-000000000001' for update) x;
+     ${setNumber37("d1c00000-0000-4000-8000-000000000001", "+919833399999")}`,
+    switch37(true),
+  );
+  check(self37.waited, "the switch waits for the Super Admin's own number being saved");
+  check(self37.two.endsWith("on=false people=2"), "and is then answered", self37.two);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

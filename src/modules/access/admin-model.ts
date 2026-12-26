@@ -297,3 +297,16 @@ export function isOwnerLikeRole(
   }
   return false;
 }
+
+/** One of this company's people whose number cannot be a sign-in name: used elsewhere, or by two people here. */
+export interface MobileSignInClash {
+  id: string;
+  name: string;
+  mobile: string;
+  why: "used" | "twice";
+}
+/** The mobile sign-in switch's answer: it stays off while `must_change` has people (DL-5256). */
+export interface MobileSignInAnswer {
+  is_mobile_sign_in_on: boolean;
+  must_change?: MobileSignInClash[];
+}

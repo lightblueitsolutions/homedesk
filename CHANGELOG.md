@@ -1,12 +1,30 @@
 # Change log
 
+## Switching mobile sign-in on (26 Dec 2026)
+
+- A company can switch sign-in with a mobile number on only when each of its people has a number of their own that nobody uses for sign-in elsewhere. Until then the switch stays off and Sign-in Rules lists the company's own people who need another number (DL-5256).
+
+## New companies start with their first location (26 Dec 2026)
+
+- Creating a company also asks for its first location: address, and if wanted a name, phone and email. Both are made in one step, in the country that was chosen (DL-3342, DL-5613).
+- Company names are 2 to 120 characters, and a new company's support contact starts as its Super Admin (DL-3341).
+- Until the set-up of a company is finished, its Super Admin works in the set-up pages, Settings and their own profile (DL-3343).
+
+## Bill matching (26 Dec 2026)
+
+- New page Money, Match bills: a Super Admin, Branch Manager or Cashier chooses a location, up to a year of dates and the bill list of the billing software (Excel .xlsx or CSV). It shows which bills match, where the amount differs, what is only on one side, what is repeated in the file and what could not be read. No bill and no order is changed (DL-6000).
+- The file stays on the person's own device. HomeDesk keeps the file's name and the bill number, amount and date of each line, for those who may match bills in that location (DL-6001).
+- What is unclear in a file is left unread and named, never guessed (DL-6002).
+
 ## Bills, balance due and the day-end close (26 Dec 2026)
 
 - Product deliveries: the office enters the bill before the order leaves; without a bill or "No invoice" it stays. In service workspaces the person who did the work still enters it before completing (DL-5701, DL-5702).
 - A customer who pays less leaves a balance with a reason. The new page Money, Balance due lists it, with money to give back after a cancelled order (DL-5704 to DL-5706).
 - An advance can be taken while the request is entered (DL-5707).
+- Photos of the bill, up to 5 per order (DL-5730).
 - The day-end close confirms seven groups, keeps the unfinished orders with it, tells everyone who still holds cash, and sends managers and the Owner one line. If a day is not closed by the set time they are told (DL-5721 to DL-5726).
 - A driver's pay that depends on the bill or the delivery fee follows a later change until it is approved (DL-5703).
+- Two people who correct the same received Pay Later payment at once can no longer take back more than was received (DL-5710).
 
 ## The Product Admin Console (26 Dec 2026)
 
@@ -150,6 +168,10 @@
 ## The admin console's address is reserved (26 Dec 2026)
 
 - The address set aside for HomeDesk's own admin console shows only "Not found" until the console is ready. No company page or sign-in opens there (DL-5502).
+
+## A bill photo reader, not in use yet (26 Dec 2026)
+
+- HomeDesk can compare the total on a bill photo with the amount typed, in the person's own browser. No screen uses it: it waits for a trial with a real phone and printed bills (DL-5740, docs/bill-photo-check.md).
 
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
