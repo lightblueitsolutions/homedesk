@@ -8654,3 +8654,10 @@ Question: What does the dashboard do on the browser's back button, and when the 
 Decision: Back and forward bring back the days, location and workspace of that address, figures and buttons alike. When the location has no dashboard for the person, the page shows their own view for the same days; only when that gives nothing either, today.
 Decided by: Builder (finish plan M5)
 Tier: B · Card: none · Affects: dashboard · Supersedes: none
+
+## DL-5257 · 26 Dec 2026
+
+Question: Two decisions disagree on what an AI app may do: DL-1005 says it never handles money or deletes, DL-3904 says it may do whatever the person's role allows, except a few locked things. Which one holds?
+Decision: DL-3904 stays, and its hard locks grow by two. An AI app never enters or changes money or what stands for money (payments, bills, fees, cash, prepaid balances, points, vouchers, incentives, driver pay, the ways to pay), and it never uses Merge or Remove on a customer, because neither can be undone. Both hold for every role, the Super Admin's included. Until now an AI app could not reach the money records, but with the right role it could merge or remove a customer and change the ways to pay; no tool of the AI connector does so, a direct call did. The locks sit in the database so that they hold whatever is added. A money record written as a consequence is refused too, so an AI app cannot send out an order that makes driver pay. Correcting a customer's name, number or address and reading are not changed.
+Decided by: Builder's recommendation in the audit of 25 December 2026 (question CON-07); Ibrahim: card TC-P22M4-19
+Tier: C (TC-P22M4-19) · Affects: AI assistant, money records, customers · Supersedes: the open point between DL-1005 and DL-3904

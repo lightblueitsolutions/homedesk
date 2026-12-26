@@ -1,5 +1,9 @@
 # Change log
 
+## AI apps and money (26 Dec 2026)
+
+- An AI app connected to HomeDesk can never enter or change money, and never merge or remove a customer, whatever its person may do. These stay on the HomeDesk screen (DL-5257).
+
 ## Reports, files and the dashboard's periods (26 Dec 2026)
 
 - One Reports page lists every report a person may see: orders, money, customers, staff and offers. Each shows its totals first, its rows below, and opens the orders behind a figure (docs/reports.md).
