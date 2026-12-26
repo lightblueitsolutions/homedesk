@@ -128,6 +128,7 @@ export function AppShell({
   railUser,
   homeHref = "/",
   workspaces = NO_WORKSPACES,
+  clockShowDate,
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
@@ -154,6 +155,8 @@ export function AppShell({
    * row under Workspace home instead of a tab on the workspace home (Ibrahim, 3 Dec 2026).
    */
   workspaces?: readonly MenuWorkspace[];
+  /** The company's "Show the date beside the clock" (standard 9.4). */
+  clockShowDate?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -367,7 +370,7 @@ export function AppShell({
               line under the bar, so the bar never grows wider than the screen. */}
           {quickEntry}
           <div className="app-topbar__end">
-            <Clock />
+            <Clock showDate={clockShowDate} />
             <BackButton fallbackHref={homeHref} />
             <RefreshButton />
             {account}

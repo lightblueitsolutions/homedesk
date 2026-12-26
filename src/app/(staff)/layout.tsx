@@ -46,7 +46,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     // The menu uses the company's own customer word (for example "Members" or "Clients").
     supabase
       .from("tenant_settings")
-      .select("customer_label_singular, customer_label_plural, phone_country_code")
+      .select("customer_label_singular, customer_label_plural, phone_country_code, clock_show_date")
       .eq("tenant_id", me.tenantId)
       .maybeSingle(),
     // The person's own left menu colour (light or dark), read as themselves.
@@ -78,6 +78,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
           railTone={railTone}
           railCounts={railCounts}
           workspaces={workspaces}
+          clockShowDate={(data as { clock_show_date?: boolean } | null)?.clock_show_date === true}
           railUser={{ name: me.fullName, role: me.roleName }}
           homeHref={typeof landing.data === "string" ? landing.data : "/"}
           menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
