@@ -126,7 +126,12 @@
       "delay_not_completed": "Not finished yet after {length} of opening time: {job_number} ({workspace}).",
       "complaint_assigned": "Complaint {complaint_number} was given to you.",
       "complaint_escalated_bm": "Complaint {complaint_number} is still open after {hours} {hours|hour|hours}. Please look into it.",
-      "complaint_escalated_ow": "Complaint {complaint_number} is still open after {hours} {hours|hour|hours} and needs the owner."
+      "complaint_escalated_ow": "Complaint {complaint_number} is still open after {hours} {hours|hour|hours} and needs the owner.",
+      "recurring_made": "{count} {count|order was|orders were} made from recurring orders at {branch}.",
+      "recurring_missed": "{count} recurring {count|order|orders} could not be made at {branch}. Open the follow-up list to see why.",
+      "recurring_paused": "A recurring order was paused. Open it to see why.",
+      "recurring_paused_many": "{count} recurring orders were paused at {branch}. Open them to see why.",
+      "recurring_ending": "A recurring order ends on {date}. Ask the customer whether to go on."
     },
     "field": {
       "vehicle_clash_overridden": "A vehicle already out was sent again: {job_number}"
@@ -353,7 +358,12 @@
         "delay_not_completed": "Delay: not finished",
         "complaint_assigned": "Complaint given to me",
         "complaint_escalated_bm": "Complaint escalated to manager",
-        "complaint_escalated_ow": "Complaint escalated to owner"
+        "complaint_escalated_ow": "Complaint escalated to owner",
+        "recurring_ending": "Recurring order ends soon",
+        "recurring_made": "Orders made from recurring orders",
+        "recurring_missed": "Recurring order could not be made",
+        "recurring_paused": "Recurring order paused",
+        "recurring_paused_many": "Several recurring orders paused"
       },
       "field": {
         "vehicle_clash_overridden": "Vehicle sent twice"

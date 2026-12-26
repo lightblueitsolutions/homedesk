@@ -1,5 +1,12 @@
 # Change log
 
+## Recurring orders (26 Dec 2026)
+
+- A recurring order for a customer: what, where, how often and until when. The customer is called and says yes; then HomeDesk makes each order some days ahead, on a day the location is open (DL-6100 to DL-6102). The other kind puts a reminder call on the list instead (DL-6110).
+- One date can be skipped or moved, and the whole can be changed, paused, resumed or stopped, each with a reason. HomeDesk pauses it by itself when nobody answers three times, or when the place, the work, the address or the customer's wish stands against it (DL-6103).
+- A photo or document of the customer's approval, two ready messages, a list of the customers who said no, a report, a dashboard tile and a line in the morning briefing (DL-6107 to DL-6111).
+- "Make this repeat" on a finished order, and "New recurring order" on the customer page (DL-6112).
+
 ## Month-end statement (27 Dec 2026)
 
 - Reports has one page for a month of one location: billed, discounts, received, tips, cash, what is still owed, incentives, driver pay and what is left. "What is left" is not profit, and the company can hide it.

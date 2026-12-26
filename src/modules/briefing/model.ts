@@ -32,6 +32,8 @@ export interface BriefingBranch {
   driver_held?: number;
   holders?: Holder[];
   complaints?: number;
+  /** Recurring orders that end within 7 days; missing on an earlier day or with the module off. */
+  plans_ending?: number;
 }
 
 export interface Briefing {
@@ -69,7 +71,8 @@ export interface Line {
     | "held"
     | "driver_held"
     | "complaints"
-    | "planned";
+    | "planned"
+    | "plans_ending";
   value: number;
   isMoney: boolean;
   href: string;
@@ -108,7 +111,13 @@ export function groupsOf(b: BriefingBranch, day: string): LineGroup[] {
     },
     {
       key: "day",
-      lines: line("planned", false, reportHref("jobs_planned", { ...past, from: day, to: day })),
+      lines: [
+        ...line("planned", false, reportHref("jobs_planned", { ...past, from: day, to: day })),
+        // Named only when there is one to talk about.
+        ...(b.plans_ending
+          ? line("plans_ending", false, `/recurring?status=ending&branch=${b.id}`)
+          : []),
+      ],
     },
   ];
   return groups.filter((g) => g.lines.length > 0);

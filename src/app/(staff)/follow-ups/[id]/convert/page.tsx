@@ -14,6 +14,7 @@ import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/act
 import { isUuid } from "@/modules/leads/model";
 import { loadFollowUpItem } from "@/modules/leads/server/data";
 import { entryFormProps } from "@/modules/leads/server/entry";
+import { loadCall } from "@/modules/recurring/server/data";
 import "@/modules/leads/components/leads.css";
 import { abandonJobFile, listPeople, prepareJobFile, setCustomValue } from "../../../jobs/actions";
 import { convertItem } from "../../../leads/actions";
@@ -37,6 +38,9 @@ export default async function ConvertItemPage({ params }: { params: Promise<{ id
       </p>
     );
   const props = await entryFormProps(me);
+  // A reminder of a recurring order brings what was agreed.
+  const plan =
+    item.kind === "reminder_plan_call" ? (await loadCall(await userClient(), id))?.plan : null;
   const loyaltyOn = await moduleOn("loyalty");
   if (!props) return <p className="app-empty">{t("leads.convert.noWorkspaces")}</p>;
   return (
@@ -51,6 +55,16 @@ export default async function ConvertItemPage({ params }: { params: Promise<{ id
         }
         initialMobile={item.mobile ?? ""}
         initialName={item.name ?? ""}
+        initialPlan={
+          plan
+            ? {
+                branchId: plan.branch_id,
+                addressId: plan.address_id,
+                personId: plan.person_id,
+                needs: plan.needs_text,
+              }
+            : undefined
+        }
         submit={convertItem.bind(null, item.id)}
         listPeople={listPeople}
         setUrgent={loyaltyOn ? setUrgent : undefined}

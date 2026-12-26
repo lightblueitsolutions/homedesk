@@ -8745,3 +8745,108 @@ Question: Which month opens first, and what of days nobody closed?
 Decision: The last month that is over; the running month can be chosen and says up to which day it counts. Days with money that nobody closed are named on top, today left out: their cash was not counted, so a difference may be missing.
 Decided by: Builder
 Tier: C (money figures) · Card: TC-P22M6-03 · Affects: /reports/month_statement, app.money_days_open · Supersedes: none
+
+## DL-6100 · 26 Dec 2026
+
+Question: Which dates does a recurring order have, and what happens on a closed day?
+Decision: The dates count from the first date: monthly plans keep one day of the month (1 to 28) and start on the first such day on or after it, so a month of 31 days never shifts them. The original plan date is what makes an order unique (one order for each plan and date, held by the database); the day the order is really asked for stands beside it. A closed day or a holiday moves the order to the next open day of that location, also past the plan's end, because the customer was promised that visit. The next date of the plan does not move with it, so a daily plan can have two orders on the day after a holiday. A person may move one date (at most 31 days past the end) or skip it, always with a reason; those dates have a small table of their own. A new schedule needs a new first date. The longest length of a plan counts from the day it first began, so it cannot be stretched by editing.
+Decided by: Builder, from Phase 2 section 5 and the owner's plan
+Tier: C (database) · Card: TC-P22M7-01 · Affects: recurring_plans, recurring_plan_dates, app.recurring_dates, app.recurring_set_date · Supersedes: none
+
+## DL-6101 · 26 Dec 2026
+
+Question: How are the orders made, and what if the system was off?
+Decision: By the one every-minute job, at most once an hour for each company unless a plan changed, in pieces of three seconds, one run at a time. Each plan is handled alone: one that fails is written down and tried again an hour later, and holds up nobody. After hours off, each missed date is made once. A date one day in the past becomes an order for the next open day; an older one is not made silently but listed for the desk with the reason. Such a task stays when the plan has ended since. Dates that passed while the company was switched off, or the feature was off, are marked as missed without tasks. A reminder call is always still made, and can be answered after the plan has ended. A date a person moved is still made when the schedule changes afterwards. Measured with 10,000 plans that all fall on one day: 14 runs.
+Decided by: Builder
+Tier: C (orders that appear by themselves) · Card: TC-P22M7-02 · Affects: app.run_recurring_orders, app.recurring_runs, app.run_every_minute · Supersedes: none
+
+## DL-6102 · 26 Dec 2026
+
+Question: Is an order made by a plan the same as a typed one?
+Decision: Yes, in every column that matters: number, first stage, address, person at the address, stage history, activity log. A test compares the two. It has its own insert built from the same parts, because the entry function needs a signed-in person, asks about doubles and refuses days more than 14 days ahead. Nobody took the entry, so nobody earns a first-entry incentive, and it never waits as a pending lead. The people who watch the queue get one alert for each location, however many orders: it often happens just after midnight.
+Decided by: Builder
+Tier: C · Card: TC-P22M7-02 · Affects: app.recurring_place, jobs_first_entry_by_booking · Supersedes: none
+
+## DL-6103 · 26 Dec 2026
+
+Question: When does HomeDesk itself stop a plan?
+Decision: It pauses a plan, writes why on it, and tells the location's managers and the person who offered it: after three reminder or confirm calls without an answer, when the workspace or the location is closed, when the address is gone, and when the customer carries a flag that stops contact. For the last two the desk gets a task as well, because somebody there can put it right. The flag's switch is new and off for every existing flag; it also takes the open calls and messages about the customer's recurring orders off the lists, and counts when the flag arrives by joining two customers. A plan is not started again by itself when the cause is gone: a person resumes it, with a reason. For a customer whose details are removed the plans end at once and their free text is cleared; reasons written in the locked history and on calls cannot be cleared, and are no longer shown on any page. When two customers are joined their plans go along.
+Decided by: Builder, from the owner's plan
+Tier: C (privacy) · Card: TC-P22M7-02 · Affects: app.recurring_auto_pause, flag_types.stops_contact, triggers on branches, workspaces, branch_workspaces, customers, customer_flags · Supersedes: none
+
+## DL-6104 · 26 Dec 2026
+
+Question: Who may do what, and what if two people work on one plan?
+Decision: "Manage recurring orders" makes, changes, skips, moves, pauses, resumes and ends plans, at the locations where the person has it: Super Admin, Branch Manager and Receptionist by default. Confirm and reminder calls belong to whoever has the follow-up list. Every change needs a reason, except making the plan. Somebody who saves from an old page is told that it was changed, and nothing is overwritten. The history names free text as changed and does not repeat it, because the history can never be cleared.
+Decided by: Builder, from the owner's plan
+Tier: C (permission) · Card: TC-P22M7-01 · Affects: public.recurring_action, public.keyed_action · Supersedes: none
+
+## DL-6105 · 26 Dec 2026
+
+Question: A follow-up item given to nobody could be answered by anybody. Is that intended?
+Decision: No. The check gave no answer for such an item, and no answer was read as yes. It now reads as no, unless the person has the follow-up list at that location. Nothing in the product made such items before recurring orders, so nobody could use it.
+Decided by: Builder
+Tier: C (permission) · Card: TC-P22M7-01 · Affects: app.leads_can_work_item · Supersedes: none
+
+## DL-6106 · 26 Dec 2026
+
+Question: Who earns for a recurring order, and can that person be changed?
+Decision: The person who signed the customer up stands on the plan, and every order leads to its plan. The signer can be put right until the customer has said yes, and then never again, whatever happens to the plan: they earn by the recurring rule (Phase 2 section 9.2), and nobody may put themselves there. Another person is paid only through the Owner's override, which comes with that rule. The first-entry incentive is not paid as well, so nobody earns twice for one order.
+Decided by: Builder, from Phase 2 section 9.2
+Tier: C (money) · Card: TC-P22M7-01 · Affects: recurring_plans, app.recurring_edit · Supersedes: none
+
+## DL-6107 · 26 Dec 2026
+
+Question: Who sees a recurring order, and who opens a call about one?
+Decision: Whoever manages recurring orders or sees the orders of its location, and the person who signed the customer up. A call opens for the person it is given to, for whoever sees the orders or manages recurring orders at its location, and for whoever hands out calls there. When Orders are switched off for somebody at a location, the call goes with them, unless it is given to that person. A caller sees what was agreed and the customer's number, but not the whole recurring order. The AI connector has no tool for it, and the pages' own reads refuse its sessions.
+Decided by: Builder
+Tier: C (permission) · Card: TC-P22M7-01 · Affects: public.recurring_list, recurring_plan_page, recurring_calls, recurring_call_page, app.recurring_can_call · Supersedes: none
+
+## DL-6108 · 26 Dec 2026
+
+Question: What is the approval photo or document, and who sees it?
+Decision: One photo or PDF of up to 5 MB on a recurring order that shows the customer agreed; a new one takes the place of the old one. It is private, opens with a link that ends after 10 minutes, follows the rules of an order's photo, is part of the company export, and goes with the customer's other files when their details are removed. The company's clean-up rule for photos counts for it once the recurring order has ended.
+Decided by: Builder, from the owner's plan
+Tier: C (compliance data) · Card: TC-P22M7-01 · Affects: attachments, app.recurring_file_add, storage rules, plan page · Supersedes: none
+
+## DL-6109 · 26 Dec 2026
+
+Question: What is written to the customer about a recurring order?
+Decision: Nothing by itself. Two ready messages, "Recurring order confirmed" and "Recurring order ended", with an example each that the company can change. A person opens WhatsApp with the text ready and sends it there. They have their own blanks (how often, next date, end date) and no order number; an order's page does not offer them. Every workspace that exists gets the two examples.
+Decided by: Builder, from the owner's plan
+Tier: C (privacy) · Card: TC-P22M7-01 · Affects: message_templates, app.recurring_message, Settings: Message templates · Supersedes: none
+
+## DL-6110 · 26 Dec 2026
+
+Question: A reminder plan makes a call, not an order. What does the desk do with it?
+Decision: The call opens its own screen with the plan's answers. "Yes, make the order now" opens the usual order form with the customer, the address, the person and what is needed filled in. When the order cannot be linked to the call, the call says so and leads to it, so nobody types it twice. It works in a company without the Leads part too. That order is typed by a person and counts as such, also for incentives; the recurring order keeps the call with the date it was about, and leads to the order. "Yes, but no order now", "Not this time" and the rest only write down the call. A call that is never answered counts like any other: after three in a row HomeDesk pauses the plan.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M7-02 · Affects: app.leads_item_convert, call screen, follow-up list · Supersedes: none
+
+## DL-6111 · 26 Dec 2026
+
+Question: Where do recurring orders show in figures?
+Decision: In one report with two tabs (numbers by location and workspace; every recurring order), one tile on the dashboard, and one line in the morning briefing when any end within 7 days. All of them follow the reader's locations. "Ending" means running and with a last day within 30 days. The managers are told in the bell about orders made, orders that could not be made, a pause, and an end that is near.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M7-01 · Affects: app.fig_recurring, app.reports, dashboard_more, briefing, alerts · Supersedes: none
+
+## DL-6112 · 26 Dec 2026
+
+Question: What does the form start with, and how long may a recurring order run?
+Decision: Every month from today (or a month after the order it is copied from), at the customer's own location and default address, for the longest time the company allows, 2 days ahead, offered by the person who is signed in. The longest time is 12 months; the Super Admin sets 1 to 60 under Settings, Orders. A shorter time counts for new ones and for a new last day; those already running keep theirs. The setting stands on the orders page and not on a page of its own, because a page needs its own permission key.
+Decided by: Builder
+Tier: C (permission) · Card: TC-P22M7-01 · Affects: recurring form, app.recurring_set_max_months, Settings: Orders · Supersedes: none
+
+## DL-6113 · 26 Dec 2026
+
+Question: Recurring orders were hidden everywhere while they were not built (DL-5320). What shows now?
+Decision: The plan module, the permission in the role grid and the order photo rule for recurring orders are offered like all others. With the module off for a company, the menu row, the pages, the panels on orders and customers, the report, the tile, the calls on the follow-up list, the ready messages, the photo rule and the "Do not contact" switch are gone, no order is made, and the history stays in the database.
+Decided by: Builder
+Tier: B · Affects: src/core/modules/built.ts, menu, settings pages · Supersedes: none
+
+## DL-6114 · 26 Dec 2026
+
+Question: The expected amount of a recurring order: is it charged?
+Decision: No. It is a note for the desk. Every order made by a plan gets its own bill, typed when it is finished, as any other order.
+Decided by: Builder, from Phase 2 section 5
+Tier: C (money) · Card: TC-P22M7-01 · Affects: recurring_plans.expected_amount · Supersedes: none

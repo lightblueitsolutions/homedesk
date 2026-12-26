@@ -212,6 +212,9 @@ export interface Sheet {
     driver_staff_id: string | null;
     external_driver_id: string | null;
     transport_option_id: string | null;
+    /** The recurring order that made it, and the date it was planned for (Phase 2 section 5). */
+    recurring_plan_id?: string | null;
+    recurring_for_on?: string | null;
   };
   person: Person | null;
   people: Person[];

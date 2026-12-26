@@ -410,7 +410,9 @@
     "add": "Add flag",
     "listTitle": "Flags",
     "none": "No flags yet.",
-    "inUse": "In use"
+    "inUse": "In use",
+    "stopsContact": "Do not contact",
+    "stopsContactHint": "\"Do not contact\" pauses the recurring orders of everyone with that flag at once, and takes every call and message about one off the lists."
   },
   "search": {
     "title": "Search: {query}",

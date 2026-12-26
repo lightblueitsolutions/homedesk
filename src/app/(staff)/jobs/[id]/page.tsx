@@ -111,6 +111,7 @@ import { todayIn } from "@/modules/booking/model";
 import { loadJobPanel } from "@/modules/complaints/server/data";
 import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
 import { createRedoVisit } from "@/modules/complaints/server/actions";
+import { JobRecurringPanel } from "@/modules/recurring/ui/JobRecurringPanel";
 import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
 import { loadJobLocation } from "@/modules/locate/server/data";
 
@@ -171,6 +172,7 @@ export default async function JobSheetPage({
     loyaltyOn,
     billPhotos,
     extras,
+    recurringOn,
   ] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
@@ -196,6 +198,7 @@ export default async function JobSheetPage({
     moduleOn("loyalty"),
     db.rpc("money_bill_photos", { p_job_id: id }),
     loadExtras(db, id),
+    moduleOn("recurring_orders"),
   ]);
   if (!sheet) notFound();
   const [addressSetup, viewer, addresses] = await Promise.all([
@@ -437,6 +440,18 @@ export default async function JobSheetPage({
         ) : null}
         {complaintPanel ? (
           <JobComplaintsPanel data={complaintPanel} createRedo={createRedoVisit} />
+        ) : null}
+        {recurringOn ? (
+          <JobRecurringPanel
+            jobId={id}
+            planId={sheet.job.recurring_plan_id ?? null}
+            plannedOn={sheet.job.recurring_for_on ?? null}
+            canRepeat={
+              Boolean(sheet.job.completed_at && sheet.customer?.status === "active") &&
+              can(me, "jobs.manage_recurring") &&
+              me.branchIds.includes(sheet.job.branch_id)
+            }
+          />
         ) : null}
       </div>
     </BranchFormats>

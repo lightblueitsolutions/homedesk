@@ -138,7 +138,8 @@
     "field_staff": "Field staff",
     "other": "Other",
     "quick_entry": "Quick Entry",
-    "redo": "Redo visit"
+    "redo": "Redo visit",
+    "recurring": "Recurring order"
   },
   "defer": {
     "customer_not_ready": "Customer not ready",

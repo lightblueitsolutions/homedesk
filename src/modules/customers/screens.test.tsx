@@ -5,6 +5,7 @@ import { AddressSetupProvider } from "@/core/address/AddressForm";
 import { sampleAddressCatalogue, sampleAddressDefaults } from "@/core/address/sample";
 import { CustomerDirectory } from "./components/CustomerDirectory";
 import { Customer360 } from "./components/Customer360";
+import { FlagTypesScreen } from "./components/FlagTypesScreen";
 import { ImportScreen } from "./components/ImportScreen";
 import { createMemoryCustomersRepository, sampleCustomersStore } from "./data/memory";
 import type { Viewer } from "./types";
@@ -209,6 +210,24 @@ describe("customer screens", () => {
     expect(screen.queryByRole("button", { name: "Remove personal details" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Change mobile" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add flag" })).toBeTruthy();
+  });
+
+  it('flags: "Do not contact" is a switch, offered only with recurring orders on (DL-6103)', async () => {
+    const off = wrap(<FlagTypesScreen />);
+    await screen.findByText("Difficult address");
+    expect(screen.queryByRole("switch", { name: "Do not contact" })).toBeNull();
+    off.unmount();
+    const { store } = wrap(<FlagTypesScreen recurring />);
+    const row = (await screen.findByText("Difficult address")).closest("li")!;
+    const contact = within(row).getByRole("switch", { name: "Do not contact" });
+    expect(contact.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(contact);
+    await waitFor(() =>
+      expect(store.flagTypes.find((f) => f.name === "Difficult address")).toMatchObject({
+        stops_contact: true,
+        is_active: true,
+      }),
+    );
   });
 
   it("customer 360: the Owner removes a flag only with a reason", async () => {

@@ -27,6 +27,10 @@ const OWN_TEXT_FOR_ONE = new Set([
   "setup.summary", // seven steps
   "fieldExtras.batches.oneVehicle", // a batch has two orders or more
   "settings.workspaces.minutes",
+  // "Every month", "Every 2 months": the number itself is only in the form for many.
+  "recurring.every.day",
+  "recurring.every.week",
+  "recurring.every.month",
 ]);
 const COUNTED =
   /\{\w+\} (?:(?:more|other|new|open|sent|completed|stored|location|pin) )?(?!min\b|h\b|d\b|MB\b)(people|staff members|[a-z]+[^s\W]s)\b(?! (?:a|an|the)\b)/;
@@ -45,6 +49,8 @@ describe("counts", () => {
     expect(t("access.admin.roles.peopleCount", { count: 0 })).toBe("0 people");
     expect(t("access.admin.roles.peopleCount", { count: "1,204" })).toBe("1,204 people");
     expect(t("announcements.moreWaiting", { count: 1 })).toBe("1 more announcement is waiting.");
+    expect(t("recurring.every.week", { n: 1 })).toBe("Every week");
+    expect(t("recurring.every.week", { n: 2 })).toBe("Every 2 weeks");
   });
 
   it("every counted word in the language files has its form for one", () => {

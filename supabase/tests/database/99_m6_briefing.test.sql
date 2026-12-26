@@ -250,7 +250,7 @@ select is(pg_temp.at_branch(pg_temp.page(:a_manager), :a_branch_parent) -> 'hold
 insert into public.role_permissions select * from cashless;
 
 select pg_temp.limit_to(:a_manager, 'money');
-select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.at_branch(pg_temp.page(:a_manager), :a_branch_parent)) k), 'cancelled complaints completed id late name planned', 'Money off at a location: no money line there');
+select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.at_branch(pg_temp.page(:a_manager), :a_branch_parent)) k), 'cancelled complaints completed id late name planned plans_ending', 'Money off at a location: no money line there');
 select is(pg_temp.page(:a_manager) -> 'not_closed', '[]'::jsonb, 'nor its days not closed');
 select pg_temp.limit_to(:a_manager, 'jobs');
 select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.at_branch(pg_temp.page(:a_manager), :a_branch_parent)) k), 'billed driver_held held holders id name received', 'Orders off: no order line');

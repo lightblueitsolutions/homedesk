@@ -239,6 +239,7 @@ union all select 'p_workspace_id', id::text from public.workspaces where tenant_
 union all select 'p_lead_id', id::text from public.leads where branch_id = :a_branch_parent
 union all select a, id::text from public.complaints, unnest(array['p_id', 'p_complaint_id']) a where branch_id = :a_branch_parent
 union all select 'p_item_id', id::text from public.follow_up_items where branch_id = :a_branch_parent
+union all select 'p_plan_id', id::text from public.recurring_plans where branch_id = :a_branch_parent
 union all select 'p_attempt_id', id::text from public.cash_handover_attempts where branch_id = :a_branch_parent
 union all select 'p_announcement_id', id::text from public.announcements where tenant_id = :tenant_a
 union all select 'p_rule_id', id::text from public.incentive_rules where tenant_id = :tenant_a
@@ -331,7 +332,7 @@ select is((select string_agg(f, ' ' order by f) from (
 select is((select string_agg(m.src, ' ' order by m.src) from (select distinct area, src from marks) m
            where not exists (select 1 from shown s where s.who = 'two' and s.area = m.area and s.src = m.src)),
           'appointment_slots incentive_disputes job_assignments job_stage_history location_points membership_entries message_log '
-          || 'reconciliation_uploads recurring_plans recycle_bin',
+          || 'reconciliation_uploads recycle_bin',
           'rows that no read shows (their table is walked above); all others do show without a limit');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'one'),
           'customer_memberships_read (customer_memberships), pay_later_customer (jobs), pay_later_customer (payments), '

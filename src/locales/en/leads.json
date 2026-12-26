@@ -217,13 +217,14 @@
     "kinds": {
       "lead": "Lead call",
       "deferred_entry": "Deferred first entry",
-      "recurring_confirm": "Recurring confirm call",
-      "reminder_plan_call": "Reminder-plan call",
-      "declined_recurring_callback": "Declined recurring call-back",
+      "recurring_confirm": "Recurring order: ask to say yes",
+      "reminder_plan_call": "Reminder call",
+      "declined_recurring_callback": "Said no to a recurring order: call back",
       "win_back": "Win-back call",
       "next_step_call": "Next-step call",
-      "plan_expired_message": "Plan expired message",
-      "plan_expiry_reminder": "Plan expiry reminder"
+      "plan_expired_message": "Recurring order ended: tell the customer",
+      "plan_expiry_reminder": "Recurring order ends soon",
+      "recurring_problem": "Recurring order not made"
     },
     "deferReasons": {
       "customer_not_ready": "Customer not ready",

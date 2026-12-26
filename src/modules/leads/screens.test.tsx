@@ -289,7 +289,7 @@ describe("Follow-up list", () => {
     );
     expect(screen.getByText("Deferred first entry")).toBeTruthy();
     expect(screen.getByText("Lead call")).toBeTruthy();
-    expect(screen.getByText("Recurring confirm call")).toBeTruthy();
+    expect(screen.getByText("Recurring order: ask to say yes")).toBeTruthy();
     expect(screen.getByText("3 calls due today, 1 overdue")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Call" }).getAttribute("href")).toBe(`/leads/${id(2)}`);
     expect(screen.getByRole("switch", { name: /Only mine/ })).toBeTruthy();

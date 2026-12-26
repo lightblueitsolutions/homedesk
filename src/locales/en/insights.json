@@ -97,7 +97,9 @@
       "noRatings": "No ratings",
       "payLater": "Owed on Pay Later",
       "payLaterHint": "{count} {count|person|people}, the oldest since {day}",
-      "payLaterNone": "Nobody owes anything"
+      "payLaterNone": "Nobody owes anything",
+      "recurring": "Recurring orders running",
+      "recurringHint": "{paused} paused, {waiting} waiting for the customer, {ending} ending within 30 days"
     }
   },
   "access": {

@@ -5,7 +5,12 @@ import { createMemorySettingsRepository, sampleSettingsStore } from "./data/memo
 import { StagesScreen } from "./components/StagesScreen";
 import { WorkspacesScreen } from "./components/WorkspacesScreen";
 import { WorkspaceScreen, clockText, hhmm } from "./components/WorkspaceScreen";
-import { QuickEntryScreen, TransportScreen, VehiclesScreen } from "./components/screens";
+import {
+  QuickEntryScreen,
+  TemplatesScreen,
+  TransportScreen,
+  VehiclesScreen,
+} from "./components/screens";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
@@ -172,6 +177,35 @@ describe("settings screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(ownBike()?.getAttribute("aria-checked")).toBe("true"));
     await waitFor(() => expect(screen.queryByText("Own bike switched off.")).toBeNull());
+  });
+
+  it("ready messages: a recurring order message has its own blanks, and is left out with recurring orders off (DL-6109)", async () => {
+    const on = wrap(<TemplatesScreen recurring />);
+    await screen.findAllByText("Recurring order confirmed");
+    fireEvent.click(screen.getAllByRole("button", { name: /^Add/ })[0]!);
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(/\{job number\}/)).toBeTruthy();
+    fireEvent.change(dialog.getByLabelText(/^Name/), { target: { value: "Goodbye" } });
+    fireEvent.change(dialog.getByRole("combobox"), { target: { value: "plan_ended" } });
+    expect(dialog.getByText(/\{how often\}/)).toBeTruthy();
+    expect(dialog.queryByText(/\{job number\}/)).toBeNull();
+    const text = dialog.getByRole("textbox", { name: /text|message/i });
+    fireEvent.change(text, { target: { value: "Hello {customer name}, {job number}" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect((await dialog.findByRole("alert")).textContent).toContain("does not exist");
+    fireEvent.change(text, { target: { value: "Hello {customer name}, it ended on {end date}" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await screen.findByText("Goodbye");
+    on.unmount();
+    wrap(<TemplatesScreen recurring={false} />);
+    await screen.findAllByText("Job received");
+    expect(screen.queryByText("Recurring order confirmed")).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Add/ })[0]!);
+    const options = Array.from(
+      ((await screen.findByRole("dialog")).querySelector("select") as HTMLSelectElement).options,
+    ).map((o) => o.value);
+    expect(options).toContain("custom");
+    expect(options).not.toContain("plan_confirmed");
   });
 
   it("vehicles: a duplicate number written another way is refused", async () => {

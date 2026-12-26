@@ -599,6 +599,8 @@ begin
     values (v_t, v_branch, v_lead, 'no_answer', now() + interval '1 day', gen_random_uuid(), v_owner);
     insert into public.recurring_plan_changes (tenant_id, branch_id, plan_id, change_kind, request_key, created_by)
     values (v_t, v_branch, v_plan, 'created', gen_random_uuid(), v_owner);
+    insert into public.recurring_plan_dates (tenant_id, plan_id, original_on, state, reason, changed_by, created_by)
+    values (v_t, v_plan, app.tenant_today(v_t) + 5, 'skipped', 'Fixture: away that week', v_owner, v_owner);
     insert into public.recurring_plan_calls (tenant_id, branch_id, plan_id, follow_up_item_id, call_purpose, outcome, request_key, created_by)
     values (v_t, v_branch, v_plan, v_item, 'confirm', 'no_answer', gen_random_uuid(), v_owner);
 

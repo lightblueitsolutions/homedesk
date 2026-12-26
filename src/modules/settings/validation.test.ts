@@ -32,6 +32,12 @@ describe("message placeholders", () => {
     expect(badPlaceholder("Hi {date")).toBe("{");
     expect(badPlaceholder("Hi date}")).toBe("}");
   });
+  it("a recurring order message has its own placeholders, and an order message does not take them (DL-6109)", () => {
+    const text = "Hi {customer name}, {how often}, next {next date}, until {end date}";
+    expect(badPlaceholder(text, "plan_confirmed")).toBeNull();
+    expect(badPlaceholder("Hi {job number}", "plan_ended")).toBe("{job number}");
+    expect(badPlaceholder(text, "job_received")).toBe("{how often}");
+  });
 });
 
 describe("vehicle numbers", () => {

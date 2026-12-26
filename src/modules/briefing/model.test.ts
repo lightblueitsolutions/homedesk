@@ -52,6 +52,21 @@ describe("the morning briefing", () => {
     expect(totalsOf([b])).toBeNull();
   });
 
+  it("names recurring orders that end soon only when there are some (DL-6111)", () => {
+    const ending = (n?: number) =>
+      groupsOf({ id: ID, name: "North", planned: 1, plans_ending: n }, "2026-03-01")
+        .flatMap((g) => g.lines)
+        .find((l) => l.key === "plans_ending");
+    expect(ending(2)).toEqual({
+      key: "plans_ending",
+      value: 2,
+      isMoney: false,
+      href: `/recurring?status=ending&branch=${ID}`,
+    });
+    expect(ending(0)).toBeUndefined();
+    expect(ending()).toBeUndefined();
+  });
+
   it("adds the locations up", () => {
     expect(totalsOf([full, full, { id: "x", name: "Y" }])).toEqual({
       completed: 8,

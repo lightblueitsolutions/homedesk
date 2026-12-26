@@ -1,0 +1,137 @@
+/* Recurring orders. The shared list, form and history parts come from complaints.css; only what is
+   new here is below. Phone first, and everything wraps instead of scrolling sideways. */
+
+.rec-stack {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.rec-stack > * {
+  min-width: 0;
+}
+.rec-reason {
+  min-height: 5rem;
+}
+.rec-preview {
+  margin-top: var(--space-4);
+}
+.rec-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rec-days li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  font-variant-numeric: tabular-nums;
+}
+.rec-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.rec-line:last-child {
+  border-bottom: 0;
+}
+.rec-line__main {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rec-line[data-state="skipped"] .rec-line__main,
+.rec-line[data-state="missed"] .rec-line__main {
+  color: var(--ink-secondary);
+}
+.rec-line[data-state="missed"] {
+  box-shadow: inset 3px 0 0 var(--warn);
+  padding-left: var(--space-3);
+}
+.rec-line__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rec-phone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand-strong);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.rec-dial {
+  font-size: 1.5rem;
+}
+.rec-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+.rec-overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+.rec-outcomes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-2);
+}
+.rec-outcomes button,
+.rec-outcomes a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.rec-outcomes button:hover,
+.rec-outcomes a:hover {
+  background: var(--surface-hover);
+}
+.rec-outcomes button[aria-pressed="true"] {
+  border-color: var(--brand-strong);
+  background: var(--brand-soft, var(--surface-sunken));
+  color: var(--brand-strong);
+}
+.rec-outcomes a {
+  border-color: var(--brand-strong);
+  color: var(--brand-strong);
+}
+.rec-file {
+  position: relative;
+}
+.rec-file input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.rec-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: center;
+}

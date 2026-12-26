@@ -4,7 +4,7 @@
  * Phase 1 sections 5.2 to 5.8.
  */
 import { isValidPhone } from "@/core/phone";
-import type { CustomField, QuickEntryButton, Stage } from "./types";
+import { recurringEvents, type CustomField, type QuickEntryButton, type Stage } from "./types";
 
 export const MAX_WORKSPACES = 10;
 export const MAX_CUSTOM_FIELDS = 15;
@@ -30,11 +30,27 @@ export const placeholders = [
   "time",
 ] as const;
 
+/** Placeholders of a message about a recurring order, which has no order number (DL-6109). */
+export const recurringPlaceholders = [
+  "customer name",
+  "customer label",
+  "workspace",
+  "branch trade name",
+  "branch phone",
+  "staff name",
+  "how often",
+  "next date",
+  "end date",
+] as const;
+
 /** Returns the first unknown or unclosed placeholder in the text, or null when the text is fine. */
-export function badPlaceholder(text: string): string | null {
+export function badPlaceholder(text: string, whenUsed = ""): string | null {
+  const known: readonly string[] = recurringEvents.includes(whenUsed)
+    ? recurringPlaceholders
+    : placeholders;
   for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
     const name = (m[1] ?? "").trim().toLowerCase();
-    if (!(placeholders as readonly string[]).includes(name)) return `{${m[1] ?? ""}}`;
+    if (!known.includes(name)) return `{${m[1] ?? ""}}`;
   }
   const stripped = text.replace(/\{[^{}]*\}/g, "");
   if (/[{}]/.test(stripped)) return stripped.includes("{") ? "{" : "}";
