@@ -1,11 +1,12 @@
 import { isScheduler } from "@/core/auth/cron";
 import { reply } from "@/core/auth/route";
 import { serverKeyClient } from "@/core/auth/supabase";
+import { backupSetupProblem } from "@/core/backup/setup";
 import { readJobHealth, sendJobHealth } from "@/core/monitoring/job-health";
 import { pushSetupProblem } from "@/modules/messaging/server/push";
 
 // Every 15 minutes (vercel.json): sends failed and late scheduled jobs, and half-finished push
-// settings, to Sentry (audit MON-02 and MON-03, DL-5213). Only Vercel's scheduler may call it. Uses
+// or backup settings, to Sentry (audit MON-02 and MON-03, DL-5213). Only Vercel's scheduler may call it. Uses
 // the server key because no one is signed in; it reads job names and codes, no company's records.
 export const maxDuration = 30;
 
@@ -13,7 +14,10 @@ export async function GET(request: Request) {
   if (!isScheduler(request)) return reply({ error: "forbidden" }, 403);
   const db = serverKeyClient();
   const { data, error } = await db.rpc("job_health_report", {
-    p_notices: pushSetupProblem() ? ["push-setup"] : [],
+    p_notices: [
+      ...(pushSetupProblem() ? ["push-setup"] : []),
+      ...(backupSetupProblem() ? ["backup-setup"] : []),
+    ],
   });
   if (error) {
     await sendJobHealth({ failures: [], notices: [`unreadable:${error.code || "no code"}`] });

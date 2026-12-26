@@ -8,6 +8,7 @@ import {
   type JobChecklist,
   type WorkspaceStagesForChecklist,
 } from "../model";
+import { fetchAllRows } from "@/core/data/fetch-all";
 
 // Reads for the field extras. Every one runs as the signed-in person (the caller passes the user's
 // database connection), so row level security decides what comes back.
@@ -32,19 +33,26 @@ export async function loadChecklistSettings(
 ): Promise<{ workspaces: WorkspaceStagesForChecklist[]; items: ChecklistSetting[] }> {
   const [w, s, i] = await Promise.all([
     db.from("workspaces").select("id, display_name, sort_order").order("sort_order").limit(100),
-    db
-      .from("workspace_stages")
-      .select("id, workspace_id, name, tag, sort_order, is_hidden")
-      .eq("is_hidden", false)
-      .in("tag", ["ready", "dispatched", "in_progress", "completed"])
-      .order("sort_order")
-      .limit(1000),
-    db
-      .from("photo_checklist_items")
-      .select("id, workspace_id, label, stage_id, sort_order, is_active")
-      .order("sort_order")
-      .order("created_at")
-      .limit(1000),
+    // Every row, page by page: no quiet cut at 1,000 (audit PERF-01, DL-5350).
+    fetchAllRows((from, to) =>
+      db
+        .from("workspace_stages")
+        .select("id, workspace_id, name, tag, sort_order, is_hidden")
+        .eq("is_hidden", false)
+        .in("tag", ["ready", "dispatched", "in_progress", "completed"])
+        .order("sort_order")
+        .order("id")
+        .range(from, to),
+    ).then((r) => ({ data: r.rows, error: r.error })),
+    fetchAllRows((from, to) =>
+      db
+        .from("photo_checklist_items")
+        .select("id, workspace_id, label, stage_id, sort_order, is_active")
+        .order("sort_order")
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ).then((r) => ({ data: r.rows, error: r.error })),
   ]);
   const stages = rows(s);
   return {

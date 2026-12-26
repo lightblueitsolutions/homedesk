@@ -59,7 +59,7 @@
   },
   "signIns": {
     "title": "My sign-ins",
-    "hint": "Your last {count} sign-ins. If you do not recognise one, change your password and tell your manager.",
+    "hint": "Your last {count} {count|sign-in|sign-ins}. If you do not recognise one, change your password and tell your manager.",
     "started": "Signed in",
     "lastSeen": "Last active",
     "device": "Device",

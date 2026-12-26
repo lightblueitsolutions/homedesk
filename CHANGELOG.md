@@ -1,5 +1,28 @@
 # Change log
 
+## Delivery slip, workspaces and Quick Entry icons (26 Dec 2026)
+
+- The delivery slip sends the driver to the address's exact point, corrections included, and prints words for a location link instead of a code (DL-5407).
+- Settings > Workspaces says when a workspace is not switched on anywhere yet (DL-5408).
+- Quick Entry buttons show the icon chosen for them in Settings.
+
+## Counts and names read right (25 Dec 2026)
+
+- "1 person", "1 lead", "1 order": every counted word agrees with its number, on every screen and in every notification (DL-5406).
+- LIGHT BLUE IT SOLUTIONS is written the same way everywhere, and the Plans page says that prices are not set yet.
+- On the field staff's cards each timer's label stands above its value instead of running into it.
+
+## New entry form and the waiting-order alert (26 Dec 2026)
+
+- New entry: every required box shows its own error when you save, the mobile number included, and the first one comes into view. The location message names every choice on offer (DL-5404).
+- The waiting-order alert stays away on every page after Dismiss, until the next reminder. The red count and the sound are unchanged (DL-5405).
+
+## Order steps (26 Dec 2026)
+
+- An order that is ready to go out has one Dispatch button. It asks for the person when nobody is on the order, and sends it out in one tap when the crew is already chosen. The plain "Move to Dispatched" button, refused without a person, is gone (DL-5401).
+- When a step is refused because a detail is empty, the message names the detail and its box opens, on the order page, on the dispatch panel and on the field person's phone (DL-5402).
+- The timers stop when an order is completed or cancelled. The order page, the Delivered column and the phone show one figure, the total time the order took (DL-5403).
+
 ## Failures are noticed, and phone alerts can go out (25 Dec 2026)
 
 - A scheduled job that fails, stops or goes quiet is now written down and reported, instead of ending as "succeeded" (DL-5210 to DL-5213).
@@ -15,6 +38,14 @@
 ## Feature ledger (26 Dec 2026)
 
 - New list of every promise made for HomeDesk, from the phase documents and from requests in chat, with its true state, proof and the milestone where it gets finished: docs/feature-ledger.md (DL-5500).
+
+## Fast typing is no longer lost on save (26 Dec 2026)
+
+- On a slow device, text typed while a page was still opening could vanish, or a save could go without it. The page now takes the text over before any button acts on it (DL-5503).
+
+## The admin console's address is reserved (26 Dec 2026)
+
+- The address set aside for HomeDesk's own admin console shows only "Not found" until the console is ready. No company page or sign-in opens there (DL-5502).
 
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 

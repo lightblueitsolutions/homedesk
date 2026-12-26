@@ -10,7 +10,7 @@ Safety items are tracked in the project's private audit report, not here, becaus
 | ---------------------------------------------------------------------------- | -------------------- | ---------------- |
 | Security, backup, alert and account items                                    | private audit report | Open             |
 | Parked pull requests cleared                                                 | REL-03               | Open             |
-| Unbuilt features hidden                                                      | SCOPE-02             | Open             |
+| Unbuilt features hidden                                                      | SCOPE-02             | Closed (DL-5320) |
 | One approval rule                                                            | CON-01               | Closed (DL-5302) |
 | Idle sign-out capped at 7 days                                               | CON-03               | Open             |
 | Privacy notice and terms: builder drafts, a lawyer checks, builder publishes | SEC-04               | Open             |
@@ -28,5 +28,5 @@ Safety items are tracked in the project's private audit report, not here, becaus
 
 ## Before the first company removal (Phase 4 review, 28 Nov 2026)
 
-- **Company download completeness.** `/api/export/company` streams for at most 60 seconds. A company with a few hundred thousand rows could get a file that stops early (its last line is not `{"type":"end"}`), and the screen does not say so. Before any real company is removed, either confirm the file is complete (per-table row counts checked against the database), or split the download per table. A background download comes with the Phase 2 downloads (docs/backlog.md).
+- **Company download completeness.** `/api/export/company` streams for at most 300 seconds (Vercel Pro, DL-5350). A company with a few hundred thousand rows could get a file that stops early (its last line is not `{"type":"end"}`), and the screen does not say so. Before any real company is removed, either confirm the file is complete (per-table row counts checked against the database), or split the download per table. A background download comes with the Phase 2 downloads (docs/backlog.md).
 - **Outside security review.** One more point to check at company removal is in the private audit report.

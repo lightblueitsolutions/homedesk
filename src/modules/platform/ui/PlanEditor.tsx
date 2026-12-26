@@ -7,6 +7,7 @@ import { t } from "@/core/i18n";
 import { errorKey, postJson } from "@/modules/access/ui/post";
 import { MODULE_KEYS, REQUIRED_MODULE_KEYS, priceInput, type PlanRow } from "../model";
 import "./platform-console.css";
+import { isBuiltModule } from "@/core/modules/built";
 
 // Super admin: edit one plan (Phase 4 section 6): name, branches included, prices, offered or not,
 // and which modules it holds. Empty price boxes mean "Not set". The database refuses a required
@@ -118,7 +119,7 @@ export function PlanEditor({ plan }: { plan: PlanRow }) {
         <Toggle label={t("platform.plans.active")} checked={active} onChange={setActive} />
       </div>
       <div className="platform-form__wide">
-        {MODULE_KEYS.map((k) =>
+        {MODULE_KEYS.filter(isBuiltModule).map((k) =>
           REQUIRED_MODULE_KEYS.includes(k) ? (
             <p key={k} className="pc-list__item">
               <span>{t(`platform.modules.${k}`)}</span>

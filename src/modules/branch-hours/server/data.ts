@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { WEEKDAYS, weekFromRows, type BranchCalendar, type DayHours, type Holiday } from "../model";
+import { fetchAllRows } from "@/core/data/fetch-all";
 
 // Reads for branch hours. Every one runs as the signed-in person (the caller passes the user's
 // database connection), so row level security decides what comes back: staff read the hours of
@@ -59,13 +60,18 @@ export async function loadCalendars(
       .select("branch_id, weekday, is_open")
       .in("branch_id", branchIds)
       .eq("is_open", false),
-    db
-      .from("branch_holidays")
-      .select("branch_id, holiday_on, name")
-      .in("branch_id", branchIds)
-      .gte("holiday_on", fromDay)
-      .lte("holiday_on", toDay)
-      .limit(1000),
+    // Every row, page by page: no quiet cut at 1,000 (audit PERF-01, DL-5350).
+    fetchAllRows((from, to) =>
+      db
+        .from("branch_holidays")
+        .select("branch_id, holiday_on, name")
+        .in("branch_id", branchIds)
+        .gte("holiday_on", fromDay)
+        .lte("holiday_on", toDay)
+        .order("holiday_on")
+        .order("branch_id")
+        .range(from, to),
+    ).then((r) => ({ data: r.rows, error: r.error })),
   ]);
   const closed = rows(h);
   const off = rows(x);
