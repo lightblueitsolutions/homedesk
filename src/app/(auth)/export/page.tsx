@@ -18,11 +18,7 @@ export default async function ExportPage() {
   if (!access.isOwner) redirect("/");
   const plan = await companyPlan();
   return (
-    <AuthFrame
-      eyebrow={t("companyExport.eyebrow")}
-      title={t("companyExport.title")}
-      subtitle={access.company}
-    >
+    <AuthFrame title={t("companyExport.title")} subtitle={access.company}>
       <ExportScreen removal={plan?.status === "scheduled_for_removal"} />
     </AuthFrame>
   );
