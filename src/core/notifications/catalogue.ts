@@ -4,7 +4,8 @@
  * One entry per situation that tells someone something. Like the permission catalogue, the
  * product defines its events here, in code; companies only switch channels on or off and edit
  * texts. The database keeps a mirror of the staff events (app.notification_catalogue() in
- * 20261230000800_std61_notification_events.sql); a unit test fails the build when the two differ, and
+ * 20261230000800_std61_notification_events.sql, later events added by their own change to its
+ * text); a unit test fails the build when the two differ, and
  * another fails it when a database function notifies with a key that is not listed here.
  *
  * Staff events go through one dispatcher, app.notify (§11.1): the bell (in the app) is always
@@ -119,6 +120,8 @@ export const NOTIFICATION_EVENTS: readonly NotificationEvent[] = [
   // Field
   staff("field.vehicle_clash_overridden", BELL, ["job_number"]),
   // Money
+  { ...staff("insights.file_ready", BELL, []), since: "2026-12-26" },
+
   staff("money.cash_overdue", PUSH, []),
   staff("money.cash_recorded_for_you", BELL, []),
   staff("money.day_closed", BELL, ["branch", "day", "received", "held", "difference", "reason"]),

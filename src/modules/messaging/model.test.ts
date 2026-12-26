@@ -121,6 +121,7 @@ describe("bell text", () => {
       "messaging.low_rating",
       "customers.free_delivery_ending",
       "loyalty.compensation_waiting",
+      "insights.file_ready",
     ];
     for (const e of events) {
       const { key, vars } = bellText(

@@ -87,6 +87,9 @@
   },
   "events": {
     "fallback": "You have a new notification.",
+    "insights": {
+      "file_ready": "Your report is ready. Open it in My files within 24 hours."
+    },
     "access": {
       "account_locked": "{staff_name}'s account was locked after too many wrong passwords. Open to unblock.",
       "contact_changed": "Your contact details were changed.",
@@ -342,6 +345,9 @@
       },
       "field": {
         "vehicle_clash_overridden": "Vehicle sent twice"
+      },
+      "insights": {
+        "file_ready": "My report file is ready"
       },
       "money": {
         "cash_overdue": "Cash overdue for handover",

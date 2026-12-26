@@ -246,7 +246,11 @@ union all select 'p_document_id', id::text from public.staff_documents where ten
 union all select 'p_driver_id', id::text from public.external_drivers where tenant_id = :tenant_a
 union all select 'p_staff_id', id::text from public.staff_profiles where tenant_id = :tenant_a and id not in (:u_one, :u_two)
 union all select a, app.tenant_today(:tenant_a)::text from unnest(array['p_day', 'p_from']) a
-union all select distinct 'p_mobile', mobile from public.customers where tenant_id = :tenant_a;
+union all select distinct 'p_mobile', mobile from public.customers where tenant_id = :tenant_a
+-- Every report, and an own report of each kind with every column it can have (M5).
+union all select 'p_key', report_key from app.reports where not is_base and report_key <> 'customer_360'
+union all select 'p_base', regexp_replace(report_key, '^base_', '') from app.reports where is_base
+union all select 'p_columns', array_agg(c.column_key order by c.sort_order)::text from app.report_columns c join app.reports r using (report_key) where r.is_base group by c.report_key;
 
 create temp table calls (n serial, f text, q text);
 do $$
@@ -271,10 +275,13 @@ begin
       select array_agg(c || case when c = '' then '' else ', ' end || v) into v_calls from unnest(v_calls) c, unnest(v_vals) v;
     end loop;
     insert into calls (f, q)
-    select r.proname, format('select string_agg(x::text, '' '') from public.%I(%s) x', r.proname, c) from unnest(v_calls) c;
+    select r.proname || coalesce(' ' || substring(c from 'p_(?:key|base) => ''([a-z0-9_]+)'''), ''), format('select string_agg(x::text, '' '') from public.%I(%s) x', r.proname, c) from unnest(v_calls) c;
   end loop;
 end;
 $$;
+insert into calls (f, q) -- the report of one customer needs the customer
+select 'report_run customer_360', format('select string_agg(x::text, '' '') from public.report_run(''customer_360'', %L) x', jsonb_build_object('customer_id', val))
+from given where arg = 'p_customer_id';
 create function pg_temp.answer(p_user uuid, p_q text) returns text language plpgsql as $$
 declare v text;
 begin
@@ -317,8 +324,8 @@ select is((select string_agg(f, ' ' order by f) from (
              group by c.f having bool_and(btrim(a.a) in ('', '[]', '{}', 'null', 'false', '0'))) x),
           'access_role_two_factor access_sessions ai_activity appointment_free_slots appointment_places appointments_calendar '
           || 'customer_list_extras dashboard_access money_attempt my_ai_menu my_landing_path my_password_recovery '
-          || 'my_suspended_company offers_free_delivery_for organisation_ids owner_handover_mine pay_later_settings platform_tenant_list platform_tenant_modules platform_users_list '
-          || 'route_batch_candidates sign_in_rules staff_document_views', 'reads that give this person an empty answer, so the walk says nothing about them either');
+          || 'my_suspended_company offers_free_delivery_for organisation_ids own_report_list own_report_run owner_handover_mine pay_later_settings platform_tenant_list platform_tenant_modules platform_users_list '
+          || 'report_files route_batch_candidates sign_in_rules staff_document_views', 'reads that give this person an empty answer, so the walk says nothing about them either');
 select is((select string_agg(m.src, ' ' order by m.src) from (select distinct area, src from marks) m
            where not exists (select 1 from shown s where s.who = 'two' and s.area = m.area and s.src = m.src)),
           'appointment_slots incentive_disputes job_assignments job_stage_history location_points membership_entries message_log '
@@ -332,15 +339,16 @@ select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'money' and area = 'money'),
           'activity_log_page (cash_handover_attempts), activity_log_page (cash_handovers), activity_log_page '
           || '(delivery_fees), activity_log_page (invoice_rows), activity_log_page (payments), dashboard_day (amounts), '
-          || 'pay_later_customer (payments), points_for_job (payments), report_campaigns (amounts), report_vouchers '
-          || '(amounts)', 'Money off: no payment, invoice or amount of the clinic, except on the customer''s own Pay Later page');
+          -- The staff pay in "report_run incentives" happens to end in .74: it belongs to Staff pay, which is on here.
+          || 'dashboard_more (amounts), dashboard_range (amounts), pay_later_customer (payments), points_for_job (payments), '
+          || 'report_campaigns (amounts), report_run campaigns (amounts), report_run incentives (amounts)', 'Money off: no payment, invoice or amount of the clinic, except on the customer''s own Pay Later page');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'loyalty' and area = 'loyalty'),
           'customer_memberships_read (customer_memberships), points_customer (point_entries), promoter_pay_list '
           || '(promoter_pay_lines)', 'Loyalty off: only the customer''s own points and memberships, and promoter pay through Staff pay');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'earnings' and area = 'earnings'),
           'driver_pay_job (driver_payouts), driver_pay_payouts (driver_payouts)', 'Staff pay off: only what an outside driver is paid, for whoever sends orders out');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'jobs' and area = 'jobs'),
-          'activity_log_page (jobs), activity_log_page (trips), dashboard_day (jobs), driver_pay_payouts (jobs), earnings_lines (jobs), '
+          'activity_log_page (jobs), activity_log_page (trips), dashboard_day (jobs), dashboard_range (jobs), driver_pay_payouts (jobs), earnings_lines (jobs), '
           || 'money_bills_to_check (jobs), money_day_close_preview (jobs), money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs)',
           'Jobs off: only the order number beside a payment, points or pay, and on the day close (finished or not, DL-5721)');
 select is((select string_agg(who || ': ' || f || ' (' || src || ')', ', ' order by who, f, src) from shown
