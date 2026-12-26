@@ -1,0 +1,85 @@
+/* The month-end statement. One column of cards on a phone, two from 900px; the lines shrink and
+   wrap, so nothing scrolls sideways from 320px up. */
+.mst-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.mst-sections > * {
+  min-width: 0;
+}
+.mst-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.mst-table th,
+.mst-table td {
+  padding: 0 var(--space-2);
+  height: 44px;
+  border-top: 1px solid var(--line);
+  text-align: start;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.mst-table td {
+  width: 1%;
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mst-table .mst-strong > * {
+  font-weight: 700;
+  background: var(--surface-sunken);
+}
+.mst-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand-strong);
+  text-decoration: none;
+}
+.mst-link:hover {
+  text-decoration: underline;
+}
+.mst-open {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mst-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.mst-day {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.mst-day:hover {
+  border-color: var(--brand);
+}
+.mst-day:focus-visible,
+.mst-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.mst-open summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand-strong);
+  font-weight: 600;
+  cursor: pointer;
+}

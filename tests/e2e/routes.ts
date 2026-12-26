@@ -178,6 +178,8 @@ export const routes: RouteEntry[] = [
     as: "owner",
   },
   { path: "/reports/files", kind: "staff", as: "owner" },
+  { path: "/reports/month_statement", kind: "staff", as: "owner" },
+  { path: "/reports/month_statement", kind: "staff", as: "staff" },
   { path: "/reports/own/new", kind: "staff", as: "owner" },
   { path: "/reports/points", kind: "staff", as: "owner" },
   { path: "/reports/vouchers", kind: "staff", as: "owner" },

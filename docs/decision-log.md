@@ -8717,3 +8717,31 @@ Question: How is a matching result downloaded, and by whom?
 Decision: The result page has PDF, Excel and CSV. The file holds the whole result: a table with the count and money of each kind, then every line of every kind, in the location's formats. It is written by the three writers of the reports (DL-5840), so text that a spreadsheet would run as a formula stays text. It is made at once instead of in the background: a result never changes, the file has at most 20,000 lines (more can only come from bills that are only in HomeDesk), and the lines are read in pieces. A file is sent only when it is complete. Downloading needs "Upload bills for matching" and "Download all reports", both at that location, so only the Super Admin by default; and Insights in the company's plan, as for every report file. Each download is in the activity log with the dates, the kind of file and the number of lines.
 Decided by: Builder
 Tier: C · Card: TC-P22M6-01 · Affects: public.reconciliation_action, public.reconciliation_may_download, src/modules/matching, src/app/api/matching · Supersedes: none
+
+## DL-6020 · 26 Dec 2026
+
+Question: Which figures does the month-end statement show?
+Decision: Those of the reports and the day-end close, for the chosen days, never sums of its own. Billed is what was written in the month; bills on orders cancelled later stay in it and are named. Offers are already off the bills and points were used to pay, so both are named and never taken off again. Refunds and Pay Later stand on their own lines, because they explain the difference between billed and received. Memberships and prepaid balance that were sold are named too: they are received without a bill. The offers total is shown to everyone who may open the statement, also without the offers report: it is one sum that the bills already carry.
+Decided by: Builder, from the owner's plan
+Tier: C (money figures) · Card: TC-P22M6-03 · Affects: public.report_month_statement, /reports/month_statement · Supersedes: none
+
+## DL-6021 · 26 Dec 2026
+
+Question: What is "what is left before rent and salaries", and who can hide it?
+Decision: Money in (without Pay Later, points and prepaid balance), less incentives, promoter pay and driver pay earned in the month. Tips are in neither. The page says that it is not profit. The Super Admin switches the line off for the whole company, at the foot of the statement; then the amount is not sent, and files that hold it stop opening. The figures it is made of stay for those who may see them.
+Decided by: Owner (shown, and can be hidden); the rest Builder
+Tier: C (money figures) · Card: TC-P22M6-03 · Affects: public.tenant_settings.is_month_left_shown, public.month_statement_action · Supersedes: none
+
+## DL-6022 · 26 Dec 2026
+
+Question: Incentives, driver pay and what is owed change after a month is over. Which moment counts?
+Decision: Now. Pay is what was earned in the month as it stands today, without rejected lines. Owed is what is unpaid today on finished orders of every month, as in Balance due. Pay Later owed is what was added at the location and not paid back there, so all locations together are what the Pay Later report says and no debt is counted at two of them. All of it is said on the page.
+Decided by: Builder
+Tier: C (money figures) · Card: TC-P22M6-03 · Affects: public.report_month_statement · Supersedes: none
+
+## DL-6023 · 26 Dec 2026
+
+Question: Which month opens first, and what of days nobody closed?
+Decision: The last month that is over; the running month can be chosen and says up to which day it counts. Days with money that nobody closed are named on top, today left out: their cash was not counted, so a difference may be missing.
+Decided by: Builder
+Tier: C (money figures) · Card: TC-P22M6-03 · Affects: /reports/month_statement, app.money_days_open · Supersedes: none

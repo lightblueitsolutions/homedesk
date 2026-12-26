@@ -2,6 +2,7 @@ import { wallClock } from "@/core/regional/wall-clock";
 import type { Formats } from "@/core/regional/bound";
 import type { RegionalSettings } from "@/core/regional/formats";
 import {
+  footOf,
   isNumeric,
   toNumber,
   type Cell,
@@ -267,7 +268,8 @@ export async function writeXlsx(
               .join("")}</row>`;
           }
           r += 1;
-          foot += `<row r="${r}">${textCell(`A${r}`, s.count === 0 ? doc.words.empty : doc.words.rows(s.count), STYLE.note)}</row>`;
+          const under = footOf(s, doc.words);
+          if (under) foot += `<row r="${r}">${textCell(`A${r}`, under, STYLE.note)}</row>`;
         }
         await out(`${foot}</sheetData></worksheet>`);
       });

@@ -1,5 +1,9 @@
 # Change log
 
+## Month-end statement (27 Dec 2026)
+
+- Reports has one page for a month of one location: billed, discounts, received, tips, cash, what is still owed, incentives, driver pay and what is left. "What is left" is not profit, and the company can hide it.
+
 ## Bill matching: download a result (27 Dec 2026)
 
 - A finished match can be downloaded as PDF, Excel or CSV by people who may also download reports.
