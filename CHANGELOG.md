@@ -59,6 +59,10 @@
 - A failed email is tried once more, then the screen says "We couldn't send the email, try again."; the failure is logged without the address or the code (DL-3852, DL-6501).
 - Supabase's own sign-in emails go through HomeDesk's one sender too; HomeDesk accounts never receive them (DL-3850).
 
+## Cash in hand is listed at one location (26 Dec 2026)
+
+- With a location picked, the cash page and Today counted a person's or outside driver's cash at every location where they had ever taken cash, so the same cash was shown at two locations. It now stands at the location where they last took cash. The total of all locations and every stored amount are unchanged (DL-5253).
+
 ## Merging customers with a map point (26 Dec 2026)
 
 - Two customers can be merged also when an address of theirs has a map point (DL-5422).
