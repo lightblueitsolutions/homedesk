@@ -46,6 +46,12 @@
   font-weight: 400;
   color: var(--ink-secondary);
 }
+.auth-credit {
+  margin: var(--space-6) 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ink-secondary);
+}
 .auth-card {
   margin-top: 32px;
   display: flex;

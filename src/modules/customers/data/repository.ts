@@ -61,5 +61,6 @@ export interface CustomersRepository {
   fileRemovals(customerId: string): Promise<FileRemoval[]>;
   /** Tries the waiting deletions again; returns what is still waiting. */
   retryFileRemovals(customerId: string): Promise<FileRemoval[]>;
-  importRows(rows: ImportRow[], dryRun: boolean): Promise<ImportResult>;
+  /** branchId: the branch new customers belong to (DL-5417). */
+  importRows(rows: ImportRow[], dryRun: boolean, branchId: string | null): Promise<ImportResult>;
 }
