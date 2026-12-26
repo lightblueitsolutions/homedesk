@@ -7526,3 +7526,10 @@ Question: The AI pages say that the assistant "can see and do what you can". Wha
 Decision: The standard's line stays word for word (8.1, section 22). A new card, "What you can ask", gives one example for each thing it can do today and one sentence with what it cannot do. A test fails when a tool is added without its example.
 Decided by: Builder (finish plan M10)
 Tier: B · Card: none · Affects: AI assistant pages · Supersedes: none
+
+## DL-6413 · 26 Dec 2026
+
+Question: "Out now" on Today lists orders in an In progress stage only. An order in a Dispatched stage has left with the driver, but is missing. Should it be listed?
+Decision: Yes. Out now lists orders in a Dispatched or an In progress stage: both have a person outside with the order. Orders being done come first, then those on the way. The stage name on each row says which it is. The same people see the list, for the same locations.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: Today · Supersedes: the "In progress stage" part of Out now in the Today board decision

@@ -5,6 +5,7 @@
 - A page of a part that is not in the plan says so on Home. Referral settings and Promoter pay leave the menu with Loyalty & Offers (DL-6410).
 - Settings lists show Saving and the green tick, keep Add beside the list, and say what each switch does and that entries are switched off, not deleted (DL-6411).
 - The AI assistant pages give an example of each thing it can do today, and say what stays on the HomeDesk screens (DL-6412).
+- Today: "Out now" also lists orders that have been dispatched and are on their way (DL-6413).
 
 ## Merging customers with a map point (26 Dec 2026)
 

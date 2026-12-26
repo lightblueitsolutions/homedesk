@@ -364,5 +364,21 @@ select is(pg_temp.sheet(:a_owner, :b_branch), null, 'nobody gets another company
 select is(pg_temp.sheet(:b_owner, :a_branch_parent), null, 'in either direction');
 select is(pg_temp.numbers(pg_temp.sheet(:b_owner, :b_branch)), 'TD-910001,TD-910002', 'company B sees its own sheet');
 
+-- ======================================================================== out now: also what is on its way (DL-6413)
+-- PD-910001 leaves with the driver. The order that is being done comes first, then the one on its way.
+update public.jobs set stage_id = pg_temp.stage(:ws_pd, 'dispatched'), stage_changed_at = now(), dispatched_at = now()
+where id = pg_temp.job('PD-910001');
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, created_by)
+values (:tenant_a, pg_temp.job('PD-910001'), :a_field2, 'assigned', :a_manager);
+create temp table on_way as select pg_temp.board(:a_owner) as b;
+select is((select string_agg(x ->> 'job_number', ',' order by n)
+           from on_way, jsonb_array_elements(b -> 'out_now') with ordinality t(x, n)),
+          'PD-910002,PD-910001', 'out now also lists an order that has left and is on its way');
+select ok((select x ->> 'person_name' is not null and x -> 'point' = 'null'::jsonb
+           from on_way, jsonb_array_elements(b -> 'out_now') x where x ->> 'job_number' = 'PD-910001'),
+  'with who took it, and no place on the map until the phone sends one');
+select is((select string_agg(x ->> 'job_number', ',') from jsonb_array_elements(pg_temp.board(:b_owner) -> 'out_now') x),
+          'TD-910001', 'the other company''s list stays its own');
+
 select * from finish();
 rollback;
