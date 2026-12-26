@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import field from "@/locales/en/field.json";
 import {
+  driverOf,
   FIELD_ERROR_KEYS,
   fieldErrorKey,
   isTrackingCode,
@@ -180,6 +181,30 @@ describe("error keys", () => {
 
 describe("what the server accepts from a screen", () => {
   const id = "d1c00000-0000-4000-8000-000000000006";
+  it("passes a new outside driver on as typed", () => {
+    const job = "00000000-0000-4000-8000-000000000001";
+    const typed = { jobId: job, name: "Suresh", phone: "+919847012345", vehicleNumber: "KL 07" };
+    expect(fieldPayload("add_driver", typed)).toEqual({
+      job_id: job,
+      name: "Suresh",
+      phone: "+919847012345",
+      vehicle_number: "KL 07",
+    });
+    expect(fieldPayload("add_driver", { ...typed, name: "x".repeat(121) })).toBeNull();
+    expect(fieldPayload("add_driver", { ...typed, jobId: "x" })).toBeNull();
+  });
+
+  it("reads the driver a refusal names, and nothing else", () => {
+    const driver = {
+      id: "00000000-0000-4000-8000-000000000009",
+      name: "Ravi",
+      vehicle_number: "KL 07 AB 1234",
+    };
+    expect(driverOf({ details: JSON.stringify({ driver }) })).toEqual(driver);
+    for (const details of [null, "", "Key (phone)=(x) exists.", '{"driver":{}}', '{"driver"'])
+      expect(driverOf({ details })).toBeNull();
+  });
+
   it("location: real coordinates only, rounded", () => {
     expect(
       fieldPayload("location", { latitude: 9.1234567, longitude: 76.1, accuracy_m: 12.4 }),

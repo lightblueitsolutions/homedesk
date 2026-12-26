@@ -224,6 +224,16 @@ export async function overridePayout(
   return call("override", { payout_id: a.payoutId, amount, reason }, requestKey);
 }
 
+/** The pay of an outside driver without a pay profile, with the reason (DL-5927). */
+export async function enterPayout(input: unknown): Promise<DriverPayResult<{ id: string }>> {
+  const a = asRecord(input);
+  const reason = a ? shortText(a.reason, 300) : null;
+  if (!a || !isUuid(a.jobId) || !reason || !isUuid(a.requestKey)) return invalid();
+  const amount = typeof a.amount === "string" ? parseAmount(a.amount) : null;
+  if (!amount) return badAmount();
+  return call("enter", { job_id: a.jobId, amount, reason, request_key: a.requestKey });
+}
+
 export async function approvePayouts(
   ids: unknown,
   requestKey: string,

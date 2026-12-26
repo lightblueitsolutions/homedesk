@@ -277,3 +277,69 @@ export class CustomersError extends Error {
     this.name = "CustomersError";
   }
 }
+
+/** One order on the customer's page. */
+export interface HistoryOrder {
+  id: string;
+  job_number: string;
+  workspace_name: string;
+  branch_name: string;
+  stage_name: string | null;
+  stage_tag: string | null;
+  is_open: boolean;
+  is_pending_lead: boolean;
+  is_deferred: boolean;
+  is_cancelled: boolean;
+  is_completed: boolean;
+  needs_text: string | null;
+  requested_on: string | null;
+  created_at: string;
+}
+
+export interface HistoryPayment {
+  id: string;
+  at: string;
+  kind: string;
+  mode: string;
+  amount: number;
+  is_pay_later: boolean;
+  /** Null for a membership, and for an order this person may not open. */
+  job_id: string | null;
+  job_number: string | null;
+  by: string | null;
+}
+
+export interface HistoryRating {
+  id: string;
+  at: string;
+  job_id: string | null;
+  job_number: string | null;
+  product_stars: number | null;
+  driver_stars: number | null;
+  service_stars: number | null;
+  lowest_stars: number;
+  comment: string | null;
+}
+
+export interface HistoryChange {
+  id: string;
+  at: string;
+  part: "customer" | "address" | "flag" | "note" | "person" | "photo";
+  what: "added" | "changed" | "removed" | "restored" | "merged" | "anonymised";
+  /** The columns an edit touched; the values stay out (DL-5914). */
+  fields: string[] | null;
+  name: string | null;
+  by: string | null;
+  is_system: boolean;
+}
+
+/** Everything that happened with one customer (public.customer_history, DL-5913). */
+export interface CustomerHistory {
+  created_at: string;
+  created_by: string | null;
+  orders: { open: number; total: number; rows: HistoryOrder[] };
+  payments: { count: number; total: number; rows: HistoryPayment[] };
+  /** Null for people the company did not name for ratings. */
+  ratings: { count: number; rows: HistoryRating[] } | null;
+  changes: { count: number; rows: HistoryChange[] };
+}

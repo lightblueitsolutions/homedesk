@@ -75,6 +75,43 @@ describe("map links", () => {
     }) as unknown as typeof fetch;
     expect(await expandShortMapLink("https://maps.app.goo.gl/abc", offline)).toBeNull();
   });
+  it("checks every redirect against the same list, and opens nothing else (DL-5925)", async () => {
+    const hops = (...to: string[]) => {
+      const asked: string[] = [];
+      const f = vi.fn(async (url: string) => {
+        asked.push(url);
+        const next = to.shift();
+        return { headers: new Headers(next ? { location: next } : {}) };
+      }) as unknown as typeof fetch;
+      return { f, asked };
+    };
+    const start = "https://maps.app.goo.gl/abc";
+    for (const bad of [
+      "http://maps.google.com/?q=10.1,76.2", // not https
+      "https://10.0.0.5/maps?q=1,2",
+      "https://localhost/maps",
+      "https://[::1]/maps",
+      "https://maps.google.com@10.0.0.5/?q=1,2",
+      "https://maps.google.com.evil.example/?q=1,2",
+      "https://maps.google.com:8443/?q=1,2",
+      "//169.254.169.254/latest",
+      "file:///etc/passwd",
+    ]) {
+      const first = hops(bad);
+      expect(await expandShortMapLink(start, first.f)).toBeNull();
+      expect(first.asked).toEqual([start]);
+      // Also when a good map address sends on to it.
+      const second = hops("https://www.google.com/maps/place/x", bad);
+      expect(await expandShortMapLink(start, second.f)).toBeNull();
+      expect(second.asked).toEqual([start, "https://www.google.com/maps/place/x"]);
+    }
+    // An answer that is no address at all is a link that cannot be opened, not an error.
+    const broken = hops("https://[not an address");
+    expect(await expandShortMapLink(start, broken.f)).toBeNull();
+    const round = hops(...Array<string>(9).fill(start));
+    expect(await expandShortMapLink(start, round.f)).toBeNull();
+    expect(round.asked).toHaveLength(5);
+  });
   it("accepts Google Maps hosts only, the same rule as the database (S4)", () => {
     expect(isMapLink("https://www.google.com/maps/place/x/@9.98,76.28,17z")).toBe(true);
     expect(isMapLink("https://maps.google.co.in/?q=9.98,76.28")).toBe(true);
