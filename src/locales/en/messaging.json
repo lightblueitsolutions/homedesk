@@ -123,6 +123,7 @@
       "cash_overdue": "Cash in hand is overdue for handover.",
       "cash_recorded_for_you": "Cash was recorded in your hand.",
       "day_not_closed": "Yesterday's day was not closed.",
+      "give_back": "{job_number} was cancelled after a payment: {amount} is to be given back.",
       "driver_cash_over_limit": "An external driver holds cash above the limit.",
       "handover_confirmed": "A cash handover was confirmed."
     },

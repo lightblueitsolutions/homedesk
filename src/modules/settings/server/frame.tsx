@@ -8,7 +8,12 @@ import { maySetting } from "@/core/permissions/settings-access";
 import { companyPlan as readCompanyPlan } from "@/core/auth/company-plan";
 import { userClient } from "@/core/auth/supabase";
 import { withoutOffModules } from "@/core/nav/modules";
-import { settingsItems, settingsTree, type SettingsTreeHead } from "@/core/nav/visible";
+import {
+  menuAccessOf,
+  settingsItems,
+  settingsTree,
+  type SettingsTreeHead,
+} from "@/core/nav/visible";
 import { moduleRegistries } from "@/modules/registry.generated";
 import { loadSetup } from "@/modules/setup/server/data";
 import { SettingsFrame } from "../components/SettingsMenu";
@@ -24,7 +29,7 @@ export const mySettingsTree = cache(async (me: StaffAccess): Promise<SettingsTre
       moduleRegistries.flatMap((r) => r.nav),
       plan?.modulesOff ?? [],
     ),
-    me.isOwner ? "all" : Object.keys(me.permissions),
+    menuAccessOf(me.isOwner, me.permissions),
   );
   return settingsTree(items);
 });

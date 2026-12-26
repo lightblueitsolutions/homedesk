@@ -111,12 +111,14 @@ select is(pg_temp.move('PD-995001', 'in_progress'), 'advance_unpaid', 'nor start
 select is((select s.tag from public.jobs j join public.workspace_stages s on s.id = j.stage_id where j.job_number = 'PD-995001'),
   'ready', 'it stays at Ready');
 select is(pg_temp.pay_advance('PD-995001'), 'ok', 'the advance is taken');
+select pg_temp.with_bill(pg_temp.job('PD-995001'));
 select is(pg_temp.move('PD-995001', 'dispatched'), 'ok', 'then it leaves');
 
 -- ---------------------------------------------------------------- what is never held
 select pg_temp.new_job('PD-995002');
 insert into public.job_payment_choices (tenant_id, branch_id, job_id, is_advance, created_at)
 values (:tenant_a, :a_branch_parent, pg_temp.job('PD-995002'), false, now() + interval '1 second');
+select pg_temp.with_bill(pg_temp.job('PD-995002'));
 select is(pg_temp.move('PD-995002', 'dispatched'), 'ok', 'an order paid on delivery is never held');
 
 select pg_temp.new_job('PD-995003');
@@ -235,6 +237,7 @@ select set_config('app.demo_loading', 'off', true);
 
 update public.workspaces set is_advance_hold_dispatch = false where id = :ws_pd;
 select pg_temp.new_job('PD-995004');
+select pg_temp.with_bill(pg_temp.job('PD-995004'));
 select is(pg_temp.move('PD-995004', 'dispatched'), 'ok', 'with the switch off an unpaid advance order leaves (DL-859)');
 
 -- ---------------------------------------------------------------- separation

@@ -48,6 +48,7 @@ export const ERROR_KEYS = [
   "membership_sale_fixed",
   "nothing_owed",
   "pay_later_already_paid",
+  "pay_later_written_off",
   "pay_later_entry_missing",
   "pay_later_final_only",
   "pay_later_job_customer",
@@ -81,6 +82,12 @@ export const ERROR_KEYS = [
   "cancel_pending",
   "stage_invalid",
   "due_changed",
+  "bill_missing",
+  "office_bills",
+  "not_your_bill",
+  "below_paid",
+  "office_refunds",
+  "pay_later_refund_first",
   "invoice_exists",
   "free_delivery_active",
   "failed",
@@ -141,6 +148,7 @@ export interface PanelInvoiceRow {
   reason: string | null;
   created_at: string;
   created_by_name: string | null;
+  is_mine: boolean;
 }
 
 export interface PanelPayment {
@@ -204,11 +212,45 @@ export interface JobPanel {
     advance: boolean;
     edit_number: boolean;
     override_driver_limit: boolean;
+    /** May enter the bill or "No invoice" (DL-5701). */
+    bill: boolean;
+    /** May set or change the delivery fee as it stands now (DL-5701). */
+    fee: boolean;
+    /** May record money given back to the customer: the office only (DL-5708). */
+    refund: boolean;
+    /** May put right the bill they entered, until completion (DL-5702). */
+    correct_own: boolean;
+    /** May record what a customer pays later on a completed order (DL-5705). */
+    late_payment: boolean;
   };
+  /** The last time this bill was completed with money still due (DL-5704). */
+  short: { amount: number; reason: string; by: string | null; at: string } | null;
+  /** Of what was paid above the bill, how much can go back as money (DL-5708). */
+  money_back: number;
+  /** The part that goes back by correcting a Pay Later, points or prepaid payment. */
+  other_back: number;
   /** Only for the Owner and the branch's managers (else null). */
   driver_limit: DriverLimitInfo | null;
   /** The customer's Pay Later account (Phase 2 section 7); absent when Pay Later is off or there is no customer. */
   pay_later?: PanelPayLater | null;
+}
+
+/** The bills that count now, each with its corrections; those of cancelled orders are left out. */
+export function liveBills(
+  panel: Pick<JobPanel, "jobs" | "invoice_rows">,
+): Array<{ id: string; job_id: string; number: string; amount: number }> {
+  const cancelled = new Set(panel.jobs.filter((j) => j.is_cancelled).map((j) => j.id));
+  return panel.invoice_rows
+    .filter((r) => r.kind === "invoice" && !cancelled.has(r.job_id))
+    .map((bill) => ({
+      id: bill.id,
+      job_id: bill.job_id,
+      number: bill.invoice_number ?? "",
+      amount:
+        panel.invoice_rows
+          .filter((r) => r.id === bill.id || r.corrects_row_id === bill.id)
+          .reduce((sum, r) => sum + toPaise(r.amount), 0) / 100,
+    }));
 }
 
 export interface PanelPayLater {
@@ -264,6 +306,31 @@ export interface MyCash {
   } | null;
   recent: Array<{ id: string; kind: string; amount: number; at: string; to_name: string }>;
   server_time: string;
+}
+
+/** Orders finished or cancelled whose bill is not even: money still due, or owed back (DL-5706). */
+export interface BalanceDue {
+  branches: Array<{ id: string; name: string }>;
+  branch_id: string;
+  due: Array<{
+    job_id: string;
+    job_number: string;
+    customer_name: string | null;
+    balance: number;
+    reason: string | null;
+    /** Who completed the order with this still due. */
+    by: string | null;
+    since: string;
+  }>;
+  give_back: Array<{
+    job_id: string;
+    job_number: string;
+    customer_name: string | null;
+    amount: number;
+    /** Paid above the bill, but not in money: that payment is corrected (DL-5708). */
+    other: number;
+    since: string;
+  }>;
 }
 
 export interface Holder {
@@ -580,7 +647,8 @@ export function collectCheck(
     due: duePaise / 100,
     entered: entered / 100,
     left: left / 100,
-    ok: !badLine && left === 0,
+    // Nothing to take: also when an advance was more than the bill (it is given back afterwards).
+    ok: !badLine && (left === 0 || (duePaise < 0 && !lines.length)),
     badLine,
   };
 }
