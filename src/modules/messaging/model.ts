@@ -172,6 +172,7 @@ export const PUSH_EVENTS = [
   "jobs.complaint_assigned",
   "jobs.complaint_escalated_bm",
   "jobs.complaint_escalated_ow",
+  "insights.morning_briefing",
 ] as const;
 
 /** What a push shows to one person: the company's events, and every new order when they chose it (DL-5932). */
@@ -216,13 +217,17 @@ export function bellText(
     vars.length = formats.duration(Number(vars.minutes), {
       hoursOnly: item.event_key.startsWith("jobs.delay_"),
     });
-  const [module, event] = /^[a-z_]+\.[a-z_]+$/.test(item.event_key)
-    ? item.event_key.split(".")
-    : [];
+  if (/^\d{4}-\d{2}-\d{2}$/.test(vars.day ?? "")) vars.date = formats.day(vars.day);
+  const [module, name] = /^[a-z_]+\.[a-z_]+$/.test(item.event_key) ? item.event_key.split(".") : [];
   const group = module ? EVENT_TEXT[module] : undefined;
-  const known =
-    typeof group === "object" && event !== undefined && typeof group[event] === "string";
-  return { key: known ? `messaging.events.${item.event_key}` : "messaging.events.fallback", vars };
+  // An event can have several wordings (a quiet day, a day not closed); one it does not know falls
+  // back to its plain one.
+  const worded = `${name}_${vars.variant}`;
+  const has = (k: string) =>
+    typeof group === "object" && Object.hasOwn(group, k) && typeof group[k] === "string";
+  const event = vars.variant && has(worded) ? worded : name;
+  const known = event !== undefined && has(event);
+  return { key: known ? `messaging.events.${module}.${event}` : "messaging.events.fallback", vars };
 }
 
 /** A link inside HomeDesk only; anything else opens nothing. */

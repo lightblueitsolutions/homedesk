@@ -287,3 +287,42 @@ describe("errors", () => {
       expect(errors[k]).toBeTruthy();
   });
 });
+
+describe("the morning briefing's alert", () => {
+  const say = (params: Record<string, string | number>) => {
+    const { key, vars } = bellText({ event_key: "insights.morning_briefing", params }, formats);
+    return t(key, vars);
+  };
+  const counts = { day: "2026-03-02", completed: 4, late: 1, cancelled: 0, planned: 6 };
+
+  it("says yesterday and today", () => {
+    expect(say({ ...counts, variant: "full" })).toBe(
+      "Morning briefing, 2 Mar 2026. Yesterday: 4 finished, 1 late, 0 cancelled. Today: 6 planned.",
+    );
+  });
+  it("says a day not closed first", () => {
+    expect(say({ ...counts, variant: "not_closed", places: "North, South" })).toMatch(
+      /^Morning briefing, 2 Mar 2026\. Day not closed: North, South\. Yesterday: 4 finished/,
+    );
+  });
+  it("says that a day was quiet", () => {
+    expect(say({ ...counts, variant: "quiet" })).toContain(
+      "No order was finished, late or cancelled yesterday.",
+    );
+    expect(say({ ...counts, variant: "quiet_not_closed", places: "North" })).toContain(
+      "Day not closed: North. No order was finished, late or cancelled yesterday.",
+    );
+  });
+  it("leaves orders out for who may not see them", () => {
+    expect(say({ day: "2026-03-02", variant: "open" })).not.toMatch(/finished|planned|closed/);
+    expect(say({ day: "2026-03-02", variant: "no_orders" })).not.toMatch(/finished|planned/);
+    expect(say({ day: "2026-03-02", variant: "no_orders_not_closed", places: "North" })).toBe(
+      "Morning briefing, 2 Mar 2026. Day not closed: North.",
+    );
+  });
+  it("falls back to the plain wording for one it does not know", () => {
+    expect(say({ ...counts, variant: "toString" })).toBe(
+      "Morning briefing, 2 Mar 2026. Open it to see how things stand.",
+    );
+  });
+});

@@ -4,6 +4,8 @@ import { getAccess } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { isUuid, parseDay, type HomePanels, type TodayBoard } from "@/modules/today/model";
 import { loadToday } from "@/modules/today/server/data";
+import type { Briefing } from "@/modules/briefing/model";
+import { loadBriefingCard } from "@/modules/briefing/server/data";
 import { loadHomePanels } from "@/modules/today/server/home";
 
 /** The board again, for the live refresh. A read only: it runs as the signed-in person. */
@@ -23,7 +25,7 @@ export async function refreshToday(input: unknown): Promise<TodayBoard | null> {
  */
 export async function refreshHome(
   input: unknown,
-): Promise<{ board: TodayBoard; panels: HomePanels } | null> {
+): Promise<{ board: TodayBoard; panels: HomePanels; briefing: Briefing | null } | null> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return null;
   const a = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
@@ -32,8 +34,11 @@ export async function refreshHome(
   const db = await userClient();
   const board = await loadToday(db, branchId);
   if (!board) return null;
-  const panels = await loadHomePanels(db, me, branchId, board, knownOrders(a.knownOrders));
-  return { board, panels };
+  const [panels, briefing] = await Promise.all([
+    loadHomePanels(db, me, branchId, board, knownOrders(a.knownOrders)),
+    loadBriefingCard(db),
+  ]);
+  return { board, panels, briefing };
 }
 
 function knownOrders(v: unknown): HomePanels["orders"] {

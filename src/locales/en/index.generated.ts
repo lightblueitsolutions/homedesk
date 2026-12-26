@@ -5,6 +5,7 @@ import announcements from "./announcements.json";
 import audit from "./audit.json";
 import booking from "./booking.json";
 import branchHours from "./branchHours.json";
+import briefing from "./briefing.json";
 import campaignReports from "./campaignReports.json";
 import companyExport from "./companyExport.json";
 import complaints from "./complaints.json";
@@ -42,4 +43,4 @@ import staffDocuments from "./staffDocuments.json";
 import today from "./today.json";
 import vouchers from "./vouchers.json";
 
-export const en = { "access": access, "aiAssistant": aiAssistant, "announcements": announcements, "audit": audit, "booking": booking, "branchHours": branchHours, "campaignReports": campaignReports, "companyExport": companyExport, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "deliveryOffers": deliveryOffers, "driverPay": driverPay, "earnings": earnings, "field": field, "fieldExtras": fieldExtras, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "legal": legal, "locate": locate, "loyalty": loyalty, "matching": matching, "memberships": memberships, "messaging": messaging, "money": money, "offline": offline, "paymentModes": paymentModes, "platform": platform, "referrals": referrals, "reports": reports, "retention": retention, "settings": settings, "setup": setup, "shell": shell, "sms": sms, "smsOptions": smsOptions, "staffDocuments": staffDocuments, "today": today, "vouchers": vouchers } as const;
+export const en = { "access": access, "aiAssistant": aiAssistant, "announcements": announcements, "audit": audit, "booking": booking, "branchHours": branchHours, "briefing": briefing, "campaignReports": campaignReports, "companyExport": companyExport, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "deliveryOffers": deliveryOffers, "driverPay": driverPay, "earnings": earnings, "field": field, "fieldExtras": fieldExtras, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "legal": legal, "locate": locate, "loyalty": loyalty, "matching": matching, "memberships": memberships, "messaging": messaging, "money": money, "offline": offline, "paymentModes": paymentModes, "platform": platform, "referrals": referrals, "reports": reports, "retention": retention, "settings": settings, "setup": setup, "shell": shell, "sms": sms, "smsOptions": smsOptions, "staffDocuments": staffDocuments, "today": today, "vouchers": vouchers } as const;

@@ -17,6 +17,7 @@ import {
   listCancelCategories,
   setLeadLocation,
 } from "../jobs/actions";
+import { loadBriefingCard } from "@/modules/briefing/server/data";
 import { loadSetup } from "@/modules/setup/server/data";
 import { pageBranch } from "@/core/branch/active";
 
@@ -52,7 +53,7 @@ export default async function HomePage({
   const shown = board.branches.some((x) => x.id === branchId) ? branchId : null;
   // The approved prototype's home panels (DL-2140): each one reads what the person may already
   // see, and the lead buttons are the workspace home's own, with its own permission checks.
-  const [panels, categories, open] = await Promise.all([
+  const [panels, categories, open, briefing] = await Promise.all([
     loadHomePanels(db, me, shown, board),
     can(me, "jobs.cancel") ? listCancelCategories() : Promise.resolve([]),
     // A board of one location names only that one: the choice still lists all of the person's own.
@@ -64,6 +65,8 @@ export default async function HomePage({
           .in("id", me.branchIds)
           .order("name")
       : Promise.resolve(null),
+    // The morning briefing's short form is read beside them; without one there is no card.
+    loadBriefingCard(db),
   ]);
   // The board switches location in place, so a pick in the top bar (which drops the location from
   // the address) must start it afresh even when it names the location the page opened on.
@@ -76,6 +79,7 @@ export default async function HomePage({
       refresh={refreshToday}
       home={{
         panels,
+        briefing,
         refresh: refreshHome,
         lead: {
           canConfirm: can(me, "jobs.move_stage"),
