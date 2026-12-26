@@ -175,21 +175,6 @@ Recommendation: Approve.
 ```
 
 ```
-TC-P21M2-09  ·  Demo company: "Last order" is filled
-Area: demo data (migration 20261228000600, DL-5420)
-
-What changes
-Each night, after the demo company gets its new orders, its customers
-get the date of their newest order. Until now the column was empty.
-
-What could go wrong
-This changes existing customer rows, of the demo company only. No real
-company is touched. It goes live only once a backup is proven.
-
-Recommendation: Approve.
-```
-
-```
 TC-P21M2-10  ·  Dispatch a trip with orders of different kinds
 Area: orders, public.set_job_dispatch (migration 20261228000700, DL-5421)
 

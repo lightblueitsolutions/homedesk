@@ -7407,13 +7407,6 @@ Decision: The order page has an "Edit request" button for everyone who may alrea
 Decided by: Builder
 Tier: C (database) · Card: TC-P21M2-06 · Affects: public.update_job_request, public.set_job_mobile, app.jobs_address_moved, app.jobs_move_customer, app.jobs_lock_with_links, app.tg_jobs_location_locked, public.field_job, app.locate_apply, app.locate_set_point, app.locate_new_link, order page, driver's order page · Supersedes: DL-321 (only for an order that moves to another address)
 
-## DL-5420 · 26 Dec 2026
-
-Question: The customers of a demo company showed no "Last order", because the demo loader writes its orders straight into the table. How is it filled?
-Decision: After each load, every active customer of that demo company gets the date of their newest order, when it is missing or older. The loader still runs only for a company marked as a demo, so no real company is touched.
-Decided by: Builder
-Tier: C (database) · Card: TC-P21M2-09 · Affects: app.run_demo_refresh · Supersedes: none
-
 ## DL-5421 · 26 Dec 2026
 
 Question: A trip can hold orders of different workspaces. Dispatching one order gives its people and vehicle to the others (Phase 1 section 8.1), but a team or a lead worker was refused as soon as one other order's workspace takes none. Whose rules count?
