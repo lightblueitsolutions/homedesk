@@ -7205,6 +7205,20 @@ Decision: What belongs to the customer and not to a location: their points, memb
 Decided by: Builder (second independent review, 26 Dec 2026)
 Tier: C (TC-P10M4-02) · Affects: location checks · Supersedes: none
 
+## DL-5246 · 26 Dec 2026
+
+Question: The email hook dropped mail to HomeDesk's hidden sign-in addresses by looking at the address the mail goes to. A change of address names a new, real one. What then?
+Decision: When the account's own address is hidden, the hook sends nothing for that call, whatever new address it names. No HomeDesk account ever gets a link or code from Supabase. "Secure email change" stays on in Supabase as the second guard.
+Decided by: Builder (review finding)
+Tier: C (login) · Card: TC-P61M36-01 · Affects: src/core/auth/send-email-hook.ts · Supersedes: none
+
+## DL-5245 · 26 Dec 2026
+
+Question: The two pictures on the Money overview added up every payment row. An order put on Pay Later is a row, and so is the money when the customer pays it, so the same rupees counted twice; points and prepaid balance spent on an order counted as money too. What do the pictures count?
+Decision: Money that came in. Rows in the built-in Pay Later, loyalty points and prepaid balance modes are left out of both pictures. The money itself counts on the day it comes in: a Pay Later balance when it is paid, a prepaid package when it is sold. The statement and the end-of-day figures list every mode by name and are not changed. Nothing stored changes.
+Decided by: Builder (review finding)
+Tier: C (money, display only) · Card: TC-P22M4-09 · Affects: src/modules/money/charts.ts, src/modules/money/server/charts.ts · Supersedes: DL-2162 where it counts every mode
+
 ## DL-5400 · 26 Dec 2026
 
 Question: No new voucher could be saved from Settings, and the loyalty settings showed no workspaces to switch. Why did no test catch it?
