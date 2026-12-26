@@ -1,5 +1,9 @@
 # Change log
 
+## Merging customers with a map point (26 Dec 2026)
+
+- Two customers can be merged also when an address of theirs has a map point (DL-5422).
+
 ## Money, tracking, customers and the order's request (26 Dec 2026)
 
 - Day-end close names every order still out with staff, sent out or started, with the person who has it (DL-5411).
