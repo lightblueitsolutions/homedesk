@@ -91,6 +91,8 @@ type Filled = {
   empty: string[];
   rating_token?: string | null;
   tracking_token?: string | null;
+  /** An outside driver, and the customer pays no delivery fee (DL-5906). */
+  extra_charge_notice?: boolean;
   trade_name?: string;
 };
 
@@ -118,7 +120,9 @@ export async function openTemplate(
   );
   if (!r.ok) return r;
   const filled = fillLinks(
-    r.data.text ?? "",
+    [r.data.text ?? "", r.data.extra_charge_notice ? t("messaging.panel.extraCharge") : ""]
+      .filter(Boolean)
+      .join(" "),
     {
       tracking: isLinkCode(r.data.tracking_token)
         ? trackingUrl(c.origin, r.data.tracking_token)

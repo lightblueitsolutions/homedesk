@@ -6,7 +6,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(52);
+select plan(54);
 
 \set r_wide '''d1e00000-0000-4000-8000-0000000006b1'''
 \set r_all '''d1e00000-0000-4000-8000-0000000006b2'''
@@ -181,14 +181,22 @@ select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by n.nspna
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('app', 'public') and p.prosrc ~ '(can_see_branch|visible_branch_ids)\('),
   'app.admin_save_branch_format app.admin_save_module_exclusions app.admin_save_staff app.ann_is_for_me app.booking_branch_link '
-  || 'app.booking_save_appointments app.can_see_branch app.can_see_branch_for app.can_see_staff app.my_seeable_staff_ids '
-  || 'app.visible_branch_ids_for public.booking_settings public.my_access public.staff_directory public.today_board',
+  || 'app.booking_save_appointments app.can_see_branch app.can_see_branch_for app.can_see_staff app.far_branch_ids app.home_branch_ids_for app.hub_branch_ids '
+  || 'app.is_hub_branch app.my_seeable_staff_ids app.named_branch_ids app.visible_branch_ids_for public.booking_settings public.my_access',
   'only staff, settings and "which locations are mine" ask without an area: a new check names its area (can_see_branch_for, visible_branch_ids_for)');
 select is((select string_agg(policyname, ' ' order by policyname) from pg_policies
            where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(can_see_branch|visible_branch_ids)\('),
-  'activity_log_select announcements_select booking_links_select branch_holidays_select branch_hours_select branch_managers_select '
-  || 'branch_workspaces_select branches_select staff_branches_insert staff_branches_select staff_branches_update staff_module_exclusions_select',
+  'activity_log_select announcements_select booking_links_select branch_managers_select '
+  || 'staff_branches_insert staff_branches_select staff_branches_update staff_module_exclusions_select',
   'the same for the row rules');
+-- M4B (DL-5923): the names of the locations whose orders a person handles. Names only, so only these.
+select is((select string_agg(policyname, ' ' order by policyname) from pg_policies
+           where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ 'named_branch_ids\('),
+  'branch_holidays_select branch_hours_select branch_workspaces_select branches_select',
+  'the single front desk opens the names, hours and workspaces of a location by row rule, and nothing else');
+select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by n.nspname, p.proname)
+           from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('app', 'public') and p.prosrc ~ 'named_branch_ids\('),
+  'public.staff_directory public.today_board', 'and the names of its staff and its counts on the home page');
 select ok((select p.prosrc like '%visible_branch_ids_for(''money'')%' and p.prosrc like '%visible_branch_ids_for(''messages'')%'
                   and p.prosrc like '%visible_branch_ids_for(''jobs'')%'
            from pg_proc p where p.oid = 'public.today_board(uuid)'::regprocedure),

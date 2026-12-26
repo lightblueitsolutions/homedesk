@@ -7,6 +7,7 @@ const { nextStatuses, hoursProblems, hoursOf, escalationLevel, complaintErrorKey
   await import("./model");
 const { ComplaintSettingsScreen } = await import("./ui/ComplaintSettingsScreen");
 const { JobComplaintsPanel } = await import("./ui/JobComplaintsPanel");
+const { NewComplaintScreen } = await import("./ui/NewComplaintScreen");
 const { PUSH_EVENTS } = await import("@/modules/messaging/model");
 
 const kind = ["check", "box"].join("");
@@ -129,6 +130,99 @@ describe("job panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create redo visit" }));
     await waitFor(() =>
       expect(createRedo).toHaveBeenCalledWith("j", "Wrong item", expect.any(String)),
+    );
+  });
+});
+
+describe("the order a complaint is about (P3-117)", () => {
+  const options = (staff: string) => ({
+    categories: [{ id: "c1", label: "Late" }],
+    staff: [{ id: staff, name: `Person ${staff}` }],
+    default_staff_id: staff,
+  });
+  const orders = [
+    {
+      id: "j1",
+      job_number: "PD-000001",
+      branch_id: "b2",
+      workspace_name: "Pharmacy",
+      created_at: "2026-12-20T05:00:00Z",
+    },
+    {
+      id: "j2",
+      job_number: "LS-000002",
+      branch_id: "b1",
+      workspace_name: "Lab",
+      created_at: "2026-12-19T05:00:00Z",
+    },
+  ];
+  const setup = (over: Partial<Parameters<typeof NewComplaintScreen>[0]> = {}) => {
+    const submit = vi.fn(async () => ({
+      ok: true as const,
+      data: { id: "x", complaint_number: "C-1" },
+    }));
+    const customerOrders = vi.fn(async () => orders);
+    render(
+      <NewComplaintScreen
+        context={{
+          customer: { id: "k1", name: "Asha Example", mobile: null },
+          job: null,
+          ratingId: null,
+        }}
+        branches={[
+          { id: "b1", name: "Main" },
+          { id: "b2", name: "Child" },
+        ]}
+        initialBranchId="b1"
+        initialOptions={options("s1") as never}
+        optionsFor={vi.fn(async (b: string) => options(b === "b2" ? "s2" : "s1") as never)}
+        searchCustomers={vi.fn(async () => [])}
+        customerOrders={customerOrders}
+        submit={submit}
+        {...over}
+      />,
+    );
+    return { submit, customerOrders };
+  };
+  const save = async () => {
+    fireEvent.change(screen.getByLabelText(/What happened/), { target: { value: "It was late" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save complaint" }));
+  };
+
+  it("lists the customer's orders; the chosen one goes along and decides the location", async () => {
+    const { submit, customerOrders } = setup();
+    const list = (await screen.findByLabelText(/^Job/)) as HTMLSelectElement;
+    expect(customerOrders).toHaveBeenCalledWith("k1");
+    expect([...list.options].map((o) => o.textContent)).toEqual([
+      "Not about one job",
+      "PD-000001 · Pharmacy · 20 Dec 2026",
+      "LS-000002 · Lab · 19 Dec 2026",
+    ]);
+    fireEvent.change(list, { target: { value: "j1" } });
+    await waitFor(() =>
+      expect((screen.getByLabelText(/Looked after by/) as HTMLSelectElement).value).toBe("s2"),
+    );
+    // The order says where it happened.
+    expect(screen.queryByRole("combobox", { name: /Location|Branch/ })).toBeNull();
+    await save();
+    await waitFor(() =>
+      expect(submit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          jobId: "j1",
+          branchId: null,
+          customerId: "k1",
+          assignedStaffId: "s2",
+        }),
+      ),
+    );
+  });
+
+  it("can be left open, and shows no list for a customer without orders", async () => {
+    const { submit } = setup({ customerOrders: vi.fn(async () => []) });
+    await waitFor(() => expect(screen.queryByLabelText(/^Job/)).toBeNull());
+    await save();
+    await waitFor(() =>
+      expect(submit).toHaveBeenCalledWith(expect.objectContaining({ jobId: null, branchId: "b1" })),
     );
   });
 });

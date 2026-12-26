@@ -104,6 +104,7 @@ export const NOTIFICATION_EVENTS: readonly NotificationEvent[] = [
   // Orders
   staff("jobs.new_job", BELL, ["job_number"]),
   staff("jobs.booking_request", BELL, ["job_number", "workspace"]),
+  { ...staff("jobs.callback_due", BELL, ["job_number"]), since: "2026-12-26" },
   staff("jobs.pending_lead_waiting", PUSH, ["job_number", "workspace"]),
   staff("jobs.pending_lead_reminder", PUSH, ["job_number", "length", "workspace"]),
   staff("jobs.verification_needed", PUSH, ["job_number"]),

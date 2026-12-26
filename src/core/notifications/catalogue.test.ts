@@ -50,18 +50,20 @@ describe("notification event catalogue (standard 6.1 §11.3, DL-3520)", () => {
   });
 
   it("matches the database mirror app.notification_catalogue() exactly", () => {
-    const sql = readFileSync(`${MIGRATIONS}/20261230000800_std61_notification_events.sql`, "utf8");
+    // The first list, and the events later files add to it (the database tests count the result).
+    const sql = allSql.filter((s) => s.includes("app.notification_catalogue()")).join("\n");
     const rows = [...sql.matchAll(/\('([a-z_.]+)', (true|false), array\[([^\]]*)\]/g)].map((m) => ({
       key: m[1]!,
       push: m[2] === "true",
       placeholders: [...m[3]!.matchAll(/'([a-z_]+)'/g)].map((x) => x[1]!),
     }));
-    expect(rows).toEqual(
+    const byKey = (a: { key: string }, b: { key: string }) => a.key.localeCompare(b.key);
+    expect(rows.sort(byKey)).toEqual(
       STAFF_EVENTS.map((e) => ({
         key: e.key,
         push: e.defaults.includes("push"),
         placeholders: [...e.placeholders],
-      })),
+      })).sort(byKey),
     );
   });
 

@@ -31,7 +31,7 @@ export default async function DailySheetPage({
     db.from("branches").select("id, name").eq("is_active", true).order("name"),
     loadSettings(db, me.tenantId),
   ]);
-  const mine = new Set(me.branchIds);
+  const mine = new Set(me.jobBranchIds);
   const branches = ((branchRows.data ?? []) as Array<{ id: string; name: string }>).filter((x) =>
     mine.has(x.id),
   );

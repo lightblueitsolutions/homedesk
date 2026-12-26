@@ -36,7 +36,7 @@ export default async function VouchersSettingsPage() {
       </>
     );
   const [lists, money, named] = await Promise.all([
-    loadVoucherFormLists(db, me.tenantId),
+    loadVoucherFormLists(db, me.tenantId, me.branchIds),
     loadMoneySettings(db, me.tenantId),
     loadNamedMobiles(db, [...new Set(vouchers.flatMap((v) => v.named_customer_ids))]),
   ]);

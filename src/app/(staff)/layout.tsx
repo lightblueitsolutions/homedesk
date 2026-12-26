@@ -79,11 +79,13 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     companyPlan(),
     loadRailCounts(supabase, me.staffId),
     // The workspaces as rows under Workspace home, for people who may open it.
-    can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
+    can(me, "jobs.view_queue")
+      ? loadMenuWorkspaces(supabase, me.jobBranchIds)
+      : Promise.resolve([]),
     // The help menu's support contact (standard 2.3).
     getSupportContact(me.tenantId),
     supabase.rpc("my_landing_path"),
-    mayQuickEntry ? loadTopQuickButtons(supabase, me.branchIds) : Promise.resolve([]),
+    mayQuickEntry ? loadTopQuickButtons(supabase, me.jobBranchIds) : Promise.resolve([]),
     // Shares its one read with the support contact above.
     getRegionalSettings(me.tenantId),
     // The clock follows the picked location's own time zone and formats (standard 9.4).

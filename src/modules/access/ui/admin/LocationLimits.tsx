@@ -16,12 +16,15 @@ export interface Exclusion {
  */
 export function LocationLimits({
   branches,
+  ordersOnly = [],
   areas,
   value,
   onChange,
 }: {
   /** The locations switched on for the person, in the form's order. */
   branches: Array<{ id: string; name: string }>;
+  /** Locations that are not theirs, whose orders they handle as part of one front desk (DL-5923). */
+  ordersOnly?: Array<{ id: string; name: string }>;
   /** The role's areas that a location can switch off. */
   areas: ExcludableArea[];
   /** The areas switched OFF. */
@@ -72,6 +75,32 @@ export function LocationLimits({
           );
         })}
       </div>
+      {ordersOnly.length > 0 ? (
+        <>
+          <h3 className="adm-location-limits__name">
+            {t("access.admin.staff.locationLimits.othersTitle")}
+          </h3>
+          <p className="adm-muted">{t("access.admin.staff.locationLimits.othersHint")}</p>
+          <ToggleList
+            showBulk={ordersOnly.length > 3}
+            items={ordersOnly.map((b) => ({
+              id: b.id,
+              label: b.name,
+              checked: !off(b.id, "jobs"),
+            }))}
+            onChange={(id, next) => set(id, "jobs", next)}
+            onSetAll={(next) => {
+              const ids = ordersOnly.map((b) => b.id);
+              const rest = value.filter((e) => !(ids.includes(e.branchId) && e.area === "jobs"));
+              onChange(
+                next
+                  ? rest
+                  : [...rest, ...ids.map((branchId) => ({ branchId, area: "jobs" as const }))],
+              );
+            }}
+          />
+        </>
+      ) : null}
     </section>
   );
 }

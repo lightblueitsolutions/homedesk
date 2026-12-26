@@ -389,6 +389,105 @@ describe("Pay-later list and settings", () => {
     );
   });
 
+  it("pays off from the list, naming the customer and the amount first (P2-080)", async () => {
+    const list: PayLaterList = {
+      is_on: true,
+      total_owed: 300,
+      customers_owing: 1,
+      rows: [
+        {
+          customer_id: id(5),
+          name: "Rahul Menon",
+          mobile: "+919811100001",
+          balance: 300,
+          limit: 1000,
+          has_own_limit: false,
+          oldest_unpaid_at: null,
+          last_reminder_at: null,
+        },
+        {
+          customer_id: id(6),
+          name: "Asha Example",
+          mobile: null,
+          balance: 0,
+          limit: 1000,
+          has_own_limit: false,
+          oldest_unpaid_at: null,
+          last_reminder_at: null,
+        },
+      ],
+    };
+    const settle = vi.fn(async () => ok({ payment_id: id(9) }));
+    const load = vi.fn(async () => list);
+    const open = vi.fn(async () => customer({ balance: 300 }));
+    const screenOf = (payOff?: { open: typeof open; settle: typeof settle }) => (
+      <PayLaterListScreen
+        initial={list}
+        currency="INR"
+        serverNow={NOW}
+        showSettings={false}
+        load={load}
+        remind={plActions().remind}
+        payOff={payOff}
+      />
+    );
+    const { rerender } = render(screenOf());
+    expect(screen.queryByRole("button", { name: "Record settlement" })).toBeNull();
+    rerender(screenOf({ open, settle }));
+    // One button: the customer who owes nothing has none.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Record settlement" }));
+    });
+    expect(open).toHaveBeenCalledWith(id(5));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/Rahul Menon/)).toBeTruthy();
+    expect(dialog.getByText(/₹300\.00/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(dialog.getByRole("button", { name: "Save payment" }));
+    });
+    expect(settle).toHaveBeenCalledWith(
+      expect.objectContaining({ customerId: customer().customer_id, amount: "300" }),
+    );
+    // The window closes and the list is read again.
+    await waitFor(() => expect(load).toHaveBeenCalled());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says so when the customer cannot be paid off from here", async () => {
+    render(
+      <PayLaterListScreen
+        initial={{
+          is_on: true,
+          total_owed: 300,
+          customers_owing: 1,
+          rows: [
+            {
+              customer_id: id(5),
+              name: "Rahul Menon",
+              mobile: null,
+              balance: 300,
+              limit: 1000,
+              has_own_limit: false,
+              oldest_unpaid_at: null,
+              last_reminder_at: null,
+            },
+          ],
+        }}
+        currency="INR"
+        serverNow={NOW}
+        showSettings={false}
+        load={vi.fn(async () => null)}
+        remind={plActions().remind}
+        payOff={{ open: vi.fn(async () => null), settle: vi.fn() }}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Record settlement" }));
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toMatch(/not allowed/i);
+  });
+
   it("the Owner switches Pay Later on and sets the default limit", async () => {
     const save = vi.fn(async () => ok({ is_on: true, default_limit: 1500 }));
     render(

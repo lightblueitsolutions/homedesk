@@ -35,7 +35,7 @@ export async function keyedDoor(
   requestKey: unknown,
 ): Promise<{
   data: unknown;
-  error: { message: string; hint?: string | null; code?: string } | null;
+  error: { message: string; hint?: string | null; code?: string; details?: string | null } | null;
 }> {
   const { data, error } = await serverKeyClient().rpc("keyed_action", {
     p_door: door,

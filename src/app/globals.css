@@ -50,3 +50,21 @@ li {
     flex-wrap: wrap;
   }
 }
+
+/* A button pressed before the page's code runs (DL-5900): it looks pressed and waiting until its
+   press has been acted on, so nobody thinks the press was lost. */
+[data-early-press] {
+  cursor: progress;
+  opacity: 0.6;
+  animation: hd-early-press 0.9s ease-in-out infinite alternate;
+}
+@keyframes hd-early-press {
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-early-press] {
+    animation: none;
+  }
+}

@@ -64,7 +64,7 @@ export function StatusBadge({ status }: { status: PayoutStatus }) {
 /** How a line's amount was worked out, in one short row of facts. */
 export function payoutFacts(l: PayoutLine, currency: string, formats: Formats): string[] {
   const facts: string[] = [];
-  if (l.line_kind === "payout") {
+  if (l.line_kind === "payout" && !l.is_entered) {
     facts.push(
       l.is_distance_known && l.distance_km !== null
         ? t("driverPay.line.distance", { km: Number(l.distance_km) })
@@ -148,6 +148,9 @@ export function PayoutRow({
         {facts.length ? <p className="earn-muted">{facts.join(" · ")}</p> : null}
         {needsConfirm(line) ? (
           <p className="earn-muted">{t("driverPay.line.driverChangedHint")}</p>
+        ) : null}
+        {line.is_entered ? (
+          <p className="earn-muted">{t("driverPay.line.entered", { reason: line.reason ?? "" })}</p>
         ) : null}
         {line.override_amount !== null ? (
           <p className="earn-muted">
