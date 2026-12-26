@@ -11,7 +11,12 @@ export async function POST(request: Request) {
   if (!access || access.kind !== "staff") return reply({ error: "signed_out" }, 401);
   const db = (await userClient()) as unknown as Db;
   const result = await handleSettings(
-    { tenantId: access.tenantId, isOwner: access.isOwner, permissions: access.permissions },
+    {
+      tenantId: access.tenantId,
+      isOwner: access.isOwner,
+      permissions: access.permissions,
+      branchIds: access.branchIds,
+    },
     db,
     r.body,
   );

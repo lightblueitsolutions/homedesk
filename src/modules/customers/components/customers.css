@@ -226,6 +226,11 @@
   border-radius: var(--radius-md);
   background: var(--brand-soft);
 }
+.cust-open-orders {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
 .cust-existing__head {
   display: flex;
   flex-wrap: wrap;
@@ -268,6 +273,27 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+}
+p.cust-muted {
+  margin: 0;
+}
+.cust-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin-top: var(--space-3);
+}
+.cust-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--brand-strong);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cust-history__need {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 .cust-note {
   margin: 0;

@@ -172,6 +172,15 @@ export const COMPLAINT_ERRORS = [
   "already_removed",
   "failed",
 ] as const;
+/** One order of the customer, to say what a new complaint is about. */
+export interface OrderPick {
+  id: string;
+  job_number: string;
+  branch_id: string;
+  workspace_name: string;
+  created_at: string;
+}
+
 export type ComplaintErrorKey = (typeof COMPLAINT_ERRORS)[number];
 
 export type ComplaintsResult<T = void> =

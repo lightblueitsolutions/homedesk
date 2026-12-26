@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton, Input, Select, Toggle, ToggleList } from "@/core/ui";
+import { coordsFromMapLink } from "@/modules/customers/lib/mapLink";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
@@ -274,12 +275,16 @@ export function BranchForm({
             inputMode: "url",
           })}
         </div>
-        {initial && initial.latitude !== null && initial.longitude !== null ? (
+        {initial ? (
           <p className="adm-muted">
-            {t("access.admin.branches.location", {
-              lat: initial.latitude.toFixed(5),
-              lng: initial.longitude.toFixed(5),
-            })}
+            {initial.latitude === null || initial.longitude === null
+              ? t("access.admin.branches.locationUnknown")
+              : t(
+                  initial.locationSource === "map_link" || coordsFromMapLink(initial.mapLink)
+                    ? "access.admin.branches.locationFromLink"
+                    : "access.admin.branches.locationFromPin",
+                  { lat: initial.latitude.toFixed(5), lng: initial.longitude.toFixed(5) },
+                )}
           </p>
         ) : null}
         {owner && !isNew ? (

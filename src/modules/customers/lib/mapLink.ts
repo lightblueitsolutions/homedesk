@@ -71,7 +71,7 @@ export async function expandShortMapLink(
     }
     const next = res.headers.get("location");
     if (!next) return coordsFromMapLink(current) ? current : null;
-    const resolved = new URL(next, current).toString();
+    const resolved = URL.canParse(next, current) ? new URL(next, current).toString() : "";
     if (!resolved.startsWith("https://") || !isMapLink(resolved)) return null;
     if (coordsFromMapLink(resolved)) return resolved;
     current = resolved;

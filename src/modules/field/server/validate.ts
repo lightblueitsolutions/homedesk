@@ -5,9 +5,17 @@ import { isUuid } from "../model";
 
 type Body = Record<string, unknown>;
 export type FieldActionName =
-  "dispatch" | "start" | "complete" | "tracking_link" | "location" | "consent" | "history_setting";
+  | "dispatch"
+  | "add_driver"
+  | "start"
+  | "complete"
+  | "tracking_link"
+  | "location"
+  | "consent"
+  | "history_setting";
 export const FIELD_ACTIONS: readonly FieldActionName[] = [
   "dispatch",
+  "add_driver",
   "start",
   "complete",
   "tracking_link",
@@ -59,6 +67,15 @@ export function fieldPayload(action: FieldActionName, b: Body): Record<string, u
     const note = text(b.proofNote, 1000);
     if (note === undefined) return null;
     return { job_id: b.jobId, proof_note: note };
+  }
+  if (action === "add_driver") {
+    const [name, phone, vehicle] = [
+      text(b.name, 120),
+      text(b.phone, 20),
+      text(b.vehicleNumber, 30),
+    ];
+    if (name === undefined || phone === undefined || vehicle === undefined) return null;
+    return { job_id: b.jobId, name, phone, vehicle_number: vehicle };
   }
   // dispatch
   const d =

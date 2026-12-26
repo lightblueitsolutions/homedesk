@@ -43,6 +43,32 @@ describe("LocationLimits (standard 6.4)", () => {
     expect(JSON.parse(screen.getByTestId("v").textContent!)).toEqual([]);
   });
 
+  it("one front desk: the orders of the other locations can be closed to a person (DL-5923)", () => {
+    function Hub() {
+      const [v, setV] = useState<Exclusion[]>([]);
+      return (
+        <>
+          <LocationLimits
+            branches={[branches[0]!]}
+            ordersOnly={[{ id: "b9", name: "East office" }]}
+            areas={["jobs", "money"]}
+            value={v}
+            onChange={setV}
+          />
+          <output data-testid="v">{JSON.stringify(v)}</output>
+        </>
+      );
+    }
+    render(<Hub />);
+    expect(screen.getAllByRole("switch")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("switch", { name: /East office/ }));
+    expect(JSON.parse(screen.getByTestId("v").textContent!)).toEqual([
+      { branchId: "b9", area: "jobs" },
+    ]);
+    fireEvent.click(screen.getByRole("switch", { name: /East office/ }));
+    expect(JSON.parse(screen.getByTestId("v").textContent!)).toEqual([]);
+  });
+
   it("company-wide keys have no area and can never be switched off by location", () => {
     expect(areaOf("access.manage_staff")).toBeNull();
     expect(areaOf("customers.view")).toBeNull();
