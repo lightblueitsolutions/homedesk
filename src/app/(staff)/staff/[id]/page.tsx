@@ -51,16 +51,18 @@ export default async function StaffDetailPage({
   const { id } = await params;
   const { added, limits } = await searchParams;
   if (!isUuid(id)) notFound();
-  const [staff, roles, branches, names, basics, formats, roleAreas, exclusions] = await Promise.all([
-    loadStaffDetail(id),
-    loadRoles(),
-    loadBranches(),
-    loadStaffNames(),
-    loadTenantBasics(me.tenantId),
-    getFormats(me.tenantId),
-    loadRoleAreas(),
-    loadStaffExclusions(id),
-  ]);
+  const [staff, roles, branches, names, basics, formats, roleAreas, exclusions] = await Promise.all(
+    [
+      loadStaffDetail(id),
+      loadRoles(),
+      loadBranches(),
+      loadStaffNames(),
+      loadTenantBasics(me.tenantId),
+      getFormats(me.tenantId),
+      loadRoleAreas(),
+      loadStaffExclusions(id),
+    ],
+  );
   if (!staff) notFound();
 
   const isSelf = staff.id === me.staffId;
