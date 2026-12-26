@@ -636,5 +636,88 @@ select is(pg_temp.read_as(:b_owner, format('select public.earnings_rule(%L)', (s
 select is((pg_temp.read_as(:b_owner, 'select public.earnings_lines()') -> 'totals' ->> 'count')::int, 1,
   'and sees only its own company''s lines');
 
+-- ======================================================================== the refusals nothing else asks for (finding 36)
+\set nobody '''00000000-0000-4000-8000-0000000000ff'''
+select is(pg_temp.etry(:a_owner, 'pay_everyone', '{}'), 'value_invalid', 'an unknown earnings action is refused');
+select is(pg_temp.etry(:a_owner, 'set_rule_active', '{"rule_id": "x", "is_active": true}'), 'value_invalid',
+  'an id that is no id is a refusal, not a fault of the server');
+create function pg_temp.rule_try(p_args jsonb, p_user uuid default 'd1c00000-0000-4000-8000-000000000001') returns text
+language sql as $$
+  select pg_temp.etry(p_user, 'save_rule', jsonb_build_object('rule_name', 'Refused rule', 'active_from', (current_date - 40)::text,
+    'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000003'), 'basis', 'flat_per_job', 'flat_amount', '50') || p_args)
+$$;
+select is(pg_temp.rule_try('{"is_all_branches": false, "branch_ids": []}'), 'branches_required', 'some branches, but none named');
+select is(pg_temp.rule_try('{"is_all_roles": false, "role_ids": null}'), 'roles_required', 'some roles, but none named');
+select is(pg_temp.rule_try('{"workspace_ids": "all"}'), 'value_invalid', 'a list that is no list');
+select is(pg_temp.rule_try('{"who_earns": "everyone"}'), 'value_invalid', 'who earns: the team or who took the order');
+select is(pg_temp.rule_try('{"flat_amount": "0"}'), 'amount_invalid', 'an amount above zero');
+select is(pg_temp.rule_try('{"basis": "mood"}'), 'value_invalid', 'a basis that is not one');
+select is(pg_temp.rule_try('{"basis": "tiered", "tier_measure": "smiles", "tiers": [{"from_value": "1", "tier_amount": "5"}]}'), 'value_invalid',
+  'tiers count orders or sales');
+select is(pg_temp.rule_try('{"basis": "tiered", "tiers": []}'), 'tiers_invalid', 'at least one tier');
+select is(pg_temp.rule_try('{"basis": "tiered", "tiers": [{"from_value": "1", "tier_amount": "5"}, {"from_value": "9", "tier_amount": "7"}]}'), 'tiers_invalid',
+  'only the last tier is open');
+select is(pg_temp.rule_try(jsonb_build_object('rule_id', :nobody)), 'not_found', 'a rule that is not there is not changed');
+select is(pg_temp.etry(:a_owner, 'set_rule_active', jsonb_build_object('rule_id', :nobody, 'is_active', 'perhaps')), 'value_invalid', 'on or off, nothing else');
+select is(pg_temp.etry(:a_field1, 'set_rule_active', jsonb_build_object('rule_id', (select flat_iv from r), 'is_active', false)), 'not_allowed',
+  'a field person switches no rule');
+
+-- A rule that has paid nobody yet can be changed as a whole, tiers too.
+create temp table unused as
+select pg_temp.rule(jsonb_build_object('rule_name', 'Unused tiers', 'workspace_ids', jsonb_build_array(:ws_pd), 'basis', 'tiered', 'is_active', false,
+  'tiers', '[{"from_value": "1", "to_value": "9", "tier_amount": "5"}, {"from_value": "10", "tier_amount": "8"}]'::jsonb)) as id;
+create function pg_temp.tiers(p_rule uuid) returns text
+language sql as $$
+  select coalesce(string_agg(from_value::float8 || '-' || coalesce(to_value::float8::text, '') || ':' || coalesce(tier_amount::float8 || '', tier_percent::float8 || '%'),
+                             ' ' order by sort_order), 'none')
+  from public.incentive_rule_tiers where rule_id = p_rule
+$$;
+select is(pg_temp.tiers((select id from unused)), '1-9:5 10-:8', 'a rule with two tiers');
+select is(pg_temp.rule_try(jsonb_build_object('rule_id', (select id from unused), 'rule_name', 'Unused tiers, changed', 'basis', 'tiered', 'is_active', false,
+  'tiers', '[{"from_value": "1", "to_value": "4", "tier_percent": "2"}, {"from_value": "5", "to_value": "8", "tier_amount": "6"}, {"from_value": "9", "tier_amount": "9"}]'::jsonb)),
+  'ok', 'is saved again with three');
+select is(pg_temp.tiers((select id from unused)), '1-4:2% 5-8:6 9-:9', 'which take the place of the old ones');
+select is((select rule_name || ', ' || is_active from public.incentive_rules where id = (select id from unused)), 'Unused tiers, changed, false', 'with the new name');
+select is(pg_temp.rule_try(jsonb_build_object('rule_id', (select id from unused), 'rule_name', 'Unused tiers, changed', 'flat_amount', '70')), 'ok',
+  'and even as another kind of rule');
+select is(pg_temp.tiers((select id from unused)), 'none', 'which then has no tiers');
+
+-- A used rule's tiers, and a line's own facts, never change, not even inside the database.
+update public.incentive_rules set first_used_at = now() where id = (select id from unused);
+select throws_ok(format('insert into public.incentive_rule_tiers (tenant_id, rule_id, from_value, tier_amount, sort_order, created_by) values (%L, %L, 1, 5, 1, %L)',
+    :tenant_a, (select id from unused), :a_owner), '42501', 'This rule has made incentive lines, so its tiers are fixed.', 'a used rule gets no other tier');
+create temp table ln as
+select (select id from public.incentive_lines where tenant_id = :tenant_a and status = 'pending_approval' limit 1) as waiting,
+       (select id from public.incentive_lines where tenant_id = :tenant_a and status = 'approved' and decided_at is not null limit 1) as approved;
+select ok((select waiting is not null and approved is not null from ln), 'one line waits and one is approved');
+select throws_ok(format('update public.incentive_lines set status = status where id = %L', (select waiting from ln)), '42501',
+  'An incentive line changes only by moving its status forward.', 'a line only moves forward');
+select throws_ok(format('update public.incentive_lines set status = %L where id = %L', 'settled', (select waiting from ln)), '42501',
+  'An incentive line cannot move from pending_approval to settled.', 'not past its approval');
+select throws_ok(format('update public.incentive_lines set status = %L, decided_at = now() + interval %L where id = %L', 'settled', '1 day', (select approved from ln)),
+  '42501', 'The approval of an incentive line never changes.', 'and when it was approved stays');
+select throws_ok(format('update public.incentive_rules set workspace_ids = array[%L]::uuid[], first_used_at = null where id = %L', :ws_td,
+    (select id from unused)), null, null, 'a rule never names a workspace of another company');
+
+-- Lines and lists.
+select is(pg_temp.etry(:a_owner, 'approve_lines', '{"line_ids": []}'), 'lines_required', 'approving names at least one line');
+select is(pg_temp.etry(:a_owner, 'settle_lines', jsonb_build_object('line_ids', jsonb_build_array((select approved from ln)), 'note', repeat('n', 201))), 'note_invalid',
+  'a note of at most 200 characters');
+select is(pg_temp.read_try(:a_owner, 'select public.earnings_mine(''next month'')'), 'value_invalid', 'a month is a month');
+select is(pg_temp.read_as(:a_field1, 'select public.earnings_options()'), null, 'a field person does not see the choices of a rule');
+select is(pg_temp.read_as(:a_field1, format('select public.earnings_rule(%L)', (select flat_iv from r))), null, 'nor a rule');
+select is(pg_temp.read_as(:super_admin, 'select public.earnings_lines()'), null, 'a Product Admin sees no lines');
+
+-- The sums behind a team's shares.
+select is((select string_agg(x ->> 'amount', ' ' order by o) || ' ' || max(x ->> 'note')
+    from jsonb_array_elements(app.incentive_math('{"basis": "flat_per_job", "flat_amount": 100}', 0,
+      '[{"share_percent": 30}, {"share_percent": 30}]', 'percent', null)) with ordinality t(x, o)), '50.00 50.00 shares_scaled',
+  'shares that add up to 60 are scaled to the whole amount');
+select is((select string_agg((x ->> 'amount') || ' ' || (x ->> 'split'), ', ' order by o)
+    from jsonb_array_elements(app.incentive_math('{"basis": "flat_per_job", "flat_amount": 100}', 0, '[{}, {}, {}]', 'lead', 50)) with ordinality t(x, o)),
+  '33.34 equal, 33.33 equal, 33.33 equal', 'a team without a lead person shares equally, to the last paisa');
+select is(app.incentive_job_calc_core('{"tenant_id": "d1000000-0000-4000-8000-000000000000"}', :nobody) ->> 'reason', 'not_found', 'an order that is not there earns nothing');
+select is(app.incentive_recalc_job(:nobody, 'test'), 0, 'and makes no line');
+
 select * from finish();
 rollback;

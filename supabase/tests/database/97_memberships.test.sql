@@ -582,5 +582,137 @@ select is((pg_temp.read_as(:a_reception, format('select public.memberships_for_j
 select is(pg_temp.read_as(:b_owner, format('select public.memberships_for_job(%L)', pg_temp.job('LS-975012'))), null,
   'another company learns nothing about the job');
 
+-- ======================================================================== the paths nothing else runs (finding 36)
+\set nobody '''00000000-0000-4000-8000-0000000000ff'''
+select is(pg_temp.ms(:a_owner, 'give_away', '{}'), 'value_invalid', 'an unknown membership action is refused');
+select is(pg_temp.ms(:a_owner, 'save_package', pg_temp.pkgargs('Bad', '{"id": "x"}')), 'value_invalid', 'an id that is no id is a refusal, not a fault of the server');
+
+-- A package saved again; what was sold keeps its terms.
+select is(pg_temp.ms(:a_owner, 'save_package', pg_temp.pkgargs(' ', '{}')), 'name_required', 'a package has a name');
+select is(pg_temp.ms(:a_owner, 'save_package', pg_temp.pkgargs('Bad', '{"kind": "gift"}')), 'value_invalid', 'and a kind that exists');
+select is(pg_temp.ms(:a_owner, 'save_package', pg_temp.pkgargs('Bad', jsonb_build_object('id', :nobody))), 'not_found', 'a package that is not there is not changed');
+create temp table sold as select id, visits, price_amount from public.customer_memberships where package_id = pg_temp.pkg('Three visits') limit 1;
+create temp table p3 as select pg_temp.pkg('Three visits') as id;
+select is(pg_temp.ms(:a_owner, 'save_package', pg_temp.pkgargs('Nine visits', jsonb_build_object('id', (select id from p3), 'visits', '9', 'price', '1200'))), 'ok',
+  'the Owner changes a package');
+select is((select row(name, visits::int, price_amount) from public.membership_packages where id = (select id from p3)), row('Nine visits'::text, 9, 1200.00::numeric(14,2)),
+  'it is kept');
+select is((select row(m.visits, m.price_amount) from public.customer_memberships m join sold s on s.id = m.id), (select row(visits, price_amount) from sold),
+  'and the one sold before keeps its visits and price');
+
+-- Selling. (The rules above were checked line by line; a sale is checked as a whole, as in real use.)
+set constraints all deferred;
+create temp table wal as select pg_temp.line('cash', '900') as l;
+create function pg_temp.sell(p_change jsonb, p_user uuid default 'd1c00000-0000-4000-8000-000000000003') returns text
+language sql as $$
+  select pg_temp.ms(p_user, 'sell', pg_temp.sale((select c1 from mc), 'Wallet 1000', jsonb_build_array((select l from wal))) || p_change)
+$$;
+create temp table sales0 as select count(*) as n, (select count(*) from public.payments) as p from public.customer_memberships;
+select is(pg_temp.sell(jsonb_build_object('customer_id', :nobody)), 'not_found', 'a customer who is not there');
+select is(pg_temp.sell(jsonb_build_object('package_id', :nobody)), 'not_found', 'a package that is not there');
+select is(pg_temp.sell('{"branch_id": null}'), 'branch_invalid', 'a branch is chosen');
+select is(pg_temp.sell('{"lines": "cash"}'), 'value_invalid', 'payment lines are a list');
+select is(pg_temp.sell(jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('payment_mode_id', :nobody, 'amount', '900')))), 'mode_invalid',
+  'a way to pay that is not there');
+update public.payment_modes set is_active = false where tenant_id = :tenant_a and base_key = 'card';
+select is(pg_temp.sell(jsonb_build_object('lines', jsonb_build_array(pg_temp.line('card', '900')))), 'mode_inactive', 'or is switched off');
+update public.customers set status = 'merged', merged_into_customer_id = (select c1 from mc) where id = (select id from mc3);
+select is(pg_temp.sell(jsonb_build_object('customer_id', (select id from mc3))), 'customer_not_active', 'nothing is sold to a merged record');
+select is((select row(count(*), (select count(*) from public.payments)) from public.customer_memberships), (select row(n, p) from sales0),
+  'and none of these left a sale or a payment behind');
+create temp table salekey as select pg_temp.k() as k;
+select is(pg_temp.sell(jsonb_build_object('request_key', (select k from salekey))), 'ok', 'a good sale');
+select is(pg_temp.sell(jsonb_build_object('request_key', (select k from salekey))), 'ok', 'the same sale sent twice answers');
+select is((select count(*) from public.customer_memberships), (select n + 1 from sales0), 'and is one sale');
+select is(pg_temp.sell(jsonb_build_object('request_key', (select k from salekey)), :a_owner), 'request_key_used', 'someone else''s key is refused');
+
+-- A visit used, and an extension, sent twice.
+select is(pg_temp.ms(:a_owner, 'extend', jsonb_build_object('membership_id', :nobody, 'new_ends_on', current_date + 900, 'reason', 'R', 'request_key', pg_temp.k())),
+  'not_found', 'a membership that is not there is not extended');
+create temp table ext as select id, ends_on, pg_temp.k() as k from public.customer_memberships where request_key = (select k::uuid from salekey);
+select is((select count(distinct pg_temp.ms_do(:a_owner, 'extend', jsonb_build_object('membership_id', e.id, 'new_ends_on', e.ends_on + 10,
+    'reason', 'Goodwill', 'request_key', e.k)) ->> 'id') from ext e, generate_series(1, 2)), 1::bigint, 'an extension sent twice is one extension');
+select is((select ends_on from public.customer_memberships where id = (select id from ext)), (select ends_on + 10 from ext), 'of ten days');
+select is(pg_temp.ms(:a_verifier, 'use_visit', jsonb_build_object('job_id', pg_temp.job('LS-975012'), 'request_key', pg_temp.k())), 'not_allowed',
+  'who records no money uses no visit');
+select is(pg_temp.ms(:a_reception, 'use_visit', jsonb_build_object('job_id', pg_temp.job('LS-975012'), 'membership_id', :nobody, 'request_key', pg_temp.k())),
+  'not_found', 'a membership that is not there is not used');
+select is(pg_temp.ms(:a_reception, 'share_wallet', jsonb_build_object('customer_id', :nobody, 'request_key', pg_temp.k())), 'not_found',
+  'no link for a customer who is not there');
+
+-- A sale without its payment never stands, whoever writes it.
+select set_config('app.membership_writer', 'on', true);
+select throws_ok(format($$with s as (insert into public.customer_memberships (tenant_id, branch_id, customer_id, package_id, visit_workspace_ids, visits,
+    prepaid_amount, price_amount, starts_on, ends_on, request_key, created_by)
+  select tenant_id, branch_id, customer_id, package_id, visit_workspace_ids, visits, prepaid_amount, 900, current_date, current_date + 9, gen_random_uuid(), created_by
+  from public.customer_memberships where id = %L returning id) select id from s; set constraints all immediate$$, (select id from ext)), '23514',
+  'The payment lines must add up to the package price.', 'a sale without its payment is refused');
+set constraints all deferred;
+
+-- The guards inside the database, for any code that would write past the screens.
+select set_config('app.membership_writer', 'on', true);
+create function pg_temp.entry(p_membership uuid, p_kind text, p_visits integer, p_job uuid default null, p_ends date default null) returns text
+language plpgsql as $$
+declare v_text text;
+begin
+  insert into public.membership_entries (tenant_id, branch_id, membership_id, entry_kind, visits, job_id, new_ends_on, reason, request_key, created_by)
+  values ('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', p_membership, p_kind, p_visits, p_job, p_ends, 'Guard test',
+          gen_random_uuid(), 'd1c00000-0000-4000-8000-000000000001');
+  return 'saved';
+exception when others then
+  get stacked diagnostics v_text = message_text;
+  return v_text;
+end;
+$$;
+select pg_temp.new_job('LS-975090', (select c1 from mc), '100');
+select pg_temp.done(pg_temp.job('LS-975090'));
+select pg_temp.new_job('LS-975091', (select c2 from mc), '100');
+select pg_temp.done(pg_temp.job('LS-975091'));
+select is(pg_temp.entry((select id from m3), 'visit_used', 2, pg_temp.job('LS-975090')), 'One visit at a time.', 'never two visits in one line');
+select is(pg_temp.entry((select id from ext), 'visit_used', 1, pg_temp.job('LS-975090')), 'This package has no visits.', 'no visit from a prepaid package');
+select is(pg_temp.entry((select id from mold), 'visit_used', 1, pg_temp.job('LS-975091')), 'This package has ended.', 'none from a package that ended');
+select is(pg_temp.entry((select id from mold), 'visit_used', 1, pg_temp.job('LS-975090')), 'This package does not cover this job.', 'none for another customer''s order');
+select is(pg_temp.entry((select id from m3), 'visit_returned', 1, pg_temp.job('LS-975090')), 'No visit of this package is used on this job.',
+  'nothing comes back that was not used');
+select is(pg_temp.entry((select id from ext), 'extended', null, null, (select ends_on from ext)), 'The new end date must be later than the current one.', 'an extension is later');
+select is(pg_temp.entry((select id from mold), 'extended', null, null, current_date + 5), 'This package has ended.', 'an ended package is not extended');
+select is(pg_temp.entry((select id from ext), 'expired', 0), 'This package has not ended yet.', 'nothing expires before its day');
+select set_config('app.membership_writer', '', true);
+
+create function pg_temp.wallet_line(p_membership uuid, p_customer uuid, p_kind text, p_amount numeric, p_payment uuid default null) returns text
+language plpgsql as $$
+declare v_text text;
+begin
+  insert into public.wallet_entries (tenant_id, branch_id, wallet_id, customer_id, bucket, entry_kind, amount, payment_id, customer_membership_id, reason,
+                                     business_date, request_key, created_by)
+  select w.tenant_id, 'd1b00000-0000-4000-8000-000000000001', w.id, w.customer_id, 'prepaid', p_kind, p_amount, p_payment, p_membership, 'Guard test',
+         current_date, gen_random_uuid(), 'd1c00000-0000-4000-8000-000000000001'
+  from public.wallets w where w.customer_id = p_customer;
+  return 'saved';
+exception when others then
+  get stacked diagnostics v_text = message_text;
+  return v_text;
+end;
+$$;
+create temp table left0 as select pg_temp.prepaid((select c1 from mc)) as c1, pg_temp.prepaid((select c2 from mc)) as c2;
+select set_config('app.membership_writer', 'on', true);
+create temp table gift as
+  with g as (insert into public.customer_memberships (tenant_id, branch_id, customer_id, package_id, visit_workspace_ids, visits, prepaid_amount, price_amount,
+                                                      starts_on, ends_on, request_key, created_by)
+             select tenant_id, branch_id, customer_id, package_id, visit_workspace_ids, visits, 1000, 0, current_date, current_date + 9, gen_random_uuid(), created_by
+             from public.customer_memberships where id = (select id from ext) returning id)
+  select id from g;
+select set_config('app.membership_writer', '', true);
+select is(pg_temp.wallet_line((select id from gift), (select c2 from mc), 'prepaid_credit', 1000), 'A prepaid entry must be for a prepaid package of the wallet''s own customer.',
+  'prepaid money stays with the customer who has the package');
+select is(pg_temp.wallet_line((select id from gift), (select c1 from mc), 'prepaid_credit', 5000), 'A package is credited with its prepaid amount.', 'never more than was sold');
+select matches(pg_temp.wallet_line((select id from ext), (select c1 from mc), 'prepaid_credit', 1000), 'wallet_entries_prepaid_credit_uq', 'and once only');
+select is(pg_temp.wallet_line((select id from ext), (select c1 from mc), 'prepaid_expire', 5), 'This package has not ended yet.', 'nothing expires before its day');
+select is(pg_temp.wallet_line((select id from ext), (select c1 from mc), 'prepaid_spend', 5,
+    (select id from public.payments where customer_membership_id = (select id from ext))), 'A prepaid entry must match a prepaid payment line.', 'money is spent by a payment');
+select is((select row(c1, c2) from left0), row(pg_temp.prepaid((select c1 from mc)), pg_temp.prepaid((select c2 from mc))), 'no balance moved');
+select throws_ok(format('update public.wallets set customer_id = %L where customer_id = %L', (select c2 from mc), (select id from mc3)), null, null,
+  'a wallet stays with its customer') where exists (select 1 from public.wallets where customer_id = (select id from mc3));
+
 select * from finish();
 rollback;
