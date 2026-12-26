@@ -5,6 +5,7 @@ import { Button, Icon, PageHeader, Select, useSoftNavigate } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
+import { DownloadButton } from "@/modules/reports/components/DownloadButton";
 import {
   sheetFileName,
   sheetHref,
@@ -16,18 +17,20 @@ import {
 
 /**
  * The daily job sheet (Phase 1 section 12): a printable list of one branch's jobs for one day.
- * "Download PDF" opens the browser's print window, where "Save as PDF" keeps a file; the page
- * prints as a clean A4 sheet without the menu (DL-151). On a phone the rows become cards, so
- * nothing scrolls sideways.
+ * "Print" opens the browser's print window; the page prints as a clean A4 sheet without the menu
+ * (DL-151). "Download" gives the same list as a PDF, Excel or CSV file, for people with the right to
+ * download (P1B-160). On a phone the rows become cards, so nothing scrolls sideways.
  */
 export function DailySheetScreen({
   sheet,
   branches,
   customerLabel,
+  canDownload = false,
 }: {
   sheet: DailySheet;
   branches: TodayBranch[];
   customerLabel: string;
+  canDownload?: boolean;
 }) {
   // Another branch or day replaces only the sheet; the old one stays, dimmed, until the new one is
   // ready, and the page keeps its scroll (standard 8.1 section 25.6).
@@ -42,7 +45,7 @@ export function DailySheetScreen({
     navigate(href);
   };
 
-  const download = () => {
+  const print = () => {
     const before = document.title;
     // Browsers suggest the page title as the PDF's file name.
     document.title = sheetFileName(sheet.branch.name, day);
@@ -57,11 +60,17 @@ export function DailySheetScreen({
         <PageHeader
           title={t("today.sheet.title")}
           breadcrumbs={[t("today.sheet.breadcrumb")]}
-          meta={<span className="today-muted">{t("today.sheet.downloadHint")}</span>}
           actions={
             <div className="today-actions">
-              <Button variant="primary" icon={<Icon name="receipt" size={16} />} onClick={download}>
-                {t("today.sheet.download")}
+              {canDownload ? (
+                <DownloadButton
+                  key={`${sheet.branch.id} ${day}`}
+                  reportKey="job_sheet"
+                  filters={{ day, branch_id: sheet.branch.id }}
+                />
+              ) : null}
+              <Button variant="primary" icon={<Icon name="receipt" size={16} />} onClick={print}>
+                {t("today.sheet.print")}
               </Button>
             </div>
           }

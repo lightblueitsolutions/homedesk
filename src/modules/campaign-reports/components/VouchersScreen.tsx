@@ -3,6 +3,8 @@ import { t } from "@/core/i18n";
 import {
   groupByType,
   kindLabel,
+  pageOf,
+  reportHref,
   type ReportFilters,
   type VoucherBranchRow,
   type VoucherRow,
@@ -11,6 +13,7 @@ import {
 import {
   DownloadButton,
   EmptyState,
+  ListPager,
   ReportFilterBar,
   ReportTable,
   ReportTabs,
@@ -35,6 +38,7 @@ export function VouchersScreen({
   const fmt = (v: number) => formats.money(v, report.currency);
   const tot = report.totals;
   const today = report.today;
+  const list = pageOf(report.rows, filters.page);
 
   const status = (r: VoucherRow) =>
     !r.is_active ? (
@@ -124,7 +128,7 @@ export function VouchersScreen({
       <PageHeader
         title={t(`${k}.title`)}
         breadcrumbs={[t("campaignReports.common.breadcrumb")]}
-        actions={<DownloadButton report={report} filters={filters} reportKey="vouchers" />}
+        actions={<DownloadButton report={report} reportKey="vouchers" />}
         tabs={<ReportTabs current="vouchers" filters={filters} />}
       />
       <ReportFilterBar
@@ -162,12 +166,16 @@ export function VouchersScreen({
           </div>
           <ReportTable
             title={t(`${k}.table.title`)}
-            subtitle={report.truncated ? t("campaignReports.common.truncated") : undefined}
             columns={cols}
-            rows={report.rows}
+            rows={list.rows}
             rowKey={(r) => r.id}
             empty={t(`${k}.emptyPeriod`)}
             wide
+          />
+          <ListPager
+            list={list}
+            href={(page) => reportHref("/reports/vouchers", { ...filters, page })}
+            formats={formats}
           />
           {report.can_compare
             ? groupByType(report.by_branch).map((g, _i, all) => (

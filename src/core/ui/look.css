@@ -530,3 +530,8 @@ textarea.hd-input {
     display: none;
   }
 }
+
+/* A link that looks like a button is a button: never underlined. */
+html body a.hd-btn {
+  text-decoration: none;
+}

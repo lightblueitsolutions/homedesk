@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { DashboardScreen } from "./components/DashboardScreen";
 import { DashboardAccessScreen } from "./components/DashboardAccessScreen";
-import type { Dashboard, DashboardAccess } from "./model";
+import type { Dashboard, DashboardAccess, DashboardQuery } from "./model";
+import { customerWords } from "@/modules/reports/model";
 import { setBrowserWords, NEUTRAL_WORDS } from "@/core/i18n/words";
 
 // This company calls a branch a "Location" (the standard's default word, standard 3.2).
@@ -23,13 +24,21 @@ const fig = (sales: number, prev: number, orders = 2) => ({
 
 const all: Dashboard = {
   server_time: "2026-11-23T10:45:00Z",
+  from: "2026-11-23",
   day: "2026-11-23",
+  previous_from: "2026-11-22",
   previous_day: "2026-11-22",
   today: "2026-11-23",
   time_zone: "Asia/Kolkata",
   currency: "INR",
   can_compare: true,
   branch_id: null,
+  workspace_id: null,
+  workspaces: [
+    { id: id(10), name: "Pharmacy" },
+    { id: id(11), name: "Lab" },
+  ],
+  more: null,
   branches: [
     { id: id(1), name: "Central Clinic", type_label: "Clinic" },
     { id: id(2), name: "North Centre", type_label: "Collection centre" },
@@ -49,6 +58,9 @@ const all: Dashboard = {
     },
   ],
 };
+
+const none: DashboardQuery = { from: null, to: null, branchId: null, workspaceId: null };
+const words = customerWords("Client", "Clients");
 
 const one: Dashboard = {
   ...all,
@@ -82,7 +94,7 @@ const one: Dashboard = {
 
 describe("dashboard", () => {
   it("shows all locations, one group per branch type, with the change against the day before", () => {
-    render(<DashboardScreen initial={all} refresh={vi.fn()} />);
+    render(<DashboardScreen initial={all} refresh={vi.fn()} words={words} />);
     expect(screen.getByRole("heading", { name: "All Clinic locations" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "All Collection centre locations" })).toBeTruthy();
     expect(screen.getAllByText("+50% vs day before").length).toBeGreaterThan(0);
@@ -100,30 +112,138 @@ describe("dashboard", () => {
 
   it("opens one location from the all-locations list", () => {
     const refresh = vi.fn(async () => null);
-    render(<DashboardScreen initial={all} refresh={refresh} />);
+    render(<DashboardScreen initial={all} refresh={refresh} words={words} />);
     const list = screen.getByText("Clinic locations").closest("section") ?? document.body;
     fireEvent.click(within(list as HTMLElement).getAllByRole("button", { name: "Open" })[0]!);
     expect(here()).toBe(`/dashboard?b=${id(1)}`);
-    expect(refresh).toHaveBeenCalledWith({ day: all.day, branchId: id(1) });
+    expect(refresh).toHaveBeenCalledWith({
+      from: all.day,
+      to: all.day,
+      branchId: id(1),
+      workspaceId: null,
+    });
+  });
+
+  it("the browser's back button brings back the figures of that address", async () => {
+    window.history.replaceState(null, "", "/dashboard");
+    const yesterday = { ...one, from: "2026-11-22", day: "2026-11-22" };
+    const refresh = vi.fn(async (q: DashboardQuery) => (q.to === "2026-11-22" ? yesterday : one));
+    render(<DashboardScreen initial={one} refresh={refresh} words={words} />);
+    const pressed = (name: string) =>
+      screen.getByRole("button", { name }).getAttribute("aria-pressed");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yesterday" })));
+    expect(pressed("Yesterday")).toBe("true");
+    const back = async (address: string) => {
+      window.history.replaceState(null, "", address);
+      await act(async () => void window.dispatchEvent(new PopStateEvent("popstate")));
+    };
+    // The first address names no location: it stands for the one the page was opened with.
+    await back("/dashboard");
+    expect(refresh).toHaveBeenLastCalledWith({ ...none, branchId: id(1) });
+    expect(pressed("Today")).toBe("true");
+    await back("/dashboard?b=all&from=2026-11-01&to=2026-11-10");
+    expect(refresh).toHaveBeenLastCalledWith({ ...none, from: "2026-11-01", to: "2026-11-10" });
+    // Another page of HomeDesk is not this screen's business.
+    const asked = refresh.mock.calls.length;
+    await back("/orders");
+    expect(refresh.mock.calls.length).toBe(asked);
   });
 
   it("goes to yesterday and to a chosen day", () => {
     const refresh = vi.fn(async () => null);
-    render(<DashboardScreen initial={one} refresh={refresh} />);
+    render(<DashboardScreen initial={one} refresh={refresh} words={words} />);
     fireEvent.click(screen.getByRole("button", { name: "Yesterday" }));
     expect(here()).toBe(`/dashboard?b=${id(1)}&d=2026-11-22`);
-    expect(refresh).toHaveBeenLastCalledWith({ day: "2026-11-22", branchId: id(1) });
+    expect(refresh).toHaveBeenLastCalledWith({
+      from: "2026-11-22",
+      to: "2026-11-22",
+      branchId: id(1),
+      workspaceId: null,
+    });
     fireEvent.change(screen.getByLabelText("Choose a day"), { target: { value: "2026-11-01" } });
     expect(here()).toBe(`/dashboard?b=${id(1)}&d=2026-11-01`);
-    expect(refresh).toHaveBeenLastCalledWith({ day: "2026-11-01", branchId: id(1) });
+    expect(refresh).toHaveBeenLastCalledWith({
+      from: "2026-11-01",
+      to: "2026-11-01",
+      branchId: id(1),
+      workspaceId: null,
+    });
     expect(screen.getByRole("button", { name: "Today" }).getAttribute("aria-pressed")).toBe("true");
     expect((screen.getByRole("button", { name: "Day after" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
   });
 
+  it("shows a period against as many days before it, and moves by its own length", () => {
+    const refresh = vi.fn(async () => null);
+    const week = { ...one, from: "2026-11-10", day: "2026-11-16", previous_from: "2026-11-03" };
+    render(<DashboardScreen initial={week} refresh={refresh} words={words} />);
+    expect(screen.getAllByText("+50% vs the 7 days before").length).toBeGreaterThan(0);
+    // The list of one day's services belongs to one day.
+    expect(screen.queryByText("PD-920001")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Earlier days" }));
+    expect(here()).toBe(`/dashboard?b=${id(1)}&from=2026-11-03&to=2026-11-09`);
+    fireEvent.click(screen.getByRole("button", { name: "Later days" }));
+    expect(here()).toBe(`/dashboard?b=${id(1)}&from=2026-11-17&to=2026-11-23`);
+    fireEvent.click(screen.getByRole("button", { name: "Last month" }));
+    expect(here()).toBe(`/dashboard?b=${id(1)}&from=2026-10-01&to=2026-10-31`);
+    fireEvent.change(screen.getByLabelText("Workspace"), { target: { value: id(11) } });
+    expect(here()).toBe(`/dashboard?b=${id(1)}&w=${id(11)}&from=2026-11-10&to=2026-11-16`);
+  });
+
+  it("shows the further figures, and leaves no place for what was not sent", () => {
+    const group = {
+      type_label: "Clinic",
+      sales: { today: 450, week: 900, month: 1200 },
+      stages: [{ workspace: "Lab", stage: "New", tag: "new", orders: 4 }],
+      late: 3,
+      cancelled: [
+        { reason: "customer_cancelled", orders: 2 },
+        { reason: "Rain", orders: 1 },
+      ],
+    };
+    const { rerender } = render(
+      <DashboardScreen
+        initial={{ ...one, more: { groups: [group], pay_later: null } }}
+        refresh={vi.fn()}
+        words={words}
+      />,
+    );
+    expect(screen.getByText("Lab · New")).toBeTruthy();
+    // The company's own word, and a reason the company made itself.
+    expect(screen.getByText("Client cancelled")).toBeTruthy();
+    expect(screen.getByText("Rain")).toBeTruthy();
+    for (const missing of ["Cash with staff", "Leads", "Average rating", "Owed on Pay Later"])
+      expect(screen.queryByText(missing)).toBeNull();
+    rerender(
+      <DashboardScreen
+        key="2"
+        initial={{
+          ...one,
+          more: {
+            groups: [
+              {
+                ...group,
+                cash: { held: 700, overdue: 50, drivers: 25 },
+                leads: { entered: 8, converted: 3, became: 2, rate: 25 },
+                ratings: { count: 1, average: 4.5, low: 0 },
+              },
+            ],
+            pay_later: { owed: 999, customers: 2, oldest: "2026-10-01T10:00:00Z" },
+          },
+        }}
+        refresh={vi.fn()}
+        words={words}
+      />,
+    );
+    expect(screen.getByText("25.0% became an order")).toBeTruthy();
+    expect(screen.getByText("1 rating, 0 with 1 or 2 stars")).toBeTruthy();
+    expect(screen.getByText(/^2 people, the oldest since/)).toBeTruthy();
+    expect(screen.getByText("Overdue cash")).toBeTruthy();
+  });
+
   it("lists one location's services without customer details", () => {
-    render(<DashboardScreen initial={one} refresh={vi.fn()} />);
+    render(<DashboardScreen initial={one} refresh={vi.fn()} words={words} />);
     expect(screen.getByText("Services of the day")).toBeTruthy();
     expect(screen.getByText("PD-920001")).toBeTruthy();
     expect(screen.getByText("Time: 10 to 12")).toBeTruthy();

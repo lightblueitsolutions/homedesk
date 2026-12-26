@@ -1,10 +1,11 @@
 // The two pictures on the money overview (UI part C, DL-2160 to DL-2166): money recorded each day
 // (cash-like and other ways, stacked) and how customers paid (one slice per payment mode).
 //
-// Both are worked out here, from payment rows the signed-in person may already read (the payments
-// table's own row rules decide that), so nothing new is stored and no permission changes. Money is
-// only added up: refunds and correction lines count against the day and the mode they were
-// recorded in, exactly as the cash and statement screens count them.
+// Both are drawn from the shared money figures (public.money_overview_days, DL-5835), the same ones
+// the reports and the day-end close read. Refunds and correction lines count against the day and the
+// mode they were recorded in. An order put on Pay Later, or paid with points or prepaid balance, brings
+// no money that day; it counts when the customer pays (DL-5835). Tips are never part of what came in:
+// they stand on their own.
 
 import type { MoneyTiles } from "./tiles";
 
@@ -13,16 +14,14 @@ export const CHART_DAYS = 14;
 /** Slices with their own colour; every later mode folds into "Other modes" (DL-2163). */
 export const NAMED_SLICES = 3;
 
-export interface ChartPaymentRow {
+/** One day and one way of paying, added up by the database. */
+export interface ChartRow {
   business_date: string;
   payment_mode_id: string;
   is_cash_like: boolean;
-  signed_amount: number | string;
-  /** Read for the number tiles (DL-2180); the pictures do not need them. */
-  id?: string;
-  job_id?: string;
-  kind?: string;
-  corrects_payment_id?: string | null;
+  /** Money that came in, less refunds, corrections included: no Pay Later, points, prepaid balance or tips. */
+  money_in: number | string;
+  tip_amount: number | string;
 }
 
 export interface ChartMode {
@@ -42,6 +41,8 @@ export interface ChartDay {
   cash: number;
   other: number;
   total: number;
+  /** Not part of the total. */
+  tips: number;
 }
 
 export interface ChartSlice {
@@ -63,24 +64,17 @@ export interface MoneyCharts {
   slices: ChartSlice[];
   /** Money recorded in the window (refunds and corrections taken off). */
   total: number;
-  /** True when the read stopped at its row limit, so the pictures may show less than all. */
-  partial: boolean;
-  /** The number tiles' payment figures (DL-2180); left out by older callers and tests. */
+  /** Tips in the window, not part of the total. */
+  tips: number;
+  /** The number tiles' payment figures (DL-2180); left out by tests of the pictures alone. */
   tiles?: MoneyTiles;
 }
 
 /**
- * Modes that settle an order without money coming in (DL-5245): the customer owes it (Pay Later),
- * or it was earned or paid earlier (points, prepaid balance). The money itself is recorded when a
- * Pay Later balance is paid and when a prepaid package is sold, so counting these too would count
- * the same money twice.
+ * Modes that settle an order without money coming in (DL-5245). The database counts no money for
+ * them; they take no colour of the ring either.
  */
 const NOT_MONEY_IN = new Set(["pay_later", "loyalty_points", "prepaid_balance"]);
-
-/** The ids of the company's modes that bring no money in. */
-export function notMoneyModes(modes: ChartMode[]): Set<string> {
-  return new Set(modes.filter((m) => NOT_MONEY_IN.has(m.base_key ?? "")).map((m) => m.id));
-}
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const num = (v: number | string) => {
@@ -121,12 +115,12 @@ export function wholePercents(values: number[]): number[] {
   return out;
 }
 
-/** Builds both pictures from the payment rows of the window and the company's payment modes. */
+/** Builds both pictures from the day figures of the window and the company's payment modes. */
 export function buildMoneyCharts(
-  rows: ChartPaymentRow[],
+  rows: ChartRow[],
   modes: ChartMode[],
   today: string,
-  opts: { days?: number; partial?: boolean } = {},
+  opts: { days?: number } = {},
 ): MoneyCharts {
   const { from, to } = chartWindow(today, opts.days ?? CHART_DAYS);
   const count = opts.days ?? CHART_DAYS;
@@ -135,15 +129,16 @@ export function buildMoneyCharts(
     cash: 0,
     other: 0,
     total: 0,
+    tips: 0,
   }));
   const byDate = new Map(days.map((d) => [d.date, d]));
   const byMode = new Map<string, number>();
 
-  const notMoney = notMoneyModes(modes);
   for (const r of rows) {
     const day = byDate.get(r.business_date);
-    if (!day || notMoney.has(r.payment_mode_id)) continue; // outside the window, or no money in
-    const amount = num(r.signed_amount);
+    if (!day) continue; // outside the window
+    const amount = num(r.money_in);
+    day.tips += num(r.tip_amount);
     if (r.is_cash_like) day.cash += amount;
     else day.other += amount;
     byMode.set(r.payment_mode_id, (byMode.get(r.payment_mode_id) ?? 0) + amount);
@@ -152,6 +147,7 @@ export function buildMoneyCharts(
     d.cash = round2(d.cash);
     d.other = round2(d.other);
     d.total = round2(d.cash + d.other);
+    d.tips = round2(d.tips);
   }
 
   // Colours belong to modes, not to this window's figures (DL-2163): the first three modes in the
@@ -167,7 +163,7 @@ export function buildMoneyCharts(
   );
   const slotOf = new Map(
     ordered
-      .filter((m) => m.first_used_at !== null && !notMoney.has(m.id))
+      .filter((m) => m.first_used_at !== null && !NOT_MONEY_IN.has(m.base_key ?? ""))
       .slice(0, NAMED_SLICES)
       .map((m, i) => [m.id, i + 1]),
   );
@@ -203,7 +199,7 @@ export function buildMoneyCharts(
     days,
     slices,
     total: round2(days.reduce((a, d) => a + d.total, 0)),
-    partial: Boolean(opts.partial),
+    tips: round2(days.reduce((a, d) => a + d.tips, 0)),
   };
 }
 

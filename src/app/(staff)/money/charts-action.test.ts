@@ -23,7 +23,6 @@ vi.mock("@/core/auth/supabase", () => ({
 
 const { loadOverviewCharts } = await import("./actions");
 
-const b1 = "11111111-1111-4111-8111-111111111111";
 const b2 = "33333333-3333-4333-8333-333333333333";
 const other = "55555555-5555-4555-8555-555555555555";
 const staff = (permissions: Record<string, string>) => ({
@@ -33,50 +32,32 @@ const staff = (permissions: Record<string, string>) => ({
   permissions,
 });
 
-/** A query builder that records its filters and answers with `rows`. */
-function table(rows: unknown[], seen: Array<[string, unknown[]]>) {
-  const q: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "in", "gte", "lte", "gt", "order"]) {
-    q[m] = (...args: unknown[]) => {
-      seen.push([m, args]);
-      return q;
-    };
-  }
-  q.maybeSingle = async () => ({ data: { time_zone: "Asia/Kolkata" }, error: null });
-  let served = false;
-  q.limit = async () => {
-    seen.push(["limit", []]);
-    const data = served ? [] : rows;
-    served = true;
-    return { data, error: null };
-  };
-  q.then = (res: (v: unknown) => unknown) => res({ data: rows, error: null });
-  return q;
-}
+const figures = {
+  today: "2026-12-04",
+  month: {
+    days: [{ business_date: "2026-12-04", received: 10, tips: 0, delivery: 10, advance: 0 }],
+    delivery_orders: 1,
+    advance_orders: 0,
+    paid_orders: 1,
+  },
+  rows: [
+    {
+      business_date: "2026-12-04",
+      payment_mode_id: "m",
+      is_cash_like: true,
+      money_in: 10,
+      tip_amount: 0,
+    },
+  ],
+};
 
 describe("loadOverviewCharts (server action)", () => {
-  let seen: Array<[string, unknown[]]>;
   beforeEach(() => {
     rpc.mockReset();
     from.mockReset();
     serverKey.mockReset();
-    seen = [];
-    rpc.mockResolvedValue({ data: { branches: [{ id: b1 }, { id: b2 }] }, error: null });
-    from.mockImplementation((name: string) =>
-      table(
-        name === "payments"
-          ? [
-              {
-                business_date: "2026-12-04",
-                payment_mode_id: "m",
-                is_cash_like: true,
-                signed_amount: 10,
-              },
-            ]
-          : [],
-        seen,
-      ),
-    );
+    rpc.mockResolvedValue({ data: figures, error: null });
+    from.mockReturnValue({ select: async () => ({ data: [], error: null }) });
   });
 
   it("refuses anyone without View all cash, before any read", async () => {
@@ -92,26 +73,27 @@ describe("loadOverviewCharts (server action)", () => {
     expect(from).not.toHaveBeenCalled();
   });
 
-  it("refuses a malformed branch and a branch outside the overview", async () => {
+  it("refuses a malformed branch before any read, and shows nothing for a branch the database refuses", async () => {
     access.current = staff({ "money.view_all_cash": "full" });
     expect(await loadOverviewCharts("not-a-uuid")).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
+    // Whose branches these are is decided in the database: 99_m5_figures.test.sql.
+    rpc.mockResolvedValue({ data: null, error: null });
     expect(await loadOverviewCharts(other)).toBeNull();
-    expect(seen.some(([m]) => m === "limit")).toBe(false);
   });
 
-  it("reads the overview's branches as the person, never with the server key", async () => {
+  it("reads the shared figures as the person, never with the server key", async () => {
     access.current = staff({ "money.view_all_cash": "full" });
     const charts = await loadOverviewCharts(null);
-    expect(charts?.total).toBeGreaterThanOrEqual(0);
-    expect(charts?.tiles?.recorded).toBeGreaterThanOrEqual(0);
-    expect(rpc).toHaveBeenCalledWith("money_cash_overview", { p_branch_id: null });
-    expect(seen).toContainEqual(["in", ["branch_id", [b1, b2]]]);
+    expect(charts?.total).toBe(10);
+    expect(charts?.tiles?.recorded).toBe(10);
+    expect(rpc).toHaveBeenCalledWith("money_overview_days", { p_branch_id: null });
     expect(serverKey).not.toHaveBeenCalled();
   });
 
   it("narrows to the chosen branch", async () => {
     access.current = staff({ "money.view_all_cash": "full" });
     await loadOverviewCharts(b2);
-    expect(seen).toContainEqual(["in", ["branch_id", [b2]]]);
+    expect(rpc).toHaveBeenCalledWith("money_overview_days", { p_branch_id: b2 });
   });
 });

@@ -1,6 +1,8 @@
 // The dashboard's shared shapes and small pure helpers (DL-350 to DL-359). No framework and no
 // database here, so the screens and the unit tests use the same rules.
 
+type Amount = number | string;
+
 export interface DashboardFigures {
   orders: number;
   completed: number;
@@ -47,9 +49,39 @@ export interface DashboardBranch {
   type_label: string;
 }
 
+/** The further figures of one type of location (DL-5832). A part the person may not see is missing. */
+export interface DashboardMoreGroup {
+  type_label: string;
+  sales: { today: Amount; week: Amount; month: Amount };
+  stages: { workspace: string; stage: string | null; tag: string | null; orders: number }[];
+  late: number;
+  cancelled: { reason: string; orders: number }[];
+  cash?: { held: Amount; overdue: Amount; drivers: Amount };
+  leads?: { entered: number; converted: number; became: number; rate: Amount | null };
+  ratings?: { count: number; average: Amount | null; low: number };
+}
+export interface DashboardMore {
+  groups: DashboardMoreGroup[];
+  /** Owed on Pay Later to the whole company; missing for a person who may not see balances. */
+  pay_later: { owed: Amount; customers: number; oldest: string | null } | null;
+}
+
+/** What the dashboard is asked for: days, one location (or none), one workspace (or none). */
+export interface DashboardQuery {
+  from: string | null;
+  to: string | null;
+  branchId: string | null;
+  workspaceId: string | null;
+}
+
 export interface Dashboard {
   server_time: string;
+  /** The first day shown; the same as `day` for one day. */
+  from: string;
+  /** The last day shown. */
   day: string;
+  /** The days it is compared with: as many days, just before. */
+  previous_from: string;
   previous_day: string;
   today: string;
   time_zone: string;
@@ -61,6 +93,10 @@ export interface Dashboard {
   groups: DashboardGroup[];
   services?: DashboardService[];
   services_truncated?: boolean;
+  workspaces: { id: string; name: string }[];
+  /** The workspace the figures are limited to; null for all. */
+  workspace_id: string | null;
+  more: DashboardMore | null;
 }
 
 export interface AccessRole {
@@ -163,14 +199,76 @@ export function compare(
   return { direction, percent, difference };
 }
 
-/** The dashboard's address for a day and a branch (null branch: all locations, or the default). */
-export function dashboardHref(day: string | null, branchId: string | null, today?: string): string {
-  const q = new URLSearchParams();
-  if (branchId) q.set("b", branchId);
-  if (day && day !== today) q.set("d", day);
-  const s = q.toString();
+/** The dashboard's address: ?d= for one day, ?from= and ?to= for more, nothing for today. */
+export function dashboardHref(q: DashboardQuery, today?: string): string {
+  const p = new URLSearchParams();
+  if (q.branchId) p.set("b", q.branchId);
+  if (q.workspaceId) p.set("w", q.workspaceId);
+  if (q.from && q.to && q.from !== q.to) {
+    p.set("from", q.from);
+    p.set("to", q.to);
+  } else if (q.to && q.to !== today) p.set("d", q.to);
+  const s = p.toString();
   return s ? `/dashboard?${s}` : "/dashboard";
 }
+
+/** What an address asks for. Anything that is not a real day or id is left out. */
+export function dashboardQuery(p: Record<string, unknown>): DashboardQuery {
+  const day = isDay(p.d) ? p.d : null;
+  const range = !day && isDay(p.from) && isDay(p.to) && p.from <= p.to;
+  return {
+    from: range ? (p.from as string) : day,
+    to: range ? (p.to as string) : day,
+    branchId: isUuid(p.b) ? p.b : null,
+    workspaceId: isUuid(p.w) ? p.w : null,
+  };
+}
+
+/**
+ * What to ask for, in order, until something may be shown: what the address says; the same days at
+ * the person's own location, when the one asked for has no dashboard for them; today.
+ */
+export function dashboardTries(q: DashboardQuery): DashboardQuery[] {
+  const none = { from: null, to: null, branchId: null, workspaceId: null };
+  return [
+    q,
+    ...(q.from && (q.branchId || q.workspaceId) ? [{ ...none, from: q.from, to: q.to }] : []),
+    ...(q.from || q.branchId || q.workspaceId ? [none] : []),
+  ];
+}
+
+/** The number of days from the first to the last, both counted. */
+export const daysIn = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+
+export const DASHBOARD_PERIODS = ["today", "yesterday", "last7", "thisMonth", "lastMonth"] as const;
+export type DashboardPeriod = (typeof DASHBOARD_PERIODS)[number];
+
+/** The first and last day of a named period. */
+export function periodDays(p: DashboardPeriod, today: string): { from: string; to: string } {
+  const first = `${today.slice(0, 8)}01`;
+  switch (p) {
+    case "today":
+      return { from: today, to: today };
+    case "yesterday":
+      return { from: shiftDay(today, -1), to: shiftDay(today, -1) };
+    case "last7":
+      return { from: shiftDay(today, -6), to: today };
+    case "thisMonth":
+      return { from: first, to: today };
+    case "lastMonth": {
+      const last = shiftDay(first, -1);
+      return { from: `${last.slice(0, 8)}01`, to: last };
+    }
+  }
+}
+
+/** Which named period the shown days are, or null for chosen days. */
+export const periodOf = (from: string, to: string, today: string): DashboardPeriod | null =>
+  DASHBOARD_PERIODS.find((p) => {
+    const d = periodDays(p, today);
+    return d.from === from && d.to === to;
+  }) ?? null;
 
 /** Totals of every group together (only used for a single group, or counts that are not money). */
 export function sumFigures(rows: DashboardFigures[]): DashboardFigures {
@@ -185,11 +283,4 @@ export function sumFigures(rows: DashboardFigures[]): DashboardFigures {
     }),
     { orders: 0, completed: 0, cancelled: 0, sales: 0, prev_orders: 0, prev_sales: 0 },
   );
-}
-
-/** Which day the person is looking at, in words: today, yesterday, or none. */
-export function dayKind(day: string, today: string): "today" | "yesterday" | "other" {
-  if (day === today) return "today";
-  if (day === shiftDay(today, -1)) return "yesterday";
-  return "other";
 }

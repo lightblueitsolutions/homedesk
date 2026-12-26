@@ -1,23 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  campaignsCsv,
-  csvCell,
-  csvFileName,
-  downloadHref,
   isDay,
-  isReportKey,
   parseCampaigns,
   parseFilters,
   parsePoints,
   parseVouchers,
-  pointsCsv,
   quickRanges,
   reportHref,
-  vouchersCsv,
 } from "./model";
-import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
-
-const formats = bindFormats({ ...FALLBACK_REGIONAL, dateFormat: "DD.MM.YYYY" });
 
 const baseJson = {
   from: "2026-10-26",
@@ -75,11 +65,9 @@ describe("reading what the database sent", () => {
           codes_used: 1,
         },
       ],
-      truncated: true,
     });
     expect(r?.rows[0]?.budget_amount).toBeNull();
     expect(r?.rows[0]?.codes_made).toBe(4);
-    expect(r?.truncated).toBe(true);
   });
 
   it("reads campaigns with the three parts", () => {
@@ -117,6 +105,13 @@ describe("filters and links", () => {
       to: "2026-11-24",
       branchId: "d1b00000-0000-4000-8000-000000000001",
     });
+    // Every location of one type, named as on the other report pages.
+    expect(parseFilters({ b: "type:Clinic" })).toMatchObject({
+      branchId: null,
+      typeLabel: "Clinic",
+    });
+    expect(parseFilters({ b: `type:${"x".repeat(81)}` }).typeLabel).toBeUndefined();
+    expect(parseFilters({ p: "3", lp: "0" })).toMatchObject({ page: 3, leadPage: undefined });
     expect(isDay("2026-11-24")).toBe(true);
     expect(isDay("2026-13-01")).toBe(false);
   });
@@ -130,15 +125,12 @@ describe("filters and links", () => {
     expect(reportHref("/reports/points", f)).toBe(
       "/reports/points?from=2026-11-01&to=2026-11-24&b=d1b00000-0000-4000-8000-000000000001",
     );
+    expect(
+      reportHref("/reports/points", { ...f, branchId: null, typeLabel: "Collection centre" }),
+    ).toBe("/reports/points?from=2026-11-01&to=2026-11-24&b=type%3ACollection+centre");
     expect(reportHref("/reports/points", { from: null, to: null, branchId: null })).toBe(
       "/reports/points",
     );
-    expect(downloadHref("vouchers", f)).toContain("report=vouchers");
-  });
-
-  it("knows the three reports", () => {
-    expect(isReportKey("points")).toBe(true);
-    expect(isReportKey("invoices")).toBe(false);
   });
 
   it("makes quick ranges that all end today", () => {
@@ -146,91 +138,5 @@ describe("filters and links", () => {
     expect(r.every((x) => x.to === "2026-11-24")).toBe(true);
     expect(r.find((x) => x.key === "thisMonth")?.from).toBe("2026-11-01");
     expect(r.find((x) => x.key === "last30")?.from).toBe("2026-10-26");
-  });
-});
-
-describe("the download", () => {
-  it("quotes cells and stops a typed = + - @ from running as a formula", () => {
-    expect(csvCell('say "hi", ok')).toBe('"say ""hi"", ok"');
-    expect(csvCell('=HYPERLINK("http://x")')).toBe('"\'=HYPERLINK(""http://x"")"');
-    expect(csvCell("+91 98")).toBe("'+91 98");
-    expect(csvCell("@sum")).toBe("'@sum");
-    expect(csvCell(-5)).toBe("-5");
-    expect(csvCell(null)).toBe("");
-  });
-
-  it("names the file by report and period", () => {
-    expect(csvFileName("points", "2026-10-26", "2026-11-24")).toBe(
-      "homedesk-points-2026-10-26-to-2026-11-24.csv",
-    );
-  });
-
-  it("builds a CSV for each report that holds the figures and no customer", () => {
-    const p = parsePoints({
-      ...baseJson,
-      has_data: true,
-      totals: { issued: 180, redeemed: 30, expired: 10, reversed: 5, balance: 183 },
-      rows: [
-        {
-          id: "b1",
-          name: "Clinic",
-          type_label: "Clinic",
-          issued: 180,
-          redeemed: 30,
-          expired: 10,
-          reversed: 5,
-          balance: 183,
-        },
-      ],
-      months: [{ month: "2026-11", issued: 180, redeemed: 30, expired: 10, reversed: 5 }],
-      expiring: { d30: { points: 60, customers: 1 } },
-    })!;
-    const csv = pointsCsv(p, formats);
-    expect(csv).toContain("Clinic,180,30,10,5,183");
-    expect(csv).toContain("November 2026,180,30,10,5");
-    expect(csv.endsWith("\r\n")).toBe(true);
-
-    const v = parseVouchers({
-      ...baseJson,
-      has_data: true,
-      totals: { uses: 3, released: 1, net_uses: 2, discount: 50, customers: 2, sales: 1000 },
-      rows: [
-        {
-          id: "v1",
-          name: "=Spring",
-          kind: "percent_off",
-          uses: 3,
-          released: 1,
-          net_uses: 2,
-          discount: 50,
-          customers: 2,
-          sales: 1000,
-          discount_to_date: 50,
-        },
-      ],
-    })!;
-    expect(vouchersCsv(v, formats)).toContain("'=Spring,Percent off,3,1,2,50,2,1000");
-
-    const c = parseCampaigns({
-      ...baseJson,
-      offers: { has_data: true, rows: [], totals: {} },
-      lead_campaigns: {
-        has_data: true,
-        rows: [
-          {
-            name: "Diwali",
-            leads: 4,
-            converted: 2,
-            open: 1,
-            closed: 1,
-            sales: 900,
-            conversion_percent: 50,
-          },
-        ],
-        totals: {},
-      },
-      referrals: { has_data: true, total: 2 },
-    })!;
-    expect(campaignsCsv(c, formats)).toContain("Diwali,4,2,1,1,50,900");
   });
 });

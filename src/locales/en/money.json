@@ -489,15 +489,17 @@
     "total": "Total",
     "figures": "Figures by day",
     "figureLine": "Cash {cash} · Non-cash {other} · Total {total}",
+    "figureLineTips": "Cash {cash} · Non-cash {other} · Total {total} · Tips {tips}",
+    "tips": "Tips",
+    "tipsApart": "Tips, not part of these figures: {amount}",
     "paidTitle": "How {plural} paid",
     "recorded": "recorded, net",
     "percent": "{n}%",
     "dayLong": "{weekday}, {day} {month}",
     "weekdays": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
     "months": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
-    "empty": "No payments recorded in the last {days} {days|day|days}.",
-    "partial": "Very many payments: the figures and pictures above may be incomplete.",
-    "unavailable": "This month's figures and the pictures could not be loaded. The cash figures below are not affected.",
+    "empty": "No money came in during the last {days} {days|day|days}.",
+    "unavailable": "The totals and the pictures could not be loaded. The cash figures below are not affected.",
     "monthsLong": "January,February,March,April,May,June,July,August,September,October,November,December"
   },
   "billPhotos": {
@@ -556,7 +558,6 @@
     "advance": "Advance taken",
     "advanceOrders": "for {count} {count|order|orders}",
     "advanceTrend": "Advances each day this month",
-    "partial": "Very many payments: may be incomplete",
     "recordedPrevAmount": "{month} to this day: {amount}",
     "tipsApart": "Tips, not counted here: {amount}"
   }

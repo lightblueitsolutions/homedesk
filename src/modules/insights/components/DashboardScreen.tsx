@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActionButton,
   Badge,
@@ -17,32 +17,43 @@ import { Field } from "@/modules/customers/components/Field";
 import { formatDay } from "@/modules/field/model";
 import {
   compare,
+  DASHBOARD_PERIODS,
   dashboardHref,
-  dayKind,
+  dashboardQuery,
+  daysIn,
   num,
+  periodDays,
+  periodOf,
   shiftDay,
   type Dashboard,
   type DashboardFigures,
   type DashboardGroup,
+  type DashboardQuery,
   type DashboardService,
 } from "../model";
+import type { Words } from "@/modules/reports/model";
+import { MoreFigures } from "./MoreFigures";
 import { useSoftRefresh } from "@/core/shell/soft-refresh";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
 const POLL_MS = 60_000;
 
 /**
- * The dashboard (DL-350 to DL-359): one day's orders and recorded sales, of one location by
- * workspace, or of all locations side by side, each figure against the day before. Figures only:
+ * The dashboard (DL-350 to DL-359, DL-5830 to DL-5834): the orders and recorded sales of a day or a
+ * period, of one location by workspace, or of all locations side by side, each figure against the
+ * same number of days before. Figures only:
  * nothing here changes an order, money or a customer. Phone first: one column of rows that wraps,
  * never a wide table, so nothing scrolls sideways at any width.
  */
 export function DashboardScreen({
   initial,
   refresh,
+  words,
 }: {
   initial: Dashboard;
-  refresh: (input: { day: string | null; branchId: string | null }) => Promise<Dashboard | null>;
+  refresh: (input: DashboardQuery) => Promise<Dashboard | null>;
+  /** The company's own word for a customer. */
+  words: Words;
 }) {
   const formats = useFormats();
   const [board, setBoard] = useState(initial);
@@ -52,19 +63,25 @@ export function DashboardScreen({
   const asked = useRef(0);
 
   const load = useCallback(
-    async (day: string | null, branchId: string | null) => {
+    async (q: DashboardQuery) => {
       const ticket = ++asked.current;
-      const next = await refresh({ day, branchId }).catch(() => null);
+      const next = await refresh(q).catch(() => null);
       if (ticket !== asked.current) return; // A newer choice started: its answer wins.
       if (next) setBoard(next);
     },
     [refresh],
   );
 
-  const reload = useCallback(
-    () => load(board.day, board.branch_id),
-    [load, board.day, board.branch_id],
+  const shown: DashboardQuery = useMemo(
+    () => ({
+      from: board.from,
+      to: board.day,
+      branchId: board.branch_id,
+      workspaceId: board.workspace_id,
+    }),
+    [board.from, board.day, board.branch_id, board.workspace_id],
   );
+  const reload = useCallback(() => load(shown), [load, shown]);
 
   // The top-bar Refresh re-reads the figures at once (standard 6.1 section 9.5).
   useSoftRefresh(reload);
@@ -78,19 +95,59 @@ export function DashboardScreen({
     return () => window.clearInterval(id);
   }, [reload, board.day, board.today]);
 
-  const go = async (day: string | null, branchId: string | null) => {
+  const show = useCallback(
+    async (q: DashboardQuery) => {
+      setSwitching(true);
+      try {
+        await load(q);
+      } finally {
+        setSwitching(false);
+      }
+    },
+    [load],
+  );
+
+  // Back and forward between choices: the page stays the same for Next.js, so the screen follows
+  // the address itself. An address without a location is the one the page was opened with.
+  const opened = initial.branch_id;
+  useEffect(() => {
+    const follow = () => {
+      if (window.location.pathname !== "/dashboard") return;
+      const p = Object.fromEntries(new URLSearchParams(window.location.search));
+      const q = dashboardQuery(p);
+      void show(p.b ? q : { ...q, branchId: opened });
+    };
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, [show, opened]);
+
+  const go = (change: Partial<DashboardQuery>) => {
+    const q = { ...shown, ...change };
     // The address follows the choice, without a new page. "All" is written as b=all, so it wins
     // over a branch picked in the top bar (DL-3460).
-    window.history.pushState(null, "", dashboardHref(day, branchId ?? "all", board.today));
-    setSwitching(true);
-    try {
-      await load(day, branchId);
-    } finally {
-      setSwitching(false);
-    }
+    window.history.pushState(
+      null,
+      "",
+      dashboardHref({ ...q, branchId: q.branchId ?? "all" }, board.today),
+    );
+    return show(q);
   };
 
-  const kind = dayKind(board.day, board.today);
+  const period = periodOf(board.from, board.day, board.today);
+  const days = daysIn(board.from, board.day);
+  const oneDay = days === 1;
+  const move = (by: number) => {
+    const to = shiftDay(board.day, by * days);
+    const last = to > board.today ? board.today : to;
+    void go({ from: shiftDay(last, 1 - days), to: last });
+  };
+  const dayText = (from: string, to: string) =>
+    from === to
+      ? formatDay(to, board.time_zone)
+      : t("insights.dashboard.between", {
+          from: formatDay(from, board.time_zone),
+          to: formatDay(to, board.time_zone),
+        });
   const single = board.branch_id !== null;
   const branchName = board.branches.find((b) => b.id === board.branch_id)?.name ?? "";
   const fmt = (v: number | string) => formats.money(v, board.currency);
@@ -124,7 +181,7 @@ export function DashboardScreen({
           <Field label={t("insights.dashboard.location")}>
             <Select
               value={board.branch_id ?? ""}
-              onChange={(e) => void go(board.day, e.target.value || null)}
+              onChange={(e) => void go({ branchId: e.target.value || null })}
               options={[
                 ...(board.can_compare
                   ? [{ value: "", label: t("insights.dashboard.allLocations") }]
@@ -134,64 +191,82 @@ export function DashboardScreen({
             />
           </Field>
         ) : null}
+        {board.workspaces.length > 1 ? (
+          <Field label={t("insights.dashboard.workspace")}>
+            <Select
+              value={board.workspace_id ?? ""}
+              onChange={(e) => void go({ workspaceId: e.target.value || null })}
+              options={[
+                { value: "", label: t("insights.dashboard.allWorkspaces") },
+                ...board.workspaces.map((w) => ({ value: w.id, label: w.name })),
+              ]}
+            />
+          </Field>
+        ) : null}
         <div className="insights-day">
           <span className="insights-day__label">{t("insights.dashboard.day")}</span>
           <div className="insights-seg" role="group" aria-label={t("insights.dashboard.day")}>
-            <button
-              type="button"
-              className="insights-seg__item"
-              aria-pressed={kind === "today"}
-              onClick={() => void go(null, board.branch_id)}
-            >
-              {t("insights.dashboard.today")}
-            </button>
-            <button
-              type="button"
-              className="insights-seg__item"
-              aria-pressed={kind === "yesterday"}
-              onClick={() => void go(shiftDay(board.today, -1), board.branch_id)}
-            >
-              {t("insights.dashboard.yesterday")}
-            </button>
+            {DASHBOARD_PERIODS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                className="insights-seg__item"
+                aria-pressed={period === p}
+                onClick={() => void go(periodDays(p, board.today))}
+              >
+                {t(`insights.dashboard.${p}`)}
+              </button>
+            ))}
           </div>
           <div className="insights-day__pick">
             <Button
               variant="ghost"
               size="sm"
-              title={t("insights.dashboard.previousDay")}
+              title={t(oneDay ? "insights.dashboard.previousDay" : "insights.dashboard.earlier")}
               icon={
                 <span className="insights-flip">
                   <Icon name="chevronRight" size={16} />
                 </span>
               }
-              onClick={() => void go(shiftDay(board.day, -1), board.branch_id)}
+              onClick={() => move(-1)}
             />
             <Input
               type="date"
               aria-label={t("insights.dashboard.chooseDay")}
-              value={board.day}
+              value={board.from}
               max={board.today}
               onChange={(e) => {
                 const v = e.target.value;
-                if (v) void go(v, board.branch_id);
+                if (v) void go({ from: v, to: oneDay || v > board.day ? v : board.day });
+              }}
+            />
+            <Input
+              type="date"
+              aria-label={t("insights.dashboard.until")}
+              value={board.day}
+              min={board.from}
+              max={board.today}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v) void go({ from: v < board.from ? v : board.from, to: v });
               }}
             />
             <Button
               variant="ghost"
               size="sm"
-              title={t("insights.dashboard.nextDay")}
+              title={t(oneDay ? "insights.dashboard.nextDay" : "insights.dashboard.later")}
               icon={<Icon name="chevronRight" size={16} />}
               disabled={board.day >= board.today}
-              onClick={() => void go(shiftDay(board.day, 1), board.branch_id)}
+              onClick={() => move(1)}
             />
           </div>
         </div>
         <p className="insights-muted" suppressHydrationWarning>
-          {t("insights.dashboard.showing", { day: formatDay(board.day, board.time_zone) })}
+          {t("insights.dashboard.showing", { day: dayText(board.from, board.day) })}
           {single ? ` · ${branchName}` : ` · ${t("insights.dashboard.allLocations")}`}
           {" · "}
           {t("insights.dashboard.comparedWith", {
-            day: formatDay(board.previous_day, board.time_zone),
+            day: dayText(board.previous_from, board.previous_day),
           })}
         </p>
       </section>
@@ -205,11 +280,14 @@ export function DashboardScreen({
             single={single}
             showLabel={board.groups.length > 1}
             fmt={fmt}
-            openBranch={(id) => void go(board.day, id)}
+            days={days}
+            openBranch={(id) => void go({ branchId: id })}
           />
         ))}
 
-        {single && board.services ? (
+        {board.more ? <MoreFigures more={board.more} fmt={fmt} words={words} /> : null}
+
+        {single && oneDay && board.services ? (
           <ServicesCard services={board.services} truncated={board.services_truncated} fmt={fmt} />
         ) : null}
       </div>
@@ -217,25 +295,40 @@ export function DashboardScreen({
   );
 }
 
-/** "+12.5% vs day before", "-₹300.00 vs day before (nothing the day before)", or "Same". */
-function changeText(now: number | string, before: number | string, money?: (v: number) => string) {
+/** "+12.5% vs day before", "-₹300.00 vs the 7 days before (nothing then)", or "Same". */
+function changeText(
+  now: number | string,
+  before: number | string,
+  days: number,
+  money?: (v: number) => string,
+) {
   const c = compare(now, before);
-  if (c.direction === "flat") return { text: t("insights.dashboard.same"), direction: c.direction };
+  const k = (one: string, more: string) => `insights.dashboard.${days === 1 ? one : more}`;
+  if (c.direction === "flat")
+    return { text: t(k("same", "samePeriod"), { days }), direction: c.direction };
   const sign = c.difference > 0 ? "+" : "-";
   const amount = money ? money(Math.abs(c.difference)) : String(Math.abs(c.difference));
   const change = c.percent === null ? `${sign}${amount}` : `${sign}${Math.abs(c.percent)}%`;
   return {
     text:
       c.percent === null
-        ? t("insights.dashboard.vsBeforeNoPercent", { change })
-        : t("insights.dashboard.vsBefore", { change }),
+        ? t(k("vsBeforeNoPercent", "vsPeriodNoPercent"), { change, days })
+        : t(k("vsBefore", "vsPeriod"), { change, days }),
     direction: c.direction,
   };
 }
 
-function Tiles({ f, fmt }: { f: DashboardFigures; fmt: (v: number | string) => string }) {
-  const rev = changeText(f.sales, f.prev_sales, (v) => fmt(v));
-  const ord = changeText(f.orders, f.prev_orders);
+function Tiles({
+  f,
+  fmt,
+  days,
+}: {
+  f: DashboardFigures;
+  fmt: (v: number | string) => string;
+  days: number;
+}) {
+  const rev = changeText(f.sales, f.prev_sales, days, (v) => fmt(v));
+  const ord = changeText(f.orders, f.prev_orders, days);
   return (
     <div className="insights-tiles">
       <StatTile
@@ -264,12 +357,15 @@ function GroupBlock({
   single,
   showLabel,
   fmt,
+  days,
   openBranch,
 }: {
   group: DashboardGroup;
   single: boolean;
   showLabel: boolean;
   fmt: (v: number | string) => string;
+  /** How many days are shown. */
+  days: number;
   openBranch: (id: string) => void;
 }) {
   return (
@@ -279,7 +375,7 @@ function GroupBlock({
           {t("insights.dashboard.typeTotal", { type: group.type_label })}
         </h2>
       ) : null}
-      <Tiles f={group.totals} fmt={fmt} />
+      <Tiles f={group.totals} fmt={fmt} days={days} />
       <div className="insights-grid">
         {!single ? (
           <Card
@@ -292,6 +388,7 @@ function GroupBlock({
             <FigureRows
               rows={group.branches}
               fmt={fmt}
+              days={days}
               onOpen={openBranch}
               openLabel={t("insights.dashboard.open")}
             />
@@ -304,7 +401,7 @@ function GroupBlock({
               : t("insights.dashboard.byWorkspaceAll", { type: group.type_label })
           }
         >
-          <FigureRows rows={group.workspaces} fmt={fmt} />
+          <FigureRows rows={group.workspaces} fmt={fmt} days={days} />
         </Card>
       </div>
     </section>
@@ -315,11 +412,13 @@ function GroupBlock({
 function FigureRows({
   rows,
   fmt,
+  days,
   onOpen,
   openLabel,
 }: {
   rows: Array<DashboardFigures & { id: string; name: string }>;
   fmt: (v: number | string) => string;
+  days: number;
   onOpen?: (id: string) => void;
   openLabel?: string;
 }) {
@@ -334,12 +433,16 @@ function FigureRows({
       onOpen,
   );
   if (shown.length === 0)
-    return <p className="insights-muted">{t("insights.dashboard.noFigures")}</p>;
+    return (
+      <p className="insights-muted">
+        {t(days === 1 ? "insights.dashboard.noFigures" : "insights.dashboard.noFiguresPeriod")}
+      </p>
+    );
   const max = Math.max(...shown.map((r) => num(r.sales)), 0);
   return (
     <ul className="insights-rows">
       {shown.map((r) => {
-        const ch = changeText(r.sales, r.prev_sales, (v) => fmt(v));
+        const ch = changeText(r.sales, r.prev_sales, days, (v) => fmt(v));
         const width = max > 0 ? Math.max(2, Math.round((num(r.sales) / max) * 100)) : 0;
         return (
           <li key={r.id} className="insights-row">
