@@ -4,14 +4,14 @@ import path from "node:path";
 import { t } from "@/core/i18n";
 
 /**
- * Sends HomeDesk's few transactional emails (sign-in codes). Behind one interface so the provider
- * can be chosen later (assumption 01-23): nothing real is sent until a provider is configured.
+ * Sends every HomeDesk email (codes, links, alerts, Supabase auth emails). Behind one interface so the provider
+ * can change without touching a screen: nothing real is sent until it is configured.
  *
- * Provider: Resend (Ibrahim, DL-029). Setup steps: docs/email-setup.md.
+ * Provider: Zoho CPaaS, India (Ibrahim, DL-6500). Setup steps: docs/email-setup.md.
  *
- *   EMAIL_PROVIDER unset       -> Resend when RESEND_API_KEY and EMAIL_FROM are both set,
+ *   EMAIL_PROVIDER unset       -> Zoho CPaaS when ZOHO_CPAAS_API_KEY and EMAIL_FROM are both set,
  *                                 otherwise "none": nothing is sent and code sign-in reports it
- *   EMAIL_PROVIDER=resend      -> Resend's HTTP API with RESEND_API_KEY and EMAIL_FROM
+ *   EMAIL_PROVIDER=zoho-cpaas  -> the same, said outright
  *   EMAIL_PROVIDER=none        -> never send (switch off without removing the key)
  *   EMAIL_PROVIDER=test-outbox -> writes each message to HOMEDESK_TEST_OUTBOX_DIR (tests only,
  *                                 refused on a production deployment)
@@ -45,29 +45,105 @@ export function withSupportFooter(text: string, support?: SupportFooter | null):
 
 export type SendResult = { sent: true } | { sent: false; reason: "not_configured" | "failed" };
 
-function provider(): "none" | "resend" | "test-outbox" {
-  const p = process.env.EMAIL_PROVIDER;
-  if (p === "resend" || p === "test-outbox" || p === "none") return p;
-  return process.env.RESEND_API_KEY && process.env.EMAIL_FROM ? "resend" : "none";
+export interface SendOptions {
+  /** How long one try may take before it is given up (default 5 seconds). */
+  timeoutMs?: number;
+  /**
+   * A reference for this email, shown beside it in Zoho's logs. Never an address or a code. It does
+   * not stop a second copy: Zoho CPaaS has no one-time key (DL-6501).
+   */
+  reference?: string;
+  /** A short fixed word for the failure log, such as "sign_in_code" (never an address). */
+  kind?: string;
 }
 
-export async function sendEmail(input: EmailMessage): Promise<SendResult> {
+/** Zoho CPaaS's India data centre: the account, its key and its logs live there. */
+const ZOHO_CPAAS_EMAIL_URL = "https://cpaas.zoho.in/v1.1/email";
+
+interface ZohoSettings {
+  key: string;
+  from: { address: string; name?: string };
+}
+
+/**
+ * The two settings, ready for Zoho; null while either is missing or unusable. The key may be pasted
+ * with or without the "Zoho-enczapikey" word that Zoho's own samples put before it.
+ */
+function zohoSettings(): ZohoSettings | null {
+  const key = (process.env.ZOHO_CPAAS_API_KEY ?? "").trim().replace(/^Zoho-enczapikey\s+/i, "");
+  const from = parseSender(process.env.EMAIL_FROM ?? "");
+  return key && from ? { key, from } : null;
+}
+
+/** "Name <address>" or a bare address, as Zoho wants it: the two apart. */
+function parseSender(raw: string): ZohoSettings["from"] | null {
+  const named = /^(.*)<([^<>]+)>$/.exec(raw.trim());
+  const address = (named ? named[2]! : raw).trim();
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address)) return null;
+  const name = named?.[1]!.trim().replace(/^"(.*)"$/, "$1");
+  return name ? { address, name } : { address };
+}
+
+function provider(): "none" | "zoho-cpaas" | "test-outbox" {
+  const p = process.env.EMAIL_PROVIDER;
+  if (p === "test-outbox" || p === "none") return p;
+  return zohoSettings() ? "zoho-cpaas" : "none";
+}
+
+/**
+ * The one sender for every HomeDesk email (standard 6.1 §11.6 point 4): sign-in and two-factor
+ * codes, links, staff alerts and the Supabase auth emails that come through the send-email hook.
+ * No screen or route calls Zoho itself.
+ *
+ * A failed send is tried once more when the failure may pass (no answer, too many requests, or a
+ * fault on Zoho's side), then logged without the address or the text (§11.6 point 5, §12.6).
+ */
+export async function sendEmail(
+  input: EmailMessage,
+  options: SendOptions = {},
+): Promise<SendResult> {
   const { support, ...rest } = input;
   const message = { ...rest, text: withSupportFooter(rest.text, support) };
   const p = provider();
-  try {
-    if (p === "test-outbox") return await testOutbox(message);
-    if (p === "resend") return await resend(message);
-    return { sent: false, reason: "not_configured" };
-  } catch {
-    // Never log the message: it holds a sign-in code.
-    return { sent: false, reason: "failed" };
+  if (p === "test-outbox") {
+    try {
+      return await testOutbox(message);
+    } catch {
+      return { sent: false, reason: "failed" };
+    }
   }
+  const settings = p === "zoho-cpaas" ? zohoSettings() : null;
+  if (!settings) return { sent: false, reason: "not_configured" };
+  const timeoutMs = options.timeoutMs ?? 5_000;
+  let last: Attempt = { ok: false, retry: false, status: null, code: null };
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    last = await zohoSend(settings, message, timeoutMs, options.reference);
+    if (last.ok) return { sent: true };
+    if (!last.retry) break;
+  }
+  logSendFailure(options.kind ?? "email", last);
+  return { sent: false, reason: "failed" };
+}
+
+/**
+ * One line for the server log on a failed send: what kind of email and Zoho's answer codes.
+ * Never the address, the subject or the text (they can hold a sign-in code).
+ */
+function logSendFailure(kind: string, last: Attempt) {
+  const safeKind = /^[a-z0-9_.-]{1,40}$/.test(kind) ? kind : "email";
+  console.error(
+    JSON.stringify({
+      event: "email.send_failed",
+      kind: safeKind,
+      status: last.status ?? "no_answer",
+      ...(last.code ? { code: last.code } : {}),
+    }),
+  );
 }
 
 export function isEmailConfigured(): boolean {
   const p = provider();
-  if (p === "resend") return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  if (p === "zoho-cpaas") return true;
   return p === "test-outbox" && process.env.VERCEL_ENV !== "production";
 }
 
@@ -81,17 +157,55 @@ async function testOutbox(message: Omit<EmailMessage, "support">): Promise<SendR
   return { sent: true };
 }
 
-async function resend(message: Omit<EmailMessage, "support">): Promise<SendResult> {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
-  if (!key || !from) return { sent: false, reason: "not_configured" };
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [message.to], subject: message.subject, text: message.text }),
-    // A sign-in waits on this; give up rather than hang (the person can ask for a new code).
-    signal: AbortSignal.timeout(10_000),
-    cache: "no-store",
-  });
-  return res.ok ? { sent: true } : { sent: false, reason: "failed" };
+type Attempt = { ok: boolean; retry: boolean; status: number | null; code: string | null };
+
+async function zohoSend(
+  { key, from }: ZohoSettings,
+  message: Omit<EmailMessage, "support">,
+  timeoutMs: number,
+  reference: string | undefined,
+): Promise<Attempt> {
+  try {
+    const res = await fetch(ZOHO_CPAAS_EMAIL_URL, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Zoho-enczapikey ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [{ email_address: { address: message.to } }],
+        subject: message.subject,
+        textbody: message.text,
+        // No tracking: it would rewrite sign-in and location links to pass through Zoho first.
+        track_clicks: false,
+        track_opens: false,
+        ...(reference ? { client_reference: reference.slice(0, 200) } : {}),
+      }),
+      // A sign-in waits on this; give up rather than hang (the person can ask for a new code).
+      signal: AbortSignal.timeout(timeoutMs),
+      cache: "no-store",
+    });
+    if (res.ok) return { ok: true, retry: false, status: res.status, code: null };
+    return {
+      ok: false,
+      retry: res.status === 429 || res.status >= 500,
+      status: res.status,
+      code: await zohoErrorCode(res),
+    };
+  } catch {
+    // No answer in time, or the network failed: worth one more try.
+    return { ok: false, retry: true, status: null, code: null };
+  }
+}
+
+/**
+ * Zoho's own error codes from a refused send, such as "TM_4001/SM_111" (sender domain not
+ * verified). Only the codes: the rest of the answer can repeat an address.
+ */
+async function zohoErrorCode(res: Response): Promise<string | null> {
+  const body = await res.text().catch(() => "");
+  const found = body.match(/"(?:TM|SM|GE|UE|MTR|LE|SMI|SERR|AE)_\d{3,4}"/g) ?? [];
+  return [...new Set(found)].slice(0, 3).join("/").replaceAll('"', "") || null;
 }

@@ -110,4 +110,4 @@ a first entry; manager cannot edit settings or incentive rules). Some pages open
 3. Push notifications on a phone (needs the free VAPID keys in Vercel first, docs/push-setup.md).
 4. The look on his own Windows laptop and phone (the tests prove no sideways scroll, not that it looks right to him).
 5. Printing the daily job sheet to PDF.
-6. Deployment Protection choice, Supabase sign-ups off, the Resend account, the outside security review and Vercel Pro (pre-pilot checklist).
+6. Deployment Protection choice, Supabase sign-ups off, the email account (docs/email-setup.md), the outside security review and Vercel Pro (pre-pilot checklist).

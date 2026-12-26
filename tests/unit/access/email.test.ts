@@ -6,13 +6,13 @@ const { isEmailConfigured, sendEmail } = await import("@/core/auth/email");
 const msg = { to: "person@example.invalid", subject: "Code", text: "Your code is 123456." };
 const KEYS = [
   "EMAIL_PROVIDER",
-  "RESEND_API_KEY",
+  "ZOHO_CPAAS_API_KEY",
   "EMAIL_FROM",
   "HOMEDESK_TEST_OUTBOX_DIR",
   "VERCEL_ENV",
 ];
 
-describe("email (Resend, DL-029)", () => {
+describe("email (Zoho CPaaS, DL-6500)", () => {
   const saved: Record<string, string | undefined> = {};
   beforeEach(() => {
     for (const k of KEYS) {
@@ -37,7 +37,7 @@ describe("email (Resend, DL-029)", () => {
   });
 
   it("needs both the key and the sender address", async () => {
-    process.env.RESEND_API_KEY = "re_test_dummy";
+    process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     expect(isEmailConfigured()).toBe(false);
@@ -45,26 +45,76 @@ describe("email (Resend, DL-029)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("uses Resend once the key and sender exist", async () => {
-    process.env.RESEND_API_KEY = "re_test_dummy";
+  it("uses Zoho CPaaS once the key and sender exist", async () => {
+    process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
     process.env.EMAIL_FROM = "HomeDesk <no-reply@example.invalid>";
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     expect(isEmailConfigured()).toBe(true);
     expect(await sendEmail(msg)).toEqual({ sent: true });
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe("https://api.resend.com/emails");
-    expect(init.headers.Authorization).toBe("Bearer re_test_dummy");
+    expect(url).toBe("https://cpaas.zoho.in/v1.1/email");
+    expect(init.headers.Authorization).toBe("Zoho-enczapikey zoho_test_dummy");
     expect(JSON.parse(init.body)).toEqual({
-      from: process.env.EMAIL_FROM,
-      to: [msg.to],
+      from: { address: "no-reply@example.invalid", name: "HomeDesk" },
+      to: [{ email_address: { address: msg.to } }],
       subject: msg.subject,
-      text: msg.text,
+      textbody: msg.text,
+      track_clicks: false,
+      track_opens: false,
     });
   });
 
+  it.each([
+    ["HomeDesk - Notifications <no-reply@example.invalid>", "HomeDesk - Notifications"],
+    ['"HomeDesk, India" <no-reply@example.invalid>', "HomeDesk, India"],
+    ["<no-reply@example.invalid>", undefined],
+    ["no-reply@example.invalid", undefined],
+  ])("reads the sender %s", async (from, name) => {
+    process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
+    process.env.EMAIL_FROM = from;
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await sendEmail(msg)).sent).toBe(true);
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).from).toEqual({
+      address: "no-reply@example.invalid",
+      ...(name ? { name } : {}),
+    });
+  });
+
+  it("an unusable sender counts as not set up", async () => {
+    process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
+    process.env.EMAIL_FROM = "HomeDesk";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    expect(isEmailConfigured()).toBe(false);
+    expect(await sendEmail(msg)).toEqual({ sent: false, reason: "not_configured" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a key pasted with Zoho's own first word works too", async () => {
+    process.env.ZOHO_CPAAS_API_KEY = " Zoho-enczapikey zoho_test_dummy\n";
+    process.env.EMAIL_FROM = "no-reply@example.invalid";
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await sendEmail(msg);
+    expect(fetchMock.mock.calls[0]![1].headers.Authorization).toBe(
+      "Zoho-enczapikey zoho_test_dummy",
+    );
+  });
+
+  it("a Resend key left behind sends nothing", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_dummy");
+    process.env.EMAIL_FROM = "no-reply@example.invalid";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await sendEmail(msg)).toEqual({ sent: false, reason: "not_configured" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
   it("reports a refused or failed send without throwing", async () => {
-    process.env.RESEND_API_KEY = "re_test_dummy";
+    process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
     process.env.EMAIL_FROM = "no-reply@example.invalid";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 403 })));
     expect(await sendEmail(msg)).toEqual({ sent: false, reason: "failed" });
@@ -74,7 +124,7 @@ describe("email (Resend, DL-029)", () => {
 
   it("EMAIL_PROVIDER=none switches sending off even with a key", async () => {
     process.env.EMAIL_PROVIDER = "none";
-    process.env.RESEND_API_KEY = "re_test_dummy";
+    process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
     process.env.EMAIL_FROM = "no-reply@example.invalid";
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -88,5 +138,85 @@ describe("email (Resend, DL-029)", () => {
     process.env.HOMEDESK_TEST_OUTBOX_DIR = "/tmp/never-used";
     process.env.VERCEL_ENV = "production";
     expect(await sendEmail(msg)).toEqual({ sent: false, reason: "not_configured" });
+  });
+
+  describe("retry and failure log (standard 6.1 §11.6 point 5)", () => {
+    beforeEach(() => {
+      process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
+      process.env.EMAIL_FROM = "HomeDesk <no-reply@example.invalid>";
+    });
+
+    it("tries once more after a fault on Zoho's side, and succeeds", async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(new Response("{}", { status: 503 }))
+        .mockResolvedValueOnce(new Response("{}", { status: 200 }));
+      vi.stubGlobal("fetch", fetchMock);
+      expect(await sendEmail(msg)).toEqual({ sent: true });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      // The same email both times, so a copy that does arrive twice holds the same code.
+      expect(fetchMock.mock.calls[1]![1].body).toBe(fetchMock.mock.calls[0]![1].body);
+    });
+
+    it("logs Zoho's error codes, and nothing else of its answer", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const answer = JSON.stringify({
+        error: {
+          code: "TM_4001",
+          details: [{ code: "SM_111", target_value: msg.to, message: "Sender not verified" }],
+          message: "Access Denied",
+        },
+      });
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(answer, { status: 403 })));
+      await sendEmail(msg, { kind: "sign_in_code" });
+      const line = String(log.mock.calls[0]![0]);
+      expect(JSON.parse(line)).toEqual({
+        event: "email.send_failed",
+        kind: "sign_in_code",
+        status: 403,
+        code: "TM_4001/SM_111",
+      });
+      expect(line).not.toContain(msg.to);
+      log.mockRestore();
+    });
+
+    it("tries exactly once more when there is no answer, then logs without the address or text", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const fetchMock = vi.fn().mockRejectedValue(new Error("timeout"));
+      vi.stubGlobal("fetch", fetchMock);
+      expect(await sendEmail(msg, { kind: "sign_in_code" })).toEqual({
+        sent: false,
+        reason: "failed",
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(log).toHaveBeenCalledTimes(1);
+      const line = String(log.mock.calls[0]![0]);
+      expect(JSON.parse(line)).toEqual({
+        event: "email.send_failed",
+        kind: "sign_in_code",
+        status: "no_answer",
+      });
+      expect(line).not.toContain(msg.to);
+      expect(line).not.toContain("123456");
+      log.mockRestore();
+    });
+
+    it("does not try again when Zoho refuses the email itself", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 422 }));
+      vi.stubGlobal("fetch", fetchMock);
+      expect(await sendEmail(msg)).toEqual({ sent: false, reason: "failed" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(log.mock.calls[0]![0])).status).toBe(422);
+      log.mockRestore();
+    });
+
+    it("never puts an odd kind word into the log", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 400 })));
+      await sendEmail(msg, { kind: "person@example.invalid" });
+      expect(JSON.parse(String(log.mock.calls[0]![0])).kind).toBe("email");
+      log.mockRestore();
+    });
   });
 });

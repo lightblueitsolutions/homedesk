@@ -113,7 +113,7 @@ once, and updates only what changed. Approved by Ibrahim on card cmsg_018iPxArNK
 
 ## What the owner must provide next
 
-Already in place (checked 25 Dec 2026): Sentry, Resend email, custom domain, Vercel Pro, Supabase Pro.
+Already in place (checked 25 Dec 2026): Sentry, email (Zoho CPaaS from 26 Dec 2026), custom domain, Vercel Pro, Supabase Pro.
 
 | Item                                                      | Why                                                               | Needed by                      |
 | --------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------ |
