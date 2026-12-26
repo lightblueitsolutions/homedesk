@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Badge, Input, PageHeader, RowToggle, Select, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
 import { formatDialNumber } from "@/modules/jobs/model";
@@ -16,8 +17,6 @@ import {
   MAX_ASSIGN,
   MAX_UNANSWERED,
   STATUS_FILTERS,
-  formatDay,
-  formatWhen,
   isOpen,
   type DueFilter,
   type Lead,
@@ -52,18 +51,13 @@ export function StatusBadge({ lead }: { lead: Pick<Lead, "status"> }) {
 }
 
 /** "Already a customer — last job on …" (section 4.2). */
-export function CustomerNote({
-  lead,
-  timeZone,
-}: {
-  lead: Pick<Lead, "customer">;
-  timeZone: string;
-}) {
+export function CustomerNote({ lead }: { lead: Pick<Lead, "customer"> }) {
+  const formats = useFormats();
   if (!lead.customer) return null;
   return (
     <p className="leads-note">
       {lead.customer.last_job_at
-        ? t("leads.note.alreadyCustomer", { date: formatDay(lead.customer.last_job_at, timeZone) })
+        ? t("leads.note.alreadyCustomer", { date: formats.date(lead.customer.last_job_at) })
         : t("leads.note.alreadyCustomerNoJob")}
     </p>
   );
@@ -77,7 +71,6 @@ export function CustomerNote({
 export function LeadsListScreen({
   initial,
   filters: start,
-  timeZone,
   canAdd,
   canImport,
   branches,
@@ -87,7 +80,6 @@ export function LeadsListScreen({
 }: {
   initial: LeadList;
   filters: ListFilters;
-  timeZone: string;
   canAdd: boolean;
   canImport: boolean;
   branches: Option[];
@@ -98,6 +90,7 @@ export function LeadsListScreen({
     (input: { leadIds: string[]; ownerId: string }) => Promise<LeadsResult<{ changed: number }>>
   >;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const all = start.view === "all";
   const [filters, setFilters] = useState<ListFilters>(start);
@@ -301,7 +294,7 @@ export function LeadsListScreen({
                     {isOpen(lead.status) ? (
                       <span className={overdue ? "leads-overdue" : undefined}>
                         {t("leads.list.nextCall", {
-                          when: formatWhen(lead.next_call_at ?? lead.created_at, timeZone),
+                          when: formats.dateTime(lead.next_call_at ?? lead.created_at),
                         })}
                       </span>
                     ) : null}

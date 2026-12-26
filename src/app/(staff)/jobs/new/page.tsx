@@ -4,6 +4,7 @@ import { requireStaff } from "@/core/auth/access";
 import { AddressSetupProvider } from "@/core/address/AddressForm";
 import { getAddressSetup } from "@/core/address/server";
 import { userClient } from "@/core/auth/supabase";
+import { dayIn, shiftDay } from "@/core/regional/days";
 import { moduleOn } from "@/core/auth/company-plan";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import { loadContext } from "@/modules/jobs/server/data";
@@ -21,20 +22,6 @@ export const metadata: Metadata = {
   title: `${t("jobs.entry.title")} · ${t("shell.product.name")}`,
 };
 
-/** "Today" in the company's time zone, as YYYY-MM-DD, plus the last day a request may be for. */
-function companyDays(timeZone: string): { today: string; lastDay: string } {
-  const fmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  const today = fmt.format(new Date());
-  const last = new Date(`${today}T12:00:00Z`);
-  last.setUTCDate(last.getUTCDate() + 14);
-  return { today, lastDay: last.toISOString().slice(0, 10) };
-}
-
 export default async function NewEntryPage({
   searchParams,
 }: {
@@ -45,7 +32,9 @@ export default async function NewEntryPage({
   const ctx = await loadContext(await userClient(), me.tenantId, me.branchIds);
   if (!ctx.workspaces.length || !ctx.branches.length)
     return <p className="app-empty">{t("jobs.home.noWorkspaces")}</p>;
-  const { today, lastDay } = companyDays(ctx.settings.timeZone);
+  const today = dayIn(ctx.settings.timeZone);
+  // The last day a request may be for.
+  const lastDay = shiftDay(today, 14);
   const branches = ctx.branches.filter((b) =>
     ctx.workspaces.some((x) => x.branchIds.includes(b.id)),
   );

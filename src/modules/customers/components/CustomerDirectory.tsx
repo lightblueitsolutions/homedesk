@@ -32,10 +32,10 @@ import {
   type LastJobFilter,
   type Sort,
 } from "../types";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 const PAGE = 50;
 const NO_EXTRAS: CustomerListExtras = { points_on: false, members_on: false, rows: [] };
-const figures = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 /**
  * Customer directory (Phase 1 section 6.1), laid out as the approved prototype (DL-2200): one
@@ -43,6 +43,7 @@ const figures = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
  * columns (name with initials and chips, mobile, area, orders, points, last order).
  */
 export function CustomerDirectory() {
+  const formats = useFormats();
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
   const router = useRouter();
@@ -128,7 +129,7 @@ export function CustomerDirectory() {
   const orders = (r: CustomerListRow) => extra.get(r.id)?.orders;
   const points = (r: CustomerListRow) => {
     const p = extra.get(r.id)?.points;
-    return p === null || p === undefined ? "" : figures.format(Number(p));
+    return p === null || p === undefined ? "" : formats.points(p);
   };
   const memberChip = (r: CustomerListRow) =>
     extras.members_on && extra.get(r.id)?.is_member ? (
@@ -219,7 +220,9 @@ export function CustomerDirectory() {
       header: t("customers.list.colLastOrder"),
       align: "right",
       width: "112px",
-      render: (r) => <span className="cust-dir__last">{formatLastOrder(r.last_job_at)}</span>,
+      render: (r) => (
+        <span className="cust-dir__last">{formatLastOrder(r.last_job_at, formats)}</span>
+      ),
     },
   ];
 
@@ -238,7 +241,7 @@ export function CustomerDirectory() {
             ? t("customers.list.loading")
             : total === 1
               ? t("customers.list.countOne")
-              : t("customers.list.count", { n: figures.format(total) })}
+              : t("customers.list.count", { n: formats.count(total) })}
         </p>
         <div className="cust-dir__search">
           <span className="cust-dir__search-icon" aria-hidden="true">
@@ -384,7 +387,9 @@ export function CustomerDirectory() {
                         ? t("customers.list.pointsCountOne")
                         : t("customers.list.pointsCount", { n: points(r) }),
                     branches.length > 1 ? branchName.get(r.preferred_branch_id ?? "") : null,
-                    t("customers.list.lastOrderOn", { when: formatLastOrder(r.last_job_at) }),
+                    t("customers.list.lastOrderOn", {
+                      when: formatLastOrder(r.last_job_at, formats),
+                    }),
                   ]
                     .filter(Boolean)
                     .join(" · ")}

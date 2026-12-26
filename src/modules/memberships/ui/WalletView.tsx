@@ -1,23 +1,14 @@
 import Image from "next/image";
 import { t } from "@/core/i18n";
-import { formatMoney } from "@/modules/money/model";
-import { formatPoints } from "@/modules/loyalty/model";
 import type { WalletPage } from "../model";
 import "./memberships.css";
-
-const day = (d: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${d.slice(0, 10)}T00:00:00Z`));
+import type { Formats } from "@/core/regional/bound";
 
 /**
  * The customer's read-only wallet page (section 6.3), reached by a 7-day link the shop sent. Shows
  * only the customer's first name and what they hold with this company; nothing can be changed.
  */
-export function WalletView({ page }: { page: WalletPage }) {
+export function WalletView({ page, formats }: { page: WalletPage; formats: Formats }) {
   if (page.state !== "ok")
     return (
       <main className="mbr-wallet">
@@ -40,12 +31,12 @@ export function WalletView({ page }: { page: WalletPage }) {
           {page.points ? (
             <div>
               <dt>{t("memberships.wallet.points")}</dt>
-              <dd>{formatPoints(page.points.available)}</dd>
+              <dd>{formats.points(page.points.available)}</dd>
             </div>
           ) : null}
           <div>
             <dt>{t("memberships.wallet.prepaid")}</dt>
-            <dd>{formatMoney(page.prepaid_balance, cur)}</dd>
+            <dd>{formats.money(page.prepaid_balance, cur)}</dd>
           </div>
           {page.pay_later ? (
             <div>
@@ -53,17 +44,19 @@ export function WalletView({ page }: { page: WalletPage }) {
               <dd>
                 {page.pay_later.limit !== null
                   ? t("memberships.wallet.owedOf", {
-                      owed: formatMoney(page.pay_later.owed, cur),
-                      limit: formatMoney(page.pay_later.limit, cur),
+                      owed: formats.money(page.pay_later.owed, cur),
+                      limit: formats.money(page.pay_later.limit, cur),
                     })
-                  : formatMoney(page.pay_later.owed, cur)}
+                  : formats.money(page.pay_later.owed, cur)}
               </dd>
             </div>
           ) : null}
           {page.free_delivery_until ? (
             <div>
               <dt>{t("memberships.wallet.freeDelivery")}</dt>
-              <dd>{t("memberships.wallet.until", { date: day(page.free_delivery_until) })}</dd>
+              <dd>
+                {t("memberships.wallet.until", { date: formats.date(page.free_delivery_until) })}
+              </dd>
             </div>
           ) : null}
         </dl>
@@ -78,9 +71,9 @@ export function WalletView({ page }: { page: WalletPage }) {
                 .slice(0, 5)
                 .map((b, i) => (
                   <li key={i} className="mbr-row">
-                    <span>{formatPoints(b.points)}</span>
+                    <span>{formats.points(b.points)}</span>
                     <span className="mbr-muted">
-                      {t("memberships.wallet.until", { date: day(b.expires_on as string) })}
+                      {t("memberships.wallet.until", { date: formats.day(b.expires_on) })}
                     </span>
                   </li>
                 ))}
@@ -103,10 +96,10 @@ export function WalletView({ page }: { page: WalletPage }) {
                         : null,
                       m.prepaid_left !== null
                         ? t("memberships.wallet.balanceLeft", {
-                            amount: formatMoney(m.prepaid_left, cur),
+                            amount: formats.money(m.prepaid_left, cur),
                           })
                         : null,
-                      t("memberships.wallet.until", { date: day(m.ends_on) }),
+                      t("memberships.wallet.until", { date: formats.day(m.ends_on) }),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -117,7 +110,7 @@ export function WalletView({ page }: { page: WalletPage }) {
           </section>
         ) : null}
         <p className="mbr-muted">
-          {t("memberships.wallet.linkUntil", { date: day(page.expires_at) })}
+          {t("memberships.wallet.linkUntil", { date: formats.date(page.expires_at) })}
         </p>
         <p className="mbr-wallet__foot">
           <Image src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />{" "}

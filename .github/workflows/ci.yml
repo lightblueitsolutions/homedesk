@@ -155,6 +155,15 @@ jobs:
           supabase init --force
           sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
           supabase db start
+      # The real scheduler would run HomeDesk's nightly jobs in the middle of the tests when the
+      # clock passes their time (a run at 02:15 UTC did). The tests start every job themselves and
+      # still check that each one is on the schedule.
+      - name: Scheduled jobs stay quiet while the tests run
+        run: |
+          psql "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" -X -q -v ON_ERROR_STOP=1 \
+            -c "alter system set cron.launch_active_jobs = off" -c "select pg_reload_conf()"
+          sleep 1
+          [ "$(psql "$DATABASE_URL" -X -At -c "show cron.launch_active_jobs")" = "off" ]
       - name: G8 All migrations apply from zero
         run: supabase migration up --local --include-all
       - name: G8 Seed runs twice without error
@@ -175,6 +184,11 @@ jobs:
       # Last on purpose: this step commits rows (two connections must see them).
       - name: G8 Two-connection race checks (earnings settle or reject versus a recalculation)
         run: node scripts/db-race-test.mjs
+      # After everything else: it empties the throwaway database and puts the backup back (DL-5234).
+      - name: G8 A nightly backup restores in full
+        run: |
+          npm ci --ignore-scripts
+          npm run test:db:app
 
   all-gates:
     name: All gates

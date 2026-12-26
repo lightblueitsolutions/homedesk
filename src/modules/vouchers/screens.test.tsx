@@ -141,6 +141,33 @@ describe("voucher card on the job sheet", () => {
     ]);
   });
 
+  it("names the voucher without its amount where amounts are switched off for the reader", () => {
+    render(
+      <VoucherJobCard
+        jobId={id(1)}
+        data={forJob({
+          is_open: false,
+          use: {
+            id: id(9),
+            voucher_id: id(2),
+            name: "Flat 300",
+            kind: "flat_off",
+            discount: null,
+            created_at: "2026-11-23T10:00:00Z",
+            by: "Demo Manager",
+            is_coupon: false,
+            may_remove: true,
+          },
+        })}
+        currency="INR"
+        actions={{ apply: vi.fn(), remove: vi.fn() }}
+      />,
+    );
+    expect(screen.getByText(/Flat 300/)).toBeTruthy();
+    expect(screen.queryByText(/off in your billing software/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove voucher" })).toBeNull();
+  });
+
   it("says why when points block a voucher, and hides on a closed job with none", () => {
     render(
       <VoucherJobCard
@@ -294,15 +321,7 @@ describe("vouchers settings", () => {
 describe("VIP on Customer 360", () => {
   it("shows VIP since and switches it for people who may", async () => {
     const setVip = vi.fn(async () => ({ ok: true as const, data: { is_vip: false } }));
-    render(
-      <VipCard
-        customerId={id(1)}
-        isVip
-        vipSince="2026-11-20T10:00:00Z"
-        timeZone="Asia/Kolkata"
-        setVip={setVip}
-      />,
-    );
+    render(<VipCard customerId={id(1)} isVip vipSince="2026-11-20T10:00:00Z" setVip={setVip} />);
     expect(screen.getByText(/VIP since/)).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("switch")));
     expect(setVip.mock.calls[0]).toEqual([{ customerId: id(1), isVip: false }, expect.any(String)]);

@@ -7,9 +7,9 @@ import { useState } from "react";
 import { Badge, Button, Dialog, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatMoney } from "@/modules/money/model";
-import { lateText, type JobOffers, type OffersResult } from "../model";
+import { type JobOffers, type OffersResult } from "../model";
 import { OffersErrors, newKey, useOffersAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface JobOffersActions {
   setUrgent: (input: {
@@ -44,8 +44,9 @@ export function JobOffersCard({
   /** First entry could not mark the orders urgent (DL-1425). */
   urgentNotSaved?: boolean;
 }) {
+  const formats = useFormats();
   const router = useRouter();
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
   const urgent = useOffersAction();
   const decide = useOffersAction();
   const [key, setKey] = useState(newKey);
@@ -79,8 +80,6 @@ export function JobOffersCard({
   const showCard =
     urgentNotSaved || data.is_urgent || data.can_set_urgent || data.free_delivery || comp !== null;
   if (!showCard) return null;
-
-  const late = comp ? lateText(comp.late_minutes) : null;
 
   return (
     <section className="dof-card" aria-labelledby="dof-job-title">
@@ -135,9 +134,7 @@ export function JobOffersCard({
             </Badge>
           </div>
           <p className="dof-muted">
-            {late && late.h > 0
-              ? t("deliveryOffers.job.late", { h: late.h, m: late.m })
-              : t("deliveryOffers.job.lateMinutes", { m: late?.m ?? 0 })}
+            {t("deliveryOffers.job.late", { length: formats.duration(comp.late_minutes) })}
           </p>
           <p className="dof-muted">
             {comp.kind === "points"

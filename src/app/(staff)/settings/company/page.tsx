@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
 import {
   loadBranchCodeFormat,
   loadBranches,
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 /** Company settings. Everyone with "Manage settings" sees them; only the Owner changes them. */
 export default async function CompanySettingsPage() {
-  const me = await requireStaff("access.manage_settings");
+  const me = await requireSetting("access.manage_settings", "/settings/company");
   const [s, region, codeFormat, branches] = await Promise.all([
     loadCompanySettings(me.tenantId),
     getRegionCatalogue(),

@@ -18,6 +18,7 @@ import {
   loadPointsReport,
   loadVouchersReport,
 } from "@/modules/campaign-reports/server/data";
+import { getFormats } from "@/core/regional/server";
 
 /**
  * CSV download of one report (Phase 2 section 11.8 rules, DL-1495): the database checks "Export data"
@@ -40,17 +41,18 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "not_signed_in" }, { status: 401 });
 
   const db = await userClient();
+  const formats = await getFormats(me.tenantId, filters.branchId);
   const built =
     key === "points"
       ? await loadPointsReport(db, filters).then(
-          (r) => r && { r, body: withWords(me.words, () => pointsCsv(r)) },
+          (r) => r && { r, body: withWords(me.words, () => pointsCsv(r, formats)) },
         )
       : key === "vouchers"
         ? await loadVouchersReport(db, filters).then(
-            (r) => r && { r, body: withWords(me.words, () => vouchersCsv(r)) },
+            (r) => r && { r, body: withWords(me.words, () => vouchersCsv(r, formats)) },
           )
         : await loadCampaignsReport(db, filters).then(
-            (r) => r && { r, body: withWords(me.words, () => campaignsCsv(r)) },
+            (r) => r && { r, body: withWords(me.words, () => campaignsCsv(r, formats)) },
           );
   if (!built) return NextResponse.json({ error: "not_allowed" }, { status: 403 });
 

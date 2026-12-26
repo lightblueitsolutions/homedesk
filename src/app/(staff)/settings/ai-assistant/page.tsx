@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { can, requireStaff } from "@/core/auth/access";
+import { can } from "@/core/auth/access";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
@@ -7,11 +8,7 @@ import { AiActivityTable } from "@/modules/ai-assistant/components/AiActivityTab
 import { AiSwitch, DisconnectButton } from "@/modules/ai-assistant/components/AiForms";
 import { ConnectionsTable } from "@/modules/ai-assistant/components/ConnectionsTable";
 import { filterQuery, filtersFrom } from "@/modules/ai-assistant/lib/view";
-import {
-  aiActivity,
-  aiAssistantSettings,
-  companyTimeZone,
-} from "@/modules/ai-assistant/server/data";
+import { aiActivity, aiAssistantSettings } from "@/modules/ai-assistant/server/data";
 import "@/modules/access/ui/admin/admin.css";
 import "@/modules/ai-assistant/components/ai-assistant.css";
 
@@ -28,14 +25,13 @@ type Params = Promise<Record<string, string | string[] | undefined>>;
  * is audited by the database, which also checks who may see and change it.
  */
 export default async function AiAssistantSettingsPage({ searchParams }: { searchParams: Params }) {
-  const me = await requireStaff("ai_assistant.view");
+  const me = await requireSetting("ai_assistant.view", "/settings/ai-assistant");
   const filters = filtersFrom(await searchParams);
   const manage = can(me, "ai_assistant.manage");
   const db = await userClient();
-  const [settings, activity, timeZone, { data: people }, { data: roles }] = await Promise.all([
+  const [settings, activity, { data: people }, { data: roles }] = await Promise.all([
     aiAssistantSettings(),
     aiActivity(true, filters),
-    companyTimeZone(),
     db.from("staff_profiles").select("id, full_name").order("full_name").limit(1000),
     db.from("roles").select("id, name").eq("is_active", true).order("name"),
   ]);
@@ -87,7 +83,7 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
         }
         flush
       >
-        <ConnectionsTable rows={rows} timeZone={timeZone} manage={manage} />
+        <ConnectionsTable rows={rows} manage={manage} />
       </Card>
 
       <section id="ai-activity" className="aia-anchor">
@@ -98,7 +94,6 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
         >
           <AiActivityTable
             rows={acts}
-            timeZone={timeZone}
             filters={filters}
             apps={apps}
             people={((people ?? []) as { id: string; full_name: string }[]).map((p) => ({

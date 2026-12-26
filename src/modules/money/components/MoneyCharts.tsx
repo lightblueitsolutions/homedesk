@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { t } from "@/core/i18n";
 import { niceMax, type ChartDay, type ChartSlice, type MoneyCharts } from "../charts";
-import { formatMoney } from "../model";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /** "4" for the axis, "Thu, 4 Dec" for the figures (business days are dates, not moments). */
 const dayNumber = (day: string) => String(Number(day.slice(8, 10)));
@@ -91,8 +91,9 @@ export function MoneyChartsPanel({
 }
 
 function DailyBars({ charts, currency }: { charts: MoneyCharts; currency: string }) {
+  const formats = useFormats();
   const [active, setActive] = useState<number | null>(null);
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
   const days = charts.days;
   const top = niceMax(Math.max(0, ...days.map((d) => Math.max(0, d.cash) + Math.max(0, d.other))));
   const guides = [1, 0.75, 0.5, 0.25, 0];
@@ -257,7 +258,8 @@ function PaidDonut({
   customerPlural: string;
 }) {
   const [active, setActive] = useState<string | null>(null);
-  const money = (n: number) => formatMoney(n, currency);
+  const formats = useFormats();
+  const money = (n: number) => formats.money(n, currency);
   const slices = charts.slices;
   const ringTotal = slices.reduce((a, s) => a + s.amount, 0);
   const gap = slices.length > 1 ? 2 : 0;

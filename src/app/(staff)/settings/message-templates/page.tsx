@@ -1,7 +1,7 @@
-import { requireStaff } from "@/core/auth/access";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { TemplatesScreen } from "@/modules/settings/components/screens";
 
 export default async function Page() {
-  await requireStaff("access.manage_settings");
+  await requireScreen("templates", "/settings/message-templates");
   return <TemplatesScreen />;
 }

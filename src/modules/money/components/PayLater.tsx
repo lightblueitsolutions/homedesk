@@ -5,11 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { ActionButton, Badge, Button, Dialog, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDateTime } from "@/modules/customers/components/format";
 import { whatsappUrl } from "@/modules/field/model";
 import {
   daysSince,
-  formatMoney,
   parseAmount,
   type MoneyResult,
   type PayLaterCustomer,
@@ -19,6 +17,7 @@ import {
 } from "../model";
 import { AmountField } from "./PaymentPanel";
 import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Done = MoneyResult<unknown>;
 
@@ -70,12 +69,13 @@ export function PayLaterListScreen({
   load: (input: { search: string | null; owingOnly: boolean }) => Promise<PayLaterList | null>;
   remind: PayLaterActions["remind"];
 }) {
+  const formats = useFormats();
   const [list, setList] = useState(initial);
   const [search, setSearch] = useState("");
   const [owingOnly, setOwingOnly] = useState(true);
   const [busy, setBusy] = useState(false);
   const [reminding, setReminding] = useState<string | null>(null);
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
   const now = Date.parse(serverNow);
 
   const reload = async (nextSearch: string, nextOwing: boolean) => {
@@ -188,18 +188,17 @@ type CardOpen = null | "limit" | "settle" | "writeOff" | "remind";
 export function PayLaterCard({
   data,
   currency,
-  timeZone,
   serverNow,
   actions,
 }: {
   data: PayLaterCustomer;
   currency: string;
-  timeZone: string;
   serverNow: string;
   actions: PayLaterActions;
 }) {
+  const formats = useFormats();
   const [open, setOpen] = useState<CardOpen>(null);
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
   const now = Date.parse(serverNow);
   const close = () => setOpen(null);
   const { can } = data;
@@ -263,7 +262,7 @@ export function PayLaterCard({
             <dd>
               {data.last_reminder_at
                 ? t("money.payLater.reminderBy", {
-                    when: formatDateTime(data.last_reminder_at, timeZone),
+                    when: formats.dateTime(data.last_reminder_at),
                     name: data.last_reminder_by ?? "—",
                   })
                 : t("money.payLater.never")}
@@ -288,7 +287,7 @@ export function PayLaterCard({
                     ) : null}
                   </span>
                   <span className="money-muted">
-                    {formatDateTime(e.created_at, timeZone)}
+                    {formats.dateTime(e.created_at)}
                     {e.created_by_name ? ` · ${e.created_by_name}` : ""}
                     {e.branch_name ? ` · ${e.branch_name}` : ""}
                   </span>
@@ -650,6 +649,7 @@ export function PayLaterSettingsScreen({
   currency: string;
   save: (input: { isOn: boolean; defaultLimit: string }) => Promise<Done>;
 }) {
+  const formats = useFormats();
   const [isOn, setIsOn] = useState(initial.is_on);
   const [limit, setLimit] = useState(String(initial.default_limit ?? 0));
   const [saved, setSaved] = useState(false);
@@ -692,7 +692,7 @@ export function PayLaterSettingsScreen({
         </Field>
         <MoneyLine
           label={t("money.payLater.totalOwed")}
-          value={formatMoney(initial.total_owed, currency)}
+          value={formats.money(initial.total_owed, currency)}
         />
         <div className="money-actions money-actions--end">
           <ActionButton type="submit" variant="primary" busy={busy} done={saved}>

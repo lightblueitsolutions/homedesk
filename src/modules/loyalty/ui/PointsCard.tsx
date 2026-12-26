@@ -4,17 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
-import {
-  formatPoints,
-  parsePoints,
-  type PointsCustomer,
-  type PointsErrorKey,
-  type PointsResult,
-} from "../model";
+import { parsePoints, type PointsCustomer, type PointsErrorKey, type PointsResult } from "../model";
 import { PointsErrors, newKey } from "./Feedback";
 import "./loyalty.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Correct = (input: unknown) => Promise<PointsResult<{ balance: number }>>;
 
@@ -100,25 +94,23 @@ function CorrectForm({ customerId, correct }: { customerId: string; correct: Cor
 export function PointsCard({
   customerId,
   data,
-  timeZone,
   whatsAppMobile,
   correct,
 }: {
   customerId: string;
   data: PointsCustomer;
-  timeZone: string;
   /** Digits with country code, for the expiry reminder; null hides it. */
   whatsAppMobile: string | null;
   correct: Correct | null;
 }) {
-  const day = (d: string) => formatShortDate(new Date(`${d}T00:00:00`), timeZone);
+  const formats = useFormats();
   const expiring = data.expiring;
   const reminder =
     expiring && whatsAppMobile
       ? `https://wa.me/${whatsAppMobile}?text=${encodeURIComponent(
           t("loyalty.card.reminderText", {
-            points: formatPoints(expiring.points),
-            date: day(expiring.on),
+            points: formats.points(expiring.points),
+            date: formats.day(expiring.on),
           }),
         )}`
       : null;
@@ -131,12 +123,12 @@ export function PointsCard({
         <div>
           <dt>{t("loyalty.card.balance")}</dt>
           <dd className={data.balance < 0 ? "pts-negative" : undefined}>
-            {formatPoints(data.balance)}
+            {formats.points(data.balance)}
           </dd>
         </div>
         <div>
           <dt>{t("loyalty.card.available")}</dt>
-          <dd>{formatPoints(data.available)}</dd>
+          <dd>{formats.points(data.available)}</dd>
         </div>
       </dl>
       {data.balance < 0 ? <Badge tone="danger">{t("loyalty.card.negative")}</Badge> : null}
@@ -144,8 +136,8 @@ export function PointsCard({
         <div className="pts-actions">
           <Badge tone="warn">
             {t("loyalty.card.expiring", {
-              points: formatPoints(expiring.points),
-              date: day(expiring.on),
+              points: formats.points(expiring.points),
+              date: formats.day(expiring.on),
             })}
           </Badge>
           {reminder ? (
@@ -166,12 +158,12 @@ export function PointsCard({
                   {t(`loyalty.kinds.${b.kind}`)}
                   <span className="pts-muted">
                     {b.expires_on
-                      ? t("loyalty.card.expiresOn", { date: day(b.expires_on) })
+                      ? t("loyalty.card.expiresOn", { date: formats.day(b.expires_on) })
                       : t("loyalty.card.neverExpires")}
                   </span>
                 </span>
                 <span className={`pts-num${b.left < 0 ? " pts-negative" : ""}`}>
-                  {formatPoints(b.left)}
+                  {formats.points(b.left)}
                 </span>
               </li>
             ))}
@@ -189,13 +181,13 @@ export function PointsCard({
               <span>
                 {t(`loyalty.kinds.${e.kind}`)}
                 <span className="pts-muted">
-                  {formatShortDate(new Date(e.created_at), timeZone)}
+                  {formats.date(e.created_at)}
                   {e.job_number ? t("loyalty.card.onJob", { job: e.job_number }) : null}
                   {e.reason ? t("loyalty.card.because", { reason: e.reason }) : null}
                 </span>
               </span>
               <span className={`pts-num${e.points < 0 ? " pts-negative" : ""}`}>
-                {e.points > 0 ? `+${formatPoints(e.points)}` : formatPoints(e.points)}
+                {e.points > 0 ? `+${formats.points(e.points)}` : formats.points(e.points)}
               </span>
             </li>
           ))}

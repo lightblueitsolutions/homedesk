@@ -15,6 +15,7 @@ import {
   ToggleList,
 } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import {
   LEAD_FIELDS,
@@ -81,6 +82,7 @@ export function LeadImportScreen({
   ownersFor: (branchId: string) => Promise<Option[]>;
   submit: WithKey<(input: ImportInput) => Promise<LeadsResult<ImportOutcome>>>;
 }) {
+  const formats = useFormats();
   const [step, setStep] = useState<Step>("upload");
   const [fileName, setFileName] = useState("");
   const [header, setHeader] = useState<string[]>([]);
@@ -176,8 +178,8 @@ export function LeadImportScreen({
       if (out.errors) setErrors(out.errors);
       setProblem(
         t("leads.import.partFailed", {
-          done: out.sentRows.toLocaleString("en-IN"),
-          total: merged.rows.length.toLocaleString("en-IN"),
+          done: formats.count(out.sentRows),
+          total: formats.count(merged.rows.length),
         }),
       );
       if (!out.total) return;
@@ -348,8 +350,8 @@ export function LeadImportScreen({
                 busyLabel={
                   sent
                     ? t("leads.import.progress", {
-                        done: sent.toLocaleString("en-IN"),
-                        total: sendTotal.toLocaleString("en-IN"),
+                        done: formats.count(sent),
+                        total: formats.count(sendTotal),
                       })
                     : t("leads.import.importing")
                 }

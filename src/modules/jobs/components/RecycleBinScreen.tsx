@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ActionButton, PageHeader, toast, useRefreshAndWait } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatShortDate } from "@/core/dates";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import type { JobsResult } from "../model";
 
 export interface BinRow {
@@ -21,13 +21,12 @@ export interface BinRow {
 /** Deleted addresses, notes, photos and job field values, restorable for 90 days (7.9). */
 export function RecycleBinScreen({
   items,
-  timeZone,
   restore,
 }: {
   items: BinRow[];
-  timeZone: string;
   restore: WithKey<(id: string) => Promise<JobsResult>>;
 }) {
+  const formats = useFormats();
   const [, refreshAndWait] = useRefreshAndWait();
   const [busy, setBusy] = useState<string | null>(null);
   const run = async (id: string) => {
@@ -50,9 +49,9 @@ export function RecycleBinScreen({
             <li key={i.id} className="jobs-bin__row">
               <div className="jobs-bin__text">
                 <strong>{t(`jobs.bin.kind.${i.recordTable}`)}</strong>
-                <span className="jobs-muted" suppressHydrationWarning>
+                <span className="jobs-muted">
                   {t("jobs.bin.deletedOn", {
-                    date: formatShortDate(new Date(i.deletedAt), timeZone),
+                    date: formats.date(i.deletedAt),
                   })}
                 </span>
                 {i.reason ? <span>{i.reason}</span> : null}

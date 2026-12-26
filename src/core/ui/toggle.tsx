@@ -22,6 +22,12 @@ export interface ToggleProps {
   stateWords?: readonly [on: string, off: string];
   /** Hide the state word (row selection in a table, where the row itself shows the state). */
   compact?: boolean;
+  /**
+   * "Some": part of what this switch covers is on (standard 6.3's partly ticked state, Ibrahim's
+   * answer 4 of 12 Dec). Shown as a half-way thumb with the word "Some"; the word is also in the
+   * switch's name so screen readers hear it. Tapping a "Some" switch turns everything on.
+   */
+  mixed?: boolean;
 }
 
 /**
@@ -40,26 +46,33 @@ export function Toggle({
   id,
   stateWords,
   compact,
+  mixed,
 }: ToggleProps) {
   const auto = useId();
   const labelId = `${id ?? auto}-label`;
   const hintId = `${id ?? auto}-hint`;
   const [onWord, offWord] = stateWords ?? [t("core.toggle.on"), t("core.toggle.off")];
-  const word = checked ? onWord : offWord;
+  const some = Boolean(mixed) && !checked;
+  const word = some ? t("core.toggle.some") : checked ? onWord : offWord;
   const sw = (
     <button
       type="button"
       role="switch"
       id={id ?? auto}
       aria-checked={checked}
-      aria-labelledby={label ? labelId : undefined}
-      aria-label={label ? undefined : ariaLabel}
+      aria-labelledby={label ? (some ? `${labelId} ${id ?? auto}-some` : labelId) : undefined}
+      aria-label={label ? undefined : some && ariaLabel ? `${ariaLabel}, ${word}` : ariaLabel}
       aria-describedby={hint ? hintId : undefined}
       disabled={disabled}
       className="hd-toggle hd-focusable"
-      data-state={checked ? "on" : "off"}
-      onClick={() => onChange(!checked)}
+      data-state={some ? "mixed" : checked ? "on" : "off"}
+      onClick={() => onChange(some ? true : !checked)}
     >
+      {some && label ? (
+        <span id={`${id ?? auto}-some`} className="hd-toggle__sr">
+          {word}
+        </span>
+      ) : null}
       {compact ? (
         <span className="hd-toggle__sr">{word}</span>
       ) : (
