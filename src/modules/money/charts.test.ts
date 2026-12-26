@@ -6,7 +6,7 @@ import {
   niceMax,
   wholePercents,
   type ChartMode,
-  type ChartPaymentRow,
+  type ChartRow,
 } from "./charts";
 
 const modes: ChartMode[] = [
@@ -19,9 +19,10 @@ const modes: ChartMode[] = [
 const row = (
   business_date: string,
   payment_mode_id: string,
-  signed_amount: number | string,
+  money_in: number | string,
   is_cash_like = payment_mode_id === "cash",
-): ChartPaymentRow => ({ business_date, payment_mode_id, is_cash_like, signed_amount });
+  tip_amount: number | string = 0,
+): ChartRow => ({ business_date, payment_mode_id, is_cash_like, money_in, tip_amount });
 
 describe("money overview pictures: the numbers", () => {
   it("covers 14 business days ending today, month and year ends included", () => {
@@ -49,8 +50,8 @@ describe("money overview pictures: the numbers", () => {
       "2026-12-04",
     );
     const today = c.days.at(-1)!;
-    expect(today).toEqual({ date: "2026-12-04", cash: 1000, other: 2340, total: 3340 });
-    expect(c.days.at(-2)).toEqual({ date: "2026-12-03", cash: 0, other: 960, total: 960 });
+    expect(today).toEqual({ date: "2026-12-04", cash: 1000, other: 2340, total: 3340, tips: 0 });
+    expect(c.days.at(-2)).toEqual({ date: "2026-12-03", cash: 0, other: 960, total: 960, tips: 0 });
     expect(c.total).toBe(4300);
   });
 
@@ -123,12 +124,12 @@ describe("money overview pictures: the numbers", () => {
     expect(c.slices[0]!.percent).toBe(100);
   });
 
-  it("leaves out Pay Later, points and prepaid balance: no money came in (DL-5245)", () => {
+  it("Pay Later, points and prepaid balance bring no money in and take no colour (DL-5245)", () => {
     const c = buildMoneyCharts(
       [
-        row("2026-12-03", "later", 1000),
+        row("2026-12-03", "later", 0), // the database counts no money for it
         row("2026-12-04", "cash", 1000), // the same order's balance, paid
-        row("2026-12-04", "wallet", 300),
+        row("2026-12-04", "wallet", 0),
       ],
       [
         { id: "later", name: "Credit", sort_order: 0, base_key: "pay_later" },
@@ -156,7 +157,22 @@ describe("money overview pictures: the numbers", () => {
     expect(niceMax(100)).toBe(100);
   });
 
-  it("marks a read that stopped at its limit", () => {
-    expect(buildMoneyCharts([], modes, "2026-12-04", { partial: true }).partial).toBe(true);
+  it("tips stand on their own: never in a day's total, the ring or the sum (DL-5835)", () => {
+    const c = buildMoneyCharts(
+      [row("2026-12-04", "cash", 500, true, 30), row("2026-12-03", "upi", 0, false, "20.50")],
+      modes,
+      "2026-12-04",
+    );
+    expect(c.days.at(-1)).toEqual({
+      date: "2026-12-04",
+      cash: 500,
+      other: 0,
+      total: 500,
+      tips: 30,
+    });
+    expect(c.days.at(-2)).toMatchObject({ total: 0, tips: 20.5 });
+    expect(c.total).toBe(500);
+    expect(c.tips).toBe(50.5);
+    expect(c.slices.map((s) => [s.key, s.amount])).toEqual([["cash", 500]]);
   });
 });

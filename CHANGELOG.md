@@ -1,5 +1,13 @@
 # Change log
 
+## Reports, files and the dashboard's periods (26 Dec 2026)
+
+- One Reports page lists every report a person may see: orders, money, customers, staff and offers. Each shows its totals first, its rows below, and opens the orders behind a figure (docs/reports.md).
+- The Owner and people with the right make own reports: they pick the columns and filters, and share them by role.
+- Every report comes as PDF, Excel or CSV. The file is made in the background, only its asker can open it, and it is removed after 24 hours.
+- The dashboard, the reports, the Money overview and the day-end close read the same figures, so they agree to the rupee. The dashboard can show any period.
+- Points, offer and campaign reports count completed orders only, list every offer, and leave out a location the person may not see (DL-5847, DL-5848).
+
 ## Safer early presses (26 Dec 2026)
 
 - A button or switch that removes, cancels, pays, or ends someone's access or sign-in protection at once is not kept when it is pressed before the page is ready. It has to be pressed again (DL-5936).

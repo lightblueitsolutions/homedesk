@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const send = vi.hoisted(() => vi.fn());
 const outbox = vi.hoisted(() => vi.fn());
 const pushes = vi.hoisted(() => vi.fn());
+const files = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("@/core/auth/email", () => ({ sendEmail: send }));
 vi.mock("./server/door", () => ({
@@ -13,6 +14,7 @@ vi.mock("./server/door", () => ({
   hash: (v: string) => `hash of ${v}`,
 }));
 vi.mock("@/modules/messaging/server/push", () => ({ deliverDuePushes: pushes }));
+vi.mock("@/modules/reports/server/make", () => ({ runReportFiles: files }));
 
 import { GET } from "@/app/api/cron/push/route";
 import { sendWaitingEmails } from "./server/emails";
@@ -25,6 +27,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   send.mockResolvedValue({ sent: true });
   pushes.mockResolvedValue(3);
+  files.mockResolvedValue({ made: 2 });
+  vi.stubEnv("SUPABASE_SECRET_KEY", "a-made-up-key-for-this-test");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://database.example.test");
   vi.stubEnv("CRON_SECRET", "a-made-up-secret-for-this-test");
 });
 
@@ -87,13 +92,13 @@ describe("the every-minute job", () => {
   it("sends the emails and the phone alerts", async () => {
     waiting({ id: "3", kind: "backup_code", details: null, to: "one@example.test" });
     const res = await run("a-made-up-secret-for-this-test");
-    expect(await res.json()).toEqual({ sent: 3, emails: 1 });
+    expect(await res.json()).toEqual({ sent: 3, emails: 1, files: { made: 2 } });
   });
 
   it("an email fault never holds up the phone alerts", async () => {
     outbox.mockRejectedValue(new Error("database away"));
     const res = await run("a-made-up-secret-for-this-test");
-    expect(await res.json()).toEqual({ sent: 3, emails: 0 });
+    expect(await res.json()).toEqual({ sent: 3, emails: 0, files: { made: 2 } });
   });
 
   it("the phone alerts never wait for the emails", async () => {
@@ -103,7 +108,36 @@ describe("the every-minute job", () => {
     const answer = run("a-made-up-secret-for-this-test");
     await vi.waitFor(() => expect(pushes).toHaveBeenCalled());
     sendNow({ sent: true });
-    expect(await (await answer).json()).toEqual({ sent: 3, emails: 1 });
+    expect(await (await answer).json()).toEqual({ sent: 3, emails: 1, files: { made: 2 } });
+  });
+
+  it("a fault in the report files, or a missing server key, never holds up the others", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    waiting({ id: "5", kind: "backup_code", details: null, to: "one@example.test" });
+    files.mockRejectedValue(new Error("storage away"));
+    let res = await run("a-made-up-secret-for-this-test");
+    expect(await res.json()).toEqual({ sent: 3, emails: 1, files: null });
+    vi.stubEnv("SUPABASE_SECRET_KEY", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    res = await run("a-made-up-secret-for-this-test");
+    expect(await res.json()).toEqual({ sent: 3, emails: 1, files: null });
+  });
+
+  it("a report file is made only once the alerts and emails are out, and also when they fail", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    waiting();
+    let alertsOut: (n: number) => void = () => undefined;
+    pushes.mockReturnValueOnce(new Promise((done) => (alertsOut = done)));
+    const answer = run("a-made-up-secret-for-this-test");
+    await vi.waitFor(() => expect(pushes).toHaveBeenCalled());
+    await new Promise((done) => setTimeout(done, 20));
+    expect(files).not.toHaveBeenCalled();
+    alertsOut(3);
+    await answer;
+    expect(files).toHaveBeenCalledTimes(1);
+    pushes.mockRejectedValueOnce(new Error("push away"));
+    await run("a-made-up-secret-for-this-test").catch(() => undefined);
+    expect(files).toHaveBeenCalledTimes(2);
   });
 
   it("nobody without the job's secret starts it", async () => {

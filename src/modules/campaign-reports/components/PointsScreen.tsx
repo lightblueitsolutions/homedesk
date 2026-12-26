@@ -106,7 +106,7 @@ export function PointsScreen({
       <PageHeader
         title={t(`${k}.title`)}
         breadcrumbs={[t("campaignReports.common.breadcrumb")]}
-        actions={<DownloadButton report={report} filters={filters} reportKey="points" />}
+        actions={<DownloadButton report={report} reportKey="points" />}
         tabs={<ReportTabs current="points" filters={filters} />}
       />
       <ReportFilterBar report={report} path="/reports/points" filters={filters} formats={formats} />

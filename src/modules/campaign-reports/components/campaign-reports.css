@@ -107,24 +107,6 @@
   min-height: 44px;
 }
 
-/* Download. */
-.cr-download {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-.cr-download:hover {
-  border-color: var(--brand);
-}
-
 /* Figures. */
 .cr-tiles {
   display: grid;

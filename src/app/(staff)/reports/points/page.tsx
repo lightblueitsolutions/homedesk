@@ -8,6 +8,9 @@ import { loadPointsReport, loadWithFallback } from "@/modules/campaign-reports/s
 import { PointsScreen } from "@/modules/campaign-reports/components/PointsScreen";
 import "@/modules/campaign-reports/components/campaign-reports.css";
 
+/** The file a person asks for here is made after the answer; a long one needs the time (DL-5823). */
+export const maxDuration = 300;
+
 export const metadata: Metadata = {
   title: `${t("campaignReports.nav.points")} · ${t("shell.product.name")}`,
 };
@@ -16,7 +19,7 @@ export const metadata: Metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; b?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; b?: string; p?: string; lp?: string }>;
 }) {
   const me = await requireStaff();
   const filters = parseFilters(await searchParams);

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Download } from "lucide-react";
 import { Card, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { SoftFilterForm } from "./SoftFilterForm";
+import { DownloadButton as FileDownload } from "@/modules/reports/components/DownloadButton";
 import { Field } from "@/modules/customers/components/Field";
+import { placeChoices } from "@/modules/reports/model";
 import {
-  downloadHref,
+  pageOf,
   quickRanges,
   reportHref,
   type ReportBase,
@@ -14,6 +15,7 @@ import {
   type ReportKey,
 } from "../model";
 import type { Formats } from "@/core/regional/bound";
+import "@/modules/reports/components/reports.css";
 
 /** The three reports side by side, so a person can move between them without the menu. */
 export function ReportTabs({ current, filters }: { current: ReportKey; filters: ReportFilters }) {
@@ -24,11 +26,18 @@ export function ReportTabs({ current, filters }: { current: ReportKey; filters: 
   ];
   return (
     <nav className="cr-tabs" aria-label={t("campaignReports.common.tabsLabel")}>
+      <Link className="cr-tabs__item" href="/reports">
+        {t("reports.allReports")}
+      </Link>
       {tabs.map((tab) => (
         <Link
           key={tab.key}
           className="cr-tabs__item"
-          href={reportHref(`/reports/${tab.key}`, filters)}
+          href={reportHref(`/reports/${tab.key}`, {
+            ...filters,
+            page: undefined,
+            leadPage: undefined,
+          })}
           aria-current={tab.key === current ? "page" : undefined}
         >
           {tab.label}
@@ -55,6 +64,8 @@ export function ReportFilterBar({
   formats: Formats;
 }) {
   const ranges = quickRanges(report.today);
+  const places = placeChoices(report);
+  const place = report.branch_id ?? `type:${report.type_label ?? ""}`;
   return (
     <section className="cr-filters" aria-label={t("campaignReports.common.quickRanges")}>
       <SoftFilterForm path={path} className="cr-filters__form">
@@ -66,14 +77,7 @@ export function ReportFilterBar({
         </Field>
         {report.branches.length > 1 ? (
           <Field label={t("campaignReports.common.branch")}>
-            <Select
-              name="b"
-              defaultValue={report.branch_id ?? ""}
-              options={[
-                { value: "", label: t("campaignReports.common.allBranches") },
-                ...report.branches.map((b) => ({ value: b.id, label: b.name })),
-              ]}
-            />
+            <Select name="b" defaultValue={place} options={places} />
           </Field>
         ) : null}
       </SoftFilterForm>
@@ -82,7 +86,13 @@ export function ReportFilterBar({
           <li key={r.key}>
             <Link
               className="cr-link"
-              href={reportHref(path, { from: r.from, to: r.to, branchId: filters.branchId })}
+              href={reportHref(path, {
+                ...filters,
+                from: r.from,
+                to: r.to,
+                page: undefined,
+                leadPage: undefined,
+              })}
               scroll={false}
               aria-current={report.from === r.from && report.to === r.to ? "true" : undefined}
             >
@@ -96,7 +106,8 @@ export function ReportFilterBar({
           from: formats.day(report.from),
           to: formats.day(report.to),
           branch:
-            report.branches.find((b) => b.id === report.branch_id)?.name ??
+            (report.branches.find((b) => b.id === report.branch_id)?.name ||
+              places.find((x) => x.value === place)?.label) ??
             t("campaignReports.common.allBranches"),
         })}
       </p>
@@ -104,26 +115,58 @@ export function ReportFilterBar({
   );
 }
 
-/** The download button, only for people who may download (the database says so). */
+/** The download, only for people who may download (the database says so, and checks it again). */
 export function DownloadButton({
   report,
-  filters,
   reportKey,
 }: {
   report: ReportBase;
-  filters: ReportFilters;
   reportKey: ReportKey;
 }) {
   if (!report.can_export) return null;
   return (
-    <a
-      className="cr-download"
-      href={downloadHref(reportKey, { ...filters, from: report.from, to: report.to })}
-      title={t("campaignReports.common.downloadHelp")}
-    >
-      <Download size={16} aria-hidden="true" />
-      <span>{t("campaignReports.common.download")}</span>
-    </a>
+    <FileDownload
+      reportKey={reportKey}
+      filters={{
+        from: report.from,
+        to: report.to,
+        branch_id: report.branch_id ?? undefined,
+        type_label: report.branch_id ? undefined : (report.type_label ?? undefined),
+      }}
+    />
+  );
+}
+
+/** The way through a long list: which rows are shown, of how many, and the pages before and after. */
+export function ListPager({
+  list,
+  href,
+  formats,
+}: {
+  list: ReturnType<typeof pageOf>;
+  href: (page: number) => string;
+  formats: Formats;
+}) {
+  if (list.last === 1) return null;
+  const link = (page: number, label: string) => (
+    <Link className="hd-btn hd-btn--secondary" href={href(page)} scroll={false}>
+      {label}
+    </Link>
+  );
+  return (
+    <div className="rp-pager">
+      <p className="cr-muted" role="status">
+        {t("reports.showing", {
+          from: formats.count(list.start + 1),
+          to: formats.count(list.start + list.rows.length),
+          count: formats.count(list.count),
+        })}
+      </p>
+      <nav className="rp-pager__links" aria-label={t("reports.pages")}>
+        {list.page > 1 ? link(list.page - 1, t("reports.previous")) : null}
+        {list.page < list.last ? link(list.page + 1, t("reports.next")) : null}
+      </nav>
+    </div>
   );
 }
 
@@ -139,6 +182,8 @@ export interface ReportColumn<R> {
   key: string;
   header: string;
   numeric?: boolean;
+  /** Dates, phone numbers and the like: never broken in the middle. */
+  whole?: boolean;
   cell: (row: R) => ReactNode;
 }
 
@@ -155,6 +200,7 @@ export function ReportTable<R>({
   total,
   empty,
   wide,
+  className,
 }: {
   title: string;
   subtitle?: string;
@@ -165,6 +211,7 @@ export function ReportTable<R>({
   empty?: ReactNode;
   /** Many columns: turn into cards at a wider screen. */
   wide?: boolean;
+  className?: string;
 }) {
   return (
     <Card title={title} subtitle={subtitle} flush>
@@ -173,7 +220,11 @@ export function ReportTable<R>({
           <EmptyState>{empty}</EmptyState>
         </div>
       ) : (
-        <table className={wide ? "cr-table cr-table--wide" : "cr-table"}>
+        <table
+          className={["cr-table", wide ? "cr-table--wide" : "", className ?? ""]
+            .filter(Boolean)
+            .join(" ")}
+        >
           <thead>
             <tr>
               {columns.map((c) => (
@@ -191,7 +242,11 @@ export function ReportTable<R>({
                     key={c.key}
                     data-label={c.header}
                     className={
-                      [c.numeric ? "cr-num" : "", i === 0 ? "cr-table__first" : ""]
+                      [
+                        c.numeric ? "cr-num" : "",
+                        c.whole ? "cr-whole" : "",
+                        i === 0 ? "cr-table__first" : "",
+                      ]
                         .join(" ")
                         .trim() || undefined
                     }

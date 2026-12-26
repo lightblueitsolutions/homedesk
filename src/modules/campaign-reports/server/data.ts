@@ -14,7 +14,12 @@ import {
 // the database decides whether they may view reports and which branches they see, and hands out
 // totals only. A refusal or a failed read gives null, never another person's figures.
 
-const args = (f: ReportFilters) => ({ p_from: f.from, p_to: f.to, p_branch_id: f.branchId });
+const args = (f: ReportFilters) => ({
+  p_from: f.from,
+  p_to: f.to,
+  p_branch_id: f.branchId,
+  p_type_label: f.branchId ? null : (f.typeLabel ?? null),
+});
 
 export async function loadPointsReport(
   db: SupabaseClient,
@@ -41,13 +46,18 @@ export async function loadCampaignsReport(
 }
 
 /**
- * Loads a report, and when the chosen location is one the person may not see, falls back to all
- * their locations (the same way the dashboard does).
+ * Loads a report, and when the chosen location is one the person may not see, falls back to what
+ * they see without a choice (the same way the dashboard does).
  */
 export async function loadWithFallback<T>(
   load: (db: SupabaseClient, f: ReportFilters) => Promise<T | null>,
   db: SupabaseClient,
   f: ReportFilters,
 ): Promise<T | null> {
-  return (await load(db, f)) ?? (f.branchId ? await load(db, { ...f, branchId: null }) : null);
+  return (
+    (await load(db, f)) ??
+    (f.branchId || f.typeLabel
+      ? await load(db, { ...f, branchId: null, typeLabel: undefined })
+      : null)
+  );
 }

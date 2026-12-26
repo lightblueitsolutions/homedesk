@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   compare,
   dashboardHref,
-  dayKind,
+  dashboardQuery,
+  dashboardTries,
+  daysIn,
   errorKeysFrom,
   isDay,
   isUuid,
+  periodDays,
+  periodOf,
   shiftDay,
   sumFigures,
 } from "./model";
@@ -29,10 +33,16 @@ describe("dashboard model", () => {
     expect(shiftDay("2026-12-31", 1)).toBe("2027-01-01");
   });
 
-  it("says which day is shown", () => {
-    expect(dayKind("2026-11-23", "2026-11-23")).toBe("today");
-    expect(dayKind("2026-11-22", "2026-11-23")).toBe("yesterday");
-    expect(dayKind("2026-11-01", "2026-11-23")).toBe("other");
+  it("says which period is shown", () => {
+    const today = "2026-11-23";
+    expect(periodOf(today, today, today)).toBe("today");
+    expect(periodOf("2026-11-22", "2026-11-22", today)).toBe("yesterday");
+    expect(periodOf("2026-11-17", today, today)).toBe("last7");
+    expect(periodOf("2026-11-01", "2026-11-01", today)).toBeNull();
+    // The month before a short one, and the first day of a month.
+    expect(periodDays("lastMonth", "2027-03-31")).toEqual({ from: "2027-02-01", to: "2027-02-28" });
+    expect(periodDays("thisMonth", "2026-12-01")).toEqual({ from: "2026-12-01", to: "2026-12-01" });
+    expect(daysIn("2026-11-01", "2026-11-30")).toBe(30);
   });
 
   it("checks days and ids", () => {
@@ -45,9 +55,32 @@ describe("dashboard model", () => {
   });
 
   it("builds the address, leaving out today", () => {
-    expect(dashboardHref(null, null)).toBe("/dashboard");
-    expect(dashboardHref("2026-11-23", null, "2026-11-23")).toBe("/dashboard");
-    expect(dashboardHref("2026-11-22", "abc", "2026-11-23")).toBe("/dashboard?b=abc&d=2026-11-22");
+    const q = { from: null, to: null, branchId: null, workspaceId: null };
+    const today = "2026-11-23";
+    expect(dashboardHref(q)).toBe("/dashboard");
+    expect(dashboardHref({ ...q, from: today, to: today }, today)).toBe("/dashboard");
+    expect(
+      dashboardHref({ ...q, from: "2026-11-22", to: "2026-11-22", branchId: "abc" }, today),
+    ).toBe("/dashboard?b=abc&d=2026-11-22");
+    const w = "d1a00000-0000-4000-8000-000000000001";
+    const month = { ...q, from: "2026-11-01", to: today, workspaceId: w };
+    expect(dashboardHref(month, today)).toBe(`/dashboard?w=${w}&from=2026-11-01&to=2026-11-23`);
+    // And back again; nonsense is left out.
+    expect(dashboardQuery({ w, from: "2026-11-01", to: today })).toEqual(month);
+    expect(dashboardQuery({ b: "abc", from: today, to: "2026-11-01", d: "soon" })).toEqual(q);
+  });
+
+  it("a location without a dashboard for the person keeps the days that were chosen", () => {
+    const none = { from: null, to: null, branchId: null, workspaceId: null };
+    const days = { from: "2026-10-01", to: "2026-10-31" };
+    expect(dashboardTries({ ...days, branchId: "b", workspaceId: "w" })).toEqual([
+      { ...days, branchId: "b", workspaceId: "w" },
+      { ...none, ...days },
+      none,
+    ]);
+    expect(dashboardTries({ ...none, branchId: "b" })).toEqual([{ ...none, branchId: "b" }, none]);
+    expect(dashboardTries({ ...none, ...days })).toEqual([{ ...none, ...days }, none]);
+    expect(dashboardTries(none)).toEqual([none]);
   });
 
   it("adds figures", () => {
