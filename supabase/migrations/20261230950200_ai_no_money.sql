@@ -18,7 +18,10 @@ revoke all on function app.tg_refuse_ai_money() from public, anon, authenticated
 comment on function app.tg_refuse_ai_money() is
   'Refuses a write by an AI app''s sign-in on every table that records money or its worth (DL-5257).';
 
--- Records of money, and of what stands for money: points, prepaid balances, vouchers, extra charges.
+-- Records of money, and of what stands for money: points, prepaid balances, vouchers, extra charges,
+-- who earns an incentive or a reward, and the ways a customer can pay. A money row that a trigger writes
+-- is refused as well: whatever leads to one (sending an order out makes the driver's pay) is not for an
+-- AI app either.
 do $$
 declare
   t text;
@@ -29,7 +32,8 @@ begin
     'wallets', 'wallet_entries', 'customer_memberships', 'membership_entries',
     'point_entries', 'compensations', 'free_delivery_entitlements', 'vouchers', 'voucher_codes', 'voucher_uses',
     'incentive_lines', 'incentive_job_shares', 'incentive_disputes', 'driver_payouts', 'promoter_pay_lines',
-    'reconciliation_uploads', 'reconciliation_rows', 'bill_photo_checks'
+    'reconciliation_uploads', 'reconciliation_rows', 'bill_photo_checks',
+    'referrals', 'recurring_incentive_overrides', 'payment_modes'
   ] loop
     execute format(
       'create or replace trigger a0_no_ai_money before insert or update or delete on public.%I
@@ -37,8 +41,8 @@ begin
   end loop;
 end $$;
 
--- Merging two customers and removing a customer's details cannot be undone, and a merge moves money
--- records to another person. An AI app does neither.
+-- "Merge" and "Remove" on a customer cannot be undone, and a merge moves money records to another
+-- person. An AI app could do both until now, for a person whose role allows it.
 create or replace function app.tg_customers_no_ai_removal() returns trigger
 language plpgsql security definer
 set search_path = ''
@@ -59,5 +63,6 @@ comment on function app.tg_customers_no_ai_removal() is
 create or replace trigger a0_no_ai_removal before update on public.customers
   for each row
   when (new.merged_into_customer_id is distinct from old.merged_into_customer_id
-        or new.anonymised_at is distinct from old.anonymised_at)
+        or new.anonymised_at is distinct from old.anonymised_at
+        or new.status is distinct from old.status)
   execute function app.tg_customers_no_ai_removal();

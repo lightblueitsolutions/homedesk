@@ -132,31 +132,46 @@ select c.relname::text as name
 from pg_trigger t join pg_class c on c.oid = t.tgrelid
 where t.tgname = 'a0_no_ai_money' and t.tgenabled = 'O';
 
-select ok((select count(*) from money_tables) >= 28, 'the lock is on every table that records money');
+select is((select string_agg(name, ' ' order by name) from money_tables),
+  'bill_photo_checks cash_handover_attempts cash_handovers cash_limit_overrides compensations customer_memberships '
+  || 'day_closes delivery_fees driver_payouts free_delivery_entitlements incentive_disputes incentive_job_shares '
+  || 'incentive_lines invoice_rows job_payment_choices membership_entries payment_modes payments point_entries '
+  || 'promoter_pay_lines reconciliation_rows reconciliation_uploads recurring_incentive_overrides referrals '
+  || 'short_payments urgent_surcharges voucher_codes voucher_uses vouchers wallet_entries wallets',
+  'the lock is on every table that records money or what stands for it');
 select is(pg_temp.empty_row(true, :a_owner, m.name), 'ai_no_money', format('%s: an AI app is refused, even the Super Admin''s', m.name))
 from money_tables m order by m.name;
 select isnt(pg_temp.empty_row(false, :a_owner, m.name), 'ai_no_money', format('%s: the same person on the screen is not', m.name))
 from money_tables m order by m.name;
 
--- A table that gets an amount or points later is caught here: give it the lock, or name it below with
--- the reason. Settings and price lists are refused to an AI app by app.may_setting already; plans and
--- SMS prices are the product's own; the plan of a repeating order holds what is expected, not received.
+-- A table that gets such a column later is caught here: give it the lock, or name it below with the
+-- reason. A table that holds money under another name has to be added by hand.
+--  * rules and price lists: nobody signed in writes them directly, only the server's own functions do;
+--  * tenant_settings, workspaces: company settings, which a role may give (DL-3904);
+--  * plans, subscription and SMS prices: the product's own; recurring_plans holds what is expected.
 select is((
   select string_agg(distinct c.table_name::text, ', ' order by c.table_name::text)
   from information_schema.columns c
   join information_schema.tables t using (table_schema, table_name)
   where c.table_schema = 'public' and t.table_type = 'BASE TABLE'
-    and c.column_name ~ '(^|_)(amount|points|payout)(_|$)'
+    and c.column_name ~ '(^|_)(amount|points|payout|fee|price|balance|credits?|percent)(_|$)'
     and c.table_name not in (select name from money_tables)
     and c.table_name not in (
       'compensation_settings', 'incentive_rules', 'incentive_rule_tiers', 'loyalty_settings', 'membership_packages',
       'payment_profile_rules', 'tenant_settings', 'vip_settings', 'recurring_plans',
-      'sms_credit_entries', 'subscription_payments', 'plans')), null,
+      'scorecard_settings', 'workspaces', 'sms_credit_entries', 'sms_log', 'sms_price', 'sms_price_defaults',
+      'sms_settings', 'subscription_payments', 'plans')), null,
   'no other table holds amounts');
 
 -- An update and a removal are refused as well.
 select is((select count(*)::int from pg_trigger t where t.tgname = 'a0_no_ai_money' and (t.tgtype & 28) <> 28), 0,
   'the lock covers a new row, a change and a removal');
+
+-- The one money table a signed-in person can write to directly: the ways to pay.
+select is(pg_temp.ai_try('owner', format('insert into public.payment_modes (tenant_id, name) values (%L, %L)', :tenant_a, 'AI lock mode')),
+  'ai_no_money', 'an AI app adds no way to pay');
+select is(pg_temp.browser_try(:a_owner, format('insert into public.payment_modes (tenant_id, name) values (%L, %L)', :tenant_a, 'AI lock mode')),
+  'ok', 'the same person adds one on the screen');
 
 -- Customers: no merge and no removal by an AI app; an ordinary change still goes through.
 insert into public.customers (id, tenant_id, name, mobile) values
