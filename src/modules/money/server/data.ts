@@ -54,14 +54,22 @@ export async function loadPaymentModes(db: SupabaseClient, tenantId: string): Pr
   return (data as PanelMode[] | null) ?? [];
 }
 
-/** When the "day not closed" alert goes out, company time (DL-5726). */
-export async function loadDayCloseAlertAt(db: SupabaseClient, tenantId: string): Promise<string> {
+/** The money rules on the page Settings, Orders: when the "day not closed" alert goes out, company
+ * time (DL-5726), and whether bill photos are compared with the amount (DL-5741). */
+export async function loadOrderMoneyRules(
+  db: SupabaseClient,
+  tenantId: string,
+): Promise<{ closeAlertAt: string; isPhotoCheckOn: boolean }> {
   const { data } = await db
     .from("tenant_settings")
-    .select("day_close_alert_at")
+    .select("day_close_alert_at, is_bill_photo_check_on")
     .eq("tenant_id", tenantId)
     .maybeSingle();
-  return (data as { day_close_alert_at?: string } | null)?.day_close_alert_at ?? "07:00:00";
+  const s = (data ?? {}) as { day_close_alert_at?: string; is_bill_photo_check_on?: boolean };
+  return {
+    closeAlertAt: s.day_close_alert_at ?? "07:00:00",
+    isPhotoCheckOn: s.is_bill_photo_check_on ?? false,
+  };
 }
 
 /** Today in the company's time zone, as YYYY-MM-DD. */

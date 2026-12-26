@@ -7758,6 +7758,13 @@ Decision: Yes, with an open-source reader (Tesseract) that runs in the person's 
 Decided by: Builder (finish plan of 26 Dec 2026)
 Tier: B · Card: none · Affects: src/modules/money/bill-photo, public/bill-reader, package.json (tesseract.js 7.0.0) · Supersedes: none
 
+## DL-5741 · 26 Dec 2026
+
+Question: Does the bill photo check wait for a trial with a real phone, and who decides that a company uses it?
+Decision: No trial. Ibrahim wrote in the project chat on 26 Dec 2026 at 23:19 IST (message cmsg_018iPxArNKZrka8CPzWioQG113qu7wpCTK6kmKDH1q8jdN): "not trial. dont be overmart. merge if tests are over". Each company decides for itself: a switch in Settings > Orders, for the Super Admin only, off at the start, with a line saying that it can misread a photo and that the typed amount always counts. While it is off, no reader file is loaded and nothing is compared. While it is on, the answer stands beside each photo as "matches", "differs, please look" or "could not read it", for those who may see the bill's money. It is a warning only: it never stops an order and never changes an amount. The answer compares what was read with the bill as it stands now; "Bills to check" keeps the answer from when the photo was added, until the office has looked. Still not proven: real paper, a real phone and handwriting.
+Decided by: Ibrahim (no trial); Builder (the wording and the place of the switch)
+Tier: C (money, shown only) · Card: TC-P22M3-05, whose "until the trial on a phone" his words above replace · Affects: Settings > Orders, photos of the bill · Supersedes: DL-5735, and the last sentence of DL-5740
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?

@@ -125,6 +125,26 @@ export async function sendBillPhotoCheck(input: unknown): Promise<MoneyResult<un
   });
 }
 
+/**
+ * The company's switch for the photo check (DL-5741): only the Super Admin, who saves it as
+ * themselves. The database's row rules decide again and its activity log records the change.
+ */
+export async function saveBillPhotoCheck(isOn: unknown): Promise<MoneyResult<{ isOn: boolean }>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
+  if (typeof isOn !== "boolean") return invalid();
+  const { data, error } = await c.db
+    .from("tenant_settings")
+    .update({ is_bill_photo_check_on: isOn })
+    .eq("tenant_id", c.me.tenantId)
+    .select("is_bill_photo_check_on");
+  if (error) return { ok: false, errors: errorKeysFrom(error) };
+  // The row rules hide a refused row instead of raising: no row means not allowed.
+  if (!data?.length) return { ok: false, errors: ["not_allowed"] };
+  return { ok: true, data: { isOn } };
+}
+
 /** Someone in the office has looked at a photo that differs from the bill. */
 export async function markBillPhotoSeen(attachmentId: unknown): Promise<MoneyResult<unknown>> {
   const c = await ctx();
