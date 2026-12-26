@@ -6273,6 +6273,55 @@ Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SE
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3350 · 12 Dec 2026
+
+Question: Standard 6.1 §3.6: the location ID is 1 to 15 characters of A-Z, 0-9, hyphen and dot, editable, with no format choice. HomeDesk had three formats (2-6 digits, 2-8 letters, 2-10 letters and digits).
+Decision: one shape for every company (1 to 15 of A-Z 0-9 - . with at least one letter or digit), in the database (app.branch_code_fits, branches_code_shape) and the form. Every stored ID already fits, so nothing is renumbered. New IDs still fill themselves in the company's chosen pattern (numbers by default). The "Change format" control is taken off the screen in the follow-up after the Terminology PR lands (both touch the same panel); the database step stays for now and is harmless.
+Decided by: the standard
+Tier: C (TC-P9M613-04) · Affects: location IDs · Supersedes: DL-2764 (formats)
+
+## DL-3351 · 12 Dec 2026
+
+Question: §3.3 location contact email is required. Locations saved before 11 Dec 2026 could have none.
+Decision: those get the company's support email, else the Super Admin's email; only empty emails are filled. The save already requires one and the database refuses removing one. A location with neither source stays empty and is asked for on its next save.
+Decided by: the standard
+Tier: C (TC-P9M613-04) · Affects: old locations · Supersedes: none
+
+## DL-3352 · 12 Dec 2026
+
+Question: §3.2 / §3.3 / §3.4 other location gaps.
+Decision: (a) HomeDesk's own console (no company word) now says Location(s) instead of Branch(es). "Branch manager" stays: it is the built-in role's name, renamed with the roles work if ever. (b) City is already required on every location save since step 6; locations saved before then keep their one-line address until their next edit (it cannot be split safely by a machine). (c) A per-location currency override is NOT built: amounts are stored without a currency and added up across locations, so showing one location's amounts in another currency would make totals wrong. Recorded as an exception to §3.4 pending Ibrahim.
+Decided by: the standard; (c) assumption, to confirm with Ibrahim
+Tier: C (TC-P9M613-04) · Affects: console words · Supersedes: none
+
+## DL-3300 · 12 Dec 2026
+
+Question: Standard 6.1 §8 asks for Settings under three headings (Master Settings, Rule Settings, Audit Trail). How does HomeDesk get there without losing any setting?
+Decision: Ibrahim's answer 9 (12 Dec): same structure and UI as QuDesk, but every HomeDesk setting kept and only moved. One list (src/core/nav/settings-screens.ts) places all 39 existing settings screens plus the Audit Trail into the three headings and their groups, in the §8.3 order, with fixed English names (§8.2: Organisation Profile, Location Master, User Master, Role Master, Template Master; the rest plain Title Case). Every screen keeps its own address, module switch and current permission (§8.9: rename and move only). A screen missing from the list still shows under Rule Settings > General, and a unit test fails if any settings screen is not placed.
+Decided by: Ibrahim (answer 9) and Builder (grouping)
+Tier: B · Affects: Settings menu · Supersedes: the Settings page layout of DL-2240
+
+## DL-3301 · 12 Dec 2026
+
+Question: How does the Settings menu look and behave?
+Decision: QuDesk's frame in HomeDesk's own look: from 1100 px wide, a white panel on the left with a search box, the three headings and groups with an icon that open and close (§8.4), screens along a tree line, the open one marked; below 1100 px one grouped picker above the screen so the screen keeps the full width. /settings opens the first screen the person may view, or the home page when they may view none. Screens at older addresses (/staff, /branches, /activity, /earnings/rules, /money/pay-later/settings, /customers/flags) sit in the same frame through their own layout files. Personal preferences stay on My profile (§8.1); the Owner's "finish setup" reminder shows above the screen until the wizard is done.
+Decided by: Builder (Ibrahim asked for QuDesk's structure and UI)
+Tier: B · Affects: Settings menu · Supersedes: DL-2240, DL-2241
+
+## DL-3302 · 12 Dec 2026
+
+Question: What permission keys do Settings screens get (§8.5)?
+Decision: Each screen has its own prefix in the same list: `<prefix>.view`, plus `.manage` and `.delete` on list screens, `.manage` on Organisation Profile, Terminology and every Rule Settings screen, view only on Subscription and Audit Trail; extra keys sit with their screen (settings.location_regional.manage, audit.export). Until the roles grid (§6.3, thread B) stores these keys, the existing permission still decides who opens a screen; holding a screen's new `.view` key also shows it in the menu. The redirect of a refused Settings link to the first screen the person can view (§8.4) needs the sign-in gate and comes with the roles work.
+Decided by: Builder
+Tier: B (display only; no permission is granted or removed) · Affects: Settings menu · Supersedes: none
+
+## DL-3303 · 12 Dec 2026
+
+Question: Where do the activity log and the company data download go?
+Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
+
 ## DL-3650 · 12 Dec 2026
 
 Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?

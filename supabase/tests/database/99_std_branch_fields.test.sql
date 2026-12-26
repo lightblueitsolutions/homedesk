@@ -10,7 +10,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(63);
+select plan(66);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 
@@ -83,17 +83,18 @@ select is(pg_temp.try($$ update public.branches set branch_code = (select branch
   'two branches of one company cannot share an ID');
 
 -- ---------------------------------------------------------------- ID rules (9)
-select ok(app.branch_code_fits('numeric', '01') and app.branch_code_fits('numeric', '000123')
-          and not app.branch_code_fits('numeric', '1') and not app.branch_code_fits('numeric', '1234567')
-          and not app.branch_code_fits('numeric', 'A1'), 'numeric: 2 to 6 digits');
-select ok(app.branch_code_fits('alphabetic', 'MLP') and not app.branch_code_fits('alphabetic', 'MLP1')
-          and not app.branch_code_fits('alphabetic', 'ABCDEFGHI'), 'alphabetic: 2 to 8 letters');
-select ok(app.branch_code_fits('alphanumeric', 'MLP01') and not app.branch_code_fits('alphanumeric', 'MLP-1')
-          and not app.branch_code_fits('alphanumeric', 'ABCDEFGHIJK'), 'alphanumeric: 2 to 10 letters and digits');
+-- Standard 6.1 §3.6 (DL-3350): one shape whatever the format: 1 to 15 of A-Z 0-9 - . with a letter or digit.
+select ok(app.branch_code_fits('numeric', '1') and app.branch_code_fits('numeric', 'KOCHI-01.A')
+          and app.branch_code_fits('alphabetic', '000123') and app.branch_code_fits('alphanumeric', 'ABCDEFGHIJKLMNO'),
+          'IDs of 1 to 15 letters, digits, hyphens and dots fit in any format');
+select ok(not app.branch_code_fits('numeric', 'ABCDEFGHIJKLMNOP') and not app.branch_code_fits('numeric', 'mlp')
+          and not app.branch_code_fits('numeric', 'A B'), 'longer than 15, small letters or spaces do not');
+select ok(not app.branch_code_fits('numeric', '-') and not app.branch_code_fits('numeric', '.-.')
+          and not app.branch_code_fits('numeric', ''), 'an ID needs a letter or digit');
 select is(app.next_branch_code(:tenant_b, 'alphabetic', 'Malappuram Road'), 'MAL', 'letters come from the name');
 select is(app.next_branch_code(:tenant_b, 'alphanumeric', 'Malappuram Road'), 'MAL01', 'letters and a counter');
-select is(pg_temp.try($$ update public.branches set branch_code = 'AB' where id = 'e2b00000-0000-4000-8000-000000000001' $$),
-  'code_format', 'an ID outside the company''s format is refused, even written directly');
+select is(pg_temp.try($$ update public.branches set branch_code = 'A B' where id = 'e2b00000-0000-4000-8000-000000000001' $$),
+  'code_format', 'an ID of the wrong shape is refused, even written directly');
 update public.branches set branch_code = '042' where id = :b_branch;
 select is(pg_temp.try($$ update public.branches set branch_code = null where id = 'e2b00000-0000-4000-8000-000000000001' $$),
   '23514', 'an ID cannot be removed');
@@ -124,8 +125,14 @@ select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args
 select is((select branch_code || ' ' || contact_email || ' ' || head_staff_id::text from public.branches
            where id = :a_branch_parent), '007 central@a.test ' || :a_manager,
   'stored trimmed, with the email and head');
-select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args('{"branch_code": "C07"}')),
-  'code_invalid', 'the screen checks the company''s format too (numeric here)');
+select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args('{"branch_code": "C 07"}')),
+  'code_invalid', 'the save checks the ID''s shape too');
+select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args('{"branch_code": "kochi-01.a"}')),
+  'ok', 'a 1 to 15 character ID with hyphen and dot is kept, in capitals (standard 6.1 §3.6)');
+select is((select branch_code from public.branches where id = :a_branch_parent), 'KOCHI-01.A',
+  'stored in capitals');
+select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args('{"branch_code": "007"}')),
+  'ok', 'and can be changed back');
 select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
   jsonb_build_object('branch_code', (select branch_code from public.branches where id = :a_branch_child)))),
   'code_taken', 'an ID another branch has is refused');
