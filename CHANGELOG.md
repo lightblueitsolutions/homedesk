@@ -1,5 +1,9 @@
 # Change log
 
+## Open map for a typed address (26 Dec 2026)
+
+- The order page opens the map for every address, also a typed one (DL-5938).
+
 ## A first entry with a wrong workspace is refused (26 Dec 2026)
 
 - A first entry sent with a workspace that is not the company's is refused, and nothing is made (DL-5937).

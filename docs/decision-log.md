@@ -8403,6 +8403,13 @@ Decision: It is refused before anything is made, with the answer an own workspac
 Decided by: Builder
 Tier: C (TC-P22M4-22) · Affects: first entry, and every page that makes one · Supersedes: none
 
+## DL-5938 · 26 Dec 2026
+
+Question: The order page had "Open map" only when a map link was pasted at first entry. What does it do for a typed address?
+Decision: With the address stands one "Open map", for every order with an address. In this order: the link given at first entry, the exact place of the address, its own map link, its words with the PIN code. The middle of a PIN code area is not taken for the address: the words find it better. It opens Google Maps by an ordinary web address, as the field page does, with no key and no cost. It shows only where the address itself shows. The location panel further down keeps its own link to the point it names, also when that is only the middle of the area.
+Decided by: Builder
+Tier: B, and C for the one fact the page is told (TC-P22M4-23) · Affects: order page · Supersedes: none
+
 ## DL-5505 · 26 Dec 2026
 
 Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?
