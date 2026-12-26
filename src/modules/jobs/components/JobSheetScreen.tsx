@@ -37,6 +37,12 @@ import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomF
 import { OrderTimers, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
 import {
+  EditRequestDialog,
+  type RequestParts,
+  type RequestPatch,
+  type SavedAddress,
+} from "./EditRequest";
+import {
   ORDER_PHOTO_MAX,
   savePhotoDetail,
   uploadForm,
@@ -146,6 +152,7 @@ export function JobSheetScreen({
   collect,
   codeCancel,
   countryCode = "",
+  request,
 }: {
   sheet: Sheet;
   serverTime: string;
@@ -168,12 +175,21 @@ export function JobSheetScreen({
    * code can be sent now. A manager who approves cancellations keeps the plain cancel.
    */
   codeCancel?: WithKey<CodeCancelActions | null>;
+  /** "Edit request" (DL-5419): the company's day and the customer's saved addresses. */
+  request?: {
+    today: string;
+    hasSlot?: boolean;
+    addresses: SavedAddress[];
+    save: WithKey<(input: { jobId: string; seen: RequestParts } & RequestPatch) => Promise<Done>>;
+  };
 }) {
   const formats = useFormats();
   const { job } = sheet;
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<null | "cancel" | "hold" | "reject" | "decideCancel">(null);
+  const [dialog, setDialog] = useState<
+    null | "cancel" | "hold" | "reject" | "decideCancel" | "request"
+  >(null);
   const [collecting, setCollecting] = useState(false);
   // The empty details that stopped the last step: named in the message and marked on their boxes.
   const { needed, need } = useNeededFields();
@@ -215,6 +231,8 @@ export function JobSheetScreen({
       // In a dialog the refusal stays beside its button; on the page it floats over it, so the
       // stages never jump down (section 25.2).
       if (dialog) setErrors(r.errors);
+      // Somebody else was first: behind the window the page already shows what they changed.
+      if (r.errors.includes("request_changed")) void refreshAndWait();
       else if (missing.length && r.errors.includes("fields_missing")) askFor(missing);
       else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
       return false;
@@ -572,6 +590,21 @@ export function JobSheetScreen({
                   : t("jobs.sheet.noTeam")}
               </dd>
             </dl>
+            {sheet.can_edit && request ? (
+              <div className="jobs-actions">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setErrors([]);
+                    setDialog("request");
+                  }}
+                >
+                  {t("jobs.sheet.editRequest")}
+                </Button>
+              </div>
+            ) : null}
             {sheet.trip_jobs.length ? (
               <p>
                 {t("jobs.sheet.sameTrip")}{" "}
@@ -726,6 +759,27 @@ export function JobSheetScreen({
               run(() =>
                 keyed(actions.decideVerification)({ jobId: job.id, approve: false, note, outcome }),
               )
+            }
+          />
+        ) : null}
+        {dialog === "request" && request ? (
+          <EditRequestDialog
+            request={{
+              needs: job.needs_text,
+              on: job.requested_on,
+              window: job.requested_window,
+              addressId: sheet.address?.id ?? null,
+              landmark: sheet.address?.landmark ?? null,
+            }}
+            isAddressHidden={Boolean(job.address_id) && !sheet.address}
+            addresses={request.addresses}
+            today={request.today}
+            isDone={Boolean(job.completed_at)}
+            hasSlot={request.hasSlot}
+            errors={errors}
+            onClose={() => setDialog(null)}
+            onSave={(patch, seen) =>
+              run(() => keyed(request.save)({ jobId: job.id, seen, ...patch }))
             }
           />
         ) : null}

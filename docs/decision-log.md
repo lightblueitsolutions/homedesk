@@ -7344,6 +7344,76 @@ Decision: These screens print through the shared company formats (DL-5380). A le
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none
 
+## DL-5411 · 26 Dec 2026
+
+Question: Day-end close listed only the orders whose work had started. An order sent out and not started yet was missing. What should the list name?
+Decision: Every unfinished order of the branch that is out with staff, dispatched or in progress, with its number and the person who has it. The list informs and does not stop the close. A day that was closed earlier shows the list as it was saved then.
+Decided by: Builder
+Tier: C (money) · Card: TC-P21M2-01 · Affects: app.money_day_checklist, Day-end close · Supersedes: none
+
+## DL-5412 · 26 Dec 2026
+
+Question: On a phone, the overdue sentence on the cash screen was wider than the screen. What gives way?
+Decision: The sentence wraps. The cash screen on the phone does not scroll sideways at 320 px and wider.
+Decided by: Builder
+Tier: C (money screen) · Card: TC-P21M2-02 · Affects: src/modules/money/components/money.css · Supersedes: none
+
+## DL-5413 · 26 Dec 2026
+
+Question: An outside driver with no branch switched on is offered at dispatch for every branch, but did not appear on Receive cash. Whose cash can a branch receive?
+Decision: The drivers of the branch, and any driver who has ever taken money on the branch's orders, with what they still hold. This is the rule the page of one driver already had. The list "Allow above the cash limit" on the order page offers the drivers that dispatch offers: those switched on for the branch, those with no branch of their own, and the driver the order already has. Who may open the list and who may receive cash do not change.
+Decided by: Builder
+Tier: C (money) · Card: TC-P21M2-03 · Affects: public.money_receive_list, public.money_job_panel · Supersedes: none
+
+## DL-5414 · 26 Dec 2026
+
+Question: The database lets an advance be given back after an order is cancelled, but the order page hid every money button then. What does it offer?
+Decision: Refund only, to a person who may record money, and only while the customer has paid more than the order owes. No other payment can be added to a cancelled order. Corrections by people with that right stay as they were.
+Decided by: Builder
+Tier: C (money screen) · Card: TC-P21M2-02 · Affects: PaymentPanel · Supersedes: none
+
+## DL-5415 · 26 Dec 2026
+
+Question: The customer's tracking page printed "Last updated" in the time zone of the phone that opened it. Whose clock is right?
+Decision: The branch's, with its own time zone and clock form when it has them, else the company's. The page is given those two values only while it shows an order that is waiting or on its way.
+Decided by: Builder
+Tier: C (public page) · Card: TC-P21M2-04 · Affects: public.tracking_page, TrackingView · Supersedes: none
+
+## DL-5416 · 26 Dec 2026
+
+Question: A company that had used up its plan's branches read a general refusal. What should it read?
+Decision: That the plan's limit of active branches is reached, with the number, and to contact HomeDesk to add more. The limit itself does not change.
+Decided by: Builder
+Tier: C (access screen) · Card: TC-P21M2-07 · Affects: company settings, branches · Supersedes: none
+
+## DL-5417 · 26 Dec 2026
+
+Question: A customer made by a new order, a booking or the file import had no branch, so the list filtered by branch left them out. Which branch do they get?
+Decision: The branch of the order that made them. The import asks for the branch when the person can see more than one, and checks it on the server. Only new customers get it; the customers already saved are not changed.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-05 · Affects: public.jobs trigger jobs_new_customer_branch, public.import_customers, customer import · Supersedes: none
+
+## DL-5418 · 26 Dec 2026
+
+Question: Where does the maker's name stand on the sign-in pages?
+Decision: One quiet line at the foot of every sign-in page: "Built by LIGHT BLUE IT SOLUTIONS", in full capitals as it is written everywhere.
+Decided by: Builder
+Tier: C (sign-in page, text only) · Card: TC-P21M2-07 · Affects: AuthFrame · Supersedes: none
+
+## DL-5419 · 26 Dec 2026
+
+Question: Phase 1 section 7.3 lets staff complete a Quick Entry later, but the order page had no way to change the need, the day, the time window or the address. And when a mobile number added later belonged to a customer who was already there, the address typed on the order was dropped. How are both put right?
+Decision: The order page has an "Edit request" button for everyone who may already edit the order. Only the parts that were changed are sent, so an order whose day has passed can still be corrected. A new day is today or up to 14 days ahead. A completed order keeps its day; one that is completed while the window is open refuses the new day. The address is one of the customer's saved ones or a new one, which is saved with the customer. A booked slot carries the day and the time, so while time slots are switched on those two change on the Appointment card. An order that moves to another address takes that address's own map link or none (DL-321 fixed the link for good; that still holds while the address stays), and a location link already sent for the old address stops. The first address of an order is not a move: a map link the order came with, or word that the customer sends the location, stays, unless a new address is typed with its own link. A newly typed address gets the link too; a saved one that was only picked keeps what it has. The same address typed again is not a move either: its point, its link and an open location link stay, and a landmark or name it did not have is added where it is saved, so every order to that address shows it. Another landmark can be another door: that is a new address. For any other address the window says that the link and exact point of the old one do not go along. The window sends what it showed when it was opened: a part that somebody else changed since is refused, and the page then shows the newer one. An address that a person may not see is not offered to them for change. When the number turns out to be a known customer's, the address goes along with an open location link: the same address already saved with that customer is used when nothing typed is lost, else it is copied to them with its map point, or with the exact point already known for the same words, never the point of another landmark. A deleted address does not go along, and its map link leaves the order with it, so the next address never gets it. A very old one without any postal code does not go along either; there the order keeps its link. The order page then says the order has no address, and an open location link stops. Lists of saved addresses show the landmark and the name too, so two doors at one address can be told apart. The same address typed with Work for Home keeps its name; another name in own words is another address. The driver's map button takes the customer's link before the middle of a pin code area, which is no exact place. Only the opened order of a trip gets the new address. One link sent for a trip stops for the whole trip when its first order moves to another address; staff send a new one. The customer's answer to a location link is saved also when staff save the same order or its point, or send a new link, at that moment. Once the new link is out, the old one is stopped. The served pin codes are not asked about again here; New entry does that.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-06 · Affects: public.update_job_request, public.set_job_mobile, app.jobs_address_moved, app.jobs_move_customer, app.jobs_lock_with_links, app.tg_jobs_location_locked, public.field_job, app.locate_apply, app.locate_set_point, app.locate_new_link, order page, driver's order page · Supersedes: DL-321 (only for an order that moves to another address)
+
+## DL-5421 · 26 Dec 2026
+
+Question: A trip can hold orders of different workspaces. Dispatching one order gives its people and vehicle to the others (Phase 1 section 8.1), but a team or a lead worker was refused as soon as one other order's workspace takes none. Whose rules count?
+Decision: Those of the order that is dispatched. Another order whose workspace takes no team goes with the assigned person alone. When the dispatched order takes no team, none could be chosen, so another order keeps those of its team who are still active staff of its branch; when only an external driver goes, with nobody assigned, it keeps nobody, as before. Another order keeps its own lead worker while that person is still on it and no other one was chosen for it. Where both take a team, what was chosen counts for both, no team too. A workspace that uses a lead worker can also be dispatched without choosing one; that ended in an error. As before, the other orders keep their own stage.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-10 · Affects: public.set_job_dispatch · Supersedes: none
+
 ## DL-3400 · 12 Dec 2026
 
 Question: The top-bar clock always showed India time (Asia/Kolkata) whatever the company's time zone (standard 6.1 audit, section 9.4 bug). How is it fixed?

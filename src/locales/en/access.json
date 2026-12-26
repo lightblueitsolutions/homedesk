@@ -18,6 +18,7 @@
       "missing": "Enter your username, email or mobile number and your password.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
     },
+    "credit": "Built by LIGHT BLUE IT SOLUTIONS",
     "eyebrow": "Secure sign-in",
     "welcome": "Welcome to {product}",
     "tagline": "Every visit, on track.",
@@ -326,6 +327,8 @@
       "in_charge_invalid": "Choose an in-charge from this company's staff.",
       "branch_has_children": "Switch off its child {locs} first.",
       "last_branch": "A company needs at least one active {loc}.",
+      "branch_limit": "You have reached your plan's limit of active {locs}. Contact HomeDesk to add more.",
+      "branch_limitCount": "You have reached your plan's limit of active {locs} ({count}). Contact HomeDesk to add more.",
       "display_name_invalid": "Give the company display name.",
       "label_invalid": "Give the customer word, one and many, up to 40 characters.",
       "desk_label_invalid": "Give the front-desk label, up to 40 characters.",

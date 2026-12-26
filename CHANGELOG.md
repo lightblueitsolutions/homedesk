@@ -1,5 +1,16 @@
 # Change log
 
+## Money, tracking, customers and the order's request (26 Dec 2026)
+
+- Day-end close names every order still out with staff, sent out or started, with the person who has it (DL-5411).
+- Receive cash lists every outside driver who holds money from the branch's orders (DL-5413). The cash screen fits a phone (DL-5412).
+- The advance of a cancelled order can be refunded from the order page (DL-5414).
+- The customer's tracking page prints the time on the branch's clock (DL-5415).
+- New customers from an order, a booking or the file import belong to a branch, so the branch filter finds them (DL-5417).
+- "Edit request" on the order page changes the need, the day, the time window and the address. An address typed on an order stays when its mobile number is added later (DL-5419).
+- One order of a trip can go out with a team or a lead worker, also when another order of the trip takes none (DL-5421).
+- A company at its plan's branch limit reads the limit (DL-5416). The sign-in pages carry one line with the maker's name (DL-5418).
+
 ## The date beside the clock is the company's choice (26 Dec 2026)
 
 - Settings, Organisation Profile has a switch "Show the date beside the clock", for the Super Admin. Companies that exist today keep the date; new companies start without it (DL-3401).

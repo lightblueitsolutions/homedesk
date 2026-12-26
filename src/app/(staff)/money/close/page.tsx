@@ -34,7 +34,6 @@ export default async function DayClosePage() {
       initialBranchId={first?.id ?? ""}
       initial={preview}
       currency={settings.currency}
-      timeZone={settings.timeZone}
       actions={{ load: loadDayClose, close: closeDay }}
     />
   );
