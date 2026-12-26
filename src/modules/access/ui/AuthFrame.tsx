@@ -29,6 +29,7 @@ export function AuthFrame({
           {subtitle ? <p className="auth-sub">{subtitle}</p> : null}
           <div className="auth-card">{children}</div>
           <LegalLinks />
+          <p className="auth-credit">{t("access.signIn.credit")}</p>
         </div>
       </section>
       <aside className="auth-panel" aria-label={t("shell.product.name")}>

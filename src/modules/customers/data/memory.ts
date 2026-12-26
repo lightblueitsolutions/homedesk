@@ -649,7 +649,7 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
         });
       return this.fileRemovals(cid);
     },
-    async importRows(rows, dryRun) {
+    async importRows(rows, dryRun, branchId) {
       if (rows.length > 5000) throw err("A file can have at most 5,000 rows.", "22023");
       let created = 0;
       let updated = 0;
@@ -704,6 +704,7 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
               mobile: m,
               name: r.name,
               source: "import",
+              preferred_branch_id: branchId,
               alternate_phone: r.alternate_phone,
             })
           ).id;

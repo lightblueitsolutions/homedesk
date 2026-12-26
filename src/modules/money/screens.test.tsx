@@ -198,6 +198,34 @@ describe("payment panel on the job sheet", () => {
     expect(screen.getByRole("button", { name: "Correct" })).toBeTruthy();
   });
 
+  it("gives a cancelled order's advance back, and offers nothing else on it (DL-5414)", () => {
+    const base = panel();
+    const cancelled = {
+      ...base,
+      is_trip: false,
+      job_status: "cancelled",
+      jobs: [{ ...base.jobs[0]!, is_cancelled: true }],
+      invoice_rows: [],
+    } as JobPanel;
+    const show = (paid: number) => (
+      <PaymentPanel
+        panel={{
+          ...cancelled,
+          totals: { invoice: 0, delivery_fee: 0, grand_total: 0, paid, balance_due: -paid },
+        }}
+        currency="INR"
+        actions={panelActions()}
+      />
+    );
+    const view = render(show(200));
+    expect(screen.getByText("Owed back to the customer")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Refund" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Take/ })).toBeNull();
+    // Given back in full: nothing left to refund.
+    view.rerender(show(0));
+    expect(screen.queryByRole("button", { name: "Refund" })).toBeNull();
+  });
+
   it("lets a branch manager allow a driver above the cash limit, with a reason", async () => {
     const overrideDriverLimit = vi.fn(async () => ok(null));
     render(
@@ -374,6 +402,10 @@ describe("day-end close", () => {
     closed: null,
     checklist: {
       in_progress: [{ id: id(1), job_number: "LS-000001" }],
+      out_with_staff: [
+        { id: id(1), job_number: "LS-000001", person_name: "Field One" },
+        { id: id(2), job_number: "PD-000007", person_name: "Field Two" },
+      ],
       number_pending: [],
       field_cash: [{ name: "Field Two", amount: 50 }],
       driver_cash: [],
@@ -393,12 +425,15 @@ describe("day-end close", () => {
         initialBranchId={id(90)}
         initial={preview}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={{ load: vi.fn(async () => preview), close }}
       />,
     );
-    expect(screen.getByText("Jobs still in progress: 1")).toBeTruthy();
+    // Sent out counts, not only started; each order is named with the person who has it (DL-5411).
+    expect(screen.getByText("Orders still out with staff: 2")).toBeTruthy();
     expect(screen.getByRole("link", { name: "LS-000001" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "PD-000007" }).parentElement!.textContent).toBe(
+      "PD-000007 Field Two",
+    );
     const counted = screen.getByLabelText(/Desk cash counted/);
     fireEvent.change(counted, { target: { value: "1000" } });
     expect(screen.queryByLabelText(/Reason for the difference/)).toBeNull();

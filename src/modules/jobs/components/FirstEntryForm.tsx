@@ -37,6 +37,7 @@ import {
   DEFER_REASONS,
   LOCATION_KINDS,
   ORDER_SOURCES,
+  addressChoice,
   type BranchOption,
   type DuplicateJob,
   type JobsErrorKey,
@@ -647,7 +648,7 @@ function EntryForm({
                 options={[
                   ...card.addresses.map((a) => ({
                     value: a.id,
-                    label: `${a.address_text}${a.pin_code ? ` · ${a.pin_code}` : ""}`,
+                    label: addressChoice(a),
                   })),
                   { value: "", label: t("jobs.entry.newAddress") },
                 ]}

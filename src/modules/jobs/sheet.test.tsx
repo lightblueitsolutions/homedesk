@@ -1,3 +1,4 @@
+import { setBrowserPhoneMask } from "@/core/phone/mask";
 import { FALLBACK_REGIONAL } from "@/core/regional/bound";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -116,6 +117,31 @@ const page = (s: Sheet, over: Partial<React.ComponentProps<typeof JobSheetScreen
 afterEach(() => {
   act(() => toast.clear());
   window.location.hash = "";
+});
+
+describe("calling the customer from the order (DL-5248)", () => {
+  afterEach(() => setBrowserPhoneMask(false));
+
+  it("shows the number and calls it", () => {
+    show(sheet());
+    const call = screen.getByRole("link", { name: "Call Asha on +91 98470 12345" });
+    expect(call.getAttribute("href")).toBe("tel:+919847012345");
+  });
+
+  it("still calls the full number when the company hides numbers on screen", () => {
+    setBrowserPhoneMask(true);
+    const { container } = show(sheet());
+    const call = screen.getByRole("link", { name: "Call Asha on •••• 2345" });
+    expect(call.getAttribute("href")).toBe("tel:+919847012345");
+    expect(container.textContent).not.toContain("98470");
+  });
+
+  it("offers no call for a customer without a number", () => {
+    const { container } = show(
+      sheet({ customer: { id: id(80), name: "Asha", mobile: null, status: "active" } }),
+    );
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
+  });
 });
 
 describe("one Dispatch action (it always needs a person)", () => {
@@ -491,5 +517,39 @@ describe("dates on the order page", () => {
     expect(screen.getByText("23.11.2026, 21:05")).toBeTruthy();
     expect(screen.getByText(/^24\.11\.2026/)).toBeTruthy();
     expect(screen.getByText("25.11.2026")).toBeTruthy();
+  });
+});
+
+describe("Edit request (DL-5419)", () => {
+  const request = () => ({
+    today: "2026-11-23",
+    addresses: [],
+    save: vi.fn(async () => ({ ok: true as const, data: undefined })),
+  });
+  it("saves the change with the order, and is not offered when the order can no longer be edited", async () => {
+    const r = request();
+    const view = show(sheet(), { request: r });
+    fireEvent.click(screen.getByRole("button", { name: "Edit request" }));
+    fireEvent.change(screen.getByLabelText(/^What is needed/), { target: { value: "Two boxes" } });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    });
+    expect(r.save).toHaveBeenCalledWith(
+      {
+        jobId: id(1),
+        needsText: "Two boxes",
+        seen: expect.objectContaining({ addressId: null, window: null }),
+      },
+      expect.any(String),
+    );
+    // The order has an address this person may not see: the window does not say that it has none.
+    const hidden = sheet();
+    view.rerender(
+      page({ ...hidden, address: null, job: { ...hidden.job, address_id: id(5) } }, { request: r }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit request" }));
+    expect(screen.queryByRole("combobox", { name: "Address" })).toBeNull();
+    view.rerender(page(sheet({ can_edit: false }), { request: r }));
+    expect(screen.queryByRole("button", { name: "Edit request" })).toBeNull();
   });
 });
