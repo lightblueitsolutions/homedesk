@@ -5,7 +5,14 @@ import { FieldCashScreen } from "./components/FieldCashScreen";
 import { ReceiveCashScreen } from "./components/ReceiveCashScreen";
 import { BalanceDueScreen } from "./components/BalanceDueScreen";
 import { DayCloseScreen } from "./components/DayCloseScreen";
-import type { BalanceDue, DayClosePreview, JobPanel, MoneyResult, MyCash } from "./model";
+import type {
+  BalanceDue,
+  BillToCheck,
+  DayClosePreview,
+  JobPanel,
+  MoneyResult,
+  MyCash,
+} from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -531,6 +538,68 @@ describe("desk: receive cash", () => {
     );
     expect(screen.getByLabelText("Handover code").textContent).toBe("482 913");
   });
+
+  it("stops asking about a code shortly after it ran out (DL-3623)", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-26T06:00:00Z") });
+    try {
+      const attempt = vi.fn(async () => null);
+      render(
+        <ReceiveCashScreen
+          branches={[
+            { id: id(90), name: "Main", can_receive: true, can_close: true, is_level2: false },
+          ]}
+          initialBranchId={id(90)}
+          initialList={{
+            staff: [
+              {
+                staff_id: id(40),
+                name: "Field Two",
+                cash_in_hand: 450,
+                overdue: 0,
+                oldest_collected_at: null,
+              },
+            ],
+            drivers: [],
+            server_time: new Date().toISOString(),
+          }}
+          currency="INR"
+          actions={{
+            list: vi.fn(async () => null),
+            detail: vi.fn(async () => ({ cash_in_hand: 450, overdue: 0, held: [] })),
+            start: vi.fn(async () =>
+              ok({
+                attempt_id: id(50),
+                code: "482913",
+                expires_at: "2026-12-26T06:01:00Z",
+                counted_amount: 450,
+                expected_amount: 450,
+                difference: 0,
+              }),
+            ),
+            attempt,
+            cancel: vi.fn(),
+            driver: vi.fn(),
+          }}
+        />,
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /Field Two/ }));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+      });
+      await act(async () => vi.advanceTimersByTimeAsync(60_000));
+      const whileShowing = attempt.mock.calls.length;
+      expect(whileShowing).toBeGreaterThan(20);
+      await act(async () => vi.advanceTimersByTimeAsync(15_000));
+      const after = attempt.mock.calls.length;
+      expect(after).toBeLessThanOrEqual(whileShowing + 7);
+      await act(async () => vi.advanceTimersByTimeAsync(120_000));
+      expect(attempt.mock.calls.length).toBe(after);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("day-end close", () => {
@@ -864,8 +933,15 @@ describe("Balance due (DL-5706)", () => {
       },
     ],
   };
-  const show = (over: Partial<BalanceDue> = {}, load = vi.fn()) =>
-    render(<BalanceDueScreen initial={{ ...data, ...over }} currency="INR" actions={{ load }} />);
+  const show = (over: Partial<BalanceDue> = {}, toCheck: BillToCheck[] = [], load = vi.fn()) =>
+    render(
+      <BalanceDueScreen
+        initial={{ ...data, ...over }}
+        initialToCheck={toCheck}
+        currency="INR"
+        actions={{ load, seen: vi.fn(async () => ok(null)) }}
+      />,
+    );
 
   it("lists who still owes, why, and what is owed back, each opening its order", () => {
     show();
@@ -876,11 +952,13 @@ describe("Balance due (DL-5706)", () => {
     expect(screen.queryByText(/not paid in money/i)).toBeNull();
     expect(screen.getAllByText("₹200.00").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "LS-000002" })).toBeTruthy();
+    expect(screen.queryByText(/bills to check/i)).toBeNull();
   });
   it("keeps the location that was open, and says so, when another could not be opened", async () => {
     const branches = [...data.branches, { id: id(81), name: "North" }];
     show(
       { branches },
+      [],
       vi.fn(async () => null),
     );
     await act(
@@ -899,5 +977,19 @@ describe("Balance due (DL-5706)", () => {
   it("says so when nobody owes anything", () => {
     show({ due: [], give_back: [] });
     expect(screen.getByText(/nobody owes/i)).toBeTruthy();
+  });
+  it("shows Bills to check only when a photo differs (DL-5734)", () => {
+    show({}, [
+      {
+        attachment_id: id(90),
+        job_id: id(1),
+        job_number: "PD-000003",
+        bill_amount: 900,
+        read_amount: 850,
+        at: "2026-11-22T10:00:00Z",
+      },
+    ]);
+    expect(screen.getByRole("heading", { name: /bills to check/i })).toBeTruthy();
+    expect(screen.getByText(/photo shows ₹850\.00.*bill says ₹900\.00/i)).toBeTruthy();
   });
 });

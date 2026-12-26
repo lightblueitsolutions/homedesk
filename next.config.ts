@@ -7,6 +7,17 @@ import { reportEnvironment } from "./src/core/monitoring/sentry-options";
 // reports, which is how the "new update available" banner knows to appear.
 const buildId = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? "local";
 
+// Script files come only from HomeDesk itself (DL-5255). Next.js writes small scripts into the page, so
+// scripts in the page are allowed; WebAssembly is for the bill photo reader. Vercel's own comment
+// bar loads on test links only, and the development server needs eval.
+const scriptSources = [
+  "'self'",
+  "'unsafe-inline'",
+  "'wasm-unsafe-eval'",
+  ...(process.env.VERCEL_ENV === "preview" ? ["https://vercel.live"] : []),
+  ...(process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : []),
+].join(" ");
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -15,7 +26,7 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=()" },
   {
     key: "Content-Security-Policy",
-    value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+    value: `frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src ${scriptSources}; worker-src 'self' blob:`,
   },
 ];
 
@@ -35,6 +46,11 @@ const config: NextConfig = {
     return [
       { source: "/:path*", missing: onConsole, headers: securityHeaders },
       { source: "/:path*", has: onConsole, headers: CONSOLE_SERVER_HEADERS },
+      {
+        // The bill photo reader's files: the folder is named after their version, so they never change.
+        source: "/bill-reader/:path*",
+        headers: [{ key: "Cache-Control", value: "private, max-age=31536000, immutable" }],
+      },
     ];
   },
 };

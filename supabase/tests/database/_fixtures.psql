@@ -472,6 +472,15 @@ select distinct on (o.tenant_id) o.tenant_id, o.branch_id, o.job_id, coalesce(j.
        o.created_at::date, gen_random_uuid(), o.created_by
 from public.cash_limit_overrides o join public.jobs j on j.id = o.job_id
 where o.reason = 'Fixture: only driver free' order by o.tenant_id, o.created_at;
+-- One bill photo with its answer per tenant (DL-5734): one paisa more on the photo than on the bill.
+with photo as (
+  insert into public.attachments (tenant_id, customer_id, job_id, purpose, storage_path, file_name, mime_type, size_bytes, created_by)
+  select s.tenant_id, j.customer_id, j.id, 'invoice_photo',
+         s.tenant_id || '/customers/' || j.customer_id || '/jobs/' || j.id || '/' || gen_random_uuid() || '.jpg', 'bill.jpg', 'image/jpeg', 1000, s.created_by
+  from public.short_payments s join public.jobs j on j.id = s.job_id where s.reason = 'Fixture: paid less'
+  returning id, tenant_id, job_id, created_by)
+insert into public.bill_photo_checks (tenant_id, branch_id, job_id, attachment_id, answer, bill_amount, read_amount, created_by)
+select p.tenant_id, j.branch_id, p.job_id, p.id, 'differs', 0, 0.01, p.created_by from photo p join public.jobs j on j.id = p.job_id;
 -- Field module (step 7): one latest location point, one tracking link and one map-usage row per
 -- tenant, written as the database owner (users have no write rights on these tables), so the
 -- separation checks have rows to probe in both tenants. The link codes are test-only.
@@ -920,3 +929,15 @@ where l.created_at = '2000-01-01' and l.action = 'access.test_entry.created'
   and l.tenant_id in (:tenant_a, :tenant_b)
   and not exists (select 1 from public.activity_log_chain c where c.tenant_id = l.tenant_id);
 select app.activity_chain_check_tenant(t) from unnest(array[:tenant_a::uuid, :tenant_b::uuid]) t;
+
+-- Standard 6.1 section 11 (DL-3521..3527): one event switch, one company text and one waiting
+-- email in each tenant, so the separation checks have rows to probe.
+insert into public.notification_rules (tenant_id, event_key, channel, is_on) values
+  (:tenant_a, 'jobs.new_job', 'email', false), (:tenant_b, 'jobs.new_job', 'email', false);
+insert into public.notification_templates (tenant_id, event_key, channel, body) values
+  (:tenant_a, 'jobs.new_job', 'in_app', 'New order {job_number}'),
+  (:tenant_b, 'jobs.new_job', 'in_app', 'New order {job_number}');
+insert into public.notification_outbox (tenant_id, notification_id, recipient_staff_id, taken_at, done_at, outcome)
+select x.tenant_id, app.notify(x.tenant_id, x.staff_id, 'messaging.announcement', '{"title":"Fixture"}'), x.staff_id,
+       now(), now(), 'not_configured'
+from (values (:tenant_a::uuid, :a_owner::uuid), (:tenant_b::uuid, :b_owner::uuid)) as x (tenant_id, staff_id);

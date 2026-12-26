@@ -53,7 +53,18 @@ beforeEach(() => {
   };
   answers.lists = {
     plans: [{ key: "core", name: "Core" }],
-    countries: [{ code: "IN", phone_code: "+91", time_zone: "Asia/Kolkata", currency_code: "INR" }],
+    countries: [
+      ["IN", "+91", "INR", true, "^[1-9][0-9]{5}$"],
+      ["QA", "+974", "QAR", false, null],
+    ].map(([code, phone_code, currency_code, has_states, postal_pattern]) => ({
+      code,
+      phone_code,
+      currency_code,
+      has_states,
+      postal_pattern,
+      time_zone: "Asia/Kolkata",
+    })),
+    states: [{ code: "IN-KL", country: "IN", name: "Kerala" }],
     time_zones: ["Asia/Kolkata"],
   };
   answers.payments = { company: { name: "Test Co" }, payments: [] };
@@ -153,6 +164,43 @@ describe("what a page says", () => {
   it("shows a day it cannot count from instead of failing", async () => {
     answers.company = { company: { ...COMPANY, end_date: "infinity" }, plans: [] };
     expect((await open(`company/${ORG}`)).top!.text).toContain("infinity");
+  });
+
+  it("asks for the first location with a new company, by the address rules of its country", async () => {
+    const f = formOf(await open("new-company"), "onboard");
+    expect(box(f, "location_state").options).toContainEqual(["IN-KL", "Kerala, India"]);
+    expect(f.fields.filter((x) => x.name.startsWith("location_") && !x.optional)).toHaveLength(2);
+    const typed = {
+      country: "IN",
+      location_address_line1: "12 MG Road",
+      location_address_line2: "",
+      location_address_line3: "",
+      location_city: "Kochi",
+      location_state: "IN-KL",
+      location_postal_code: "682 016",
+    };
+    expect(f.values!(typed)).toMatchObject({
+      location_city: "Kochi",
+      location_state: "IN-KL",
+      location_postal_code: "682016",
+    });
+    const wrong = (o: object) => f.values!({ ...typed, ...o });
+    expect(wrong({ location_state: "" })).toEqual({ problem: "address_state_invalid" });
+    expect(wrong({ location_postal_code: "12" })).toEqual({ problem: "address_postal_invalid" });
+    // A state of another country does not count; a country without a list needs none.
+    expect(wrong({ country: "QA", location_postal_code: "" })).toMatchObject({
+      location_state: "",
+      phone_country_code: "+974",
+    });
+    for (const key of [
+      "address_state_invalid",
+      "address_postal_invalid",
+      "location_address",
+      "location_phone",
+      "location_email",
+      "location_name",
+    ])
+      expect(errorText(key)).not.toBe(errorText("invalid"));
   });
 
   it("tells the new Super Admin their User ID, in the message and on the page", async () => {

@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/core/auth/access", () => ({ requireStaff: async () => me, can: () => true }));
 vi.mock("@/core/auth/supabase", () => ({ userClient: async () => ({}) }));
+vi.mock("@/core/branch/active", () => ({ pageBranch: async (b?: string) => b ?? null }));
 vi.mock("@/core/auth/company-plan", () => ({
   moduleOn: async (m: string) => !off.includes(m),
 }));
@@ -36,7 +37,7 @@ const open = async (query: { b?: string; module?: string }) =>
   render(await HomePage({ searchParams: Promise.resolve(query) }));
 
 beforeEach(() => {
-  me = { tenantId: "t", isOwner: false };
+  me = { tenantId: "t", isOwner: false, branchIds: [] };
   off = [];
   tiles = true;
 });

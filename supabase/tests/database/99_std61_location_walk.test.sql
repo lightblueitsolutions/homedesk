@@ -25,6 +25,8 @@ insert into public.staff_branches (tenant_id, staff_id, branch_id) values
 insert into auth.users (id, email) values (:u_two, 'walktwo@test.invalid'), (:u_one, 'walkone@test.invalid');
 update public.staff_profiles set user_id = id where id in (:u_two, :u_one);
 update public.tenant_settings set rating_visibility = 'by_role' where tenant_id = :tenant_a;
+-- The bill photo check is off for every company; on here, so its list has something to show (DL-5735).
+update public.tenant_settings set is_bill_photo_check_on = true where tenant_id = :tenant_a;
 update public.loyalty_settings set is_loyalty_on = true, is_referrals_on = true where tenant_id = :tenant_a;
 
 -- An open order of the clinic, and one completed today, with amounts nothing else has: 48613.17 billed and paid, a 913.40 tip. And words
@@ -173,7 +175,7 @@ select is((select string_agg(x.who || ': ' || x.list, '; ' order by x.who) from 
           || 'job_assignments job_custom_values job_stage_history jobs location_changes message_log next_step_answers '
           || 'offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin '
           || 'trips urgent_surcharges; leads: lead_calls leads; loyalty: compensations urgent_surcharges; messages: '
-          || 'ratings; money: cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows '
+          || 'ratings; money: bill_photo_checks cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows '
           || 'job_payment_choices payments short_payments',
           'each area takes exactly its own tables away');
 
@@ -185,7 +187,7 @@ insert into homes values
            || 'message_log next_step_answers offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin sms_log trips'),
   ('leads', 'leads lead_calls'),
   ('field', 'location_points vehicle_branches external_driver_branches'),
-  ('money', 'cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows job_payment_choices payments short_payments wallet_entries'),
+  ('money', 'bill_photo_checks cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows job_payment_choices payments short_payments wallet_entries'),
   ('loyalty', 'compensations customer_memberships membership_entries point_entries promoter_pay_lines referrals urgent_surcharges voucher_uses'),
   ('earnings', 'driver_payouts incentive_disputes incentive_lines recurring_incentive_overrides'),
   ('messages', 'ratings'),
@@ -322,8 +324,8 @@ select is((select string_agg(f, ' ' order by f) from (
              select c.f from answers a join calls c on c.n = a.n where a.who = 'two' and a.a not like 'refused:%'
              group by c.f having bool_and(btrim(a.a) in ('', '[]', '{}', 'null', 'false', '0'))) x),
           'access_role_two_factor access_sessions ai_activity appointment_free_slots appointment_places appointments_calendar '
-          || 'customer_list_extras dashboard_access money_attempt my_ai_menu my_landing_path my_password_recovery offers_free_delivery_for '
-          || 'organisation_ids owner_handover_mine pay_later_settings platform_tenant_list platform_tenant_modules platform_users_list '
+          || 'customer_list_extras dashboard_access money_attempt my_ai_menu my_landing_path my_password_recovery '
+          || 'my_suspended_company offers_free_delivery_for organisation_ids owner_handover_mine pay_later_settings platform_tenant_list platform_tenant_modules platform_users_list '
           || 'route_batch_candidates sign_in_rules staff_document_views', 'reads that give this person an empty answer, so the walk says nothing about them either');
 select is((select string_agg(m.src, ' ' order by m.src) from (select distinct area, src from marks) m
            where not exists (select 1 from shown s where s.who = 'two' and s.area = m.area and s.src = m.src)),
@@ -347,7 +349,7 @@ select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from
           'driver_pay_job (driver_payouts), driver_pay_payouts (driver_payouts)', 'Staff pay off: only what an outside driver is paid, for whoever sends orders out');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'jobs' and area = 'jobs'),
           'activity_log_page (jobs), activity_log_page (trips), customer_gifts (jobs), dashboard_day (jobs), driver_pay_payouts (jobs), earnings_lines (jobs), '
-          || 'money_day_close_preview (jobs), money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs), vouchers_for_job (jobs)',
+          || 'money_bills_to_check (jobs), money_day_close_preview (jobs), money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs), vouchers_for_job (jobs)',
           'Jobs off: only the order number beside a payment, points, a given voucher or pay, and on the day close (finished or not, DL-5721)');
 select is((select string_agg(who || ': ' || f || ' (' || src || ')', ', ' order by who, f, src) from shown
            where who = area and who in ('leads', 'field', 'messages', 'insights')),
@@ -577,7 +579,7 @@ select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by n.nspna
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('app', 'public') and p.provolatile = 'v' and p.prosrc ~ '(can_see_job|jobs_load|money_load_job|msg_load_job)\('
              and p.oid not in (select oid from job_doors) and n.nspname || '.' || p.proname not in (select f from saves)),
-          'app.complaints_create_redo app.field_extras_checklist_photo_add app.field_extras_checklist_photo_remove '
+          'app.bill_photo_looked_at app.complaints_create_redo app.field_extras_checklist_photo_add app.field_extras_checklist_photo_remove '
           || 'app.field_extras_log_outside app.jobs_create_entry app.locate_attach app.locate_new_link app.locate_revoke '
           || 'app.locate_set_point app.offline_apply app.remove_order_upload app.smsopt_cancel_with_code '
           || 'app.smsopt_rating_sms app.smsopt_tracking_sms', 'actions that load an order in another way, each looked at by hand');

@@ -14,6 +14,7 @@ export const ADMIN_ERRORS = [
   "username_invalid",
   "username_taken",
   "mobile_invalid",
+  "mobile_not_usable",
   "email_invalid",
   "email_required",
   "role_invalid",
@@ -278,24 +279,6 @@ export function branchCodeFits(format: BranchCodeFormat, code: string): boolean 
   if (format === "alphabetic") return /^[A-Z]{2,8}$/.test(c);
   return /^[A-Z0-9]{2,10}$/.test(c);
 }
-
-/** Ready-made words the Owner can pick (standard 3.2, 3.3); "custom" lets them type their own. */
-export const BRANCH_WORD_CHOICES = [
-  { singular: "Location", plural: "Locations" },
-  { singular: "Store", plural: "Stores" },
-  { singular: "Outlet", plural: "Outlets" },
-  { singular: "Branch", plural: "Branches" },
-  { singular: "Site", plural: "Sites" },
-  { singular: "Office", plural: "Offices" },
-  { singular: "Unit", plural: "Units" },
-] as const;
-export const HEAD_WORD_CHOICES = [
-  "Location head",
-  "Branch head",
-  "Branch manager",
-  "Store manager",
-  "Site lead",
-] as const;
 
 /**
  * True for the Owner role and any role copied from it (the database's app.auth_is_owner_role).

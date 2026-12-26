@@ -353,7 +353,10 @@
     "not_your_bill": "Someone else entered this bill. Ask the office to change it.",
     "below_paid": "The customer has already paid more than that. Ask the office.",
     "office_refunds": "Money given back to a customer is recorded by the office. Ask them.",
-    "pay_later_refund_first": "Part of this was put on Pay Later and never paid, so it is not given back as money. If the customer still owes it, correct the Pay Later payment."
+    "pay_later_refund_first": "Part of this was put on Pay Later and never paid, so it is not given back as money. If the customer still owes it, correct the Pay Later payment.",
+    "file_type_invalid": "This type of file is not accepted here. Use a photo or a PDF.",
+    "file_too_big": "A file can be up to 5 MB.",
+    "photo_limit": "This bill already has the most photos allowed. Remove one first."
   },
   "payLater": {
     "title": "Pay Later",
@@ -479,7 +482,7 @@
   },
   "charts": {
     "daysTitle": "Each day",
-    "daysSub": "Last {days} {days|day|days}",
+    "daysSub": "Last {days} {days|day|days}, tips included",
     "cash": "Cash",
     "nonCash": "Non-cash",
     "otherModes": "Other modes",
@@ -493,8 +496,26 @@
     "weekdays": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
     "months": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
     "empty": "No payments recorded in the last {days} {days|day|days}.",
-    "partial": "Very many payments: these pictures show the first 20,000 of them.",
-    "unavailable": "The pictures could not be loaded. The figures below are not affected."
+    "partial": "Very many payments: the figures and pictures above may be incomplete.",
+    "unavailable": "This month's figures and the pictures could not be loaded. The cash figures below are not affected.",
+    "monthsLong": "January,February,March,April,May,June,July,August,September,October,November,December"
+  },
+  "billPhotos": {
+    "title": "Photos of the bill",
+    "none": "No photo of the bill yet.",
+    "add": "Add a photo of the bill",
+    "uploading": "Sending",
+    "hint": "Up to {n} photos or PDF files, 5 MB each.",
+    "full": "The limit of {n} is reached. Remove one to add another.",
+    "view": "View",
+    "remove": "Remove",
+    "removeTitle": "Remove this photo",
+    "notFinished": "Not sent completely",
+    "reading": "Comparing the photo with the bill",
+    "matches": "The photo shows the same amount as the bill.",
+    "differs": "The photo shows {read}, the bill says {bill}. Look at both and correct the bill if needed.",
+    "unread": "The amount on the photo could not be read. Please compare it yourself.",
+    "numberSeen": "The bill number is on the photo."
   },
   "due": {
     "title": "Balance due",
@@ -506,7 +527,37 @@
     "none": "Nobody owes anything here.",
     "backTitle": "Money to give back",
     "backHint": "These orders were paid more than their bill, or cancelled after a payment. Open the order and record the refund once the money is returned.",
+    "checkTitle": "Bills to check",
+    "checkHint": "The photo of the bill reads as another amount than the bill typed. Open the order and compare the two.",
+    "checkLine": "The photo shows {read}, the bill says {bill}.",
+    "seen": "I have checked it",
     "failed": "This page could not be opened. Refresh it to try again.",
     "noBranch": "You do not work in any {loc} yet. Ask your manager to add you to one."
+  },
+  "tiles": {
+    "title": "This month in numbers",
+    "period": "{month} so far",
+    "periodBranches": "{month} so far · all {locs}",
+    "recorded": "Recorded",
+    "recordedUp": "+{percent}% on {month}",
+    "recordedDown": "−{percent}% on {month}",
+    "recordedSame": "Same as {month} by this day",
+    "recordedNoPrev": "Nothing recorded in {month} by this day",
+    "recordedTrend": "Recorded each day this month",
+    "delivery": "Pay on delivery",
+    "deliveryShare": "{percent}% of orders",
+    "noOrders": "Nothing taken on delivery yet",
+    "deliveryTrend": "Paid on delivery each day this month",
+    "payLater": "Pay Later open",
+    "payLaterWho": "{count} {who}",
+    "payLaterOff": "Pay Later is off",
+    "wholeCompany": "{note} · whole company",
+    "limitUsed": "{percent}% of their Pay Later limits in use",
+    "advance": "Advance taken",
+    "advanceOrders": "for {count} {count|order|orders}",
+    "advanceTrend": "Advances each day this month",
+    "partial": "Very many payments: may be incomplete",
+    "recordedPrevAmount": "{month} to this day: {amount}",
+    "tipsApart": "Tips, not counted here: {amount}"
   }
 }

@@ -1,7 +1,9 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getAccess, type StaffAccess } from "@/core/auth/access";
+import { can, getAccess, type StaffAccess } from "@/core/auth/access";
+import { TEXT_LIMITS, eventByKey, unknownPlaceholders } from "@/core/notifications/catalogue";
+import { forgetCompanyAlerts } from "./company-texts";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { t } from "@/core/i18n";
@@ -266,4 +268,90 @@ export async function saveNotificationChannels(
   // Checked here and again in the database (review S5).
   if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
   return call<{ is_push_on: boolean }>(c, "save_channels", { push: isPushOn }, requestKey);
+}
+
+/** Owner, or the manage-settings right: checked here and again in the database (review S5). */
+const mayManageNotifications = (me: StaffAccess) => me.isOwner || can(me, "access.manage_settings");
+
+/** Company email switch beside browser push (standard 6.1 §11.2): Owner only. */
+export async function saveEmailChannel(
+  isEmailOn: boolean,
+  requestKey: string,
+): Promise<MessagingResult<{ is_push_on: boolean; is_email_on: boolean }>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (typeof isEmailOn !== "boolean") return invalid();
+  if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
+  return call(c, "save_channels", { email: isEmailOn }, requestKey);
+}
+
+/** One event's browser push or email on or off (standard 6.1 §11.3). */
+export async function saveEventChannel(
+  input: { eventKey: string; channel: "push" | "email"; isOn: boolean },
+  requestKey: string,
+): Promise<MessagingResult<{ event_key: string; channel: string; is_on: boolean }>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const ev = eventByKey(input?.eventKey);
+  if (
+    !ev ||
+    ev.audience !== "staff" ||
+    (input.channel !== "push" && input.channel !== "email") ||
+    typeof input.isOn !== "boolean"
+  )
+    return invalid();
+  if (!mayManageNotifications(c.me)) return { ok: false, errors: ["not_allowed"] };
+  const r = await call<{ event_key: string; channel: string; is_on: boolean }>(
+    c,
+    "save_event_channel",
+    { event_key: ev.key, channel: input.channel, is_on: input.isOn },
+    requestKey,
+  );
+  if (r.ok) forgetCompanyAlerts(c.me.tenantId);
+  return r;
+}
+
+/** One event's company text for a channel, or back to the default (standard 6.1 §11.4). */
+export async function saveNotificationText(
+  input: {
+    eventKey: string;
+    channel: "in_app" | "email";
+    subject?: string | null;
+    body?: string | null;
+    reset?: boolean;
+  },
+  requestKey: string,
+): Promise<MessagingResult<{ is_default: boolean }>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const ev = eventByKey(input?.eventKey);
+  if (!ev || ev.audience !== "staff" || (input.channel !== "in_app" && input.channel !== "email"))
+    return invalid();
+  if (!mayManageNotifications(c.me)) return { ok: false, errors: ["not_allowed"] };
+  const reset = input.reset === true;
+  const body = typeof input.body === "string" ? input.body.trim() : "";
+  const subject = typeof input.subject === "string" ? input.subject.trim() : "";
+  if (!reset) {
+    if (!body) return { ok: false, errors: ["text_required"] };
+    if (unknownPlaceholders(ev, `${subject} ${body}`).length)
+      return { ok: false, errors: ["unknown_placeholder"] };
+    const max = input.channel === "in_app" ? TEXT_LIMITS.in_app : TEXT_LIMITS.email_body;
+    if (body.length > max || subject.length > TEXT_LIMITS.email_subject)
+      return { ok: false, errors: ["text_too_long"] };
+  }
+  const r = await call<{ is_default: boolean }>(
+    c,
+    "save_template",
+    reset
+      ? { event_key: ev.key, channel: input.channel, reset: true }
+      : {
+          event_key: ev.key,
+          channel: input.channel,
+          body,
+          ...(input.channel === "email" && subject ? { subject } : {}),
+        },
+    requestKey,
+  );
+  if (r.ok) forgetCompanyAlerts(c.me.tenantId);
+  return r;
 }

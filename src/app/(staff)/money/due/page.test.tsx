@@ -19,7 +19,8 @@ vi.mock("@/core/auth/supabase", () => ({
 vi.mock("@/modules/money/server/data", () => ({
   loadMoneySettings: async () => ({ currency: "INR" }),
 }));
-vi.mock("../actions", () => ({ loadBalanceDue: vi.fn() }));
+vi.mock("../actions", () => ({ loadBalanceDue: vi.fn(), loadBillsToCheck: async () => [] }));
+vi.mock("../bill-photos", () => ({ markBillPhotoSeen: vi.fn() }));
 
 const person = (permissions: Record<string, string>) => ({
   kind: "staff",

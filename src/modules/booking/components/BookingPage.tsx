@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { t } from "@/core/i18n";
 import { LegalLinks } from "@/modules/legal/LegalLinks";
@@ -294,8 +295,7 @@ export function BookingPage({
       </main>
 
       <footer className="bk-foot">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />
+        <Image src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />
         <span>{t("booking.public.poweredBy")}</span>
         <LegalLinks forCustomer />
       </footer>

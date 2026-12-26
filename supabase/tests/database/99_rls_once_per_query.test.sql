@@ -8,10 +8,11 @@
 begin;
 \ir _fixtures.psql
 
-select plan(12);
+select plan(13);
 
 -- The rules as they were before this change (text as Postgres stored it), and how the Support
 -- mirror folded read rules.
+-- attachments_select also has the later condition on bill photos (DL-5731), written the slow way.
 create temp table old_rules (tablename text, policyname text, cmd text, using_old text, check_old text);
 insert into old_rules values
   ($q$branches$q$, $q$branches_update$q$, $q$UPDATE$q$, $q$(((tenant_id = ( SELECT app.current_tenant_id() AS current_tenant_id)) AND (( SELECT app.is_owner() AS is_owner) OR app.manages_branch(id))) OR ( SELECT app.is_super_admin() AS is_super_admin))$q$, $q$(((tenant_id = ( SELECT app.current_tenant_id() AS current_tenant_id)) AND (( SELECT app.is_owner() AS is_owner) OR app.manages_branch(id))) OR ( SELECT app.is_super_admin() AS is_super_admin))$q$),
@@ -47,7 +48,9 @@ insert into old_rules values
    FROM staff_documents d
   WHERE ((d.tenant_id = document_views.tenant_id) AND (d.id = document_views.document_id) AND app.staff_doc_is_desk(d.staff_id))))) OR ( SELECT app.is_super_admin() AS is_super_admin))$q$, $q$$q$),
   ($q$attachments$q$, $q$attachments_select$q$, $q$SELECT$q$, $q$(((tenant_id = ( SELECT app.current_tenant_id() AS current_tenant_id)) AND app.can_view_customer(customer_id) AND ((purpose <> 'complaint_photo'::text) OR (complaint_id IN ( SELECT c.id
-   FROM complaints c)))) OR ( SELECT app.is_super_admin() AS is_super_admin))$q$, $q$$q$);
+   FROM complaints c))) AND ((purpose <> 'invoice_photo'::text) OR (job_id IN ( SELECT j.id
+   FROM jobs j
+  WHERE ((j.branch_id = ANY (app.money_branch_ids())) OR (j.id = ANY (app.my_job_ids_for('money'::text)))))))) OR ( SELECT app.is_super_admin() AS is_super_admin))$q$, $q$$q$);
 create function pg_temp.fold(p_qual text) returns text language sql as $$
   select format('(%s) or ((select app.is_platform_support()) and (%s))', p_qual,
                 replace(p_qual, 'app.is_super_admin()', 'app.is_platform_support()'))
@@ -98,7 +101,7 @@ begin
 end;
 $$;
 
--- 1. Same answers (6).
+-- 1. Same answers (7).
 select is((select count(*)::int from compare), 29, 'all 29 rewritten rules are compared');
 select is_empty('select * from pg_temp.disagreements(false)', 'every rewritten rule gives the old answer, row by row, for every person');
 select is_empty('select * from pg_temp.disagreements(true)', 'and in an AI assistant''s session');
@@ -121,6 +124,12 @@ update public.role_permissions set scope = 'own' where permission_key = 'custome
 update public.branch_managers set is_active = not is_active;
 set local session_replication_role = origin;
 select is_empty('select * from pg_temp.disagreements(false)', 'same answers with "own customers" and branch managers switched round');
+-- Everyone sees every customer, nobody the order queue or all cash: a bill photo then follows the order's money.
+set local session_replication_role = replica;
+update public.role_permissions set scope = 'full', is_granted = true where permission_key = 'customers.view';
+update public.role_permissions set is_granted = false where permission_key in ('jobs.view_queue', 'money.view_all_cash');
+set local session_replication_role = origin;
+select is_empty('select * from pg_temp.disagreements(false)', 'same answers for people who see customers and not the order queue');
 set local session_replication_role = replica;
 update public.roles set is_active = false where not (is_built_in and base_key = 'owner');
 set local session_replication_role = origin;

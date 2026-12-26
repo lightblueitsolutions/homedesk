@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { t } from "@/core/i18n";
 import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
@@ -130,8 +131,7 @@ export function TrackingView({ code, initial }: { code: string; initial: Trackin
       </main>
 
       <footer className="track-foot">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/homedesk-mark.svg" alt="" width={20} height={20} />
+        <Image src="/brand/homedesk-mark.svg" alt="" width={20} height={20} />
         <span>{t("field.tracking.poweredBy")}</span>
       </footer>
     </div>

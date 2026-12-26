@@ -419,6 +419,15 @@
     display: none;
   }
 }
+/* Between a tablet and a wide screen the bar has no room for everything. The date and the person's
+   name give way to the page's title, which is nowhere else on the page (DL-5615).
+   The name stays at the foot of the left menu. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .app-clock__date,
+  .app-user__name {
+    display: none;
+  }
+}
 
 /* ---------- Search in the left menu, under the brand (DL-2011) ---------- */
 .rail-menu__search {
@@ -559,4 +568,41 @@
 }
 .app-help__row > span {
   min-width: 0;
+}
+
+/* Standard 6.1 section 9.2: the branch picker sits in the top bar where there is room beside a
+   page's own buttons and Quick Entry (from 1700 px), and at the top of the left menu (the drawer on phones) below that, so the top bar
+   never pushes the page sideways. */
+.app-branch-picker--bar {
+  display: none;
+  min-width: 0;
+}
+.app-branch-picker--bar select {
+  max-width: 10rem;
+}
+.app-branch-picker--rail select {
+  width: 100%;
+}
+.rail-menu__picker {
+  padding: 0 8px 6px;
+}
+@media (min-width: 1700px) {
+  .app-branch-picker--bar {
+    display: block;
+  }
+  .rail-menu__picker {
+    display: none;
+  }
+}
+/* A page with its own buttons and the picker in one bar: the account name and the clock's date wait
+   for a wider screen, so the bar never pushes the page sideways. */
+@media (max-width: 1859px) {
+  .app-topbar:has(.app-topbar__actions):has(.app-branch-picker--bar) .app-user__name {
+    display: none;
+  }
+}
+@media (max-width: 1939px) {
+  .app-topbar:has(.app-topbar__actions):has(.app-branch-picker--bar) .app-clock__date {
+    display: none;
+  }
 }

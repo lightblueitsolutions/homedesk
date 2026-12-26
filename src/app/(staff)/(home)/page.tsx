@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { can, requireStaff } from "@/core/auth/access";
 import { moduleOn } from "@/core/auth/company-plan";
 import { userClient } from "@/core/auth/supabase";
-import { hasAnyTile, isUuid } from "@/modules/today/model";
+import { hasAnyTile, isUuid, type TodayBranch } from "@/modules/today/model";
 import { loadToday } from "@/modules/today/server/data";
 import { TodayBoard } from "@/modules/today/components/TodayBoard";
 import "@/modules/customers/components/customers.css";
@@ -20,6 +20,7 @@ import {
   setLeadLocation,
 } from "../jobs/actions";
 import { loadSetup } from "@/modules/setup/server/data";
+import { pageBranch } from "@/core/branch/active";
 
 export const metadata: Metadata = {
   title: `${t("today.board.title")} · ${t("shell.product.name")}`,
@@ -32,7 +33,9 @@ export default async function HomePage({
   searchParams: Promise<{ b?: string; module?: string }>;
 }) {
   const me = await requireStaff();
-  const { b, module } = await searchParams;
+  // The page's own ?b=, else the branch picked in the top bar (standard 6.1 section 9.2).
+  const { b: fromAddress, module } = await searchParams;
+  const b = await pageBranch(fromAddress, me.branchIds);
   const branchId = isUuid(b) ? b : null;
   const db = await userClient();
   // The setup check and the Today board are read together (slow-clicks audit step 4, DL-2837):
@@ -53,15 +56,27 @@ export default async function HomePage({
   const shown = board.branches.some((x) => x.id === branchId) ? branchId : null;
   // The approved prototype's home panels (DL-2140): each one reads what the person may already
   // see, and the lead buttons are the workspace home's own, with its own permission checks.
-  const [panels, categories] = await Promise.all([
+  const [panels, categories, open] = await Promise.all([
     loadHomePanels(db, me, shown, board),
     can(me, "jobs.cancel") ? listCancelCategories() : Promise.resolve([]),
+    // A board of one location names only that one: the choice still lists all of the person's own.
+    shown && me.branchIds.length > 1
+      ? db
+          .from("branches")
+          .select("id, name")
+          .eq("is_active", true)
+          .in("id", me.branchIds)
+          .order("name")
+      : Promise.resolve(null),
   ]);
+  // The board switches location in place, so a pick in the top bar (which drops the location from
+  // the address) must start it afresh even when it names the location the page opened on.
   const today = (
     <TodayBoard
-      key={shown ?? "all"}
+      key={`${shown ?? "all"}:${fromAddress ? "address" : "picked"}`}
       initialBoard={board}
       branchId={shown}
+      locations={(open?.data as TodayBranch[] | null | undefined) ?? undefined}
       refresh={refreshToday}
       home={{
         panels,
