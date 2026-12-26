@@ -3,13 +3,8 @@ import { requireSetting } from "@/modules/settings/server/frame";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import {
-  loadBranchCodeFormat,
-  loadBranches,
-  loadCompanySettings,
-} from "@/modules/access/server/admin-data";
-import { changeBranchCodeFormat, saveCompanySettings } from "@/modules/access/server/admin-actions";
-import { BranchWordsPanel } from "@/modules/access/ui/admin/BranchWordsPanel";
+import { loadCompanySettings } from "@/modules/access/server/admin-data";
+import { saveCompanySettings } from "@/modules/access/server/admin-actions";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
 import { getRegionCatalogue } from "@/core/regional/server";
 import { userClient } from "@/core/auth/supabase";
@@ -24,11 +19,9 @@ export const metadata: Metadata = {
 export default async function CompanySettingsPage() {
   const me = await requireSetting("access.manage_settings", "/settings/company");
   const db = await userClient();
-  const [s, region, codeFormat, branches, display] = await Promise.all([
+  const [s, region, display] = await Promise.all([
     loadCompanySettings(me.tenantId),
     getRegionCatalogue(),
-    me.isOwner ? loadBranchCodeFormat(me.tenantId) : Promise.resolve(null),
-    me.isOwner ? loadBranches() : Promise.resolve([]),
     // Screen display switches (standard 9.4): read as the person, row security applies.
     me.isOwner
       ? db
@@ -49,14 +42,6 @@ export default async function CompanySettingsPage() {
         countries={region.countries}
         states={region.states}
       />
-      {/* Standard 3.6: the branch ID format. The words are on Terminology (standard 6.1 §8.7). */}
-      {me.isOwner && codeFormat ? (
-        <BranchWordsPanel
-          codeFormat={codeFormat}
-          branchCount={branches.length}
-          changeFormat={changeBranchCodeFormat}
-        />
-      ) : null}
       {me.isOwner && display?.data ? (
         <DisplaySettingsPanel
           initial={{

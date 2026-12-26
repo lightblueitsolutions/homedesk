@@ -368,7 +368,6 @@
       "code_invalid": "The {loc} ID is 1 to 15 capital letters, digits, hyphens (-) or dots (.), starting with a letter or digit.",
       "code_format": "The {loc} ID is 1 to 15 capital letters, digits, hyphens (-) or dots (.), starting with a letter or digit.",
       "code_taken": "Another {loc} has that ID.",
-      "code_format_locked": "The ID format is locked once {aLoc} exists. Use Change format.",
       "head_invalid": "Choose the {locHead} from your staff.",
       "branch_label_invalid": "Give the word for {aLoc}, one and many, 2 to 40 characters.",
       "branch_label_brand": "A brand is not a place. Choose another word.",
@@ -564,8 +563,8 @@
       },
       "notYours": "You do not manage this {loc}.",
       "code": "{Loc} ID",
-      "codeHint": "1 to 15 capital letters, digits, hyphens (-) or dots (.). Unique in your company. Shown in the {loc} list and on documents.",
-      "codeHintNew": "1 to 15 capital letters, digits, hyphens (-) or dots (.). Leave empty to get the next free one.",
+      "codeHint": "1 to 15 capital letters, digits, hyphens (-) or dots (.), starting with a letter or digit. Unique in your company.",
+      "codeHintNew": "1 to 15 capital letters, digits, hyphens (-) or dots (.), starting with a letter or digit. Leave empty to get the next free one.",
       "codeMismatch": "Use 1 to 15 capital letters, digits, hyphens (-) or dots (.), starting with a letter or digit.",
       "contactEmail": "Contact email",
       "head": "{LocHead}",
@@ -710,21 +709,6 @@
         "chain_check_failed": "tamper check failed"
       },
       "exportTab": "Download all company data"
-    },
-    "branchWords": {
-      "formatTitle": "{Loc} ID format",
-      "formatHint": "When you leave the ID of a new {loc} empty, it gets the next free one in this format.",
-      "formatLocked": "Changing it gives every {loc} a new ID.",
-      "change": "Change format",
-      "confirmTitle": "Give every {loc} a new ID?",
-      "confirmBody": "{count|Your {loc} gets|All {count} {locs} get} a new ID in the {format} format, oldest first. Printed documents that show the old IDs keep them. You can then edit each ID on its {loc} page.",
-      "confirm": "Change and renumber",
-      "changed": "Done. {count} {count|{loc} has a new ID|{locs} have new IDs}.",
-      "format": {
-        "numeric": "Numbers, 2 to 6 digits (001)",
-        "alphabetic": "Letters, 2 to 8 (MLP)",
-        "alphanumeric": "Letters and numbers, 2 to 10 (MLP01)"
-      }
     },
     "branchFormat": {
       "title": "Formats",

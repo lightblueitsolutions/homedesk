@@ -129,10 +129,10 @@ describe("Owner role only by handover (DL-2884)", () => {
 });
 
 describe("branchCodeFits (standard 6.1 §3.6, DL-5259)", () => {
-  it("takes 1 to 15 letters, digits, hyphens and dots in any format, starting with a letter or digit", () => {
+  it("takes 1 to 15 letters, digits, hyphens and dots starting with a letter or digit", () => {
     for (const c of ["1", "KOCHI-01", "A.B", "ABCDEFGHIJKLMNO", " mlp "])
-      expect(branchCodeFits("numeric", c), c).toBe(true);
+      expect(branchCodeFits(c), c).toBe(true);
     for (const c of ["", "-1", ".A", "A B", "ABCDEFGHIJKLMNOP", "A/B"])
-      expect(branchCodeFits("alphanumeric", c), c).toBe(false);
+      expect(branchCodeFits(c), c).toBe(false);
   });
 });

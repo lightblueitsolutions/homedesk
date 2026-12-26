@@ -8175,6 +8175,6 @@ Tier: C (TC-P9M613-04) · Affects: console words · Supersedes: none
 ## DL-5259 · 26 Dec 2026
 
 Question: The change to location IDs (DL-3350 to DL-3352) waited since 12 December. How does it go live on today's product?
-Decision: In two steps. First the ID's shape and the console's words, which change no stored row. Later, after a restored and counted backup, the empty contact emails of older locations (DL-3351). One rule is a little stricter than DL-3350: an ID starts with a letter or a digit, so that a spreadsheet never reads it as a sum.
+Decision: In two steps. First the ID's shape and the console's words, which change no stored row. Later, after a restored and counted backup, the empty contact emails of older locations (DL-3351). One rule is a little stricter than DL-3350: an ID starts with a letter or a digit, so that a spreadsheet never reads it as a sum. "Change format" leaves the settings, as DL-3350 planned: it renumbered every location and would wipe an ID typed by hand. A company keeps its way of filling an empty ID (numbers, unless it chose otherwise before).
 Decided by: Builder
 Tier: C (TC-P9M613-04) · Affects: location IDs · Supersedes: none
