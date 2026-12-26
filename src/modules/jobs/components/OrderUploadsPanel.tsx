@@ -135,7 +135,7 @@ export function OrderUploadsPanel({
                     {t("jobs.sheet.view")}
                   </Button>
                 ) : null}
-                {f.can_remove && !(data.is_locked && f.is_stored) ? (
+                {f.can_remove && !(data.is_locked && f.is_stored && !f.from_customer) ? (
                   <Button
                     size="sm"
                     variant="ghost"

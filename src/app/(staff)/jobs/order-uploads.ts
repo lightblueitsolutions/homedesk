@@ -10,6 +10,7 @@ import { errorKeysFrom, isUuid, type JobsResult } from "@/modules/jobs/model";
 import {
   ORDER_UPLOAD_EXTENSIONS,
   ORDER_UPLOAD_MAX_BYTES,
+  isFull,
   maxBytesFor,
   type OrderUploads,
 } from "@/modules/jobs/order-uploads";
@@ -84,7 +85,7 @@ export async function prepareOrderUpload(
   const u = rule as OrderUploads | null;
   if (!u || !u.is_on) return { ok: false, errors: ["upload_off"] };
   if (size > maxBytesFor(u.max_file_mb)) return { ok: false, errors: ["file_too_big"] };
-  if (u.files.length >= u.max_files) return { ok: false, errors: ["upload_limit"] };
+  if (isFull(u)) return { ok: false, errors: ["upload_limit"] };
   // A random name only: the original file name never reaches the stored path.
   const path = `${c.me.tenantId}/customers/${job.customer_id}/jobs/${a.jobId}/${partKey(requestKey, "file")}.${ext}`;
   const recorded = await door<string>(

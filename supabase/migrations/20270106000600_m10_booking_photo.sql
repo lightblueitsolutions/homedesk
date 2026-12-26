@@ -43,6 +43,8 @@ revoke all on booking_private.photos from public, anon, authenticated;
 
 -- A visitor's session of the last day stood in the way of a removal too; it now goes with the company.
 alter table booking_private.sessions
+  -- One visit starts at most 12 photos, so that nobody uses up those of everybody else (DL-6424).
+  add column photo_tries smallint not null default 0,
   drop constraint sessions_tenant_id_fkey,
   add constraint sessions_tenant_id_fkey foreign key (tenant_id) references public.tenants (id) on delete cascade,
   drop constraint sessions_tenant_id_booking_link_id_fkey,
@@ -100,6 +102,10 @@ begin
         and (p.attachment_id is not null or p.created_at > now() - interval '10 minutes')) >= 3 then
     return jsonb_build_object('state', 'limit');
   end if;
+  update booking_private.sessions s set photo_tries = s.photo_tries + 1 where s.id = v_s.id and s.photo_tries < 12;
+  if not found then
+    return jsonb_build_object('state', 'busy');
+  end if;
   perform app.booking_note('photo', p_ip, v_s.booking_link_id);
   v_path := v_job.tenant_id || '/customers/' || v_job.customer_id || '/jobs/' || v_job.id || '/' || v_id || '.jpg';
   insert into booking_private.photos (id, tenant_id, job_id, storage_path)
@@ -152,7 +158,8 @@ begin
 end;
 $$;
 
--- The photo did not arrive: its place is free again, and what may be left of it in the store is deleted.
+-- The photo did not arrive: its place is free again, and what may be left of it in the store is deleted. One that
+-- is on the order after all (only the answer got lost) is 'kept'.
 create function public.booking_photo_dropped(p_token text, p_photo_id uuid) returns jsonb
 language plpgsql security definer
 set search_path = ''
@@ -169,7 +176,9 @@ begin
   insert into app.p4_storage_removals (tenant_id, bucket, path)
   select l.tenant_id, 'attachments', l.storage_path from lost l
   on conflict (bucket, path) do nothing;
-  return jsonb_build_object('state', 'ok');
+  return jsonb_build_object('state', case when exists (
+    select 1 from booking_private.photos p join public.booking_requests r on r.tenant_id = p.tenant_id and r.job_id = p.job_id and r.otp_id = v_s.otp_id
+    where p.id = p_photo_id and p.tenant_id = v_s.tenant_id and p.attachment_id is not null) then 'kept' else 'dropped' end);
 end;
 $$;
 revoke all on function public.booking_photo_start(text, inet, uuid), public.booking_photo_saved(text, uuid, integer), public.booking_photo_dropped(text, uuid) from public, anon, authenticated;
@@ -232,11 +241,21 @@ select pg_temp.swap('app.booking_public_view(public.booking_links)', '    ''book
     ''photos'', p_link.is_photo_on,
 ');
 
--- The staff's own files: a photo from the customer is not the file the work asks for, and takes none of its places.
+-- The staff's own files: a photo from the customer is not the file the work asks for, takes none of its places, and
+-- can be removed also when the work needs a file.
+create function app.is_customer_photo(p_tenant_id uuid, p_attachment_id uuid) returns boolean
+language sql stable security definer
+set search_path = ''
+as $$ select exists (select 1 from booking_private.photos p where p.tenant_id = p_tenant_id and p.attachment_id = p_attachment_id) $$;
+revoke all on function app.is_customer_photo(uuid, uuid) from public, anon, authenticated;
 select pg_temp.swap('app.order_upload_count(uuid, uuid)', 'and a.purpose = ''order_upload''
 ', 'and a.purpose = ''order_upload''
-    and not exists (select 1 from booking_private.photos p where p.tenant_id = a.tenant_id and p.attachment_id = a.id)
+    and not app.is_customer_photo(a.tenant_id, a.id)
 ');
+select pg_temp.swap('app.add_order_upload(uuid, text, text, text, integer)', 'and a.purpose = ''order_upload''
+        and a.deleted_at is null', 'and a.purpose = ''order_upload''
+        and not app.is_customer_photo(a.tenant_id, a.id) and a.deleted_at is null');
+select pg_temp.swap('app.remove_order_upload(uuid, text)', '  if v_stored then', '  if v_stored and not app.is_customer_photo(v_file.tenant_id, v_file.id) then');
 
 -- The order page lists the files an order has, also where its work asks for none; then none is added there.
 select pg_temp.swap('public.order_uploads(uuid)', '  v_me    uuid := app.current_staff_id();', '  v_me    uuid := app.current_staff_id();
@@ -255,6 +274,8 @@ select pg_temp.swap('public.order_uploads(uuid)', '  if v_rule.id is null or not
     v_rule.max_file_mb := coalesce(v_rule.max_file_mb, 5);
     v_off := true;
   end if;');
+select pg_temp.swap('public.order_uploads(uuid)', '               ''is_stored'',', '               ''from_customer'', app.is_customer_photo(a.tenant_id, a.id),
+               ''is_stored'',');
 select pg_temp.swap('public.order_uploads(uuid)', '''can_add'', v_edit,', '''can_add'', v_edit and not v_off,');
 
 drop function pg_temp.swap(regprocedure, text, text);

@@ -142,11 +142,31 @@ describe("adding a photo on the public booking page (DL-6420)", () => {
     rpc.mockImplementation(async (fn) =>
       fn === "booking_photo_start"
         ? { data: { state: "ok", id: "p1", path: "p" }, error: null }
-        : { data: { state: "invalid" }, error: null },
+        : { data: { state: fn === "booking_photo_saved" ? "invalid" : "dropped" }, error: null },
     );
     expect(await state(await send(photo))).toEqual([409, "invalid"]);
     expect(remove).toHaveBeenCalledWith(["p"]);
     expect(rpc).toHaveBeenLastCalledWith("booking_photo_dropped", expect.anything());
+  });
+
+  it("keeps a photo that is on the order when only the answer got lost (DL-6424)", async () => {
+    rpc.mockImplementation(async (fn) =>
+      fn === "booking_photo_start"
+        ? { data: { state: "ok", id: "p1", path: "p" }, error: null }
+        : fn === "booking_photo_saved"
+          ? { data: null, error: { message: "fetch failed" } }
+          : { data: { state: "kept" }, error: null },
+    );
+    expect(await state(await send(photo))).toEqual([200, "ok"]);
+    expect(remove).not.toHaveBeenCalled();
+    // Nobody knows: the file stays until the clean-up of the database decides.
+    rpc.mockImplementation(async (fn) =>
+      fn === "booking_photo_start"
+        ? { data: { state: "ok", id: "p1", path: "p" }, error: null }
+        : { data: null, error: { message: "fetch failed" } },
+    );
+    expect(await state(await send(photo))).toEqual([503, "failed"]);
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it("says so when the store fails", async () => {

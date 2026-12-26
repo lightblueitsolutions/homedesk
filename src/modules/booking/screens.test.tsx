@@ -161,7 +161,9 @@ describe("the customer's booking page", () => {
 
     it("says who sees them, and sends them after the request", async () => {
       await open();
-      expect(screen.getByText(/Everybody at Demo Healthcare who may open your request can see them/)).toBeTruthy();
+      expect(
+        screen.getByText(/Everybody at Demo Healthcare who may open your request can see them/),
+      ).toBeTruthy();
       await pick("one.jpg", "two.jpg");
       await waitFor(() =>
         expect(screen.getAllByRole("button", { name: /Remove photo/ })).toHaveLength(2),

@@ -204,8 +204,15 @@ export async function addPhoto(
     }
   } finally {
     if (state !== "ok") {
-      await db.rpc("booking_photo_dropped", { p_token: token, p_photo_id: place.id });
-      if (sent) await store.remove([place.path]);
+      // The photo may be on the order although the answer got lost. Without an answer here either, the
+      // file stays, and the clean-up of the database deletes it if no order has it.
+      const dropped = await db.rpc("booking_photo_dropped", {
+        p_token: token,
+        p_photo_id: place.id,
+      });
+      const now = (dropped.data as { state?: string } | null)?.state;
+      if (now === "kept") state = "ok";
+      else if (sent && now === "dropped") await store.remove([place.path]);
     }
   }
   return state;
