@@ -7421,6 +7421,13 @@ Decision: Those of the order that is dispatched. Another order whose workspace t
 Decided by: Builder
 Tier: C (database) · Card: TC-P21M2-10 · Affects: public.set_job_dispatch · Supersedes: none
 
+## DL-5422 · 26 Dec 2026
+
+Question: Merging two customers was refused with "Location history cannot be changed" when an address of the record that goes away ever had a map point. Should the location history move with the merge, or stay?
+Decision: It stays with the old record, like every other record that is only ever added to (Phase 1 section 6.4). The address moves, and the history is read and erased through the address, so the kept customer's order still shows where its point came from, and removing the customer erases every point. The guard of the history is not loosened. A test fills every table that points at a customer before it merges, so another guarded table is found at once.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-11 · Affects: app.stays_on_merge · Supersedes: none
+
 ## DL-3400 · 12 Dec 2026
 
 Question: The top-bar clock always showed India time (Asia/Kolkata) whatever the company's time zone (standard 6.1 audit, section 9.4 bug). How is it fixed?

@@ -1,5 +1,9 @@
 # Change log
 
+## Merging customers with a map point (26 Dec 2026)
+
+- Two customers can be merged also when an address of theirs has a map point (DL-5422).
+
 ## Phone numbers can be hidden on screen (26 Dec 2026)
 
 - Settings, Organisation Profile has a switch "Hide phone numbers on screen", for the Super Admin, off at first. When it is on, staff screens show only a customer's last four digits. Screens that are already open follow within half a minute. A tap still calls the full number, and the printed delivery slip keeps it (DL-3470, DL-3471).
