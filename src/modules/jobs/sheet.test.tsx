@@ -7,11 +7,7 @@ import { Toaster, toast } from "@/core/ui/toast";
 import { JobSheetScreen } from "./components/JobSheetScreen";
 import { missingFields, type Sheet, type SheetField, type SheetStage } from "./model";
 
-vi.mock("@supabase/supabase-js", () => ({
-  createClient: () => ({
-    storage: { from: () => ({ uploadToSignedUrl: async () => ({ error: null }) }) },
-  }),
-}));
+vi.mock("@/core/files/send-to-ticket", () => ({ sendToTicket: async () => true }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
