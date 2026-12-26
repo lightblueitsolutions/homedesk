@@ -242,6 +242,32 @@ select is((select concat(result, ' ', problem, ' ', coalesce(billing_amount::tex
 select is((select hint || hint_value from public.reconciliation_rows where upload_id = (select (answer ->> 'id')::uuid from torn) and invoice_number = '12'),
   'leading_zeros0012', 'the hint about zeros also names a bill that matched another line');
 
+-- ---------------------------------------------------------------- 5b. Insights switched off for one person at one location
+insert into public.reconciliation_uploads (tenant_id, file_name, column_map, compared_from, compared_to, row_count, request_key, created_by)
+values (:tenant_a, 'whole company.csv', '{"number": "A", "amount": "B"}', pg_temp.day(9), pg_temp.day(8), 0, gen_random_uuid(), :a_owner);
+insert into public.role_permissions (tenant_id, role_id, permission_key, scope)
+select :tenant_a, role_id, 'access.all_branches', 'full' from public.staff_profiles where id = :a_manager on conflict do nothing;
+create function pg_temp.sees(p_user uuid) returns text language plpgsql as $$
+declare v text;
+begin
+  perform pg_temp.login_as(p_user);
+  set local role authenticated;
+  select concat_ws(' ',
+    (select count(*) > 0 from public.reconciliation_uploads where branch_id = 'd1b00000-0000-4000-8000-000000000001'),
+    (select count(*) > 0 from public.reconciliation_rows r join public.reconciliation_uploads u on u.id = r.upload_id where u.branch_id = 'd1b00000-0000-4000-8000-000000000001'),
+    (select count(*) > 0 from public.reconciliation_uploads where branch_id is null),
+    (select count(*) from jsonb_array_elements(public.reconciliation_places()) p where p ->> 'id' = 'd1b00000-0000-4000-8000-000000000001')) into v;
+  reset role;
+  return v;
+end;
+$$;
+select is(pg_temp.sees(:a_manager), 't t t 1', 'with nothing switched off: the location, its lines, the whole company, and a place to match for');
+insert into public.staff_module_exclusions (tenant_id, staff_id, branch_id, area) values (:tenant_a, :a_manager, :a_branch_parent, 'insights'), (:tenant_a, :a_cashier, :a_branch_parent, 'insights');
+select is(pg_temp.sees(:a_manager), 'f f f 0', 'Insights off there: none of it, nor a result over every location');
+select is(pg_temp.sees(:a_cashier), 'f f f 0', 'the same for a Cashier');
+select is(pg_temp.door(:a_cashier, 'compare', pg_temp.args('[[2, "X", "1", null]]')) ->> 'error', 'not_allowed', 'and matching is refused');
+update public.staff_module_exclusions set is_active = false where staff_id in (:a_manager, :a_cashier);
+
 -- ---------------------------------------------------------------- 6. pressed twice
 create temp table twice (id text);
 do $$
