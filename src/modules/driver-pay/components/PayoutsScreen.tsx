@@ -16,7 +16,6 @@ import {
 } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatMoney } from "@/modules/money/model";
 import {
   movable,
   PAYOUT_STATUSES,
@@ -28,6 +27,7 @@ import {
   type PayoutStatus,
 } from "../model";
 import { DriverPayErrors, PayoutRow, Segmented, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface PayoutsActions {
   load: (filters: PayoutFilters) => Promise<PayoutsPage | null>;
@@ -71,6 +71,7 @@ export function PayoutsScreen({
   currency: string;
   actions: PayoutsActions;
 }) {
+  const formats = useFormats();
   const [page, setPage] = useState(initial);
   const [filters, setFilters] = useState<PayoutFilters>(initialFilters);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -182,7 +183,7 @@ export function PayoutsScreen({
         {totals.map((x) => (
           <div key={x.status} className="earn-total">
             <dt>{t(`driverPay.status.${x.status}`)}</dt>
-            <dd>{formatMoney(x.amount, currency)}</dd>
+            <dd>{formats.money(x.amount, currency)}</dd>
           </div>
         ))}
       </dl>
@@ -328,7 +329,7 @@ export function PayoutsScreen({
           {totalsByDriver(settleable).map((x) => (
             <li key={x.name} className="earn-item__main">
               <span>{x.name}</span>
-              <span className="earn-amount">{formatMoney(x.amount, currency)}</span>
+              <span className="earn-amount">{formats.money(x.amount, currency)}</span>
             </li>
           ))}
         </ul>
@@ -341,7 +342,7 @@ export function PayoutsScreen({
         description={
           edit?.kind === "override"
             ? t("driverPay.payouts.overrideHint", {
-                amount: formatMoney(edit.line.calculated_amount, currency),
+                amount: formats.money(edit.line.calculated_amount, currency),
               })
             : undefined
         }

@@ -15,7 +15,7 @@
     "emptyCompleted": "Nothing completed today yet.",
     "requested": "Requested {day}",
     "completedAt": "Completed {time}",
-    "open": "Open job {number}",
+    "open": "Open job",
     "sinceEntry": "Since entry",
     "sinceStage": "In this stage",
     "cashHelp": "See the cash you hold and the jobs it came from, and hand it over at the desk with a code.",

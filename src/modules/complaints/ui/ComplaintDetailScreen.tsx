@@ -22,6 +22,7 @@ import { EscalationBadge, PriorityBadge, StatusBadge } from "./ComplaintBadges";
 import { ComplaintsErrors } from "./ComplaintsErrors";
 import { ComplaintPhotosPanel, type PhotoActions } from "./ComplaintPhotosPanel";
 import "./complaints.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface DetailActions {
   setStatus: (
@@ -63,19 +64,18 @@ function updateText(u: ComplaintUpdateRow): string {
 export function ComplaintDetailScreen({
   detail,
   staff,
-  timeZone,
   actions,
   photos,
   photoActions,
 }: {
   detail: ComplaintDetail;
   staff: Option[];
-  timeZone: string;
   actions: DetailActions;
   photos?: ComplaintPhotos | null;
   photoActions?: PhotoActions;
 }) {
   const router = useRouter();
+  const formats = useFormats();
   const c = detail.complaint;
   const key = useRef(newKey());
   const [move, setMove] = useState<ComplaintStatus | null>(null);
@@ -85,15 +85,6 @@ export function ComplaintDetailScreen({
   const [assignNote, setAssignNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<ComplaintErrorKey[]>([]);
-  const fmt = new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone,
-  });
 
   const run = async (go: () => Promise<ComplaintsResult<unknown>>, after: () => void) => {
     setBusy(true);
@@ -153,7 +144,7 @@ export function ComplaintDetailScreen({
           <div>
             <dt>{t("complaints.detail.madeOn")}</dt>
             <dd>
-              {fmt.format(new Date(c.created_at))}
+              {formats.dateTime(c.created_at)}
               {c.created_by_name ? ` · ${c.created_by_name}` : ""}
             </dd>
           </div>
@@ -162,11 +153,11 @@ export function ComplaintDetailScreen({
               <dt>{t("complaints.detail.escalated")}</dt>
               <dd>
                 {t("complaints.detail.escalatedManager", {
-                  time: fmt.format(new Date(c.escalated_to_bm_at)),
+                  time: formats.dateTime(c.escalated_to_bm_at),
                 })}
                 {c.escalated_to_ow_at
                   ? ` · ${t("complaints.detail.escalatedOwner", {
-                      time: fmt.format(new Date(c.escalated_to_ow_at)),
+                      time: formats.dateTime(c.escalated_to_ow_at),
                     })}`
                   : ""}
               </dd>
@@ -335,7 +326,7 @@ export function ComplaintDetailScreen({
             <li key={u.id} data-kind={u.kind}>
               <div className="cmp-timeline__head">
                 <strong>{updateText(u)}</strong>
-                <span>{fmt.format(new Date(u.created_at))}</span>
+                <span>{formats.dateTime(u.created_at)}</span>
                 {u.by_name ? <span>{u.by_name}</span> : null}
               </div>
               {u.note && u.kind !== "escalated" ? <p>{u.note}</p> : null}

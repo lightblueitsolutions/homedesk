@@ -3,12 +3,7 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { LeadsListScreen, type ListFilters } from "@/modules/leads/components/LeadsListScreen";
-import {
-  leadsViewer,
-  loadLeads,
-  loadLeadsContext,
-  loadOwnerOptions,
-} from "@/modules/leads/server/data";
+import { loadLeads, loadLeadsContext, loadOwnerOptions } from "@/modules/leads/server/data";
 import type { Option } from "@/modules/leads/model";
 import "@/modules/leads/components/leads.css";
 import { assignLeads, refreshLeads } from "../actions";
@@ -21,7 +16,6 @@ export const metadata: Metadata = {
 export default async function AllLeadsPage() {
   const me = await requireStaff("leads.import_assign");
   const db = await userClient();
-  const viewer = await leadsViewer(db, me);
   const filters: ListFilters = {
     view: "all",
     status: "open",
@@ -44,7 +38,6 @@ export default async function AllLeadsPage() {
     <LeadsListScreen
       initial={list}
       filters={filters}
-      timeZone={viewer.timeZone}
       canAdd
       canImport
       branches={ctx.branches}

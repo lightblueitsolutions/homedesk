@@ -2,10 +2,10 @@
 
 import { Badge, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime, formatShortDate } from "@/core/dates";
 import { isLow, maskMobile, type SmsCredits, type SmsMessage } from "../model";
-import { EntryList, credits as fmtCredits } from "./EntryList";
+import { EntryList } from "./EntryList";
 import "./sms.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * The Owner's SMS credits (section 3.2): balance, the 20% warning, "finished" at zero, the credit
@@ -15,12 +15,11 @@ import "./sms.css";
 export function OwnerSmsScreen({
   credits,
   messages,
-  timeZone,
 }: {
   credits: SmsCredits | null;
   messages: SmsMessage[];
-  timeZone: string;
 }) {
+  const formats = useFormats();
   return (
     <>
       <PageHeader title={t("sms.owner.title")} />
@@ -32,11 +31,11 @@ export function OwnerSmsScreen({
           <dl className="sms-facts">
             <div>
               <dt>{t("sms.balance")}</dt>
-              <dd>{fmtCredits(credits.balance)}</dd>
+              <dd>{formats.count(credits.balance)}</dd>
             </div>
             <div>
               <dt>{t("sms.lastTopUp")}</dt>
-              <dd>{fmtCredits(credits.lastTopUp)}</dd>
+              <dd>{formats.count(credits.lastTopUp)}</dd>
             </div>
           </dl>
           {credits.balance === 0 ? (
@@ -50,7 +49,7 @@ export function OwnerSmsScreen({
           ) : null}
           <p className="sms-muted">{t("sms.owner.howToTopUp")}</p>
           <h2 className="sms-panel__title">{t("sms.ledger.title")}</h2>
-          <EntryList entries={credits.entries} timeZone={timeZone} />
+          <EntryList entries={credits.entries} />
         </div>
       )}
       {credits ? (
@@ -72,7 +71,7 @@ export function OwnerSmsScreen({
                       </span>
                       <span>{m.bodyShown}</span>
                       <span className="sms-muted">
-                        {`${formatShortDate(at, timeZone)}, ${formatClockTime(at, timeZone)} · `}
+                        {`${formats.dateTime(at)} · `}
                         {t("sms.messages.credits", { count: m.credits })}
                       </span>
                     </div>

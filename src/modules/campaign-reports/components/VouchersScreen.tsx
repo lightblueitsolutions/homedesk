@@ -1,8 +1,6 @@
 import { Badge, PageHeader, StatTile } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatMoney } from "@/modules/money/model";
 import {
-  formatCount,
   groupByType,
   kindLabel,
   type ReportFilters,
@@ -18,6 +16,7 @@ import {
   ReportTabs,
   type ReportColumn,
 } from "./ReportParts";
+import type { Formats } from "@/core/regional/bound";
 
 /**
  * Report 18: voucher, coupon and flash-sale usage (DL-1490, DL-1493). The discount itself is given
@@ -26,12 +25,14 @@ import {
 export function VouchersScreen({
   report,
   filters,
+  formats,
 }: {
   report: VouchersReport;
   filters: ReportFilters;
+  formats: Formats;
 }) {
   const k = "campaignReports.vouchers";
-  const fmt = (v: number) => formatMoney(v, report.currency);
+  const fmt = (v: number) => formats.money(v, report.currency);
   const tot = report.totals;
   const today = report.today;
 
@@ -48,18 +49,23 @@ export function VouchersScreen({
     { key: "name", header: t(`${k}.table.name`), cell: (r) => r.name },
     { key: "kind", header: t(`${k}.table.kind`), cell: (r) => kindLabel(r.kind) },
     { key: "status", header: t(`${k}.table.status`), cell: status },
-    { key: "uses", header: t(`${k}.table.uses`), numeric: true, cell: (r) => formatCount(r.uses) },
+    {
+      key: "uses",
+      header: t(`${k}.table.uses`),
+      numeric: true,
+      cell: (r) => formats.count(r.uses),
+    },
     {
       key: "released",
       header: t(`${k}.table.released`),
       numeric: true,
-      cell: (r) => formatCount(r.released),
+      cell: (r) => formats.count(r.released),
     },
     {
       key: "net",
       header: t(`${k}.table.netUses`),
       numeric: true,
-      cell: (r) => formatCount(r.net_uses),
+      cell: (r) => formats.count(r.net_uses),
     },
     {
       key: "discount",
@@ -71,7 +77,7 @@ export function VouchersScreen({
       key: "customers",
       header: t(`${k}.table.customers`),
       numeric: true,
-      cell: (r) => formatCount(r.customers),
+      cell: (r) => formats.count(r.customers),
     },
     { key: "sales", header: t(`${k}.table.sales`), numeric: true, cell: (r) => fmt(r.sales) },
     {
@@ -102,7 +108,7 @@ export function VouchersScreen({
       key: "net",
       header: t(`${k}.byBranch.netUses`),
       numeric: true,
-      cell: (r) => formatCount(r.net_uses),
+      cell: (r) => formats.count(r.net_uses),
     },
     {
       key: "discount",
@@ -121,7 +127,12 @@ export function VouchersScreen({
         actions={<DownloadButton report={report} filters={filters} reportKey="vouchers" />}
         tabs={<ReportTabs current="vouchers" filters={filters} />}
       />
-      <ReportFilterBar report={report} path="/reports/vouchers" filters={filters} />
+      <ReportFilterBar
+        report={report}
+        path="/reports/vouchers"
+        filters={filters}
+        formats={formats}
+      />
 
       {!report.has_data ? (
         <EmptyState>{t(`${k}.empty`)}</EmptyState>
@@ -130,7 +141,7 @@ export function VouchersScreen({
           <div className="cr-tiles">
             <StatTile
               label={t(`${k}.tiles.netUses`)}
-              value={formatCount(tot.net_uses)}
+              value={formats.count(tot.net_uses)}
               caption={t(`${k}.tileCaptions.netUses`)}
             />
             <StatTile
@@ -140,7 +151,7 @@ export function VouchersScreen({
             />
             <StatTile
               label={t(`${k}.tiles.customers`)}
-              value={formatCount(tot.customers)}
+              value={formats.count(tot.customers)}
               caption={t(`${k}.tileCaptions.customers`)}
             />
             <StatTile

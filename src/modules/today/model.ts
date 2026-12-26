@@ -193,12 +193,7 @@ export function parseDay(value: unknown): string | null {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? null : value;
 }
 
-/** A day before or after another one ("2026-11-23", -1 → "2026-11-22"). */
-export function shiftDay(day: string, by: number): string {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + by);
-  return d.toISOString().slice(0, 10);
-}
+export { shiftDay, zonedDayStart } from "@/core/regional/days";
 
 /** The file name the browser suggests when the sheet is saved as a PDF. */
 export function sheetFileName(branchName: string, day: string): string {
@@ -300,38 +295,6 @@ export const NO_PANELS: HomePanels = {
   orders: null,
   announcements: null,
 };
-
-/** The instant a calendar day starts in a time zone ("2026-11-23", "Asia/Kolkata" → 18:30Z). */
-export function zonedDayStart(day: string, timeZone: string): Date {
-  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
-  const guess = Date.UTC(y, m - 1, d);
-  const offsetAt = (ms: number) => {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }).formatToParts(new Date(ms));
-    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-    const local = Date.UTC(
-      get("year"),
-      get("month") - 1,
-      get("day"),
-      get("hour"),
-      get("minute"),
-      get("second"),
-    );
-    return local - ms;
-  };
-  // Twice, so a day whose offset differs from the day before still lands on its first minute. (In
-  // the rare zones that skip midnight itself, the day starts an hour early; none is common.)
-  const first = guess - offsetAt(guess);
-  return new Date(guess - offsetAt(first));
-}
 
 /** How far past its time limit an order is, in milliseconds (negative while inside it). */
 export function overdueMs(job: HomeJob, nowMs: number): number {

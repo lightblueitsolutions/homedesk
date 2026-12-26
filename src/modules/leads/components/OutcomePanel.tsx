@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { ActionButton, Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { zonedToIso } from "@/core/regional/days";
 import { Field } from "@/modules/customers/components/Field";
 import {
   CALL_OUTCOMES,
   outcomeNeeds,
   tomorrowLocal,
-  zonedToIso,
   type CallOutcome,
   type LeadsErrorKey,
   type LeadsResult,

@@ -13,6 +13,7 @@ vi.mock("next/link", () => ({
 // Show changes the address without reloading the page (standard 8.1 section 25.6).
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
+import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
 import { CampaignsScreen } from "./components/CampaignsScreen";
 import { PointsScreen } from "./components/PointsScreen";
 import { VouchersScreen } from "./components/VouchersScreen";
@@ -21,6 +22,7 @@ import { setBrowserWords, NEUTRAL_WORDS } from "@/core/i18n/words";
 
 // This company calls a branch a "Location" (the standard's default word, standard 3.2).
 setBrowserWords(NEUTRAL_WORDS);
+const formats = bindFormats(FALLBACK_REGIONAL);
 
 const banned = ["check", "box"].join("");
 const noCheckbox = (c: HTMLElement) =>
@@ -81,7 +83,9 @@ const points = (over: Record<string, unknown> = {}) =>
 
 describe("points report", () => {
   it("shows the figures, the expiring windows and a row per location", () => {
-    const { container } = render(<PointsScreen report={points()} filters={filters} />);
+    const { container } = render(
+      <PointsScreen report={points()} filters={filters} formats={formats} />,
+    );
     noCheckbox(container);
     expect(screen.getByText("Points issued, redeemed and expiring")).toBeTruthy();
     expect(screen.getAllByText("Issued").length).toBeGreaterThan(0);
@@ -94,7 +98,9 @@ describe("points report", () => {
   });
 
   it("every table cell names itself, so the phone card layout reads on its own", () => {
-    const { container } = render(<PointsScreen report={points()} filters={filters} />);
+    const { container } = render(
+      <PointsScreen report={points()} filters={filters} formats={formats} />,
+    );
     const cells = container.querySelectorAll("tbody td");
     expect(cells.length).toBeGreaterThan(0);
     cells.forEach((c) => expect(c.getAttribute("data-label")).toBeTruthy());
@@ -102,23 +108,29 @@ describe("points report", () => {
 
   it("says plainly when no points exist yet, with no tiles or numbers", () => {
     const empty = points({ has_data: false, totals: {}, rows: [], months: [], expiring: {} });
-    const { container } = render(<PointsScreen report={empty} filters={filters} />);
+    const { container } = render(
+      <PointsScreen report={empty} filters={filters} formats={formats} />,
+    );
     expect(screen.getByRole("status").textContent).toContain("No points have been recorded yet");
     expect(screen.queryAllByText("Issued").length).toBe(0);
     expect(container.querySelectorAll("table").length).toBe(0);
   });
 
   it("offers the download only to a person who may download", () => {
-    const { rerender } = render(<PointsScreen report={points()} filters={filters} />);
+    const { rerender } = render(
+      <PointsScreen report={points()} filters={filters} formats={formats} />,
+    );
     expect(screen.getByRole("link", { name: "Download CSV" }).getAttribute("href")).toContain(
       "/reports/download?report=points",
     );
-    rerender(<PointsScreen report={points({ can_export: false })} filters={filters} />);
+    rerender(
+      <PointsScreen report={points({ can_export: false })} filters={filters} formats={formats} />,
+    );
     expect(screen.queryByRole("link", { name: "Download CSV" })).toBeNull();
   });
 
   it("lists the other two reports and marks this one", () => {
-    render(<PointsScreen report={points()} filters={filters} />);
+    render(<PointsScreen report={points()} filters={filters} formats={formats} />);
     const tabs = screen.getByRole("navigation", { name: "Reports on points and offers" });
     expect(
       within(tabs).getByRole("link", { name: "Points report" }).getAttribute("aria-current"),
@@ -130,15 +142,23 @@ describe("points report", () => {
 
   it("leaves out the per-location tables for a person who may not compare locations", () => {
     const { container } = render(
-      <PointsScreen report={points({ can_compare: false })} filters={filters} />,
+      <PointsScreen report={points({ can_compare: false })} filters={filters} formats={formats} />,
     );
     expect(container.textContent).not.toContain("By location");
   });
 
   it("shows the location picker only when there is more than one location", () => {
-    const { rerender } = render(<PointsScreen report={points()} filters={filters} />);
+    const { rerender } = render(
+      <PointsScreen report={points()} filters={filters} formats={formats} />,
+    );
     expect(screen.getByLabelText("Location")).toBeTruthy();
-    rerender(<PointsScreen report={points({ branches: [base.branches[0]] })} filters={filters} />);
+    rerender(
+      <PointsScreen
+        report={points({ branches: [base.branches[0]] })}
+        filters={filters}
+        formats={formats}
+      />,
+    );
     expect(screen.queryByLabelText("Location")).toBeNull();
   });
 });
@@ -198,7 +218,9 @@ describe("offer usage report", () => {
     })!;
 
   it("shows each offer with its uses, discount, sales and codes", () => {
-    const { container } = render(<VouchersScreen report={vouchers()} filters={filters} />);
+    const { container } = render(
+      <VouchersScreen report={vouchers()} filters={filters} formats={formats} />,
+    );
     noCheckbox(container);
     expect(screen.getByText("Spring 10 percent")).toBeTruthy();
     expect(screen.getByText("2 of 5")).toBeTruthy();
@@ -219,7 +241,7 @@ describe("offer usage report", () => {
         },
       ],
     });
-    render(<VouchersScreen report={old} filters={filters} />);
+    render(<VouchersScreen report={old} filters={filters} formats={formats} />);
     expect(screen.getByText("Ended")).toBeTruthy();
   });
 
@@ -228,6 +250,7 @@ describe("offer usage report", () => {
       <VouchersScreen
         report={vouchers({ has_data: false, rows: [], totals: {} })}
         filters={filters}
+        formats={formats}
       />,
     );
     expect(screen.getByRole("status").textContent).toContain(
@@ -236,12 +259,14 @@ describe("offer usage report", () => {
   });
 
   it("says when nothing was used in the period but offers exist", () => {
-    render(<VouchersScreen report={vouchers({ rows: [] })} filters={filters} />);
+    render(<VouchersScreen report={vouchers({ rows: [] })} filters={filters} formats={formats} />);
     expect(screen.getByRole("status").textContent).toContain("No offer was used in this period");
   });
 
   it("warns when the list was cut at 500", () => {
-    render(<VouchersScreen report={vouchers({ truncated: true })} filters={filters} />);
+    render(
+      <VouchersScreen report={vouchers({ truncated: true })} filters={filters} formats={formats} />,
+    );
     expect(
       screen.getByText("Only the first 500 are shown. Narrow the dates or the location."),
     ).toBeTruthy();
@@ -307,7 +332,9 @@ describe("campaign results report", () => {
     })!;
 
   it("shows offers, lead campaigns and referrals each on their own", () => {
-    const { container } = render(<CampaignsScreen report={campaigns()} filters={filters} />);
+    const { container } = render(
+      <CampaignsScreen report={campaigns()} filters={filters} formats={formats} />,
+    );
     noCheckbox(container);
     expect(screen.getByText("Diwali")).toBeTruthy();
     expect(screen.getAllByText("50%").length).toBeGreaterThan(0);
@@ -322,7 +349,9 @@ describe("campaign results report", () => {
       lead_campaigns: { has_data: false, rows: [], totals: {} },
       referrals: { has_data: false },
     });
-    const { container } = render(<CampaignsScreen report={empty} filters={filters} />);
+    const { container } = render(
+      <CampaignsScreen report={empty} filters={filters} formats={formats} />,
+    );
     const notes = screen.getAllByRole("status").map((n) => n.textContent);
     expect(notes.some((n) => n?.includes("No offers have been made yet"))).toBe(true);
     expect(notes.some((n) => n?.includes("No lead has a campaign name yet"))).toBe(true);
@@ -335,6 +364,7 @@ describe("campaign results report", () => {
       <CampaignsScreen
         report={campaigns({ referrals: { has_data: true, total: 0, reward_points: 0 } })}
         filters={filters}
+        formats={formats}
       />,
     );
     expect(screen.getByText("No referral was recorded in this period.")).toBeTruthy();
@@ -344,7 +374,7 @@ describe("campaign results report", () => {
 describe("language keys", () => {
   it("leaves no raw key on any screen, filled or empty", () => {
     const filled = [
-      <PointsScreen key="p" report={points()} filters={filters} />,
+      <PointsScreen key="p" report={points()} filters={filters} formats={formats} />,
       <VouchersScreen
         key="v"
         report={parseVouchers({
@@ -367,6 +397,7 @@ describe("language keys", () => {
           ],
         })!}
         filters={filters}
+        formats={formats}
       />,
       <CampaignsScreen
         key="c"
@@ -381,6 +412,7 @@ describe("language keys", () => {
           referrals: { has_data: true, total: 1 },
         })!}
         filters={filters}
+        formats={formats}
       />,
     ];
     for (const screenEl of filled) {

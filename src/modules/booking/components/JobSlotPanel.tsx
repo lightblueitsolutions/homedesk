@@ -4,6 +4,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import { useEffect, useState } from "react";
 import { Button, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import type { BookingErrorKey, FreeSlot, JobAppointment } from "../model";
 import { bookJobSlot, freeJobSlot, loadFreeSlots } from "../server/actions";
 import "./booking.css";
@@ -24,6 +25,7 @@ export function JobSlotPanel({
   today: string;
   canChange: boolean;
 }) {
+  const formats = useFormats();
   const [slot, setSlot] = useState(initial.slot);
   const [day, setDay] = useState(initial.slot?.day ?? today);
   const query = `${day}|${slot?.starts_at ?? ""}`;
@@ -68,7 +70,7 @@ export function JobSlotPanel({
     <div className="bk-slotpanel">
       <p className="bk-label">
         {slot
-          ? t("booking.job.booked", { day: slot.day, slot: slot.label })
+          ? t("booking.job.booked", { day: formats.day(slot.day), slot: slot.label })
           : t("booking.job.noSlot")}
       </p>
       {editable ? (

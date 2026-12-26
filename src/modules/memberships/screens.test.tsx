@@ -5,6 +5,7 @@ import { MembershipsCard } from "./ui/MembershipsCard";
 import { VisitJobCard } from "./ui/VisitJobCard";
 import { WalletView } from "./ui/WalletView";
 import type { CustomerMemberships, MembershipsForJob, SoldMembership } from "./model";
+import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("next/image", () => ({ default: () => null }));
@@ -90,7 +91,6 @@ describe("Customer 360 memberships", () => {
         customerId={id(1)}
         data={customer()}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={{ sell: null, extend: null, share: null }}
       />,
     );
@@ -108,7 +108,6 @@ describe("Customer 360 memberships", () => {
         customerId={id(1)}
         data={customer()}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={{ sell, extend: null, share: null }}
       />,
     );
@@ -139,7 +138,6 @@ describe("Customer 360 memberships", () => {
         customerId={id(1)}
         data={customer()}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={{ sell: null, extend: null, share }}
       />,
     );
@@ -179,13 +177,22 @@ describe("membership visit on the job sheet", () => {
 });
 
 describe("shared wallet page", () => {
+  // A company that writes 31.10.2027 and €1.500,00.
+  const formats = bindFormats({
+    ...FALLBACK_REGIONAL,
+    timeZone: "Europe/Berlin",
+    currencyCode: "EUR",
+    dateFormat: "DD.MM.YYYY",
+    numberFormat: "dot_comma",
+    timeFormat: "24h",
+  });
   it("shows only what the customer holds", () => {
     render(
       <WalletView
         page={{
           state: "ok",
           company: "Demo Healthcare",
-          currency: "INR",
+          currency: "EUR",
           name: "Asha",
           expires_at: "2026-11-30T10:00:00Z",
           points: { available: 120, batches: [{ points: 120, expires_on: "2027-03-01" }] },
@@ -202,14 +209,18 @@ describe("shared wallet page", () => {
           ],
           free_delivery_until: null,
         }}
+        formats={formats}
       />,
     );
     expect(screen.getByRole("heading", { name: "Hello Asha" })).toBeTruthy();
     expect(screen.getByText("Demo Healthcare")).toBeTruthy();
     expect(screen.queryByText(/Pay Later/)).toBeNull();
+    expect(screen.getByText("€1.500,00")).toBeTruthy();
+    expect(screen.getByText(/01\.03\.2027/)).toBeTruthy();
+    expect(screen.getByText(/31\.10\.2027/)).toBeTruthy();
   });
   it("says when a link has expired", () => {
-    render(<WalletView page={{ state: "expired" }} />);
+    render(<WalletView page={{ state: "expired" }} formats={formats} />);
     expect(screen.getByRole("status").textContent).toMatch(/expired/);
   });
 });

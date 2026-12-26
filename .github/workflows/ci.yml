@@ -175,6 +175,11 @@ jobs:
       # Last on purpose: this step commits rows (two connections must see them).
       - name: G8 Two-connection race checks (earnings settle or reject versus a recalculation)
         run: node scripts/db-race-test.mjs
+      # After everything else: it empties the throwaway database and puts the backup back (DL-5234).
+      - name: G8 A nightly backup restores in full
+        run: |
+          npm ci --ignore-scripts
+          npm run test:db:app
 
   all-gates:
     name: All gates

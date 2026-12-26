@@ -54,7 +54,7 @@ const actions = () => ({
 describe("Messages panel", () => {
   it("shows a button per template and opens WhatsApp only from the preview", async () => {
     const a = actions();
-    render(<MessagesPanel jobId={id(9)} panel={panel()} timeZone="Asia/Kolkata" actions={a} />);
+    render(<MessagesPanel jobId={id(9)} panel={panel()} actions={a} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Job received" }));
     });
@@ -85,7 +85,7 @@ describe("Messages panel", () => {
             },
           ],
         })}
-        timeZone="Asia/Kolkata"
+
         actions={actions()}
       />,
     );
@@ -94,18 +94,13 @@ describe("Messages panel", () => {
 
   it("has no rating link before Completed, and offers it after", () => {
     const { rerender } = render(
-      <MessagesPanel jobId={id(9)} panel={panel()} timeZone="Asia/Kolkata" actions={actions()} />,
+      <MessagesPanel jobId={id(9)} panel={panel()} actions={actions()} />,
     );
     expect(screen.queryByRole("button", { name: "Send rating link" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Completed with rating link" })).toBeNull();
     expect(screen.getByText(/once the job is Completed/)).toBeTruthy();
     rerender(
-      <MessagesPanel
-        jobId={id(9)}
-        panel={panel({ is_completed: true })}
-        timeZone="Asia/Kolkata"
-        actions={actions()}
-      />,
+      <MessagesPanel jobId={id(9)} panel={panel({ is_completed: true })} actions={actions()} />,
     );
     expect(screen.getByRole("button", { name: "Send rating link" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Completed with rating link" })).toBeTruthy();
@@ -129,7 +124,7 @@ describe("Messages panel", () => {
           google_prompt: true,
           has_review_link: true,
         })}
-        timeZone="Asia/Kolkata"
+
         actions={actions()}
       />,
     );
@@ -148,7 +143,7 @@ describe("Messages panel", () => {
           google_prompt: true,
           has_review_link: false,
         })}
-        timeZone="Asia/Kolkata"
+
         actions={actions()}
       />,
     );
@@ -157,12 +152,7 @@ describe("Messages panel", () => {
 
   it("explains why someone cannot message", () => {
     render(
-      <MessagesPanel
-        jobId={id(9)}
-        panel={panel({ can_message: false })}
-        timeZone="Asia/Kolkata"
-        actions={actions()}
-      />,
+      <MessagesPanel jobId={id(9)} panel={panel({ can_message: false })} actions={actions()} />,
     );
     expect(screen.queryByRole("button", { name: "Job received" })).toBeNull();
     expect(screen.getByText(/Only staff on this job/)).toBeTruthy();
@@ -179,7 +169,7 @@ describe("Messages panel", () => {
           google_prompt: true,
           has_review_link: true,
         })}
-        timeZone="Asia/Kolkata"
+
         actions={a}
       />,
     );
@@ -203,7 +193,6 @@ describe("Messages panel: links the customer already has (review S1)", () => {
       <MessagesPanel
         jobId={id(9)}
         panel={panel({ is_completed: true, rating_link: openLink })}
-        timeZone="Asia/Kolkata"
         actions={a}
       />,
     );
@@ -231,7 +220,6 @@ describe("Messages panel: links the customer already has (review S1)", () => {
       <MessagesPanel
         jobId={id(9)}
         panel={panel({ tracking_link_live: true, templates: [tracking] })}
-        timeZone="Asia/Kolkata"
         actions={a}
       />,
     );
@@ -249,14 +237,7 @@ describe("Messages panel: links the customer already has (review S1)", () => {
 
   it("sends straight away when no link is live", async () => {
     const a = actions();
-    render(
-      <MessagesPanel
-        jobId={id(9)}
-        panel={panel({ is_completed: true })}
-        timeZone="Asia/Kolkata"
-        actions={a}
-      />,
-    );
+    render(<MessagesPanel jobId={id(9)} panel={panel({ is_completed: true })} actions={a} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Send rating link" }));
     });

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionButton, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
 import {
   weekProblems,
@@ -16,12 +15,10 @@ import {
   type Holiday,
 } from "../model";
 import "./branch-hours.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 const DEFAULT_OPENS = "09:00";
 const DEFAULT_CLOSES = "21:00";
-
-/** A YYYY-MM-DD day as "22 Nov 2026" (a calendar day: read at noon UTC so no zone moves it). */
-const showDay = (on: string) => formatShortDate(new Date(`${on}T12:00:00Z`), "UTC");
 
 function Errors({ errors }: { errors: BranchHoursErrorKey[] }) {
   if (!errors.length) return null;
@@ -74,6 +71,7 @@ export function BranchHoursPanel({
     }) => Promise<BranchHoursResult<{ holiday_id: string }>>
   >;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [week, setWeek] = useState<DayHours[]>(initialWeek);
   const [weekErrors, setWeekErrors] = useState<BranchHoursErrorKey[]>([]);
@@ -222,7 +220,7 @@ export function BranchHoursPanel({
             {holidays.map((h) => (
               <li key={h.id} className="bh-holiday">
                 <span className="bh-holiday__text">
-                  <span className="bh-holiday__date">{showDay(h.on)}</span>
+                  <span className="bh-holiday__date">{formats.day(h.on)}</span>
                   <span>{h.name}</span>
                 </span>
                 <ActionButton
@@ -233,7 +231,7 @@ export function BranchHoursPanel({
                   disabled={busy}
                   title={t("branchHours.holidays.removeLabel", {
                     name: h.name,
-                    date: showDay(h.on),
+                    date: formats.day(h.on),
                   })}
                   onAction={() => remove(h)}
                 >

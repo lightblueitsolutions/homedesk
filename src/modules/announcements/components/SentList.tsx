@@ -6,11 +6,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ActionButton, Badge, Button } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime, formatShortDate } from "@/core/dates";
 import { audienceWords, type AnnouncementErrorKey, type SentAnnouncement } from "../model";
 import { withdrawAnnouncement } from "../server/actions";
 import { Errors } from "./AnnouncementList";
 import "./announcements.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 const TONE = {
   scheduled: "info",
@@ -19,17 +19,15 @@ const TONE = {
   withdrawn: "neutral",
 } as const;
 
-function SentRow({ item, timeZone }: { item: SentAnnouncement; timeZone: string }) {
+function SentRow({ item }: { item: SentAnnouncement }) {
+  const formats = useFormats();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<AnnouncementErrorKey[]>([]);
   const [confirm, setConfirm] = useState(false);
   const words = audienceWords(item);
   const live = item.state === "showing" || item.state === "scheduled";
-  const day = (iso: string) => {
-    const d = new Date(iso);
-    return `${formatShortDate(d, timeZone)} ${formatClockTime(d, timeZone)}`;
-  };
+  const day = (iso: string) => formats.dateTime(iso);
   return (
     <article className="ann-card">
       <h3 className="ann-card__title">{item.title}</h3>
@@ -86,7 +84,7 @@ function SentRow({ item, timeZone }: { item: SentAnnouncement; timeZone: string 
 }
 
 /** What the sender follows: state, who it is for, and how many have read it. */
-export function SentList({ items, timeZone }: { items: SentAnnouncement[]; timeZone: string }) {
+export function SentList({ items }: { items: SentAnnouncement[] }) {
   return (
     <section className="ann-panel" aria-labelledby="ann-sent-title">
       <h2 id="ann-sent-title" className="ann-panel__title">
@@ -98,7 +96,7 @@ export function SentList({ items, timeZone }: { items: SentAnnouncement[]; timeZ
         <ul className="ann-list">
           {items.map((a) => (
             <li key={a.id}>
-              <SentRow item={a} timeZone={timeZone} />
+              <SentRow item={a} />
             </li>
           ))}
         </ul>

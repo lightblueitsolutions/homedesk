@@ -145,21 +145,6 @@ export function nextLevel(month: Pick<Month, "levels" | "curve">, jobs: number):
   };
 }
 
-/** A whole amount in the company's currency: no decimals unless it has paise. */
-export function formatAmount(amount: number, currency: string, locale = "en-IN"): string {
-  const whole = Math.round(amount * 100) % 100 === 0;
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-      minimumFractionDigits: whole ? 0 : 2,
-      maximumFractionDigits: whole ? 0 : 2,
-    }).format(amount);
-  } catch {
-    return amount.toFixed(whole ? 0 : 2);
-  }
-}
-
 /** Where the slider starts: the person's pace this month projected to month end, or a level start. */
 export function startingJobs(
   plan: Plan,
