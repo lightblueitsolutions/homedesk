@@ -1164,6 +1164,36 @@ try {
     `select count(*) from public.request_keys where request_key = '${k26}';`,
   );
   check(k26rows === "1", "one key record", k26rows);
+
+  // Race 27 (standard 8.1 section 24.4): a first screen and an authenticator code of the same Product
+  // Admin at the same moment. Both take their turn before they touch any row, so neither fails.
+  await main.send(`select app.console_add_product_admin('Race Admin', 'race.admin@test.invalid');
+    update app_auth.console_accounts set password_hash = extensions.crypt('Race-Password-1', extensions.gen_salt('bf', 4)),
+      totp_secret_enc = repeat('x', 30), set_up_at = now() where email = 'race.admin@test.invalid';
+    insert into app_auth.console_sessions (user_id, token_hash, step)
+    select user_id, repeat('a', 64), 'app' from app_auth.console_accounts where email = 'race.admin@test.invalid';`);
+  const bPid27 = await b.send("select pg_backend_pid();");
+  await a.send("begin;");
+  await a.send(
+    "select app.console_one_at_a_time(app.auth_hash_token('race.admin@test.invalid'), '198.51.100.27') is null;",
+  );
+  const code27 = b
+    .send(
+      `select public.console_auth('second_step', repeat('a', 64), '198.51.100.27', 'Race', '{"totp_step": 7, "new_hash": "${"b".repeat(64)}"}') ->> 'outcome';`,
+    )
+    .catch((e) => e.message);
+  check(await waitsOnLock(bPid27), "race 27: the code waits for its turn");
+  const first27 = await a
+    .send(
+      `select public.console_auth('sign_in', null, '198.51.100.27', 'Race', jsonb_build_object('email', 'race.admin@test.invalid',
+         'password', 'Race-Password-1', 'new_hash', repeat('c', 64),
+         'product_hash', (select app.auth_hash_token(product_id) from public.product_identity))) ->> 'outcome';`,
+    )
+    .catch((e) => e.message);
+  check(first27.endsWith("ok"), "the first screen is answered meanwhile", first27);
+  await a.send("commit;");
+  const second27 = await code27;
+  check(second27.endsWith("ok"), "and so is the code", second27);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

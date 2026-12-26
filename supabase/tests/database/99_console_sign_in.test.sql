@@ -2,7 +2,7 @@
 -- every wrong part, the 30-minute lock, backup codes, session limits, set-up. Cards TC-P24M12-06..-09.
 begin;
 \ir _fixtures.psql
-select plan(110);
+select plan(150);
 
 -- The server's door, as the server calls it. Tokens and codes are given as their SHA-256.
 create function pg_temp.h(p text) returns text language sql as $$ select encode(extensions.digest(p, 'sha256'), 'hex') $$;
@@ -48,7 +48,7 @@ select is((select jsonb_array_length(r) from box), 2, 'two set-up emails wait fo
 select is((select string_agg(x ->> 'kind', ',') from box, jsonb_array_elements(r) x), 'setup,setup', 'both are set-up emails');
 select is(jsonb_array_length(public.console_outbox('take', null, null)), 0, 'an email being sent is not handed out twice');
 create function pg_temp.box_id(p_email text) returns uuid language sql as $$
-  select (x ->> 'id')::uuid from box, jsonb_array_elements(r) x where x -> 'to' ->> 0 = p_email $$;
+  select (x ->> 'id')::uuid from box, jsonb_array_elements(r) x where x ->> 'to' = p_email $$;
 select is(public.console_outbox('link', pg_temp.box_id('admin.one@test.invalid'), pg_temp.h('link-old')) ->> 'outcome', 'ok', 'the server makes a link for it');
 select is(public.console_outbox('failed', pg_temp.box_id('admin.one@test.invalid'), null) ->> 'outcome', 'ok', 'the email could not be sent');
 update app_auth.console_outbox set taken_at = taken_at - interval '2 minutes';
@@ -59,27 +59,36 @@ select public.console_outbox('sent', pg_temp.box_id('admin.one@test.invalid'), n
 update app_auth.console_outbox set taken_at = taken_at - interval '2 minutes';
 select is(jsonb_array_length(public.console_outbox('take', null, null)), 0, 'a sent email is never sent again');
 
-select is(pg_temp.a('setup_open', 'link-old', '{"secret_enc": "v1.aaaaaaaaaaaaaaaaaaaaaaaa"}') ->> 'outcome', 'no', 'the older link is dead');
-select is(pg_temp.a('setup_open', 'nothing', '{"secret_enc": "v1.aaaaaaaaaaaaaaaaaaaaaaaa"}') ->> 'outcome', 'no', 'an unknown link opens nothing');
-select is(pg_temp.a('setup_open', 'link-1', '{"secret_enc": "v1.aaaaaaaaaaaaaaaaaaaaaaaa"}'), '{"outcome": "ok", "secret_enc": "v1.aaaaaaaaaaaaaaaaaaaaaaaa"}'::jsonb,
-          'the link opens and says nothing about whose it is');
-select is(pg_temp.a('setup_open', 'link-1', '{"secret_enc": "v1.bbbbbbbbbbbbbbbbbbbbbbbb"}') ->> 'secret_enc', 'v1.aaaaaaaaaaaaaaaaaaaaaaaa', 'opening it again keeps the same authenticator key');
+create function pg_temp.start(p_link text, p_new text, p_secret text default 'v1.aaaaaaaaaaaaaaaaaaaaaaaa') returns text language sql as $$
+  select pg_temp.a('setup_start', p_link, jsonb_build_object('new_hash', pg_temp.h(p_new), 'secret_enc', p_secret)) ->> 'outcome' $$;
+select is(pg_temp.start('link-old', 'x'), 'no', 'the older link is dead');
+select is(pg_temp.start('nothing', 'x'), 'no', 'an unknown link opens nothing');
+select is(pg_temp.a('setup_open', 'link-1') ->> 'outcome', 'no', 'the emailed link alone shows no authenticator key');
+select is(pg_temp.start('link-1', 'here'), 'ok', 'Start uses the link');
+select is(pg_temp.a('setup_open', 'here'), '{"outcome": "ok", "secret_enc": "v1.aaaaaaaaaaaaaaaaaaaaaaaa"}'::jsonb,
+          'this browser gets the authenticator key and nothing about whose it is');
+select is(pg_temp.start('link-1', 'there', 'v1.bbbbbbbbbbbbbbbbbbbbbbbb'), 'no', 'a second Start with the same link gets nothing');
+select is(pg_temp.a('setup_open', 'there') ->> 'outcome', 'no', 'and no key');
+select is(pg_temp.a('setup_open', 'link-1') ->> 'outcome', 'no', 'the link itself never opens the set-up again');
+select ok((select count(*) = 1 and bool_and(ip_address = '10.0.0.1' and device = 'Chrome on Windows' and record_id = (select user_id from who where email like 'admin.one%'))
+           from public.platform_activity_log where action = 'console.setup.started'), 'the start is in the log with address and device');
 create temp table codes as select n, 'code-' || n as c, pg_temp.h('code-' || n) as ch from generate_series(1, 10) n;
 create function pg_temp.set_up(p_link text, p_pass text, p_step bigint default 100) returns text language sql as $$
   select pg_temp.a('setup_save', p_link, jsonb_build_object('password', p_pass, 'totp_step', p_step, 'codes', (select jsonb_agg(ch) from codes))) ->> 'outcome' $$;
-select is(pg_temp.set_up('link-1', 'short1'), 'password', 'a short password is refused');
-select is(pg_temp.set_up('link-1', 'onlylettershere'), 'password', 'and one with no number');
-select is(pg_temp.set_up('link-1', 'Correct-Horse-9', null), 'code', 'a wrong authenticator code saves nothing');
-select is(pg_temp.set_up('link-1', 'Correct-Horse-9'), 'ok', 'password and authenticator are taken');
+select is(pg_temp.a('setup_save', 'link-1', '{"password": "Correct-Horse-9", "totp_step": 100}') ->> 'outcome', 'no', 'the emailed link cannot save a password');
+select is(pg_temp.set_up('here', 'short1'), 'password', 'a short password is refused');
+select is(pg_temp.set_up('here', 'onlylettershere'), 'password', 'and one with no number');
+select is(pg_temp.set_up('here', 'Correct-Horse-9', null), 'code', 'a wrong authenticator code saves nothing');
+select is(pg_temp.set_up('here', 'Correct-Horse-9'), 'ok', 'password and authenticator are taken');
 select is(pg_temp.first('admin.one@test.invalid', 'Correct-Horse-9', pg_temp.pid(), 't0'), 'no', 'but nothing works until the backup codes are saved');
 delete from app_auth.console_failures;
-select is(pg_temp.a('setup_finish', 'link-1') ->> 'outcome', 'ok', 'the person says they saved the codes');
+select is(pg_temp.a('setup_finish', 'here') ->> 'outcome', 'ok', 'the person says they saved the codes');
 select is((select count(*)::int from app_auth.console_sessions), 0, 'set-up never makes a session');
-select is(pg_temp.a('setup_finish', 'link-1') ->> 'outcome', 'no', 'the link works once');
-select is(pg_temp.a('setup_open', 'link-1', '{"secret_enc": "v1.aaaaaaaaaaaaaaaaaaaaaaaa"}') ->> 'outcome', 'no', 'and never opens again');
+select is(pg_temp.a('setup_finish', 'here') ->> 'outcome', 'no', 'the link works once');
+select is(pg_temp.start('link-1', 'again') || pg_temp.set_up('here', 'Correct-Horse-8') || (pg_temp.a('setup_open', 'here') ->> 'outcome'), 'nonono', 'and nothing of it works again');
 select is(pg_temp.log_count('console.setup.finished'), 1, 'set-up is in the activity log');
 update app_auth.console_setup_links set expires_at = now() - interval '1 second' where token_hash = pg_temp.h('link-2');
-select is(pg_temp.a('setup_open', 'link-2', '{"secret_enc": "v1.aaaaaaaaaaaaaaaaaaaaaaaa"}') ->> 'outcome', 'no', 'a link older than 24 hours is dead');
+select is(pg_temp.start('link-2', 'x'), 'no', 'a link older than 24 hours is dead');
 select ok((select bool_and(expires_at - created_at <= interval '24 hours') from app_auth.console_setup_links), 'no link lives longer than 24 hours');
 
 -- ===========================================================================
@@ -128,6 +137,8 @@ select is(pg_temp.mail('t2', pg_temp.wrong((select r ->> 'code' from e1))), 'no'
 select is(pg_temp.mail('t2', pg_temp.wrong((select r ->> 'code' from e1))), 'no', 'twice');
 select is(pg_temp.mail('t2', pg_temp.wrong((select r ->> 'code' from e1))), 'no', 'three times');
 select is(pg_temp.mail('t2', (select r ->> 'code' from e1)), 'no', 'then even the right one is dead');
+-- Five wrong codes end a sign-in (section 8); this one is needed further on.
+update app_auth.console_sessions set wrong_codes = 0;
 delete from app_auth.console_failures;
 create temp table e2 as select pg_temp.a('resend', 't2') as r;
 select is((select r ->> 'outcome' from e2), 'ok', 'a new code can be asked for');
@@ -210,7 +221,11 @@ select pg_temp.first('admin.one@test.invalid', 'wrong', pg_temp.pid(), 'x', '10.
 select is((select count(*)::int from app_auth.console_locks where scope = 'account' and locked_until - created_at = interval '30 minutes'), 1, 'the fifth, from any address, locks the account for 30 minutes');
 select is(pg_temp.first('admin.one@test.invalid', 'Correct-Horse-9', pg_temp.pid(), 'x', '10.1.0.9'), 'no', 'the right details do not work during a lock');
 select is(pg_temp.log_count('console.sign_in.locked'), 1, 'the lock is in the log');
-select is((select jsonb_array_length(x -> 'to') from jsonb_array_elements(public.console_outbox('take', null, null)) x where x ->> 'kind' = 'lock'), 2, 'the lock email goes to every Product Admin');
+create temp table locked_mail as select x from jsonb_array_elements(public.console_outbox('take', null, null)) x where x ->> 'kind' = 'lock';
+select is((select string_agg(x ->> 'to', ',' order by x ->> 'to') from locked_mail), 'admin.one@test.invalid,admin.two@test.invalid', 'the lock email goes to every Product Admin, each their own');
+select is((select public.console_outbox('sent', (x ->> 'id')::uuid, null) ->> 'outcome' from locked_mail where x ->> 'to' like 'admin.one%'), 'ok', 'one is sent');
+update app_auth.console_outbox set taken_at = taken_at - interval '2 minutes';
+select is((select string_agg(x ->> 'to', ',') from jsonb_array_elements(public.console_outbox('take', null, null)) x), 'admin.two@test.invalid', 'only the one that failed is tried again');
 select pg_temp.pass('29 minutes');
 select is(pg_temp.first('admin.one@test.invalid', 'Correct-Horse-9', pg_temp.pid(), 'x', '10.1.0.9'), 'no', 'still locked after 29 minutes');
 select pg_temp.pass('2 minutes');
@@ -233,7 +248,73 @@ select is((select count(*)::int from app_auth.console_locks where locked_until >
 select is(pg_temp.st('L2'), 'none', 'and end the half-finished sign-in');
 
 -- ===========================================================================
--- 8. Reset by the owner's reviewed change; nothing readable from outside
+-- 8. Every try counts, and every failed try can be seen
+-- ===========================================================================
+create function pg_temp.clear() returns void language sql as $$ delete from app_auth.console_failures; delete from app_auth.console_locks; delete from app_auth.console_outbox; $$;
+create function pg_temp.failed(p_ip inet) returns text language sql as $$
+  select coalesce(string_agg((new_values ->> 'step') || case when new_values ->> 'during_lock' = 'true' then '*' else '' end || coalesce(' x' || (new_values ->> 'tries'), ''), ',' order by created_at), '')
+  from public.platform_activity_log where action = 'console.sign_in.failed' and ip_address = p_ip $$;
+-- An open session with a lock already standing: 5 wrong codes still end it.
+select pg_temp.clear();
+select pg_temp.open_new('w1');
+insert into app_auth.console_locks (scope, key, locked_until) values ('account', pg_temp.h('admin.one@test.invalid'), now() + interval '30 minutes'), ('ip', '10.4.0.1', now() + interval '30 minutes');
+select pg_temp.app_step('w1', null, 'x', null, '10.4.0.1') from generate_series(1, 4);
+select is(pg_temp.st('w1'), 'open', 'four wrong codes for a change, with a lock already there: still open');
+select is(pg_temp.app_step('w1', null, 'x', null, '10.4.0.1') ->> 'outcome', 'no', 'the fifth');
+select is(pg_temp.st('w1'), 'none', 'ends the session, whatever locks exist');
+select is(pg_temp.app_step('w1', 9001, 'x', null, '10.4.0.1') ->> 'outcome', 'no', 'and a right code after that opens nothing');
+select is(pg_temp.failed('10.4.0.1'), 'second_step*,second_step*,second_step*,second_step*,second_step*', 'all five are in the log');
+select is((select new_values ->> 'reason' from public.platform_activity_log where action = 'console.session.ended' order by created_at desc limit 1), 'wrong_codes', 'and so is the end of the session');
+select is((select count(*)::int from app_auth.console_failures), 0, 'tries during a lock do not make the next lock longer');
+select pg_temp.open_new('w2');
+select pg_temp.app_step('w2', null, 'x', null, '10.4.0.1') from generate_series(1, 4);
+select is(pg_temp.app_step('w2', 9002, 'x', null, '10.4.0.1') ->> 'outcome', 'ok', 'a right code within five tries is taken');
+select pg_temp.app_step('w2', null, 'x', null, '10.4.0.1') from generate_series(1, 4);
+select is(pg_temp.st('w2'), 'open', 'and starts the count again');
+-- The first screen and half-finished sign-ins during a lock.
+select pg_temp.first('admin.one@test.invalid', 'wrong', pg_temp.pid(), 'x', '10.4.0.2');
+select pg_temp.first('admin.one@test.invalid', 'Correct-Horse-9', pg_temp.pid(), 'x', '10.4.0.2');
+select is(pg_temp.failed('10.4.0.2'), 'first*,first*', 'tries on the first screen during a lock are in the log');
+insert into app_auth.console_sessions (user_id, token_hash, step) select user_id, pg_temp.h('w3'), 'email' from who where email like 'admin.one%';
+select is(pg_temp.a('email_code', 'w3', '{"code": "123456"}', '10.4.0.3') ->> 'outcome', 'no', 'a sign-in on its way stops at a lock');
+select is(pg_temp.failed('10.4.0.3'), 'email_code*', 'and that try is in the log');
+-- Tries the server refuses before the database sees them (more than 30 a minute) are counted, one line a minute.
+select is(pg_temp.a('refused', null, '{"step": "first"}', '10.4.0.4') ->> 'outcome', 'ok', 'a try over the server''s own limit is counted') from generate_series(1, 3);
+select is(pg_temp.a('refused', null, '{"step": "nonsense"}', '10.4.0.4') ->> 'outcome', 'no', 'only for a step that exists');
+select public.console_outbox('take', null, null);
+select is(pg_temp.failed('10.4.0.4'), '', 'not before the minute is over');
+update app_auth.console_refusals set minute = minute - interval '1 minute';
+select public.console_outbox('take', null, null);
+select public.console_outbox('take', null, null);
+select is(pg_temp.failed('10.4.0.4'), 'first x3', 'then once, with the number of tries');
+-- One address and one unknown email: two locks, one email each.
+select pg_temp.clear();
+select pg_temp.first('nobody@test.invalid', 'x', pg_temp.h('wrong'), 'x', '10.4.0.5') from generate_series(1, 5);
+select is((select count(*)::int from app_auth.console_locks), 2, 'the address and the email are both locked');
+select is((select string_agg(x ->> 'to', ',' order by x ->> 'to') from jsonb_array_elements(public.console_outbox('take', null, null)) x), 'admin.one@test.invalid,admin.two@test.invalid', 'with one email for each Product Admin');
+-- An IPv6 visitor owns a whole /64: it counts as one address. IPv4 written as IPv6 is the IPv4 address.
+select pg_temp.clear();
+select pg_temp.first('v6-' || n || '@test.invalid', 'x', pg_temp.h('wrong'), 'x', ('2001:db8:1:2:' || n || '::1')::inet) from generate_series(1, 5) n;
+select is(pg_temp.first('admin.one@test.invalid', 'Correct-Horse-9', pg_temp.pid(), 'x', '2001:db8:1:2:ffff::9'), 'no', 'five failures from one IPv6 network lock that network');
+select is(pg_temp.first('admin.one@test.invalid', 'Correct-Horse-9', pg_temp.pid(), 'v6', '2001:db8:1:3::9'), 'ok', 'and not the next one');
+select is(app.console_net('::ffff:10.4.0.6'), '10.4.0.6', 'an IPv4 address written as IPv6 counts as itself');
+-- New backup codes are switched on only within the 5 minutes, like every change.
+select pg_temp.clear();
+select pg_temp.open_new('bc');
+select is(pg_temp.a('codes_new', 'bc', jsonb_build_object('codes', (select jsonb_agg(pg_temp.h('new-' || n)) from generate_series(1, 10) n))) ->> 'outcome', 'ok', 'new codes are made');
+update app_auth.console_sessions set second_step_at = now() - interval '6 minutes' where token_hash = pg_temp.h('bc');
+select is(pg_temp.a('codes_saved', 'bc') ->> 'outcome', 'second_step', 'after 5 minutes they need a fresh second step');
+select is((select count(*)::int from app_auth.console_backup_codes where code_hash = pg_temp.h('new-1')), 0, 'and the old ones still work');
+update app_auth.console_sessions set second_step_at = now() where token_hash = pg_temp.h('bc');
+select is(pg_temp.a('codes_saved', 'bc') ->> 'outcome', 'ok', 'then they replace the old ones');
+-- The old /platform page cannot touch a Product Admin.
+insert into app_auth.sessions (session_id, user_id, kind, needs_code, code_verified_at) values ('5e000000-0000-4000-8000-0000000000aa', :super_admin, 'platform', true, now());
+select is(public.platform_user_action('5e000000-0000-4000-8000-0000000000aa', '10.4.0.7', x.a, (select user_id from who where email like 'admin.two%'), '{"role": "support"}') ->> 'outcome', 'not_found', 'the old page: ' || x.a || ' does nothing to a Product Admin')
+from (values ('set_role'), ('deactivate'), ('reactivate'), ('new_link')) x(a);
+select is((select pa.is_active and pa.platform_role = 'super_admin' from public.platform_admins pa where user_id = (select user_id from who where email like 'admin.two%')), true, 'who stays as they were');
+
+-- ===========================================================================
+-- 9. Reset by the owner's reviewed change; nothing readable from outside
 -- ===========================================================================
 select pg_temp.open_new('r1');
 select lives_ok($$ select app.console_reset_product_admin('admin.one@test.invalid') $$, 'a reviewed change resets a person who lost everything');

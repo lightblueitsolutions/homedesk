@@ -35,13 +35,15 @@ create table app_auth.console_sessions (
   last_seen_at   timestamptz not null default now(),
   second_step_at timestamptz,
   ended_at       timestamptz,
-  ended_reason   text check (ended_reason in ('signed_out', 'idle', 'too_long', 'locked', 'not_finished', 'reset', 'replaced')),
+  ended_reason   text check (ended_reason in ('signed_out', 'idle', 'too_long', 'locked', 'not_finished', 'reset', 'replaced', 'wrong_codes')),
   ip_address     inet,
   device         text check (char_length(device) <= 200),
   -- The session row the product's existing functions check, made only when the console opens.
   session_id     uuid references app_auth.sessions (session_id) on delete set null,
   -- A new set of backup codes waiting for "I have saved these codes".
   staged_codes   text[],
+  -- Wrong codes since the last right one. The fifth ends the session, whatever locks exist.
+  wrong_codes    int not null default 0,
   check ((ended_at is null) = (ended_reason is null)),
   check ((step = 'open') = (opened_at is not null))
 );
@@ -74,6 +76,9 @@ create table app_auth.console_setup_links (
   user_id       uuid not null references app_auth.console_accounts (user_id) on delete cascade,
   token_hash    text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
   expires_at    timestamptz not null,
+  -- Start uses the link up: from then on only the browser that pressed it, with a token of its own, goes on.
+  started_at    timestamptz,
+  setup_hash    text unique check (setup_hash ~ '^[0-9a-f]{64}$'),
   used_at       timestamptz,
   cancelled_at  timestamptz,
   -- What was typed so far; it becomes the account's own only when the person has saved the codes.
@@ -81,19 +86,32 @@ create table app_auth.console_setup_links (
   password_hash text,
   totp_step     bigint,
   staged_codes  text[],
-  created_at    timestamptz not null default now()
+  created_at    timestamptz not null default now(),
+  check ((started_at is null) = (setup_hash is null))
 );
 create index console_setup_links_user_idx on app_auth.console_setup_links (user_id);
 
--- One row per failed try, for counting. account_key is the SHA-256 of the typed address, known or not.
+-- One row per failed try, for counting. account_key is the SHA-256 of the typed address, known or not;
+-- net is the visitor's address as app.console_net counts it.
 create table app_auth.console_failures (
   id          bigint generated always as identity primary key,
   account_key text not null,
-  ip_address  inet,
+  net         text not null,
   created_at  timestamptz not null default now()
 );
 create index console_failures_account_idx on app_auth.console_failures (account_key, created_at desc);
-create index console_failures_ip_idx on app_auth.console_failures (ip_address, created_at desc);
+create index console_failures_ip_idx on app_auth.console_failures (net, created_at desc);
+
+-- Tries the server turned away before the database checked them (over its own limit a minute), counted
+-- for each minute and address. The finished minutes go to the activity log, so a flood is one line.
+create table app_auth.console_refusals (
+  minute     timestamptz not null,
+  net        text not null,
+  step       text not null check (step in ('first', 'authenticator', 'second_step', 'email_code')),
+  ip_address inet,
+  tries      int not null default 1,
+  primary key (minute, net, step)
+);
 
 create table app_auth.console_locks (
   id           uuid primary key default gen_random_uuid(),
@@ -104,12 +122,13 @@ create table app_auth.console_locks (
 );
 create index console_locks_key_idx on app_auth.console_locks (scope, key, locked_until desc);
 
--- Emails the server still has to send: set-up links, lock notices, "a backup code was used". The
--- link itself is made by the server at the moment of sending, so it is never kept here.
+-- Emails the server still has to send, one row for each person: set-up links, lock notices, "a backup
+-- code was used". One that fails is tried again without sending the others twice. The link itself is
+-- made by the server at the moment of sending, so it is never kept here.
 create table app_auth.console_outbox (
   id         uuid primary key default gen_random_uuid(),
   kind       text not null check (kind in ('setup', 'lock', 'backup_code')),
-  user_id    uuid references app_auth.console_accounts (user_id) on delete cascade,
+  user_id    uuid not null references app_auth.console_accounts (user_id) on delete cascade,
   details    jsonb not null default '{}',
   created_at timestamptz not null default now(),
   taken_at   timestamptz,
@@ -123,7 +142,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['console_accounts', 'console_sessions', 'console_codes', 'console_backup_codes', 'console_setup_links',
-                           'console_failures', 'console_locks', 'console_outbox'] loop
+                           'console_refusals', 'console_failures', 'console_locks', 'console_outbox'] loop
     execute format('alter table app_auth.%I enable row level security', t);
     execute format('revoke all on app_auth.%I from public, anon, authenticated, service_role', t);
   end loop;
@@ -156,13 +175,24 @@ $$;
 -- 3. Failures and the lock (§1.4, §24.4): 5 failures in 10 minutes, per account and per internet
 --    address, lock for 30 minutes; every lock emails every Product Admin.
 -- ---------------------------------------------------------------------------
+-- The part of an address that is counted: an IPv6 visitor owns a whole /64 network, so that is one.
+create function app.console_net(p_ip inet) returns text
+language sql immutable
+set search_path = ''
+as $$
+  select case when p_ip is null then 'unknown'
+              when p_ip << '::ffff:0:0/96' then substring(host(p_ip) from '[0-9.]+$')
+              when family(p_ip) = 6 then network(set_masklen(p_ip, 64))::text
+              else host(p_ip) end
+$$;
+
 create function app.console_locked(p_account_key text, p_ip inet) returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
   select exists (select 1 from app_auth.console_locks l
                  where l.locked_until > now()
-                   and ((l.scope = 'account' and l.key = p_account_key) or (l.scope = 'ip' and l.key = coalesce(host(p_ip), 'unknown'))))
+                   and ((l.scope = 'account' and l.key = p_account_key) or (l.scope = 'ip' and l.key = app.console_net(p_ip))))
 $$;
 
 -- One try at a time per account and per address, so two at the same moment both count.
@@ -172,14 +202,15 @@ set search_path = ''
 as $$
 declare
   v_a bigint := hashtextextended('console:' || p_account_key, 0);
-  v_b bigint := hashtextextended('console:' || coalesce(host(p_ip), 'unknown'), 0);
+  v_b bigint := hashtextextended('console:' || app.console_net(p_ip), 0);
 begin
   perform pg_advisory_xact_lock(least(v_a, v_b));
   perform pg_advisory_xact_lock(greatest(v_a, v_b));
 end;
 $$;
 
--- Records one failure. True when it locked something.
+-- Records one failure. True when it locked something. During a lock a try is written in the log and
+-- nothing more: it makes no lock longer.
 create function app.console_failed(p_account_key text, p_ip inet, p_user uuid, p_step text, p_device text) returns boolean
 language plpgsql volatile security definer
 set search_path = ''
@@ -191,26 +222,33 @@ declare
   v_count int;
   v_any   boolean := false;
 begin
-  insert into app_auth.console_failures (account_key, ip_address) values (p_account_key, p_ip);
+  if app.console_locked(p_account_key, p_ip) then
+    perform app.log_console(null, 'console.sign_in.failed', p_device, jsonb_build_object('step', p_step, 'during_lock', true), p_user);
+    return false;
+  end if;
+  insert into app_auth.console_failures (account_key, net) values (p_account_key, app.console_net(p_ip));
   delete from app_auth.console_failures where created_at < now() - interval '1 day';
   perform app.log_console(null, 'console.sign_in.failed', p_device, jsonb_build_object('step', p_step), p_user);
   foreach v_scope in array array['account', 'ip'] loop
-    v_key := case v_scope when 'account' then p_account_key else coalesce(host(p_ip), 'unknown') end;
+    v_key := case v_scope when 'account' then p_account_key else app.console_net(p_ip) end;
     -- Failures from before the last lock were already paid for.
     select greatest(now() - interval '10 minutes', coalesce(max(l.created_at), '-infinity')) into v_since
     from app_auth.console_locks l where l.scope = v_scope and l.key = v_key;
     select count(*) into v_count from app_auth.console_failures f
     where f.created_at >= v_since
-      and case v_scope when 'account' then f.account_key = p_account_key else f.ip_address is not distinct from p_ip end;
-    if v_count >= 5 and not exists (select 1 from app_auth.console_locks l
-                                    where l.scope = v_scope and l.key = v_key and l.locked_until > now()) then
+      and case v_scope when 'account' then f.account_key = p_account_key else f.net = v_key end;
+    if v_count >= 5 then
       insert into app_auth.console_locks (scope, key, locked_until) values (v_scope, v_key, now() + interval '30 minutes');
       perform app.log_console(null, 'console.sign_in.locked', p_device, jsonb_build_object('scope', v_scope), p_user);
-      insert into app_auth.console_outbox (kind, details)
-      values ('lock', jsonb_build_object('scope', v_scope, 'ip', host(p_ip), 'at', now()));
       v_any := true;
     end if;
   end loop;
+  if v_any then
+    -- One email for each person, also when this try locked both the account and the address.
+    insert into app_auth.console_outbox (kind, user_id, details)
+    select 'lock', a.user_id, jsonb_build_object('ip', host(p_ip), 'at', now()) from app_auth.console_accounts a
+    join public.platform_admins pa on pa.user_id = a.user_id and pa.is_active;
+  end if;
   return v_any;
 end;
 $$;
@@ -229,7 +267,7 @@ begin
   where id = p_session and ended_at is null returning * into v_s;
   if v_s.session_id is not null then
     update app_auth.sessions set revoked_at = now(),
-      revoked_reason = case p_reason when 'signed_out' then 'signed_out' when 'locked' then 'locked' when 'reset' then 'ended_by_admin' else 'idle' end
+      revoked_reason = case p_reason when 'signed_out' then 'signed_out' when 'locked' then 'locked' when 'wrong_codes' then 'locked' when 'reset' then 'ended_by_admin' else 'idle' end
     where session_id = v_s.session_id and revoked_at is null;
   end if;
 end;
@@ -252,6 +290,24 @@ begin
              else s.created_at > now() - interval '15 minutes' end
   for update of s;
   return v_s;
+end;
+$$;
+
+-- A wrong code: counted for the lock, and on the session itself, which ends at a lock or at the fifth.
+create function app.console_wrong_code(p_session app_auth.console_sessions, p_account_key text, p_ip inet, p_step text, p_device text) returns void
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  v_locked boolean := app.console_failed(p_account_key, p_ip, p_session.user_id, p_step, p_device);
+  v_wrong  int;
+begin
+  update app_auth.console_sessions set wrong_codes = wrong_codes + 1 where id = p_session.id returning wrong_codes into v_wrong;
+  if not v_locked and v_wrong < 5 then return; end if;
+  perform app.console_end(p_session.id, case when v_locked then 'locked' else 'wrong_codes' end);
+  if p_session.step = 'open' then
+    perform app.log_console(p_session.user_id, 'console.session.ended', p_device, '{"reason": "wrong_codes"}');
+  end if;
 end;
 $$;
 
@@ -363,13 +419,20 @@ begin
     v_salt := encode(extensions.gen_random_bytes(16), 'hex');
     v_prod := extensions.digest(v_salt || coalesce(p_args ->> 'product_hash', ''), 'sha256')
               = (select extensions.digest(v_salt || app.auth_hash_token(p.product_id), 'sha256') from public.product_identity p);
-    if app.console_locked(v_key, p_ip) then return c_no; end if;
-    if v_a.user_id is null or not v_pass or v_prod is not true or v_new is null then
+    if app.console_locked(v_key, p_ip) or v_a.user_id is null or not v_pass or v_prod is not true or v_new is null then
       perform app.console_failed(v_key, p_ip, v_a.user_id, 'first', p_device);
       return c_no;
     end if;
     insert into app_auth.console_sessions (user_id, token_hash, step, ip_address, device)
     values (v_a.user_id, v_new, 'app', p_ip, left(p_device, 200));
+    return '{"outcome": "ok"}';
+  end if;
+
+  if p_action = 'refused' then
+    if p_args ->> 'step' is null or p_args ->> 'step' not in ('first', 'authenticator', 'second_step', 'email_code') then return c_no; end if;
+    insert into app_auth.console_refusals as x (minute, net, step, ip_address)
+    values (date_trunc('minute', now()), app.console_net(p_ip), p_args ->> 'step', p_ip)
+    on conflict (minute, net, step) do update set tries = x.tries + 1;
     return '{"outcome": "ok"}';
   end if;
 
@@ -382,13 +445,19 @@ begin
   end if;
 
   if p_action in ('second_step', 'email_code', 'resend') then
+    -- Always in this order, as the first screen does: the turn, then the session, then the account.
+    select app.auth_hash_token(a.email) into v_key from app_auth.console_sessions s
+    join app_auth.console_accounts a on a.user_id = s.user_id where s.token_hash = p_token_hash;
+    if v_key is null then return c_no; end if;
+    perform app.console_one_at_a_time(v_key, p_ip);
     v_s := app.console_live(p_token_hash, case p_action when 'second_step' then array['app', 'open'] else array['email'] end);
     if v_s.id is null then return c_no; end if;
     select * into v_a from app_auth.console_accounts where user_id = v_s.user_id for update;
-    v_key := app.auth_hash_token(v_a.email);
-    perform app.console_one_at_a_time(v_key, p_ip);
     -- A lock stops every sign-in still on its way. A session that is already open keeps working.
     if v_s.step <> 'open' and app.console_locked(v_key, p_ip) then
+      if p_action <> 'resend' then
+        perform app.console_failed(v_key, p_ip, v_s.user_id, case v_s.step when 'app' then 'authenticator' else 'email_code' end, p_device);
+      end if;
       perform app.console_end(v_s.id, 'locked');
       return c_no;
     end if;
@@ -412,16 +481,14 @@ begin
         end if;
       end if;
       if v_by is null then
-        if app.console_failed(v_key, p_ip, v_s.user_id, case v_s.step when 'open' then 'second_step' else 'authenticator' end, p_device) then
-          perform app.console_end(v_s.id, 'locked');
-        end if;
+        perform app.console_wrong_code(v_s, v_key, p_ip, case v_s.step when 'open' then 'second_step' else 'authenticator' end, p_device);
         return c_no;
       end if;
       if v_s.step = 'open' then
-        update app_auth.console_sessions set second_step_at = now(), last_seen_at = now() where id = v_s.id;
+        update app_auth.console_sessions set second_step_at = now(), last_seen_at = now(), wrong_codes = 0 where id = v_s.id;
         return '{"outcome": "ok"}';
       end if;
-      update app_auth.console_sessions set step = 'email', token_hash = v_new where id = v_s.id returning * into v_s;
+      update app_auth.console_sessions set step = 'email', token_hash = v_new, wrong_codes = 0 where id = v_s.id returning * into v_s;
       v_out := app.console_new_code(v_s);
       return v_out || jsonb_build_object('outcome', 'ok', 'sent', v_out ->> 'outcome' = 'ok');
     end if;
@@ -434,16 +501,14 @@ begin
             and extensions.crypt(p_args ->> 'code', v_c.code_hash) = v_c.code_hash;
     if not v_ok then
       update app_auth.console_codes set wrong_tries = wrong_tries + 1 where id = v_c.id;
-      if app.console_failed(v_key, p_ip, v_s.user_id, 'email_code', p_device) then
-        perform app.console_end(v_s.id, 'locked');
-      end if;
+      perform app.console_wrong_code(v_s, v_key, p_ip, 'email_code', p_device);
       return c_no;
     end if;
     update app_auth.console_codes set used_at = now() where user_id = v_s.user_id and used_at is null;
     v_sid := gen_random_uuid();
     insert into app_auth.sessions (session_id, user_id, kind, needs_code, code_verified_at, ip_address, device_label, signed_in_by, ends_at)
     values (v_sid, v_s.user_id, 'platform', true, now(), p_ip, left(p_device, 200), 'password', now() + interval '8 hours');
-    update app_auth.console_sessions set step = 'open', token_hash = v_new, opened_at = now(), last_seen_at = now(), second_step_at = now(), session_id = v_sid
+    update app_auth.console_sessions set step = 'open', token_hash = v_new, opened_at = now(), last_seen_at = now(), second_step_at = now(), session_id = v_sid, wrong_codes = 0
     where id = v_s.id;
     perform app.log_console(v_s.user_id, 'console.sign_in.succeeded', p_device);
     return '{"outcome": "ok"}';
@@ -478,14 +543,23 @@ begin
   end if;
 
   -- Set-up by link. It gives nothing away: not whose link it is, not the Product ID.
+  if p_action = 'setup_start' then
+    if v_new is null or p_args ->> 'secret_enc' is null then return c_no; end if;
+    update app_auth.console_setup_links l set started_at = now(), setup_hash = v_new, secret_enc = p_args ->> 'secret_enc'
+    where l.token_hash = p_token_hash and l.started_at is null and l.used_at is null and l.cancelled_at is null and l.expires_at > now()
+      and exists (select 1 from public.platform_admins pa where pa.user_id = l.user_id and pa.is_active)
+    returning * into v_l;
+    if v_l.id is null then return c_no; end if;
+    perform app.log_console(null, 'console.setup.started', p_device, null, v_l.user_id);
+    return '{"outcome": "ok"}';
+  end if;
   if p_action in ('setup_open', 'setup_save', 'setup_finish') then
     select l.* into v_l from app_auth.console_setup_links l
     join public.platform_admins pa on pa.user_id = l.user_id and pa.is_active
-    where l.token_hash = p_token_hash and l.used_at is null and l.cancelled_at is null and l.expires_at > now()
+    where l.setup_hash = p_token_hash and l.used_at is null and l.cancelled_at is null and l.expires_at > now()
     for update of l;
     if v_l.id is null then return c_no; end if;
     if p_action = 'setup_open' then
-      update app_auth.console_setup_links set secret_enc = coalesce(secret_enc, p_args ->> 'secret_enc') where id = v_l.id returning * into v_l;
       return jsonb_build_object('outcome', 'ok', 'secret_enc', v_l.secret_enc);
     end if;
     if p_action = 'setup_save' then
@@ -510,8 +584,8 @@ begin
   if p_action in ('codes_new', 'codes_saved') then
     v_s := app.console_live(p_token_hash, array['open']);
     if v_s.id is null then return c_no; end if;
+    if v_s.second_step_at is null or v_s.second_step_at <= now() - interval '5 minutes' then return '{"outcome": "second_step"}'; end if;
     if p_action = 'codes_new' then
-      if v_s.second_step_at is null or v_s.second_step_at <= now() - interval '5 minutes' then return '{"outcome": "second_step"}'; end if;
       if not app.console_codes_ok(p_args -> 'codes') then return c_no; end if;
       update app_auth.console_sessions set staged_codes = array(select jsonb_array_elements_text(p_args -> 'codes')), last_seen_at = now() where id = v_s.id;
       return '{"outcome": "ok"}';
@@ -539,19 +613,20 @@ declare
   v_out jsonb;
 begin
   if p_action = 'take' then
+    with done as (delete from app_auth.console_refusals where minute < date_trunc('minute', now()) returning *)
+    insert into public.platform_activity_log (action, record_type, new_values, ip_address)
+    select 'console.sign_in.failed', 'console', jsonb_build_object('step', d.step, 'tries', d.tries), d.ip_address from done d order by d.minute;
     -- Not handed out again for a minute; given up after 60 tries.
     with due as (
       select o.id from app_auth.console_outbox o
+      join public.platform_admins pa on pa.user_id = o.user_id and pa.is_active
       where o.sent_at is null and o.tries < 60 and (o.taken_at is null or o.taken_at < now() - interval '1 minute')
-      order by o.created_at limit 20 for update skip locked
+      order by o.created_at limit 20 for update of o skip locked
     ), took as (
       update app_auth.console_outbox o set taken_at = now(), tries = o.tries + 1 from due where o.id = due.id returning o.*
     )
-    select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'kind', t.kind, 'details', t.details, 'to', (
-             select coalesce(jsonb_agg(a.email order by a.email), '[]') from app_auth.console_accounts a
-             join public.platform_admins pa on pa.user_id = a.user_id and pa.is_active
-             where t.user_id is null or a.user_id = t.user_id)) order by t.created_at), '[]')
-    into v_out from took t;
+    select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'kind', t.kind, 'details', t.details, 'to', a.email) order by t.created_at, a.email), '[]')
+    into v_out from took t join app_auth.console_accounts a on a.user_id = t.user_id;
     return v_out;
   end if;
   select * into v_o from app_auth.console_outbox where id = p_id and sent_at is null for update;
@@ -639,5 +714,148 @@ begin
     execute format('revoke execute on function %s from public, anon, authenticated, service_role', f.sig);
     if f.nspname = 'public' then execute format('grant execute on function %s to service_role', f.sig); end if;
   end loop;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 8. The old /platform page has no say over a Product Admin (§24.5): only the changes above do.
+--    As in 20261202500100, plus that one check.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.platform_user_action(p_session_id uuid, p_ip inet, p_action text, p_target uuid, p_values jsonb DEFAULT '{}'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+declare
+  v_me        uuid;
+  v_pa        public.platform_admins%rowtype;
+  v_username  text;
+  v_email     text;
+  v_name      text;
+  v_role      text;
+  v_token     text;
+begin
+  v_me := app.auth_act_as_session(p_session_id);
+  perform app.auth_note_visitor_ip(p_ip);
+  if not app.is_super_admin() then
+    raise exception 'Only a HomeDesk super admin can manage platform users.' using errcode = '42501';
+  end if;
+  if p_target is null then
+    return jsonb_build_object('outcome', 'invalid');
+  end if;
+
+  if p_action = 'add' then
+    v_name := btrim(p_values ->> 'full_name');
+    v_username := app.auth_normalise_username(p_values ->> 'username');
+    v_email := lower(btrim(p_values ->> 'email'));
+    v_role := p_values ->> 'role';
+    if v_name is null or char_length(v_name) not between 2 and 120
+       or v_role is null or v_role not in ('super_admin', 'support')
+       or v_email is null or char_length(v_email) > 254 or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+      return jsonb_build_object('outcome', 'invalid');
+    end if;
+    if v_username is null or not app.username_is_valid(v_username) then
+      return jsonb_build_object('outcome', 'username_format');
+    end if;
+    -- Usernames are unique across all of HomeDesk (staff and platform).
+    if exists (select 1 from public.staff_profiles sp where sp.username = v_username)
+       or exists (select 1 from app_auth.platform_logins pl where pl.username = v_username) then
+      return jsonb_build_object('outcome', 'username_taken');
+    end if;
+    -- The sign-in must be brand new: no staff member, platform user or password uses it yet, and it
+    -- carries a HomeDesk hidden platform address.
+    if not exists (select 1 from auth.users u where u.id = p_target
+                   and u.email ~ '^p\.[0-9a-f]{32}@login\.homedesk\.invalid$')
+       or exists (select 1 from public.staff_profiles sp where sp.user_id = p_target)
+       or exists (select 1 from public.platform_admins pa where pa.user_id = p_target)
+       or exists (select 1 from app_auth.credentials c where c.user_id = p_target) then
+      return jsonb_build_object('outcome', 'invalid');
+    end if;
+    insert into public.platform_admins (user_id, full_name, platform_role, created_by_user_id)
+    values (p_target, v_name, v_role, v_me);
+    insert into app_auth.platform_logins (user_id, username, email) values (p_target, v_username, v_email);
+    insert into app_auth.credentials (user_id, login_email)
+    values (p_target, (select u.email from auth.users u where u.id = p_target));
+    v_token := app.p4_issue_platform_link(p_target);
+    perform app.log_platform_activity('platform.platform_user.added', 'platform_admins', p_target, null,
+                                      jsonb_build_object('full_name', v_name, 'username', v_username, 'role', v_role));
+    return jsonb_build_object('outcome', 'ok', 'token', v_token);
+  end if;
+
+  -- Serialise changes that could leave no active Super admin (two people switching each other off):
+  -- every active Super admin row is locked first, always in the same order, then the target.
+  perform 1 from public.platform_admins where is_active and platform_role = 'super_admin'
+  order by user_id for update;
+  -- The caller may have been switched off by someone else while this call waited.
+  if not app.is_super_admin() then
+    raise exception 'Only a HomeDesk super admin can manage platform users.' using errcode = '42501';
+  end if;
+  select * into v_pa from public.platform_admins where user_id = p_target for update;
+  if not found or exists (select 1 from app_auth.console_accounts c where c.user_id = p_target) then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  if p_action = 'set_role' then
+    v_role := p_values ->> 'role';
+    if v_role is null or v_role not in ('super_admin', 'support') then
+      return jsonb_build_object('outcome', 'invalid');
+    end if;
+    if p_target = v_me then
+      return jsonb_build_object('outcome', 'self');
+    end if;
+    if v_role = v_pa.platform_role then
+      return jsonb_build_object('outcome', 'ok');
+    end if;
+    if v_pa.platform_role = 'super_admin' and v_pa.is_active
+       and (select count(*) from public.platform_admins where is_active and platform_role = 'super_admin') <= 1 then
+      return jsonb_build_object('outcome', 'last_super_admin');
+    end if;
+    update public.platform_admins set platform_role = v_role, updated_at = now() where user_id = p_target;
+    perform app.auth_revoke_sessions(p_target, 'signed_out_everywhere');
+    perform app.log_platform_activity('platform.platform_user.role_changed', 'platform_admins', p_target,
+                                      jsonb_build_object('role', v_pa.platform_role), jsonb_build_object('role', v_role));
+    return jsonb_build_object('outcome', 'ok');
+
+  elsif p_action = 'deactivate' then
+    if p_target = v_me then
+      return jsonb_build_object('outcome', 'self');
+    end if;
+    if not v_pa.is_active then
+      return jsonb_build_object('outcome', 'ok');
+    end if;
+    if v_pa.platform_role = 'super_admin'
+       and (select count(*) from public.platform_admins where is_active and platform_role = 'super_admin') <= 1 then
+      return jsonb_build_object('outcome', 'last_super_admin');
+    end if;
+    update public.platform_admins set is_active = false, deactivated_at = now(), updated_at = now()
+    where user_id = p_target;
+    update app_auth.platform_links set cancelled_at = now()
+    where user_id = p_target and used_at is null and cancelled_at is null;
+    perform app.auth_revoke_sessions(p_target, 'disabled');
+    perform app.log_platform_activity('platform.platform_user.deactivated', 'platform_admins', p_target, null, null);
+    return jsonb_build_object('outcome', 'ok');
+
+  elsif p_action = 'reactivate' then
+    if v_pa.is_active then
+      return jsonb_build_object('outcome', 'ok');
+    end if;
+    update public.platform_admins set is_active = true, deactivated_at = null, updated_at = now()
+    where user_id = p_target;
+    update app_auth.sign_in_state set failed_password_count = 0, updated_at = now() where user_id = p_target;
+    update app_auth.platform_logins set locked_at = null, updated_at = now() where user_id = p_target;
+    perform app.log_platform_activity('platform.platform_user.reactivated', 'platform_admins', p_target, null, null);
+    return jsonb_build_object('outcome', 'ok');
+
+  elsif p_action = 'new_link' then
+    if not v_pa.is_active then
+      return jsonb_build_object('outcome', 'invalid');
+    end if;
+    v_token := app.p4_issue_platform_link(p_target);
+    perform app.log_platform_activity('platform.platform_user.link_issued', 'platform_admins', p_target, null, null);
+    return jsonb_build_object('outcome', 'ok', 'token', v_token);
+  end if;
+
+  return jsonb_build_object('outcome', 'invalid');
 end;
 $$;
