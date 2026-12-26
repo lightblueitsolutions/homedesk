@@ -295,7 +295,30 @@
       "completion": "Save completion rule"
     }
   },
+  "trip": {
+    "title": "Trip",
+    "heading": "Trip with {count} {count|job|jobs}",
+    "closed": "All done",
+    "open": "Open the trip",
+    "dispatch": "Dispatch the trip",
+    "customer": "Customer",
+    "orders": "Jobs of this trip",
+    "total": "Total for the trip",
+    "openBill": "Bill and payments",
+    "openOrder": "Open {number}",
+    "nobody": "Nobody assigned yet",
+    "leftAt": "Left {time}",
+    "heldUp": "{number} cannot leave yet, so no job of the trip was sent. {reason}",
+    "state": {
+      "verify": "Verification first",
+      "details": "Details to fill",
+      "bill": "Bill to enter",
+      "verified": "Approved, a verifier moves it on"
+    }
+  },
   "errors": {
+    "trip_other_order": "Another order of this trip is not ready, and it is not yours to open. Ask the front desk.",
+    "verified_waits": "It is approved. Someone who approves verifications moves it on first.",
     "address_invalid": "That address does not belong to this customer.",
     "address_required": "Choose or add the address.",
     "assigned_only": "Only the assigned field person can do this.",

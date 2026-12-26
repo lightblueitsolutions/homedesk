@@ -4,6 +4,11 @@
 
 - The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
 
+## A trip goes out as one (26 Dec 2026)
+
+- Orders made in one entry have their own page: every order, who has it, and one total (DL-5911).
+- One dispatch sends all of them. If one cannot leave yet, nothing moves and that order is named, with a button to open it (DL-5910).
+
 ## The order page tells the whole story (26 Dec 2026)
 
 - Staff notes on an order, at the desk and on the phone. The customer never sees them (DL-5901).

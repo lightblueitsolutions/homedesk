@@ -152,6 +152,24 @@ describe("one Dispatch action (it always needs a person)", () => {
 
   const crew = [{ staff_id: id(60), role: "assigned", is_lead_worker: false, name: "Anu" }];
 
+  it("keeps the order that holds up the trip on the page, with a button to open it", async () => {
+    const move = vi.fn(async () => ({
+      ok: false as const,
+      errors: ["fields_missing" as const],
+      heldUpBy: { id: id(77), number: "LS-000002" },
+    }));
+    show(sheet({ team: crew }, { transport_option_id: id(61) }), {
+      actions: { ...actionsOf(), move },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Dispatch" }));
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(/^LS-000002 cannot leave yet/);
+    expect(screen.getByRole("link", { name: "Open LS-000002" }).getAttribute("href")).toBe(
+      `/jobs/${id(77)}`,
+    );
+  });
+
   it("is one tap when the person and the transport are already chosen, as on a trip", async () => {
     const move = vi.fn(async () => ({ ok: true as const, data: undefined }));
     show(sheet({ team: crew }, { transport_option_id: id(61) }), {

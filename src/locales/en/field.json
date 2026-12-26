@@ -101,7 +101,7 @@
     "driverAllowed": "Driver allowed above the cash limit. Save again to dispatch.",
     "notOpen": "This job cannot be dispatched now.",
     "fillNow": "Fill it now",
-    "trip": "This job is part of a trip: every open job of the trip gets the same dispatch.",
+    "trip": "This job is part of a trip: every open job of the trip gets the same people and leaves together.",
     "linkTitle": "Customer tracking link",
     "linkReady": "Ready to send. A new link replaces any earlier one.",
     "linkLive": "A link was sent. Sending again replaces it.",
@@ -144,6 +144,8 @@
     "attribution": "Map data © OpenStreetMap contributors"
   },
   "errors": {
+    "trip_other_order": "Another order of this trip is not ready, and it is not yours to open. Ask the front desk.",
+    "verified_waits": "It is approved. Someone who approves verifications moves it on first.",
     "assigned_only": "Only the assigned field person can do this.",
     "cancel_pending": "A cancellation is waiting for approval.",
     "dispatch_incomplete": "Choose the staff (or external driver) and the transport first.",
@@ -176,6 +178,7 @@
     "transport_required": "Choose the transport.",
     "value_invalid": "Check what you typed.",
     "vehicle_clash": "This vehicle is already out on another job. Give a reason to send it anyway.",
+    "verification_not_approved": "Approve the verification first.",
     "verification_required": "This job must pass Verification first.",
     "upload_needed": "Add the order photo or file first.",
     "checklist_needed": "Take the photos on the checklist first.",

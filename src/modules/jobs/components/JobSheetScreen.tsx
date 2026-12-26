@@ -187,6 +187,7 @@ export function JobSheetScreen({
   >(null);
   const [fileToRemove, setFileToRemove] = useState<string | null>(null);
   const [collecting, setCollecting] = useState(false);
+  const [heldUp, setHeldUp] = useState<{ id: string; number: string; why: string } | null>(null);
   // The empty details that stopped the last step: named in the message and marked on their boxes.
   const { needed, need } = useNeededFields();
   const askFor = (missing: SheetField[]) => {
@@ -221,6 +222,7 @@ export function JobSheetScreen({
   const run = async (fn: () => Promise<Done>, missing: SheetField[] = []) => {
     setBusy(true);
     setErrors([]);
+    setHeldUp(null);
     const r = await fn().catch((): Done => ({ ok: false, errors: ["failed"] }));
     if (!r.ok) {
       setBusy(false);
@@ -229,8 +231,14 @@ export function JobSheetScreen({
       if (dialog) setErrors(r.errors);
       // Somebody else was first: behind the window the page already shows what they changed.
       if (r.errors.includes("request_changed")) void refreshAndWait();
-      else if (missing.length && r.errors.includes("fields_missing")) askFor(missing);
-      else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
+      else if (missing.length && !r.heldUpBy && r.errors.includes("fields_missing"))
+        askFor(missing);
+      else {
+        const why = r.errors.map((e) => t(`jobs.errors.${e}`)).join(" ");
+        // Another order of the trip stays on the page with a button to open it (DL-5910).
+        if (r.heldUpBy) setHeldUp({ ...r.heldUpBy, why });
+        else toast.error(why);
+      }
       return false;
     }
     setDialog(null);
@@ -332,6 +340,14 @@ export function JobSheetScreen({
           <p className="jobs-notice" role="status">
             {t("jobs.sheet.created")}
           </p>
+        ) : null}
+        {heldUp ? (
+          <div className="jobs-notice jobs-notice--warn" role="alert">
+            {t("jobs.trip.heldUp", { number: heldUp.number, reason: heldUp.why })}{" "}
+            <Link className="jobs-link-button jobs-link-button--quiet" href={`/jobs/${heldUp.id}`}>
+              {t("jobs.trip.openOrder", { number: heldUp.number })}
+            </Link>
+          </div>
         ) : null}
 
         <div className="jobs-timers-row">
@@ -637,6 +653,16 @@ export function JobSheetScreen({
                   </span>
                 ))}
               </p>
+            ) : null}
+            {job.trip_id ? (
+              <div className="jobs-actions">
+                <Link
+                  className="jobs-link-button jobs-link-button--quiet"
+                  href={`/jobs/trip/${job.trip_id}`}
+                >
+                  {t("jobs.trip.open")}
+                </Link>
+              </div>
             ) : null}
           </Panel>
         </div>
