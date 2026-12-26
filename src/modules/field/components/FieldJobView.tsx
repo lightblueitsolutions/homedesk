@@ -446,7 +446,13 @@ export function FieldJobView({
               {t("driverPay.job.addTipField")}
             </Link>
             {job.can.send_link ? (
-              <button type="button" className="field-button" onClick={sendLink} disabled={busy}>
+              <button
+                data-acts-at-once=""
+                type="button"
+                className="field-button"
+                onClick={sendLink}
+                disabled={busy}
+              >
                 {t("field.job.sendLink")}
               </button>
             ) : null}

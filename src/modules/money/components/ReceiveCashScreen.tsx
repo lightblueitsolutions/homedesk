@@ -283,6 +283,7 @@ function HandoverFlow({
           </p>
         ) : null}
         <ActionButton
+          actsAtOnce
           busy={busy}
           doneLabel={false}
           variant="ghost"

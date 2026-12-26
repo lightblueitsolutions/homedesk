@@ -264,6 +264,7 @@ export function PointsJobCard({
       ) : null}
       {canUse ? (
         <form
+          data-acts-at-once=""
           className="pts-form"
           aria-label={t("loyalty.job.use")}
           onSubmit={(e) => {
@@ -301,7 +302,7 @@ export function PointsJobCard({
           )}
           <div className="pts-actions">
             {!noSms && !otpId ? (
-              <Button variant="primary" disabled={busy} onClick={() => void send()}>
+              <Button actsAtOnce variant="primary" disabled={busy} onClick={() => void send()}>
                 {t("loyalty.job.send")}
               </Button>
             ) : null}

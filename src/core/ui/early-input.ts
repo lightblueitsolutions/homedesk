@@ -80,7 +80,9 @@ const PRESSABLE = "button,tr.hd-table__row--click,a[href],input,select,textarea,
  * one time it is passed on later is the only time it acts: a money button never acts twice. While
  * one is held, presses and forms that follow wait behind it, so everything happens in the order the
  * person did it. The same button pressed again counts once; when only text was typed in between, its
- * one press comes after that text. A button shows data-early-press while its press is held. Links are the browser's
+ * one press comes after that text. A button that removes, cancels or pays with no question in between
+ * (data-acts-at-once, DL-5936) is never held: its press does nothing, as before, and has to be made
+ * again when the page is ready. The same goes for a form with that mark. A button shows data-early-press while its press is held. Links are the browser's
  * own work and are left alone, and so are the send buttons of a form (the form itself is held).
  */
 export const EARLY_INPUT_SCRIPT = `(function(){
@@ -104,11 +106,11 @@ document.addEventListener("input",told);
 document.addEventListener("change",told);
 document.addEventListener("submit",function(e){var f=e.target;if(!f||f.tagName!=="FORM")return;var mine=owned(f);if(mine&&!s.presses.length)return drop(s.forms,"form",f);
 var a=f.getAttribute("action");if(a&&a.trim().toLowerCase().indexOf("javascript:")!==0)return;
-e.preventDefault();if(mine)e.stopImmediatePropagation();if(!seen(s.forms,"form",f))s.forms.push({form:f,by:e.submitter||null,at:Date.now()});if(s.kick)s.kick();},true);
+e.preventDefault();if(mine)e.stopImmediatePropagation();if(f.hasAttribute("data-acts-at-once"))return;if(!seen(s.forms,"form",f))s.forms.push({form:f,by:e.submitter||null,at:Date.now()});if(s.kick)s.kick();},true);
 document.addEventListener("click",function(e){if(s.passing||!e.target||!e.target.closest)return;
 var b=e.target.closest("${PRESSABLE}");if(!b||b.tagName!=="BUTTON"&&b.tagName!=="TR")return;
 if(b.form&&b.type!=="button")return;if(!s.presses.length&&owned(b))return;
-e.preventDefault();e.stopImmediatePropagation();
+e.preventDefault();e.stopImmediatePropagation();if(b.hasAttribute("data-acts-at-once"))return;
 var l=s.presses[s.presses.length-1],i;
 if(!seen(s.presses,"el",b)){s.presses.push({el:b,at:Date.now(),before:s.touched});s.touched=[];b.setAttribute("data-early-press","");}
 else if(l.el===b){for(i=0;i<s.touched.length;i++){drop(l.before,"el",s.touched[i].el);l.before.push(s.touched[i]);}s.touched=[];}

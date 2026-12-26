@@ -101,6 +101,7 @@ export function MobileSignInToggle({
   return (
     <>
       <Toggle
+        actsAtOnce
         checked={on}
         onChange={change}
         label={t("access.signInRules.mobileToggle")}

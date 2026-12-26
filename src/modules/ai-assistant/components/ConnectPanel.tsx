@@ -99,6 +99,7 @@ export function ConnectPanel({
       : null;
   const cancelButton = (label: string) => (
     <button
+      data-acts-at-once=""
       type="button"
       className="auth-secondary"
       disabled={busy}
@@ -144,6 +145,7 @@ export function ConnectPanel({
       ) : null}
       <div className="aia-decide">
         <button
+          data-acts-at-once=""
           type="button"
           className="auth-primary"
           disabled={busy}

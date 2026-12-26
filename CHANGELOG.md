@@ -4,6 +4,10 @@
 
 - An AI app connected to HomeDesk can never enter or change money, and never merge or remove a customer, whatever its person may do. These stay on the HomeDesk screen (DL-5257).
 
+## Safer early presses (26 Dec 2026)
+
+- A button or switch that removes, cancels, pays, or ends someone's access or sign-in protection at once is not kept when it is pressed before the page is ready. It has to be pressed again (DL-5936).
+
 ## Points, prepaid balance and free delivery (27 Dec 2026)
 
 - A customer's points, prepaid balance and free delivery, the points, vouchers and memberships on an order, and the offers settings open only for people whose role gives the right to them. The roles that a company starts with see what they saw before (DL-6220).
