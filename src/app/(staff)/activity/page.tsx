@@ -12,7 +12,12 @@ import {
   labelOr,
   parseActivityFilters,
 } from "@/modules/access/activity-model";
-import { loadActivityPage, loadBranches, loadStaffNames } from "@/modules/access/server/admin-data";
+import {
+  loadActivityChainStatus,
+  loadActivityPage,
+  loadBranches,
+  loadStaffNames,
+} from "@/modules/access/server/admin-data";
 import { ActivityList } from "@/modules/access/ui/admin/ActivityList";
 import "@/modules/access/ui/admin/admin.css";
 
@@ -54,10 +59,12 @@ export default async function ActivityPage({
 }) {
   const me = await requireSetting("access.view_activity_log", "/activity");
   const q = parseActivityFilters(await searchParams);
-  const [rows, names, branches] = await Promise.all([
+  const [rows, names, branches, chain, formats] = await Promise.all([
     loadActivityPage(q, PAGE),
     loadStaffNames(),
     loadBranches(),
+    loadActivityChainStatus(),
+    getFormats(me.tenantId),
   ]);
   const nameOf = new Map(names.map((n) => [n.id, n.name]));
   const branchOf = new Map(branches.map((b) => [b.id, b.name]));
@@ -75,16 +82,31 @@ export default async function ActivityPage({
         breadcrumbs={[t("access.admin.nav.group")]}
       />
       <p className="adm-muted">{t("access.admin.activity.hint")}</p>
+      {/* Standard 6.1 §10.2: the result of the nightly tamper check, in plain words. */}
+      <p className={chain && !chain.isOk ? "adm-errors" : "adm-muted"} role="status">
+        {chain
+          ? t(chain.isOk ? "access.admin.activity.chainOk" : "access.admin.activity.chainBad", {
+              count: chain.checkedLinks,
+              when: formats.dateTime(chain.checkedAt),
+            })
+          : t("access.admin.activity.chainNone")}
+      </p>
       {mayDownload ? (
         <div className="adm-buttons">
-          <a
-            className="adm-link-button adm-link-button--secondary"
-            href={`/activity/download?${keep}`}
-            download
-          >
-            {t("audit.download.button")}
-          </a>
-          <span className="adm-muted">{t("audit.download.hint", { count: EXPORT_MAX_ROWS })}</span>
+          {mayDownload ? (
+            <>
+              <a
+                className="adm-link-button adm-link-button--secondary"
+                href={`/activity/download?${keep}`}
+                download
+              >
+                {t("audit.download.button")}
+              </a>
+              <span className="adm-muted">
+                {t("audit.download.hint", { count: EXPORT_MAX_ROWS })}
+              </span>
+            </>
+          ) : null}
         </div>
       ) : null}
       {me.isOwner ? (

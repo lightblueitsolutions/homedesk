@@ -1,10 +1,11 @@
 # Change log
 
-## Bills and balance due (26 Dec 2026)
+## Bills, balance due and the day-end close (26 Dec 2026)
 
 - Product deliveries: the office enters the bill before the order leaves; without a bill or "No invoice" it stays. In service workspaces the person who did the work still enters it before completing (DL-5701, DL-5702).
 - A customer who pays less leaves a balance with a reason. The new page Money, Balance due lists it, with money to give back after a cancelled order (DL-5704 to DL-5706).
 - An advance can be taken while the request is entered (DL-5707).
+- The day-end close confirms seven groups, keeps the unfinished orders with it, tells everyone who still holds cash, and sends managers and the Owner one line. If a day is not closed by the set time they are told (DL-5721 to DL-5726).
 - A driver's pay that depends on the bill or the delivery fee follows a later change until it is approved (DL-5703).
 
 ## The Product Admin Console (26 Dec 2026)
@@ -16,6 +17,41 @@
 - Each person sees their 8-digit User ID on My profile, and their admin sees it on the staff page. Support asks for it (DL-5601).
 - People who were here before get their User ID, and earlier payments their term, in a separate later step.
 - The old platform pages stay until the owner's first console sign-in (DL-5606).
+
+## A mobile number that already signs somebody in elsewhere is refused (26 Dec 2026)
+
+- Where people may sign in with their mobile number, a number that already signs somebody in at another company cannot be given to a person. Before, it was accepted and then neither person could sign in with it (DL-5254).
+
+## Choose which staff alerts also go by email (26 Dec 2026)
+
+- Settings, Notifications lists every alert HomeDesk sends to staff, with a switch per alert for browser push and for email. The bell always shows every alert. Emails start switched off for every company: the Super Admin turns email on for the company, then picks the alerts. Browser push stays as it was (DL-3520 to DL-3523, DL-3527, DL-3530, DL-5251).
+- A company can write its own words for each alert, in the app and by email, with a preview and a reset to the default. The same texts are under Message templates, Staff alerts (DL-3525, DL-3531).
+- The Audit Trail shows when the nightly tamper check last ran and whether it passed (DL-3532).
+
+## A suspended company sees why (26 Dec 2026)
+
+- People of a company whose subscription is suspended can sign in and see one page: that it is suspended, since when, and until when their records are kept. The Super Admin also sees the plan and how to renew. Every other page stays closed. Before, they were signed out without a reason (DL-3360 to DL-3364).
+
+## Your company's words on one page (26 Dec 2026)
+
+- Settings has a page "Terminology" with every word a company may rename: the word for a location and for the person in charge of one, for a customer and for the front desk, each with its default and a Reset button. The words left Organisation Profile; nothing about the words themselves changed (DL-3320, DL-3321).
+
+## Four totals on top of the Money overview (26 Dec 2026)
+
+- The Money overview starts with this month in four figures: Recorded, Pay on delivery, Pay Later open and Advance taken. Recorded is money that came in, compared with the same days of last month; tips are named on their own line and not added in, and the pictures below say that they include them (DL-2180 to DL-2185, DL-5250).
+
+## Money overview: a Pay Later order counts once (26 Dec 2026)
+
+- The two pictures on the Money overview (money each day, and how customers paid) counted an order put on Pay Later when it was put on Pay Later and again when the customer paid, so the figure was shown too high. They now count money when it comes in. Points and prepaid balance used on an order are left out the same way. Only these pictures were wrong: no stored amount was wrong, and the statement, cash in hand and end-of-day figures are not changed (DL-5245).
+
+## Sign-in rules have their own page (26 Dec 2026)
+
+- Settings has a page "Sign-in Rules" for the Super Admin: the automatic sign-out time and sign-in with a mobile number moved there from Organisation Profile, beside an optional daily sign-out time and the list of everyone's signed-in devices (DL-3140, DL-3141, DL-3142).
+- The list of signed-in devices says so when it could not be read, instead of looking empty.
+
+## Pick a location once, in the top bar (26 Dec 2026)
+
+- People who work in two or more locations get a location picker in the top bar (in the left menu on smaller screens). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked location, the clock follows it, and the choice is remembered on that device (DL-3460, DL-3461).
 
 ## Email goes out through Zoho CPaaS (26 Dec 2026)
 

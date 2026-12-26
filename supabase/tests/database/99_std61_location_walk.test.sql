@@ -314,8 +314,8 @@ select is((select string_agg(f, ' ' order by f) from (
              select c.f from answers a join calls c on c.n = a.n where a.who = 'two' and a.a not like 'refused:%'
              group by c.f having bool_and(btrim(a.a) in ('', '[]', '{}', 'null', 'false', '0'))) x),
           'access_role_two_factor access_sessions ai_activity appointment_free_slots appointment_places appointments_calendar '
-          || 'customer_list_extras dashboard_access money_attempt my_ai_menu my_landing_path my_password_recovery offers_free_delivery_for '
-          || 'organisation_ids owner_handover_mine pay_later_settings platform_tenant_list platform_tenant_modules platform_users_list '
+          || 'customer_list_extras dashboard_access money_attempt my_ai_menu my_landing_path my_password_recovery '
+          || 'my_suspended_company offers_free_delivery_for organisation_ids owner_handover_mine pay_later_settings platform_tenant_list platform_tenant_modules platform_users_list '
           || 'route_batch_candidates sign_in_rules staff_document_views', 'reads that give this person an empty answer, so the walk says nothing about them either');
 select is((select string_agg(m.src, ' ' order by m.src) from (select distinct area, src from marks) m
            where not exists (select 1 from shown s where s.who = 'two' and s.area = m.area and s.src = m.src)),
@@ -339,8 +339,8 @@ select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from
           'driver_pay_job (driver_payouts), driver_pay_payouts (driver_payouts)', 'Staff pay off: only what an outside driver is paid, for whoever sends orders out');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'jobs' and area = 'jobs'),
           'activity_log_page (jobs), activity_log_page (trips), dashboard_day (jobs), driver_pay_payouts (jobs), earnings_lines (jobs), '
-          || 'money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs)',
-          'Jobs off: only the order number beside a payment, points or pay');
+          || 'money_day_close_preview (jobs), money_holder_detail (jobs), pay_later_customer (jobs), points_customer (jobs), promoter_pay_list (jobs)',
+          'Jobs off: only the order number beside a payment, points or pay, and on the day close (finished or not, DL-5721)');
 select is((select string_agg(who || ': ' || f || ' (' || src || ')', ', ' order by who, f, src) from shown
            where who = area and who in ('leads', 'field', 'messages', 'insights')),
           null, 'Leads, Field, Messages, Insights off: nothing');

@@ -122,7 +122,9 @@
     "money": {
       "cash_overdue": "Cash in hand is overdue for handover.",
       "cash_recorded_for_you": "Cash was recorded in your hand.",
-      "day_not_closed": "Yesterday's day was not closed.",
+      "day_not_closed": "{branch} was not closed for {day}.",
+      "day_closed": "{branch} closed {day}: received {received}, still with staff and drivers {held}, difference {difference}. {reason}",
+      "day_closed_cash_left": "{branch} closed {day} while you held {amount} in total. Hand it over at the desk.",
       "give_back": "{job_number} was cancelled after a payment: {amount} is to be given back.",
       "driver_cash_over_limit": "An external driver holds cash above the limit.",
       "handover_confirmed": "A cash handover was confirmed."
@@ -209,6 +211,10 @@
     "tracking_link_invalid": "That tracking link is not from HomeDesk.",
     "link_not_ready": "The tracking link is ready once this order is dispatched on its own or started.",
     "external_driver": "Orders with an external driver have no tracking link.",
+    "in_app_always_on": "In-app notifications are always on.",
+    "unknown_placeholder": "The text uses a placeholder this event does not have. Use only the ones listed beside the text.",
+    "text_required": "Write the text, or reset it to the default.",
+    "text_too_long": "The text is too long.",
     "failed": "That did not work. Please try again."
   },
   "sound": {
@@ -257,16 +263,118 @@
     "error": "The settings could not be saved. Please try again."
   },
   "channels": {
-    "title": "Notification channels",
-    "description": "Which ways HomeDesk alerts staff: in the app, and browser push",
-    "intro": "HomeDesk alerts staff on the bell in the app, and, when switched on here and on their device, as browser push. Customer text messages have their own settings.",
-    "inApp": "In the app (bell)",
-    "inAppHint": "Always on. Every alert shows on the bell.",
-    "push": "Browser push",
-    "pushHint": "Alerts also reach staff devices that switched push on in My profile, even when HomeDesk is closed.",
-    "ownerOnly": "Only the Owner can change these.",
-    "expiry": "Bell notifications are kept for 90 days, then removed. What happened stays in the activity log.",
+    "description": "Which alerts staff get in the app, as browser push and by email, and their words",
+    "expiry": "Bell notifications are kept for 90 days, then removed. What happened stays in the activity log."
+  },
+  "email": {
+    "subject": "HomeDesk: {line}",
+    "open": "Open in HomeDesk: {link}"
+  },
+  "rules": {
+    "byEvent": "By event",
+    "byChannel": "By channel",
+    "intro": "Every alert HomeDesk sends. The bell in the app is always on; switch browser push and email for each alert, and write the company's own words.",
+    "staffGroup": "Alerts to staff",
+    "customerGroup": "Messages to customers",
+    "newBadge": "New",
+    "back": "All events",
+    "channel": {
+      "in_app": "In the app (bell)",
+      "push": "Browser push",
+      "email": "Email",
+      "sms": "SMS",
+      "whatsapp_link": "WhatsApp link"
+    },
+    "alwaysOn": "Always on",
+    "on": "On",
+    "off": "Off",
+    "ready": "Set up",
+    "notReady": "Not set up yet",
+    "pushUsesInApp": "Push shows the in-app text.",
+    "setElsewhere": "Set on the {screen} page.",
+    "openScreen": "Open {screen}",
+    "usedBy": "Alerts using it: {count}",
+    "masterOwner": "Only the Super Admin switches a whole channel.",
+    "noRight": "You can see these settings. The Super Admin, or someone with the right to manage settings, changes them.",
+    "defaultText": "Default text",
+    "ownText": "Company text",
+    "subject": "Subject",
+    "body": "Text",
+    "placeholders": "Names you can use",
+    "noPlaceholders": "This alert has no names to fill in.",
+    "preview": "Preview with sample values",
+    "count": "Characters: {n} of {max}",
+    "save": "Save text",
+    "reset": "Reset to default",
     "saved": "Saved.",
-    "failed": "Not saved. Try again."
+    "failed": "Not saved. Try again.",
+    "templatesStaff": "Staff alerts",
+    "templatesCustomer": "Customer messages",
+    "templatesIntro": "The words of each staff alert, in the app and by email. Switch alerts on or off under Notifications.",
+    "eventNames": {
+      "access": {
+        "account_locked": "Account locked",
+        "contact_changed": "My contact details changed",
+        "role_changed": "My role changed",
+        "staff_document_expiring": "Staff document expiring",
+        "owner_handover_waiting": "Owner handover waiting",
+        "owner_handover_done": "Owner handover done",
+        "owner_handover_cancelled": "Owner handover cancelled",
+        "owner_handover_declined": "Owner handover declined",
+        "two_factor_reset": "My two-step sign-in was reset",
+        "password_change_asked": "New password asked of me"
+      },
+      "jobs": {
+        "new_job": "New order",
+        "booking_request": "Booking-link request",
+        "pending_lead_waiting": "Pending lead waiting",
+        "pending_lead_reminder": "Pending lead reminder",
+        "verification_needed": "Verification needed",
+        "job_assigned": "Order assigned to me",
+        "job_dispatched": "Order dispatched to me",
+        "cancel_requested": "Cancellation waiting",
+        "job_cancelled": "Order cancelled",
+        "delay_not_dispatched": "Delay: not sent out",
+        "delay_not_completed": "Delay: not finished",
+        "complaint_assigned": "Complaint given to me",
+        "complaint_escalated_bm": "Complaint escalated to manager",
+        "complaint_escalated_ow": "Complaint escalated to owner"
+      },
+      "field": {
+        "vehicle_clash_overridden": "Vehicle sent twice"
+      },
+      "money": {
+        "cash_overdue": "Cash overdue for handover",
+        "cash_recorded_for_you": "Cash recorded in my hand",
+        "day_closed": "Day closed",
+        "day_closed_cash_left": "Day closed while I hold cash",
+        "day_not_closed": "Day not closed",
+        "give_back": "Money to give back after a cancel",
+        "driver_cash_over_limit": "Driver cash over limit",
+        "handover_confirmed": "Cash handover confirmed"
+      },
+      "messaging": {
+        "announcement": "New announcement",
+        "low_rating": "Low rating",
+        "sms_credits_low": "SMS credits low"
+      },
+      "customers": {
+        "free_delivery_ending": "Free delivery ending",
+        "job_received": "Order received",
+        "tracking_link": "Tracking link",
+        "rating_link": "Rating link",
+        "verification_needed": "Verification needed",
+        "job_cancelled": "Order cancelled",
+        "pay_later_reminder": "Pay Later reminder",
+        "cancel_code": "Cancellation code",
+        "mobile_change_code": "Mobile change code",
+        "booking_code": "Booking code",
+        "points_redeem_code": "Points redeem code"
+      },
+      "loyalty": {
+        "compensation_waiting": "Late compensation waiting"
+      }
+    },
+    "companyOff": "{channel} is switched off for the whole company, so nothing goes out this way yet. The Super Admin switches it on under By channel."
   }
 }

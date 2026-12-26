@@ -25,6 +25,10 @@ export const ERROR_KEYS = [
   "tracking_link_invalid",
   "link_not_ready",
   "external_driver",
+  "in_app_always_on",
+  "unknown_placeholder",
+  "text_required",
+  "text_too_long",
   "failed",
 ] as const;
 export type MessagingErrorKey = (typeof ERROR_KEYS)[number];
@@ -121,6 +125,8 @@ export interface BellItem {
   link_path: string | null;
   created_at: string;
   read_at: string | null;
+  /** The company's own text for this alert, values filled in (standard 6.1 §11.4), when it has one. */
+  custom_text?: string;
   /** For a pending lead notice: the workspace's sound, or null when its sound is off (DL-175). */
   sound?: { key: string; volume: number } | null;
 }
@@ -176,10 +182,12 @@ export function rateStateKey(state: string): string {
   return "messaging.rate.notFound";
 }
 
+const MONEY_FIGURES = ["amount", "received", "held", "difference"];
+
 /** The language key and values for a notification's text. */
 export function bellText(
   item: Pick<BellItem, "event_key" | "params">,
-  formats: Pick<Formats, "duration" | "money">,
+  formats: Pick<Formats, "duration" | "money" | "day">,
 ): {
   key: string;
   vars: Record<string, string>;
@@ -189,8 +197,10 @@ export function bellText(
     if (typeof v === "string" || typeof v === "number") vars[k] = String(v);
   }
   // Money events carry plain figures; each reader sees them as their company writes them.
-  if (item.event_key.startsWith("money.") && vars.amount !== undefined)
-    vars.amount = formats.money(vars.amount);
+  if (item.event_key.startsWith("money.")) {
+    for (const k of MONEY_FIGURES) if (vars[k] !== undefined) vars[k] = formats.money(vars[k]);
+    if (vars.day) vars.day = formats.day(vars.day);
+  }
   // "3 h 5 min", not "185 min".
   if (vars.minutes)
     vars.length = formats.duration(Number(vars.minutes), {

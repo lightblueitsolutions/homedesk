@@ -113,6 +113,8 @@ describe("bell text", () => {
       "money.cash_overdue",
       "money.cash_recorded_for_you",
       "money.day_not_closed",
+      "money.day_closed",
+      "money.day_closed_cash_left",
       "money.give_back",
       "money.driver_cash_over_limit",
       "money.handover_confirmed",
@@ -165,11 +167,20 @@ describe("bell text", () => {
     expect(text).not.toMatch(/star/i);
   });
 
-  it("writes money as the company does (DL-5706)", () => {
+  it("writes money and days as the company does (DL-5724, DL-5726)", () => {
     const say = (event_key: string, params: Record<string, unknown>) => {
       const { key, vars } = bellText({ event_key, params }, formats);
       return t(key, vars).trim();
     };
+    const day = { branch: "Main", day: "2026-11-22" };
+    expect(say("money.day_closed_cash_left", { ...day, amount: 1250.5 })).toBe(
+      "Main closed 22 Nov 2026 while you held ₹1,250.50 in total. Hand it over at the desk.",
+    );
+    expect(say("money.day_not_closed", day)).toBe("Main was not closed for 22 Nov 2026.");
+    const figures = { received: 125000, held: 0, difference: -10, reason: "Coin short" };
+    expect(say("money.day_closed", { ...day, ...figures })).toBe(
+      "Main closed 22 Nov 2026: received ₹1,25,000.00, still with staff and drivers ₹0.00, difference -₹10.00. Coin short",
+    );
     expect(say("money.give_back", { job_number: "PD-1", amount: 300 })).toContain("₹300.00");
   });
 

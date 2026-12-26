@@ -99,8 +99,9 @@ export default async function StaffDetailPage({
       : null;
 
   // Each person's devices: the Super Admin only (standard 5.5); the database checks it again.
-  const sessions =
-    me.isOwner && staff.hasSignIn ? await loadSessions(me.tenantId, { staffId: staff.id }) : null;
+  // null from the read means it failed: the section then says so.
+  const showSessions = me.isOwner && staff.hasSignIn;
+  const sessions = showSessions ? await loadSessions(me.tenantId, { staffId: staff.id }) : null;
 
   // Two-factor (standard 6.1 §5.7): the Super Admin, or whoever manages this person; the database
   // answers nothing to anyone else.
@@ -227,7 +228,7 @@ export default async function StaffDetailPage({
           </Link>
         ) : null}
       </section>
-      {sessions ? (
+      {showSessions ? (
         <section className="adm-panel">
           <h2 className="adm-panel__title">{t("access.sessions.staffTitle")}</h2>
           <p className="adm-muted">{t("access.sessions.staffHint")}</p>

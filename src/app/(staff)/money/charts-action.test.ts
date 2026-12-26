@@ -103,6 +103,7 @@ describe("loadOverviewCharts (server action)", () => {
     access.current = staff({ "money.view_all_cash": "full" });
     const charts = await loadOverviewCharts(null);
     expect(charts?.total).toBeGreaterThanOrEqual(0);
+    expect(charts?.tiles?.recorded).toBeGreaterThanOrEqual(0);
     expect(rpc).toHaveBeenCalledWith("money_cash_overview", { p_branch_id: null });
     expect(seen).toContainEqual(["in", ["branch_id", [b1, b2]]]);
     expect(serverKey).not.toHaveBeenCalled();

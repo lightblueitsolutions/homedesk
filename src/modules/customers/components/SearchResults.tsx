@@ -37,7 +37,11 @@ export function SearchResults({ query }: { query: string }) {
   const refreshing = searchable && found !== null && found.query !== query;
   return (
     <div className="cust-page">
-      <PageHeader title={t("customers.search.title", { query })} />
+      <PageHeader
+        title={
+          query.trim() ? t("customers.search.title", { query }) : t("customers.search.titleEmpty")
+        }
+      />
       {error ? (
         <p className="cust-error" role="alert">
           {error}
@@ -45,7 +49,11 @@ export function SearchResults({ query }: { query: string }) {
       ) : null}
       <Card title={t("customers.search.customers")}>
         {shown === null ? <SkeletonList rows={4} /> : null}
-        {shown?.length === 0 ? <p className="cust-muted">{t("customers.search.none")}</p> : null}
+        {shown?.length === 0 ? (
+          <p className="cust-muted">
+            {t(query.trim().length < 2 ? "customers.search.tooShort" : "customers.search.none")}
+          </p>
+        ) : null}
         <ul
           className="cust-list hd-live"
           data-refreshing={refreshing ? "true" : undefined}

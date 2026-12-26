@@ -2,7 +2,7 @@ import { isScheduler } from "@/core/auth/cron";
 import { siteOrigin } from "@/core/auth/request";
 import { reply } from "@/core/auth/route";
 import { sendWaitingEmails } from "@/modules/console/server/emails";
-import { deliverDuePushes } from "@/modules/messaging/server/push";
+import { deliverDueAlerts } from "@/modules/messaging/server/dispatch";
 
 // Scheduled push run for every company (DL-133). The bell's own check sends pushes while anyone
 // is working; this run catches the rest (for example a pending lead entered by a phone that then
@@ -10,10 +10,11 @@ import { deliverDuePushes } from "@/modules/messaging/server/push";
 // with CRON_SECRET may run it.
 export async function GET(request: Request) {
   if (!isScheduler(request)) return reply({ error: "forbidden" }, 403);
-  // Both at once: the admin console's waiting emails never hold up the pushes, slow or failing.
-  const [sent, emails] = await Promise.all([
-    deliverDuePushes(null),
+  // All at once: push and alert emails (standard 6.1 §11.1, DL-3526), and the admin console's waiting
+  // emails, which never hold up the others, slow or failing.
+  const [out, consoleEmails] = await Promise.all([
+    deliverDueAlerts(null),
     sendWaitingEmails(siteOrigin(request)).catch(() => 0),
   ]);
-  return reply({ sent, emails });
+  return reply({ sent: out.push, emails: out.email + consoleEmails });
 }

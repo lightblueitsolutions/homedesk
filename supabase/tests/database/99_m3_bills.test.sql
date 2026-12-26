@@ -1,4 +1,4 @@
--- Bills (DL-5700 to DL-5719, cards TC-P22M3-01 to 04; docs/bills-and-day-close.md): who may enter the bill,
+-- Bills (DL-5700 to DL-5719, cards TC-P22M3-01 to 03 and 06; docs/bills-and-day-close.md): who may enter the bill,
 -- no product leaves without one, paying less leaves a balance with a reason, money to give back after
 -- a cancellation, and driver pay that follows the bill while it is still Calculated.
 begin;
@@ -485,6 +485,8 @@ select is(pg_temp.m(:a_field1, 'complete_and_collect', pg_temp.collect('LS-99603
 select is(pg_temp.m(:a_manager, 'correct_invoice_row', pg_temp.lower_bill('LS-996035', '150')), 'ok', 'the bill comes down by 150');
 select is(pg_temp.back('LS-996035') ->> 'amount', '50.00', 'only 50 goes back as money');
 select is(pg_temp.back('LS-996035') ->> 'other', '100.00', 'the 100 was never paid in money');
+select is((select x - 'id' from jsonb_array_elements(app.money_day_checklist(:tenant_a, :a_branch_parent, app.tenant_today(:tenant_a)) -> 'give_back') x
+  where x ->> 'job_number' = 'LS-996035'), '{"job_number": "LS-996035", "amount": 50.00, "other": 100.00}'::jsonb, 'the day-end page says the same');
 select is(pg_temp.read_as(:a_reception, format('select public.money_job_panel(%L)', pg_temp.job('LS-996035'))) ->> 'money_back', '50.00', 'and so does the order');
 select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-996035', 'refund', '51')), 'pay_later_refund_first', 'cash is not given back for what is still owed on Pay Later');
 select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-996035', 'refund', '50')), 'ok', 'the 50 is given back');

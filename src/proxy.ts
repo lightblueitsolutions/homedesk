@@ -9,6 +9,7 @@ import {
 } from "@/core/auth/console-address";
 import { forget, mayUseMemory, memoryKey, recall, remember } from "@/core/auth/session-cache";
 import { isDriverAppAgent, isDriverAppPath } from "@/modules/driver-app/model";
+import { isSuspendedCompanySession, suspendedMayOpen } from "@/core/auth/suspended-gate";
 import {
   CONNECT_COOKIE,
   LANDING_PATHS,
@@ -96,6 +97,8 @@ type SessionState = {
   modules_off?: string[];
   /** The Owner of a company scheduled for removal: only the full download is left (DL-1529). */
   export_only?: boolean;
+  /** The company's subscription state (Phase 4 section 7). */
+  company_status?: string | null;
 };
 
 const SUPER_ADMIN_ONLY = [/^\/platform\/(users|sms|onboard)(\/|$)/];
@@ -182,6 +185,14 @@ export async function proxy(request: NextRequest) {
   if (s.status === "needs_password") {
     if (isNewPasswordStep) return response;
     return isApi ? json(401) : redirectTo(request, "/sign-in/new-password");
+  }
+  // A suspended company's people may sign in but open only the "Subscription suspended" page and
+  // sign out (standard 6.1 section 2.6, DL-3360). The page asks the database again itself.
+  if (isSuspendedCompanySession(s)) {
+    if (suspendedMayOpen(path)) return response;
+    // Only a session that is otherwise in good standing gets the page; any other is signed out below.
+    const { data: page } = await supabase.rpc("my_suspended_company");
+    if (page) return isApi ? json(401, "company_suspended") : redirectTo(request, "/suspended");
   }
   if (s.status !== "live") {
     await supabase.auth.signOut({ scope: "local" });
@@ -271,8 +282,8 @@ function redirectTo(request: NextRequest, target: string, from?: string) {
   return NextResponse.redirect(dest, 303);
 }
 
-function json(status: number) {
-  return NextResponse.json({ error: status === 401 ? "signed_out" : "forbidden" }, { status });
+function json(status: number, error = status === 401 ? "signed_out" : "forbidden") {
+  return NextResponse.json({ error }, { status });
 }
 
 export const config = {
