@@ -22,6 +22,7 @@
 ## Photo details (26 Dec 2026)
 
 - A company's own detail that holds a photo can be filled, on the order page and on the phone (DL-5409).
+- A photo already on the order can be used for such a detail, also when the order has all its photos.
 
 ## Delivery slip, workspaces and Quick Entry icons (26 Dec 2026)
 
