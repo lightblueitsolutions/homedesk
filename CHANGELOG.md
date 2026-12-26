@@ -1,5 +1,9 @@
 # Change log
 
+## The date beside the clock is the company's choice (26 Dec 2026)
+
+- Settings, Organisation Profile has a switch "Show the date beside the clock", for the Super Admin. Companies that exist today keep the date; new companies start without it (DL-3401).
+
 ## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)
 
 - Every sign-out (with the reason, such as signed out, idle or ended by the Owner) and every failed sign-in (wrong password, wrong code, too many codes) is now in the activity log (DL-3500 to DL-3502).
