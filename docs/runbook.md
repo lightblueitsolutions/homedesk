@@ -10,7 +10,8 @@ Standard 6.1 §19.3 (DL-3651). What to do when something goes wrong. Plain steps
 | Vercel                                     | Hosting, environment variables, rollbacks          | Ibrahim (owner) |
 | Supabase project HomeDesk                  | Database, sign-in, file storage                    | Ibrahim (owner) |
 | Sentry                                     | Error and uptime monitoring (docs/sentry-setup.md) | Ibrahim (owner) |
-| Resend, MSG91, domain registrar            | Email, SMS, custom domain                          | Not set up yet  |
+| Zoho CPaaS                                 | Email (docs/email-setup.md)                        | Ibrahim         |
+| MSG91, domain registrar                    | SMS, custom domain                                 | Not set up yet  |
 
 The builder (Claude) works through these with the owner's connected access and never holds passwords or keys.
 
@@ -66,7 +67,7 @@ Supabase's own daily backups (Supabase, project HomeDesk, Database, Backups) are
 
 ## Rotate a secret
 
-1. Make the new value where it is issued (Supabase API settings, Resend, Sentry, a fresh random string for `CRON_SECRET`).
+1. Make the new value where it is issued (Supabase API settings, Zoho CPaaS, Sentry, a fresh random string for `CRON_SECRET`).
 2. Vercel, project `homedesk`, Settings, Environment Variables: replace the value for Production. The Preview environment holds no live keys (DL-5218).
 3. Redeploy the latest production deployment so it picks up the new value.
 4. Revoke the old value where it was issued.

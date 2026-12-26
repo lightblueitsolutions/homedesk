@@ -1,5 +1,15 @@
 # Change log
 
+## Email goes out through Zoho CPaaS (26 Dec 2026)
+
+- HomeDesk's emails are sent by Zoho CPaaS (India) instead of Resend, from the same address. Nothing of Resend is left in the code (DL-6500).
+- A failed email is tried once more, then the screen says "We couldn't send the email, try again."; the failure is logged without the address or the code (DL-3852, DL-6501).
+- Supabase's own sign-in emails go through HomeDesk's one sender too; HomeDesk accounts never receive them (DL-3850).
+
+## Merging customers with a map point (26 Dec 2026)
+
+- Two customers can be merged also when an address of theirs has a map point (DL-5422).
+
 ## Phone numbers can be hidden on screen (26 Dec 2026)
 
 - Settings, Organisation Profile has a switch "Hide phone numbers on screen", for the Super Admin, off at first. When it is on, staff screens show only a customer's last four digits. Screens that are already open follow within half a minute. A tap still calls the full number, and the printed delivery slip keeps it (DL-3470, DL-3471).

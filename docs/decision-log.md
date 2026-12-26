@@ -6378,6 +6378,35 @@ Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option who
 Decided by: Builder (privacy fix, follows DL-3630)
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3850 · 13 Dec 2026
+
+Question: Standard 6.1 §11.6 asks for Supabase's own auth emails to go through a Send Email hook on the app, sent by the same sender and Resend key. HomeDesk sign-ins use hidden addresses (DL-030), so Supabase never needs to reach staff. How is the hook built?
+Decision: New route POST /api/auth/send-email (public in the proxy; it reads no cookie). It checks the Standard Webhooks signature with SEND_EMAIL_HOOK_SECRET (HMAC-SHA256, 5-minute window, constant-time compare), builds the email for each Supabase type (signup, invite, magic link, recovery, email change to one or both addresses with Supabase's reversed token fields, code, reauthentication, notices) and sends it through sendEmail. Mail for an undeliverable address (every HomeDesk sign-in is @login.homedesk.invalid) is dropped and answered "done", so Supabase links never reach a HomeDesk person. The emails of one call go out together, each with two tries of at most 1.5 seconds, inside Supabase's short hook wait; each carries a Resend Idempotency-Key from Supabase's webhook-id, so a Supabase re-call or our retry never sends twice. A secure email change without a new address sends only the current-address email. Missing NEXT_PUBLIC_SUPABASE_URL answers 503. A failure answers 500 with "We couldn't send the email, try again." Missing secret answers 503. Supabase custom SMTP stays off.
+Decided by: Builder (standard text, Ibrahim's "follow this precisely" 13 Dec 2026)
+Tier: C (login) · Card: TC-P61M36-01 · Affects: src/core/auth/send-email-hook.ts, src/app/api/auth/send-email/route.ts, src/proxy.ts · Supersedes: the "Supabase never sends" note in docs/supabase-auth-settings.md
+
+## DL-3851 · 13 Dec 2026
+
+Question: Which domain, sender and Resend region?
+Decision: Sending subdomain mail.homedesk.in (homedesk.in is the product's domain on Vercel; its DNS is at GoDaddy, so Ibrahim adds the records). EMAIL_FROM = "HomeDesk <no-reply@homedesk.in>", set by the builder in Vercel for Production and Preview on 13 Dec 2026 (inert until RESEND_API_KEY exists). Region Tokyo (ap-northeast-1): Resend offers North Virginia, Ireland, São Paulo and Tokyo, no India. One key named homedesk-vercel, sending access only, held only in Vercel.
+Update 13 Dec 2026 09:30 UTC: Ibrahim's Resend domain is homedesk.in (his Supabase screen shows no-reply@homedesk.in), so EMAIL_FROM is now "HomeDesk <no-reply@homedesk.in>"; the mail.homedesk.in plan is dropped.
+Decided by: Builder (standard text); domain by Ibrahim
+Tier: B · Affects: Vercel settings, docs/email-setup.md · Supersedes: key name homedesk-production in the old guide
+
+## DL-3852 · 13 Dec 2026
+
+Question: §11.6 point 5: how do failed sends behave?
+Decision: sendEmail tries once more only when the failure may pass (no answer in time, 429, or 5xx from Resend), with the same Resend Idempotency-Key on both tries so a first try that did arrive is not sent twice; each try waits at most 5 seconds (was one 10-second try); a refusal (other 4xx) is not retried. After the last try it writes one log line {"event":"email.send_failed","kind","status"} with no address, subject or text; kind is a fixed word checked against a pattern. The three "code could not be sent" messages now read "We couldn't send the email, try again." Codes never switch to SMS or WhatsApp silently (unchanged).
+Decided by: Builder (standard text)
+Tier: C (login) · Card: TC-P61M36-02 · Affects: src/core/auth/email.ts, src/core/auth/sign-in.ts, src/locales/en/access.json · Supersedes: none
+
+## DL-3853 · 13 Dec 2026
+
+Question: What waits for Ibrahim before email works?
+Decision: Waiting for Ibrahim (needs his browser sign-ins; no money): Resend free account, domain mail.homedesk.in in Tokyo, DNS records at GoDaddy (DKIM, SPF, MX, DMARC p=none), the key into Vercel as RESEND_API_KEY (Production and Preview), the Supabase Send Email hook switched on with its secret into Vercel as SEND_EMAIL_HOOK_SECRET, custom SMTP off, email rate limit raised, redeploy. Then the builder runs the Gmail/Outlook inbox checks of §11.6 point 6. Steps in docs/email-setup.md.
+Decided by: Builder
+Tier: B · Affects: pre-pilot checklist · Supersedes: none
+
 ## DL-3794 · 13 Dec 2026
 
 Question: Standard 6.1 §23 (Ibrahim's file of 13 Dec, "follow this precisely"): how are production errors turned into GitHub issues?
@@ -7358,6 +7387,13 @@ Decision: Everything a company or its customers read follows the company's choic
 Decided by: Builder (audit FEAT-01; standard 4.1 step 4)
 Tier: C (database) · Card: TC-P17M1-07 · Affects: every staff and customer screen, message texts, alerts, appointments, downloads, offline pack · Supersedes: none
 
+## DL-5385 · 25 Dec 2026
+
+Question: HomeDesk had no privacy notice and no terms (audit SEC-04). What is shown before a lawyer has checked the text?
+Decision: Two plain pages, /privacy and /terms, open to everyone, each with "Draft, being checked by a lawyer" above the text. They say only what HomeDesk does today and name what is still open; they promise no time limits, prices or level of service. The sign-in screens link to both; the location, booking and rating pages, where a customer gives information, link to the privacy notice, which opens beside the page being filled in. No company, person, industry or service provider is named. Search engines are asked not to list the pages. The text lives in src/locales/en/legal.json; the final text replaces it there. A separate review compared every sentence with the code; what the product does not do yet (telling companies about planned work or a data incident) is written as still open. Tested in src/modules/legal/legal.test.tsx.
+Decided by: Ibrahim, 26 Dec 2026 ("Show the draft now"); the text is a draft until a lawyer has read it
+Tier: C (privacy; the open-page list in src/proxy.ts) · Card: TC-P17M1-08 · Affects: src/app/(public)/privacy, src/app/(public)/terms, sign-in screens, location page, booking page, rating page · Supersedes: none
+
 ## DL-5502 · 26 Dec 2026
 
 Question: The Product Admin Console's address (product.admin.console.<domain>) is being connected before the console is built. What does it show until then?
@@ -7449,6 +7485,13 @@ Decision: Those of the order that is dispatched. Another order whose workspace t
 Decided by: Builder
 Tier: C (database) · Card: TC-P21M2-10 · Affects: public.set_job_dispatch · Supersedes: none
 
+## DL-5422 · 26 Dec 2026
+
+Question: Merging two customers was refused with "Location history cannot be changed" when an address of the record that goes away ever had a map point. Should the location history move with the merge, or stay?
+Decision: It stays with the old record, like every other record that is only ever added to (Phase 1 section 6.4). The address moves, and the history is read and erased through the address, so the kept customer's order still shows where its point came from, and removing the customer erases every point. The guard of the history is not loosened. A test fills every table that points at a customer before it merges, so another guarded table is found at once.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-11 · Affects: app.stays_on_merge · Supersedes: none
+
 ## DL-3400 · 12 Dec 2026
 
 Question: The top-bar clock always showed India time (Asia/Kolkata) whatever the company's time zone (standard 6.1 audit, section 9.4 bug). How is it fixed?
@@ -7519,3 +7562,24 @@ Question: Section 12.6 also says exports carry personal data only when needed an
 Decision: The report downloads carry no phone numbers. The only export with phone numbers is the Owner's full company export, which is needed (backup and moving away) and permitted (Owner only). No masking variant is needed; recorded for the re-audit.
 Decided by: Builder
 Tier: B · Affects: Exports · Supersedes: none
+
+## DL-5614 · 26 Dec 2026
+
+Question: A window made narrow, or a tablet turned upright, showed the page wider than the screen for one drawn moment: the clock in the top bar was taken away by script, after the first drawing. What decides that the clock is not there?
+Decision: The style does, at the same width as before (below 768 px); the script still stops the clock from ticking there. The test reads the width before any script can react. It was found by the delivery slip's width test, which failed once in a full run.
+Decided by: Builder
+Tier: B · Affects: top bar of every staff page · Supersedes: none
+
+## DL-6500 · 26 Dec 2026
+
+Question: Ibrahim asks to replace Resend completely with Zoho CPaaS, where he has already added the domain. What changes?
+Decision: Zoho CPaaS (ZeptoMail until September 2026) sends every HomeDesk email, from the same address, through the same one sender. The app calls Zoho's India data centre (cpaas.zoho.in), so the account and its logs stay in India. The key is ZOHO_CPAAS_API_KEY in Vercel, Production only (DL-5218), named homedesk-all-vercel-zohocpaas-apikey; EMAIL_FROM stays. Nothing of Resend is left in the code: a Resend key left behind sends nothing. RESEND_API_KEY and the Resend account go once a real email has arrived through Zoho. PR 203, which built the Supabase hook on Resend, goes in as part of this change. The SaaS standard's §11.6 names Resend as the default; his words of 26 December win for HomeDesk. SMS is not part of this: Zoho sends SMS in India only for a business registered on the telecom operators' DLT portal.
+Decided by: Ibrahim ("we need to move it to zoho cpaas", "replace resend completely", 26 Dec 2026); details by the builder
+Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts, Vercel settings, docs/email-setup.md · Supersedes: DL-029, DL-3851, DL-3853, and "Resend" in DL-3850 and DL-3852
+
+## DL-6501 · 26 Dec 2026
+
+Question: Resend took a one-time key, so a second try could never send an email twice. Zoho has none. Is a failed email still tried again?
+Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho's side; never after a refusal). If the first try did arrive after all, the person gets the same email twice, with the same code or link, which does no harm; without the second try they could not sign in. Open and click tracking are off in every request, because tracking rewrites links and HomeDesk's links carry one-time codes. The failure line in the log now also holds Zoho's error codes, and still never an address, a subject or a text. A sender address that is saved but cannot be read fails every send instead of counting as "email not set up", because that would let people whose only second step is an email code in without it (DL-3125).
+Decided by: Builder
+Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852
