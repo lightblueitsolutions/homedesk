@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { PageHeader } from "@/core/ui";
-import { can, requireStaff } from "@/core/auth/access";
+import { maySetting } from "@/core/permissions/settings-access";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import {
@@ -24,9 +25,9 @@ export const metadata: Metadata = {
 
 /** Settings, Vouchers and coupons (Phase 3 section 5.2). The database checks the right again. */
 export default async function VouchersSettingsPage() {
-  const me = await requireStaff();
+  const me = await requireScreen("vouchers", "/settings/vouchers");
   const db = await userClient();
-  const vouchers = can(me, "loyalty.manage_vouchers") ? await loadVoucherList(db) : null;
+  const vouchers = maySetting(me, "vouchers", "view") ? await loadVoucherList(db) : null;
   if (!vouchers)
     return (
       <>

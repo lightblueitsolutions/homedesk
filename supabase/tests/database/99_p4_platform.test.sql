@@ -384,47 +384,43 @@ select throws_ok(format($$ select public.platform_user_action(%L, '10.1.1.1', 'r
                         (select sid from first_sa), '5a000000-0000-4000-8000-0000000000a1'),
                  '42501', null, 'the switched-off super admin is refused at once');
 
--- Support twins (DL-1508, review B1): each twin is "is Support AND (source rule)", one per source
--- rule, none left over, and a later tightening of a company rule is not undone by a stale twin.
+-- Support reads (DL-1508, review B1; folded into each read rule since DL-3612): each Super admin read
+-- rule carries "or (is Support and (rule))", one per source rule, nothing left over, and a later
+-- tightening of a company rule is not undone by a stale fold.
 reset role;
-create temp view twins as
-  select p.tablename, p.policyname, p.qual
+create temp view folds as
+  select p.tablename, p.policyname, p.qual, f.source_qual
   from pg_policies p
-  join pg_catalog.pg_policy pol on pol.polname = p.policyname
-  join pg_catalog.pg_class c on c.oid = pol.polrelid and c.relname = p.tablename
-  join pg_catalog.pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
-  join pg_catalog.pg_description d
-    on d.objoid = pol.oid and d.classoid = 'pg_catalog.pg_policy'::regclass and d.objsubid = 0
-  where p.schemaname = 'public' and d.description = 'p4 support twin';
+  join app.p4_support_folds f on f.tablename = p.tablename and f.policyname = p.policyname
+  where p.schemaname = 'public';
 create temp view twin_sources as
-  select p.tablename, p.policyname, left(p.policyname, 50) || '_support' as twin_name
+  select p.tablename, p.policyname, p.policyname as twin_name
   from pg_policies p
   where p.schemaname = 'public' and p.cmd in ('SELECT', 'ALL') and p.permissive = 'PERMISSIVE'
     and p.qual like '%app.is_super_admin()%'
     and p.tablename not in ('platform_admins', 'platform_activity_log', 'sms_templates');
 
-select is_empty($$ select policyname from twins
-                   where qual not like '(( SELECT app.is_platform_support() AS is_platform_support) AND %' $$,
-                'every Support twin starts with "is Support AND", so it never lets a company user in');
+select is_empty($$ select policyname from folds
+                   where qual not like '%OR (( SELECT app.is_platform_support() AS is_platform_support) AND %' $$,
+                'every Support part is "is Support AND (rule)", so it never lets a company user in');
 select is_empty($$ select s.policyname from twin_sources s
-                   left join twins t on t.tablename = s.tablename and t.policyname = s.twin_name
+                   left join folds t on t.tablename = s.tablename and t.policyname = s.twin_name
                    where t.policyname is null $$,
-                'every Super admin read rule has its Support twin');
-select is_empty($$ select t.policyname from twins t
+                'every Super admin read rule has Support folded in');
+select is_empty($$ select t.policyname from folds t
                    left join twin_sources s on s.tablename = t.tablename and s.twin_name = t.policyname
                    where s.policyname is null $$,
-                'no Support twin is left without its source rule');
+                'no fold is left without its source rule');
 select is_empty($$ select policyname from pg_policies where schemaname = 'public'
                    and tablename in ('platform_admins', 'platform_activity_log', 'sms_templates')
                    and qual like '%is_platform_support%' $$,
-                'platform users, the platform log and SMS texts get no Support twin');
+                'platform users, the platform log and SMS texts get no Support reads');
 select is_empty($$ select p.policyname from pg_policies p where p.schemaname = 'public'
-                   and p.qual like '%is_platform_support%' and p.cmd <> 'SELECT'
-                   and p.policyname not in (select policyname from twins) $$,
-                'Support appears in no rule other than its read-only twins');
+                   and (coalesce(p.qual, '') || coalesce(p.with_check, '')) like '%is_platform_support%' and p.cmd <> 'SELECT' $$,
+                'Support appears in no rule other than read rules');
 
 -- Probe: a later migration tightens customers_select to Super admin only and re-runs the mirror.
-create temp table before_twins as select count(*) as n from twins;
+create temp table before_twins as select count(*) as n from folds;
 drop policy customers_select on public.customers;
 create policy customers_select on public.customers for select to authenticated
   using ((select app.is_super_admin()));

@@ -1,9 +1,9 @@
-import { requireStaff } from "@/core/auth/access";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { getRegionalSettings } from "@/core/regional/server";
 import { ExternalDriversScreen } from "@/modules/settings/components/screens";
 
 export default async function Page() {
-  const me = await requireStaff("field.manage_vehicles");
+  const me = await requireScreen("external_drivers", "/settings/external-drivers");
   const region = await getRegionalSettings(me.tenantId);
   return <ExternalDriversScreen phoneCode={region?.phoneCountryCode ?? ""} />;
 }
