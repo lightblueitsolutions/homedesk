@@ -122,6 +122,23 @@
     "bottomLine": "Your AI assistant can see and do what you can in HomeDesk. Everything it does is recorded under your name.",
     "confirmAll": "Disconnect every AI app you connected?"
   },
+  "can": {
+    "title": "What you can ask",
+    "subtitle": "Type it in your own words, in your AI app",
+    "today": "How the day is going.",
+    "todayAsk": "“What is due today at our main {loc}, and what is late?”",
+    "orders": "Open orders.",
+    "ordersAsk": "“Which orders in Deliveries are late, and for how long?”",
+    "order": "One order in full.",
+    "orderAsk": "“What happened with order PD-000123 since yesterday?”",
+    "customers": "Find a customer.",
+    "customersAsk": "“Find the customer with 4321 in the mobile number.”",
+    "leads": "Your own leads.",
+    "leadsAsk": "“Which of my open leads should I call first?”",
+    "note": "Add a note to a customer.",
+    "noteAsk": "“Note for Asha: call before coming, the gate is locked.”",
+    "not": "It cannot take an order, move a stage, record money, or complete, cancel or delete anything. Those stay on the HomeDesk screens."
+  },
   "role": {
     "title": "AI assistant",
     "help": "Whether users on this role may connect an AI app they use. The AI only ever gets what this role allows.",

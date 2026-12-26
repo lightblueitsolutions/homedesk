@@ -7519,3 +7519,10 @@ Question: How do the shared settings lists (custom fields, vehicles, transport, 
 Decision: Save reads Saving…, the dialog closes and the green tick shows. A switch is announced by its row and what it does ("Own bike: Active"), never as "Select row". Add stands beside the list and its workspace, not in the top bar, and says when a workspace must be switched on first. One sentence says that an entry is switched off, not deleted, because older records use it; the stages page says the same about hiding.
 Decided by: Builder (finish plan M10)
 Tier: B · Card: none · Affects: settings lists · Supersedes: none
+
+## DL-6412 · 26 Dec 2026
+
+Question: The AI pages say that the assistant "can see and do what you can". What about the things it cannot do yet?
+Decision: The standard's line stays word for word (8.1, section 22). A new card, "What you can ask", gives one example for each thing it can do today and one sentence with what it cannot do. A test fails when a tool is added without its example.
+Decided by: Builder (finish plan M10)
+Tier: B · Card: none · Affects: AI assistant pages · Supersedes: none
