@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { Card, PageHeader } from "@/core/ui";
+import { Card, CopyButton, PageHeader } from "@/core/ui";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { ProfilePasswordForm } from "@/modules/access/ui/ProfilePasswordForm";
@@ -46,22 +46,33 @@ export const metadata: Metadata = {
 export default async function MyProfilePage() {
   const me = await requireStaff();
   const db = await userClient();
-  const [location, profile, photo, choices, recovery, sessions, twoFactor, formats, regional] =
-    await Promise.all([
-      loadHistorySwitches(db, me.tenantId, me.staffId),
-      db
-        .from("staff_profiles")
-        .select("rail_tone, landing_page, user_number, mobile, new_order_alert_since")
-        .eq("id", me.staffId)
-        .maybeSingle(),
-      db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
-      db.rpc("my_landing_choices"),
-      me.mayChangeOwnPassword ? db.rpc("my_password_recovery") : Promise.resolve({ data: false }),
-      loadSessions(me.tenantId, "mine"),
-      db.rpc("my_two_factor", { p_email_ready: isEmailConfigured() }),
-      getFormats(me.tenantId),
-      getRegionalSettings(me.tenantId),
-    ]);
+  const [
+    location,
+    profile,
+    photo,
+    choices,
+    recovery,
+    sessions,
+    twoFactor,
+    formats,
+    regional,
+    organisation,
+  ] = await Promise.all([
+    loadHistorySwitches(db, me.tenantId, me.staffId),
+    db
+      .from("staff_profiles")
+      .select("rail_tone, landing_page, user_number, mobile, new_order_alert_since")
+      .eq("id", me.staffId)
+      .maybeSingle(),
+    db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
+    db.rpc("my_landing_choices"),
+    me.mayChangeOwnPassword ? db.rpc("my_password_recovery") : Promise.resolve({ data: false }),
+    loadSessions(me.tenantId, "mine"),
+    db.rpc("my_two_factor", { p_email_ready: isEmailConfigured() }),
+    getFormats(me.tenantId),
+    getRegionalSettings(me.tenantId),
+    db.rpc("my_organisation_id"),
+  ]);
   const tf = twoFactor.data as TwoFactorState | null;
   const userNumber = (profile.data as { user_number?: string | null } | null)?.user_number;
   const railTone =
@@ -77,9 +88,12 @@ export default async function MyProfilePage() {
     [t("access.profile.username"), me.username],
     [t("access.profile.company"), me.company],
     [t("access.profile.role"), me.roleName],
-    // Support asks for this number (standard 8.1 §7.3). Not yet given: no line.
-    ...(userNumber ? [[t("access.userId"), userNumber] as [string, string]] : []),
   ];
+  // Support asks for these two (standard 8.1 §7.3). Not yet given: no line.
+  const ids = [
+    [t("access.admin.company.organisationId"), organisation.data as string | null],
+    [t("access.userId"), userNumber],
+  ].filter((x): x is [string, string] => Boolean(x[1]));
   return (
     <div className="app-stack">
       <PageHeader
@@ -92,6 +106,17 @@ export default async function MyProfilePage() {
             <div key={label}>
               <dt>{label}</dt>
               <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <dl className="profile-ids">
+          {ids.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                {value}
+                <CopyButton value={value} what={label} />
+              </dd>
             </div>
           ))}
         </dl>

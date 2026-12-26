@@ -15,6 +15,13 @@
     "hours": "{n} h",
     "minutes": "{n} min"
   },
+  "copy": {
+    "copy": "Copy",
+    "copyWhat": "Copy {what}",
+    "copied": "Copied",
+    "copiedWhat": "Copied: {what}",
+    "failed": "Your browser could not copy it. Select it and copy it by hand."
+  },
   "table": {
     "empty": "Nothing here yet."
   },
