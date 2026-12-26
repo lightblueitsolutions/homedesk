@@ -8150,3 +8150,10 @@ Question: What happens when a company switches mobile sign-in on while a number 
 Decision: It stays off, and the Super Admin sees the company's own people whose number must change, each with a link and one of two reasons: used for sign-in elsewhere, or shared with another person here. Nothing is said about the other person or company. Deactivated people do not count; suspended ones do, because they come back. The switch and every save that brings a number into use share one lock, so neither looks while the other is halfway. The setting itself can no longer be written past the switch. Numbers are compared in full, with their country code. A company that has it on already is not asked again, and switching it off never asks. A second person given a number their own colleague has is still saved while the switch is on: that is outside this card, and it takes the mobile sign-in only from people of the same company.
 Decided by: Ibrahim (card cmsg_018iPxArNKZrka8CPzWioQG1Vmihv7oh9kjG1KdjxLGoCr); who counts and the locks: Builder
 Tier: C (TC-P22M4-17) · Affects: Sign-in Rules, staff numbers · Supersedes: none
+
+## DL-5257 · 26 Dec 2026
+
+Question: Two decisions disagree on what an AI app may do: DL-1005 says it never handles money or deletes, DL-3904 says it may do whatever the person's role allows, except a few locked things. Which one holds?
+Decision: DL-3904 stays, and its hard locks grow by two. An AI app never enters or changes money or what stands for money (payments, bills, fees, cash, prepaid balances, points, vouchers, incentives, driver pay), and it never merges or removes a customer, because neither can be undone. Both hold for every role, the Super Admin's included. Today no tool of the AI connector does any of this and the money pages cannot be reached with an AI app's sign-in; the locks sit in the database so that this stays true whatever is added. Reading is not changed.
+Decided by: Builder's recommendation in the audit of 25 December 2026 (question CON-07); Ibrahim: card TC-P22M4-19
+Tier: C (TC-P22M4-19) · Affects: AI assistant, money records, customers · Supersedes: the open point between DL-1005 and DL-3904
