@@ -1,5 +1,9 @@
 # Change log
 
+## The top bar stands still while the page starts (27 Dec 2026)
+
+- A press on a button in the top bar, such as Quick Entry, right after a page opens is no longer lost: the clock keeps its place from the first moment (DL-5747).
+
 ## The long checks run side by side (27 Dec 2026)
 
 - The database tests run in three parts and the browser tests in two, at the same time. "All gates" counts afterwards that every test file ran, each once (DL-5263).
