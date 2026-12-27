@@ -140,6 +140,7 @@
     "file_too_big": "A photo can be up to 5 MB.",
     "upload_limit": "This photo already has the most files allowed.",
     "path_invalid": "The file could not be saved to this job.",
+    "company_read_only": "HomeDesk is read-only for your company now, so nothing can be saved.",
     "job_ended": "This job is cancelled.",
     "edit_closed": "This job is completed and can no longer be changed.",
     "already_removed": "This photo is already removed.",

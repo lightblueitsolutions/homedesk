@@ -589,6 +589,35 @@ select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j8'), :a
           'overwritten conflict', 'the change of another person that arrived later is still reviewed');
 
 -- ---------------------------------------------------------------------------------------------
+-- 7b. A read-only (overdue) company (DL-5264): the door takes nothing and writes nothing, so the
+-- phone keeps the change; once the company can save again, the same change is saved as it was made.
+-- ---------------------------------------------------------------------------------------------
+insert into t values ('ro', pg_temp.offline_job('OF-000091'));
+create temp table ro_change as
+select 1 as n, pg_temp.change('start', pg_temp.v('ro'), :a_field2, now() - interval '30 minutes',
+                              jsonb_build_object('base_stage_changed_at', (select stage_changed_at from public.jobs where id = pg_temp.v('ro')))) as c
+union all
+select 2, pg_temp.change('payment', pg_temp.v('ro'), :a_field2, now() - interval '20 minutes',
+                         jsonb_build_object('payment_kind', 'final', 'amount', '400', 'payment_mode_id', pg_temp.v('cash')));
+create temp table ro_before as
+select (select count(*) from public.offline_changes) as changes, (select count(*) from public.offline_conflicts) as conflicts,
+       (select count(*) from public.payments) as payments;
+update public.tenant_subscriptions set status = 'read_only' where tenant_id = :tenant_a;
+select is((select string_agg(pg_temp.sync(:a_field2, c), ',' order by n) from ro_change), 'company_read_only,company_read_only',
+          'a read-only company saves no start and no payment of a phone, and says why');
+select ok(pg_temp.tag_of(pg_temp.v('ro')) <> 'in_progress', 'the job has not moved');
+select is((select (select count(*) from public.offline_changes) - changes || ' ' || (select count(*) from public.offline_conflicts) - conflicts
+                  || ' ' || (select count(*) from public.payments) - payments from ro_before), '0 0 0',
+          'nothing is written: no receipt that would make the phone drop it');
+update public.tenant_subscriptions set status = 'active' where tenant_id = :tenant_a;
+select is((select pg_temp.sync(:a_field2, c) from ro_change where n = 1), 'applied', 'when it can save again, the same start is saved');
+select is((select pg_temp.sync(:a_field2, c) from ro_change where n = 2), 'applied', 'and the same payment');
+select is((select pg_temp.sync(:a_field2, c) from ro_change where n = 2), 'applied repeated', 'sent twice, it is still one payment');
+select is((select count(*) || ' ' || sum(amount)::numeric(12,2) from public.payments where job_id = pg_temp.v('ro')), '1 400.00',
+          'the money is recorded once');
+select is(pg_temp.tag_of(pg_temp.v('ro')), 'in_progress', 'the job is started');
+
+-- ---------------------------------------------------------------------------------------------
 -- 8. Receipts never change; the switch off again stops new changes.
 -- ---------------------------------------------------------------------------------------------
 select throws_ok($$update public.offline_changes set outcome = 'refused', outcome_key = 'x'$$, '42501', null,

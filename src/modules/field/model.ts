@@ -173,6 +173,7 @@ export type FieldResult<T = undefined> = { ok: true; data: T } | { ok: false; er
 export const FIELD_ERROR_KEYS = [
   "assigned_only",
   "cancel_pending",
+  "company_read_only",
   "dispatch_incomplete",
   "driver_exists",
   "driver_name_invalid",

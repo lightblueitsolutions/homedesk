@@ -374,6 +374,7 @@
     "field_invalid": "This detail is not part of this workspace.",
     "field_person_required": "This job is on its way. Hand it to another field person, not only an external driver.",
     "fields_missing": "Fill the required job details first.",
+    "company_read_only": "HomeDesk is read-only for your company now, so nothing can be saved.",
     "job_ended": "This job is closed.",
     "lead_invalid": "Choose a lead worker from the team.",
     "mobile_required": "Type the customer's mobile number.",

@@ -4,6 +4,7 @@
 
 - An order started and completed on a phone without a connection is completed once the phone is back, also when both happened before anything was sent. Before, the completion waited in the review list and the order stayed open (DL-5262).
 - When the desk and the phone both wrote a proof note, the later one stays and the other one is on the review list, also when the note came with the completion (DL-5262).
+- A phone of a read-only (overdue) company keeps its starts, payments and photos and sends them when the company can save again. The field screens say "read-only" and no longer "check your connection" (DL-5264).
 
 ## The long checks run side by side (27 Dec 2026)
 

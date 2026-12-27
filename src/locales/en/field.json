@@ -178,6 +178,7 @@
     "request_key_used": "This was made already, but it did not reach this screen. Press again to make a new one.",
     "failed": "That did not work. Check your connection and try again.",
     "fields_missing": "Fill the required job details first.",
+    "company_read_only": "HomeDesk is read-only for your company now, so nothing can be saved. Tell your desk.",
     "job_ended": "This job is closed.",
     "lead_invalid": "Choose a lead worker from the team.",
     "link_not_ready": "The link is ready once this order is dispatched on its own or started.",

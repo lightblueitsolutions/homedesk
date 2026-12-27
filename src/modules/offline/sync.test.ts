@@ -5,6 +5,7 @@ import type { QueueItem, SyncResult } from "./model";
 let queue: QueueItem[] = [];
 let results: SyncResult[] = [];
 let isFull = false;
+const markStopped = vi.fn();
 let pack: { enabled: boolean; staff_id: string; tenant_id: string } | null = null;
 vi.mock("./store", () => ({
   listQueue: async () => [...queue],
@@ -20,7 +21,7 @@ vi.mock("./store", () => ({
         : q,
     );
   },
-  markStopped: vi.fn(),
+  markStopped: (...a: unknown[]) => markStopped(...a),
   loadPack: async () => pack,
   savePack: vi.fn(),
   wipe: vi.fn(),
@@ -65,6 +66,7 @@ beforeEach(() => {
   results = [];
   isFull = false;
   pack = { enabled: true, staff_id: owner.staffId, tenant_id: owner.tenantId };
+  markStopped.mockReset();
   upload.mockReset().mockResolvedValue({ ok: true });
   door
     .mockReset()
@@ -172,5 +174,63 @@ describe("a proof photo taken without a connection (DL-6217)", () => {
     queue = [item("photo", "j1")];
     upload.mockResolvedValue({ ok: false, errors: ["photo_limit"] });
     expect(await flush(owner, photos)).toMatchObject({ refused: 1, left: 0 });
+  });
+});
+
+describe("an answer that is not about the change itself (DL-5264)", () => {
+  const answer = (status: number, error?: string) =>
+    door.mockImplementation(
+      async () => new Response(JSON.stringify(error ? { error } : {}), { status }),
+    );
+
+  it.each([
+    [403, "company_read_only"],
+    [401, "company_suspended"],
+    [401, "signed_out"],
+    [403, "module_off"],
+    [403, "a_reason_added_later"],
+  ])("keeps everything on the phone, in order (%i %s)", async (status, key) => {
+    queue = [item("start", "j1"), item("payment", "j1"), item("complete", "j1")];
+    answer(status, key);
+    expect(await flush(owner, photos)).toMatchObject({
+      sent: 0,
+      refused: 0,
+      left: 3,
+      stoppedBy: key,
+    });
+    expect(queue.map((q) => q.kind)).toEqual(["start", "payment", "complete"]);
+    expect(results).toEqual([]);
+    // The list says why; a reason this phone does not know reads "Open HomeDesk again".
+    expect(markStopped).toHaveBeenCalledWith(
+      queue[0],
+      key === "a_reason_added_later" ? "forbidden" : key,
+    );
+    expect(door).toHaveBeenCalledTimes(1);
+
+    // The company can save again: the same changes go out, each once, as they were made.
+    door
+      .mockReset()
+      .mockImplementation(async () => new Response(JSON.stringify({ outcome: "applied" })));
+    expect(await flush(owner, photos)).toMatchObject({ sent: 3, left: 0 });
+    expect(sent().map((b) => b.kind)).toEqual(["start", "payment", "complete"]);
+  });
+
+  it("keeps a photo of an overdue company, however often it is tried", async () => {
+    queue = [item("photo", "j1"), item("payment", "j1")];
+    upload.mockResolvedValue({ ok: false, errors: ["company_read_only"] });
+    for (let i = 0; i < 7; i++)
+      expect(await flush(owner, photos)).toMatchObject({
+        refused: 0,
+        left: 2,
+        stoppedBy: "company_read_only",
+      });
+    expect(queue.map((q) => q.kind)).toEqual(["photo", "payment"]);
+  });
+
+  it("still takes a change off the phone when the change itself is refused", async () => {
+    queue = [item("start", "j1")];
+    answer(404, "not_found");
+    expect(await flush(owner, photos)).toMatchObject({ refused: 1, left: 0 });
+    expect(results.map((r) => r.key)).toEqual(["not_found"]);
   });
 });

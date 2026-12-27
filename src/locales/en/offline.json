@@ -7,7 +7,8 @@
     "offline": "You are offline",
     "offlineHint": "What you do here is kept on this phone and sent, in order, when you are back online.",
     "online": "You are online",
-    "onlineHint": "Waiting changes are sent now. Open My jobs for the latest."
+    "onlineHint": "Waiting changes are sent now. Open My jobs for the latest.",
+    "keptHint": "Waiting changes stay on this phone for now. The list below says why."
   },
   "savedAt": "Jobs saved at {time}.",
   "savedStale": "Jobs saved at {time}. They may be out of date: check with your desk before you act.",
@@ -91,6 +92,9 @@
     "not_signed_in": "Sign in again to send this.",
     "signed_out": "Sign in again to send this.",
     "forbidden": "Open HomeDesk again to send this.",
+    "company_read_only": "HomeDesk is read-only for your company now. This stays on this phone and is sent when your company can save again. Tell your desk.",
+    "company_suspended": "HomeDesk is switched off for your company now. This stays on this phone and is sent when it is on again. Tell your desk.",
+    "module_off": "This part of HomeDesk is off for your company now. This stays on this phone and is sent when it is on again. Tell your desk.",
     "not_yours": "Made by someone else on this phone.",
     "photo_failed": "The photo could not be added. Open the job and take a new one.",
     "proof_needed": "The proof photo has not arrived. Open the job with a connection, add it again, then complete.",
@@ -106,6 +110,7 @@
     "offlineOff": "You are offline. Your company does not use offline mode, so wait for a connection.",
     "waiting": "{count} {count|change|changes} waiting to send.",
     "waitingOff": "{count} {count|change|changes} waiting: offline mode is switched off. Ask your manager.",
+    "waitingReadOnly": "{count} {count|change|changes} waiting: HomeDesk is read-only for your company now. {count|It stays|They stay} on this phone until your company can save again.",
     "attention": "{count} sent {count|change needs|changes need} your attention.",
     "open": "Open offline mode",
     "others": "{count} {count|change|changes} by another person {count|is|are} waiting on this phone. Ask them to sign in here, or tell your desk."

@@ -146,7 +146,13 @@ export function OfflineApp({ photos }: { photos?: PhotoSender }) {
           aria-live="polite"
         >
           <strong>{online ? t("offline.banner.online") : t("offline.banner.offline")}</strong>
-          <span>{online ? t("offline.banner.onlineHint") : t("offline.banner.offlineHint")}</span>
+          <span>
+            {!online
+              ? t("offline.banner.offlineHint")
+              : queue.some((q) => q.status === "stopped")
+                ? t("offline.banner.keptHint")
+                : t("offline.banner.onlineHint")}
+          </span>
         </div>
         <p className={stale ? "field-note field-note--warn" : "field-hint"}>
           {t(stale ? "offline.savedStale" : "offline.savedAt", { time: savedAt })}

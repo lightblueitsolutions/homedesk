@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { QueueItem } from "./model";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 let queue: QueueItem[] = [];
 const pack = {
   enabled: true,
@@ -36,10 +38,11 @@ const pack = {
 vi.mock("./store", () => ({
   loadPack: async () => pack,
   listResults: async () => [],
+  listQueue: async () => [...queue],
   clearResults: vi.fn(),
   enqueue: async (q: QueueItem) => void queue.push({ ...q, seq: queue.length + 1 }),
 }));
-const flush = vi.fn<() => Promise<void>>(async () => undefined);
+const flush = vi.fn<() => Promise<unknown>>(async () => undefined);
 vi.mock("./sync", () => ({
   flush: () => flush(),
   queueOf: async () => [...queue],
@@ -48,6 +51,7 @@ vi.mock("./sync", () => ({
 }));
 
 import { OfflineApp } from "./components/OfflineApp";
+import { OfflineBar } from "./components/OfflineBar";
 
 beforeEach(() => {
   queue = [];
@@ -92,4 +96,30 @@ it("sends a finish step made while its photo was being sent, right after it", as
   expect(flush).toHaveBeenCalledTimes(1);
   await act(async () => arrived());
   expect(flush).toHaveBeenCalledTimes(2);
+});
+
+it("says that a read-only company's changes stay on the phone, in the bar and in the list (DL-5264)", async () => {
+  queue = [
+    {
+      seq: 1,
+      id: "c1",
+      ownerStaffId: "s1",
+      tenantId: "t1",
+      kind: "start",
+      jobId: "j1",
+      jobNumber: "PD-1",
+      at: "2026-12-26T10:00:00Z",
+      status: "stopped",
+      stopKey: "company_read_only",
+    },
+  ];
+  flush.mockResolvedValue({ sent: 0, left: 1, stoppedBy: "company_read_only" });
+  const { unmount } = render(<OfflineBar />);
+  expect((await screen.findByText(/1 change waiting/)).textContent).toMatch(
+    /read-only for your company now\. It stays on this phone/,
+  );
+  unmount();
+  render(<OfflineApp />);
+  expect(await screen.findByText(/Waiting changes stay on this phone for now/)).toBeTruthy();
+  expect(screen.getByText(/is sent when your company can save again/)).toBeTruthy();
 });

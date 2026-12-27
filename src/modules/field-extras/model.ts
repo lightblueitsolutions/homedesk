@@ -54,6 +54,7 @@ export function pinState(list: readonly string[], pin: string | null | undefined
 export const FIELD_EXTRAS_ERRORS = [
   "not_signed_in",
   "not_allowed",
+  "company_read_only",
   "not_found",
   "value_invalid",
   "pincodes_invalid",

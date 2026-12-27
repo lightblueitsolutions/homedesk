@@ -10,6 +10,7 @@ import {
 } from "@/modules/jobs/direct-upload";
 import {
   KEEP_AND_STOP,
+  keepsChange,
   syncBody,
   type OfflinePack,
   type OutcomeKind,
@@ -101,7 +102,7 @@ export async function dropShell(): Promise<void> {
 
 /**
  * "again": it stays and is tried next time. "stop": the person must sign in again (or offline mode
- * is off), so it stays too. Only "refused" takes the picture off the phone.
+ * is off, or the company is read-only), so it stays too. Only "refused" takes the picture off the phone.
  */
 type PhotoAnswer = { as: "ok" | "again" | "refused" } | { as: "stop"; key: string };
 
@@ -257,14 +258,10 @@ export async function flush(
         continue;
       }
       const key = typeof json.error === "string" ? json.error : "failed";
-      if (
-        res.status >= 500 ||
-        res.status === 429 ||
-        key === "failed" ||
-        (KEEP_AND_STOP as readonly string[]).includes(key)
-      ) {
+      if (keepsChange(res.status, key)) {
         // Not a refusal of the change itself: keep it, stop, try again later.
         if ((KEEP_AND_STOP as readonly string[]).includes(key)) await markStopped(item, key);
+        else if (res.status === 401 || res.status === 403) await markStopped(item, "forbidden");
         sum.stoppedBy = key;
         sum.left = mine.length - i;
         break;
