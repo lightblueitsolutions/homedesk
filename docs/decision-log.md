@@ -7779,6 +7779,13 @@ Decision: Such an account is followed entry by entry, and the database worked ou
 Decided by: Builder (finish plan of 26 Dec 2026: what is slow is repaired, the limits stay)
 Tier: C (database, money read only) · Card: TC-P22M3-09 · Affects: app.money_pay_later_lines, Pay Later list · Supersedes: none
 
+## DL-5747 · 27 Dec 2026
+
+Question: A press on Quick Entry just after a page opens sometimes does nothing. Why, and what is repaired?
+Decision: The clock in the top bar knows the time only once the page's code runs. Until then it was not drawn at all, so when it came the buttons beside it moved 143 pixels to the left. A press that began before and ended after landed on the bar and was lost: 40 of 40 times on a processor six times slower than the test computer. The clock now holds its own width from the start, unseen until it knows the time, and nothing moves: 0 of 40 lost. On a phone, where the clock is not shown, nothing changes. A part of the bar that comes later must hold its place in the same way.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: top bar, src/core/shell/Clock.tsx · Supersedes: none
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?

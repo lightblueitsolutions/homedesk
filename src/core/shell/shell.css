@@ -94,6 +94,10 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* Its place before the time is known (Clock.tsx): the bar does not move when the time comes in. */
+.app-clock[data-waiting] {
+  visibility: hidden;
+}
 /* The same width as useIsDesktop. The script takes the clock away a moment after a window becomes
    narrow; this hides it in the same moment, so the bar never grows past the screen (DL-5614). */
 @media (max-width: 767.98px) {
