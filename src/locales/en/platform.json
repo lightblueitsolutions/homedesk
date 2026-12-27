@@ -91,16 +91,10 @@
     "smsPriceTenant": "This tenant's price",
     "smsPriceDefault": "Platform default",
     "usesDefault": "Uses the platform default",
-    "dataTitle": "Tenant data (view only)",
-    "dataHint": "What the tenant has in HomeDesk. Nothing here can be changed.",
-    "customers": "Customers",
+    "dataTitle": "Locations (view only)",
+    "dataHint": "The company adds and changes these itself.",
     "branchOn": "On",
     "branchOff": "Switched off",
-    "recentJobs": "Newest jobs",
-    "noJobs": "No jobs yet.",
-    "jobOpen": "Open",
-    "jobClosed": "Closed",
-    "timesIn": "Times shown in {zone}.",
     "supportNote": "You are signed in as Support: you can look at everything here but cannot change or download anything."
   },
   "nav": {
