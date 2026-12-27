@@ -3,10 +3,12 @@ import { requireSetting } from "@/modules/settings/server/frame";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { loadCompanySettings } from "@/modules/access/server/admin-data";
+import { loadCompanySettings, loadSuperAdmins } from "@/modules/access/server/admin-data";
 import { saveCompanySettings } from "@/modules/access/server/admin-actions";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
+import { SuperAdminsPanel } from "@/modules/access/ui/admin/SuperAdminsPanel";
 import { getRegionCatalogue } from "@/core/regional/server";
+import { can } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { DisplaySettingsPanel } from "@/core/display/DisplaySettingsPanel";
 import { setCompanyDisplay } from "@/core/display/actions";
@@ -19,9 +21,12 @@ export const metadata: Metadata = {
 export default async function CompanySettingsPage() {
   const me = await requireSetting("access.manage_settings", "/settings/company");
   const db = await userClient();
-  const [s, region, display] = await Promise.all([
+  const [s, region, admins, display] = await Promise.all([
     loadCompanySettings(me.tenantId),
     getRegionCatalogue(),
+    me.isOwner || (can(me, "access.manage_staff") && can(me, "access.all_branches"))
+      ? loadSuperAdmins(me.tenantId)
+      : Promise.resolve([]),
     // Screen display switches (standard 9.4): read as the person, row security applies.
     me.isOwner
       ? db
@@ -35,6 +40,7 @@ export default async function CompanySettingsPage() {
   return (
     <div className="app-stack">
       <PageHeader title={t("access.admin.company.title")} breadcrumbs={[t("settings.nav.group")]} />
+      <SuperAdminsPanel people={admins} />
       <CompanySettingsForm
         initial={s}
         canEdit={me.isOwner}

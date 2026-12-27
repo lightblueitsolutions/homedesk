@@ -311,6 +311,41 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
   };
 }
 
+export interface SuperAdmin {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string;
+}
+
+/**
+ * The company's Super Admins who can work now (standard 2.3, DL-5866). Read as the signed-in person,
+ * so only for somebody who sees all staff: another would take a part of the list for the whole.
+ * The key is named, because two keys join these tables and the read is refused without it.
+ */
+export async function loadSuperAdmins(tenantId: string): Promise<SuperAdmin[]> {
+  const { data, error } = await (
+    await userClient()
+  )
+    .from("staff_profiles")
+    .select(
+      "id, full_name, email, mobile, roles!staff_profiles_tenant_id_role_id_fkey!inner(base_key, is_built_in)",
+    )
+    .eq("tenant_id", tenantId)
+    .eq("roles.base_key", "owner")
+    .eq("roles.is_built_in", true)
+    .is("disabled_at", null)
+    .is("suspended_at", null)
+    .order("full_name");
+  if (error) throw new Error(`Super Admins: ${error.code}`);
+  return (data as unknown as Array<Record<string, string | null>>).map((s) => ({
+    id: s.id ?? "",
+    name: s.full_name ?? "",
+    email: s.email ?? null,
+    phone: s.mobile ?? "",
+  }));
+}
+
 export async function loadTenantBasics(tenantId: string): Promise<{
   timeZone: string;
   phoneCountryCode: string;

@@ -16,6 +16,11 @@ test.describe("company profile and regional settings", () => {
     const page = await owner.newPage();
     await page.goto("/settings/company");
     await expect(page.getByRole("heading", { name: "Support contact" })).toBeVisible();
+    // The people who run the company, read from the database (DL-5866).
+    const owner1 = sql(
+      `select full_name from public.staff_profiles where tenant_id = '${DEMO}' and username = 'demo.owner'`,
+    );
+    await expect(page.getByRole("list", { name: "Super Admins" })).toContainText(owner1);
     await expect(page.getByRole("button", { name: "Copy Organisation ID" })).toBeVisible();
 
     // Required: a save without the support contact is refused with a plain message.
