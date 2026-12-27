@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -189,7 +189,10 @@ export function StaffForm({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "StaffForm.save",
+    )({
       staffId: initial?.id ?? null,
       fullName: name,
       username: username.trim().toLowerCase(),
@@ -209,7 +212,10 @@ export function StaffForm({
     }
     // Then the per-location limits (standard 6.4), only when there is something to store or clear.
     if (saveExclusions && (activeExclusions.length > 0 || hadExclusions)) {
-      const x = await keyed(saveExclusions)({
+      const x = await keyedAnswer(
+        saveExclusions,
+        "StaffForm.saveExclusions",
+      )({
         staffId: r.data.staff_id,
         exclusions: activeExclusions,
       });

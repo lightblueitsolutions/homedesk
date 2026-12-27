@@ -41,9 +41,9 @@ export async function postField<T = Record<string, unknown>>(
       body: JSON.stringify(requestKey ? { ...body, requestKey } : body),
       cache: "no-store",
     });
-    // An answer arrived (saved or refused): the next tap is a new action.
-    one?.answered();
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    // A clear answer (saved, or refused for a reason): the next tap is a new action.
+    one?.answered({ status: res.status, error: json.error });
     if (!res.ok)
       return {
         ok: false,

@@ -1,4 +1,5 @@
 "use client";
+import { Still, useMayChange } from "@/core/ui/may-change";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,6 +54,7 @@ export function WorkspacesScreen({
 }) {
   const router = useRouter();
   const repo = useSettingsRepository();
+  const mayChange = useMayChange();
   const { rows, loading, error, reload } = useRows<Workspace>("workspaces");
   const [open, setOpen] = useState(false);
   /** The workspace being edited, or null when adding a new one. */
@@ -161,13 +163,15 @@ export function WorkspacesScreen({
           >
             {w.display_name}
           </Link>
-          <Button
-            variant="ghost"
-            size="sm"
-            title={t("settings.workspaces.editOne", { name: w.display_name })}
-            icon={<Icon name="settings" />}
-            onClick={() => openEdit(w)}
-          />
+          {mayChange ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              title={t("settings.workspaces.editOne", { name: w.display_name })}
+              icon={<Icon name="settings" />}
+              onClick={() => openEdit(w)}
+            />
+          ) : null}
         </div>
       ),
     },
@@ -258,26 +262,28 @@ export function WorkspacesScreen({
         title={t("settings.workspaces.title")}
         breadcrumbs={[t("settings.breadcrumb")]}
         actions={
-          <>
-            <Button
-              variant="secondary"
-              disabled={!rows.length}
-              onClick={() => {
-                setAllAdvance(rows.length > 0 && rows.every((w) => w.is_advance_payment_default));
-                setAllOpen(true);
-              }}
-            >
-              {t("settings.workspaces.applyAll")}
-            </Button>
-            <Button
-              variant="primary"
-              icon={<Icon name="plus" />}
-              disabled={rows.length >= MAX_WORKSPACES}
-              onClick={openAdd}
-            >
-              {t("settings.workspaces.add")}
-            </Button>
-          </>
+          mayChange ? (
+            <>
+              <Button
+                variant="secondary"
+                disabled={!rows.length}
+                onClick={() => {
+                  setAllAdvance(rows.length > 0 && rows.every((w) => w.is_advance_payment_default));
+                  setAllOpen(true);
+                }}
+              >
+                {t("settings.workspaces.applyAll")}
+              </Button>
+              <Button
+                variant="primary"
+                icon={<Icon name="plus" />}
+                disabled={rows.length >= MAX_WORKSPACES}
+                onClick={openAdd}
+              >
+                {t("settings.workspaces.add")}
+              </Button>
+            </>
+          ) : undefined
         }
       />
       <p className="settings-note">{t("settings.workspaces.openHint")}</p>
@@ -304,12 +310,15 @@ export function WorkspacesScreen({
       ) : null}
       <Card flush>
         <div className="settings-table settings-table--wide">
-          <DataTable
-            columns={columns}
-            rows={rows}
-            dense
-            empty={loading ? t("settings.common.loading") : t("settings.workspaces.empty")}
-          />
+          <Still>
+            {" "}
+            <DataTable
+              columns={columns}
+              rows={rows}
+              dense
+              empty={loading ? t("settings.common.loading") : t("settings.workspaces.empty")}
+            />
+          </Still>
         </div>
       </Card>
       <Dialog

@@ -62,7 +62,10 @@ export function PincodePanel({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await keyed(save)({ branchId, pins }).catch(() => ({
+    const r = await keyed(
+      save,
+      "PincodePanel.save",
+    )({ branchId, pins }).catch(() => ({
       ok: false as const,
       errors: ["failed" as const],
     }));

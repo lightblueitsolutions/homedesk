@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyed, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 import { ActionButton } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -20,13 +20,16 @@ export function SetupBar({ state, mark }: { state: SetupState; mark: WithKey<Mar
   const path = usePathname() ?? "/";
   const step = stepOfPath(path);
   const key = step?.key ?? null;
-  const opened = useRef<{ key: string; saved: Promise<unknown> } | null>(null);
+  const opened = useRef<{ key: string; saved: Promise<{ ok: boolean } | undefined> } | null>(null);
   const [problem, setProblem] = useState<{ key: string; text: string } | null>(null);
   const isDone = key !== null && state.done.includes(key);
 
   useEffect(() => {
     if (!key || isDone || opened.current?.key === key) return;
-    opened.current = { key, saved: keyed(mark)(key, "open").catch(() => undefined) };
+    opened.current = {
+      key,
+      saved: keyed(mark, "SetupBar.mark")(key, "open").catch(() => undefined),
+    };
   }, [key, isDone, mark]);
 
   const back = (
@@ -45,8 +48,10 @@ export function SetupBar({ state, mark }: { state: SetupState; mark: WithKey<Mar
 
   const go = async (action: "done" | "skip") => {
     setProblem(null);
-    await opened.current?.saved;
-    const res = await keyed(mark)(step.key, action);
+    // Opening the step may have got no answer: it is sent again first, or the step stays refused.
+    if (!(await opened.current?.saved)?.ok)
+      await keyedAnswer(mark, "SetupBar.mark")(step.key, "open");
+    const res = await keyedAnswer(mark, "SetupBar.mark")(step.key, action);
     if (!res.ok)
       return setProblem({ key: step.key, text: t(`setup.errors.${res.error ?? "unavailable"}`) });
     router.push("/setup");

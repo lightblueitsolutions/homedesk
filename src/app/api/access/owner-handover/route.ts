@@ -27,6 +27,7 @@ const ERRORS = new Set([
   "handover_gone",
   "not_allowed",
   "value_invalid",
+  "request_key_used",
 ]);
 
 export async function POST(request: Request) {

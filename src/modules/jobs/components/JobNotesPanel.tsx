@@ -1,5 +1,5 @@
 "use client";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { answered, keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { ActionButton, Button, useRefreshAndWait } from "@/core/ui";
@@ -42,7 +42,7 @@ export function JobNotesPanel({
   const run = async (fn: () => Promise<JobsResult<unknown>>) => {
     setBusy(true);
     setErrors([]);
-    const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+    const r = await answered(fn);
     if (r.ok) await refreshAndWait();
     else setErrors(r.errors);
     setBusy(false);
@@ -107,7 +107,9 @@ export function JobNotesPanel({
           busyLabel={t("jobs.notes.adding")}
           doneLabel={false}
           onAction={() =>
-            run(() => keyed(actions.add)({ jobId, body: text.trim() })).then(
+            run(() =>
+              keyedAnswer(actions.add, "JobNotesPanel.add")({ jobId, body: text.trim() }),
+            ).then(
               // What was typed while this one was saving stays.
               (ok) => ok && setText((now) => (now === text ? "" : now)),
             )
@@ -126,9 +128,9 @@ export function JobNotesPanel({
           errors={errors}
           onClose={() => setRemoving(null)}
           onRemove={(reason) =>
-            run(() => keyed(actions.remove)({ noteId: removing, reason })).then(
-              (ok) => ok && setRemoving(null),
-            )
+            run(() =>
+              keyedAnswer(actions.remove, "JobNotesPanel.remove")({ noteId: removing, reason }),
+            ).then((ok) => ok && setRemoving(null))
           }
         />
       ) : null}

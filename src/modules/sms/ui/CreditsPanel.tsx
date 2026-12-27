@@ -1,4 +1,5 @@
 "use client";
+import { useOnce } from "@/core/idempotency/use-once";
 
 import { useRouter } from "next/navigation";
 import { useState, useMemo, type ComponentProps } from "react";
@@ -47,7 +48,7 @@ function CorrectForm({
   const [direction, setDirection] = useState<"plus" | "minus">("minus");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [key, setKey] = useState(() => crypto.randomUUID());
+  const once = useOnce();
   const [errors, setErrors] = useState<SmsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -62,13 +63,12 @@ function CorrectForm({
     const problems = localProblems(amount, note);
     if (problems.length) return setErrors(problems);
     setBusy(true);
-    const r = await correct({
+    const r = await once(correct, {
       tenantId,
       entryId: entry.id,
       direction,
       credits: amount,
       note,
-      requestKey: key,
     });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
@@ -76,7 +76,6 @@ function CorrectForm({
     setOpen(false);
     setAmount("");
     setNote("");
-    setKey(crypto.randomUUID());
     onDone();
   };
 
@@ -138,7 +137,7 @@ function Panel({
   const router = useRouter();
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [key, setKey] = useState(() => crypto.randomUUID());
+  const once = useOnce();
   const [errors, setErrors] = useState<SmsErrorKey[]>([]);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -150,13 +149,12 @@ function Panel({
     const problems = localProblems(amount, note);
     if (problems.length) return setErrors(problems);
     setBusy(true);
-    const r = await topUp({ tenantId, credits: amount, note, requestKey: key });
+    const r = await once(topUp, { tenantId, credits: amount, note });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
     setAmount("");
     setNote("");
-    setKey(crypto.randomUUID());
     setSaved(t("sms.topUp.saved", { balance: formats.count(r.data.balance) }));
     router.refresh();
   };

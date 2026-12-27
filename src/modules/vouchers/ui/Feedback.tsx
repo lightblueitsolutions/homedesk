@@ -58,5 +58,3 @@ export function Segmented<T extends string>({
     </div>
   );
 }
-
-export const newKey = () => crypto.randomUUID();

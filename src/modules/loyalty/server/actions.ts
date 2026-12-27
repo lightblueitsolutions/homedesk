@@ -151,7 +151,9 @@ export async function redeemPoints(
     if (typeof a.code !== "string" || !/^[0-9]{6}$/.test(a.code.trim()))
       return { ok: false, errors: ["points_code_invalid"] };
     const refused = await checkCode(a.jobId, a.otpId, a.code.trim());
-    if (refused) return refused;
+    // "Used": perhaps by this very press, whose answer was lost. The database knows its key then and
+    // gives that answer again; with any other key it refuses the used code itself.
+    if (refused && !refused.ok && !refused.errors.includes("points_code_used")) return refused;
     args.otp_id = a.otpId;
   } else if (!(await canSendCode())) {
     // No SMS can reach the customer: a manager may use the points without a code.

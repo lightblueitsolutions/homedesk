@@ -41,7 +41,7 @@ export function MessageButton({
     setErrors([]);
     setNote(null);
     const tab = window.open("", "_blank");
-    const r = await keyed(open)(about, event).catch(
+    const r = await keyed(open, "MessageButton.open")(about, event).catch(
       () => ({ ok: false, errors: ["failed"] }) as const,
     );
     if (!r.ok) {

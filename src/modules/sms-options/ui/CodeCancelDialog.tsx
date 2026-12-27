@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { isUnanswered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRef, useState } from "react";
@@ -69,13 +69,16 @@ export function CodeCancelDialog({
     setBusy(true);
     setErrors([]);
     setOther([]);
-    const r = await keyed(actions.sendCode)({ jobId, requestKey: sendKey.current });
+    const r = await keyedAnswer(
+      actions.sendCode,
+      "CodeCancelDialog.sendCode",
+    )({ jobId, requestKey: sendKey.current });
     sendKey.current = null;
     setBusy(false);
     if (r.ok && r.data.otpId) {
       setOtpId(r.data.otpId);
       setCode("");
-    } else if (!r.ok) setErrors(r.errors);
+    } else if (!r.ok) setErrors(isUnanswered(r) ? ["code_no_answer"] : r.errors);
   };
   const confirm = async () => {
     const typed = parseCode(code);
@@ -85,7 +88,10 @@ export function CodeCancelDialog({
     }
     setBusy(true);
     setErrors([]);
-    const r = await keyed(actions.cancelWithCode)({
+    const r = await keyedAnswer(
+      actions.cancelWithCode,
+      "CodeCancelDialog.cancelWithCode",
+    )({
       jobId,
       otpId,
       code: typed,
@@ -100,7 +106,10 @@ export function CodeCancelDialog({
     setBusy(true);
     setErrors([]);
     setOther([]);
-    const r = await keyed(actions.askManager)({ jobId, categoryId, text: note });
+    const r = await keyedAnswer(
+      actions.askManager,
+      "CodeCancelDialog.askManager",
+    )({ jobId, categoryId, text: note });
     setBusy(false);
     if (r.ok) onDone("requested");
     else setOther(r.errors);

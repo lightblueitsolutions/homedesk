@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -86,7 +86,10 @@ export function EarningsJobPanel({
                 disabled={busy || !sharesValid(values)}
                 onAction={() =>
                   run(() =>
-                    keyed(setShares)({
+                    keyedAnswer(
+                      setShares,
+                      "EarningsJobPanel.setShares",
+                    )({
                       jobId,
                       shares: team.map((m, i) => ({
                         staffId: m.staff_id,

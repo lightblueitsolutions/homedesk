@@ -6,7 +6,7 @@ import { appendFileSync, readdirSync } from "node:fs";
 
 export const DATABASE_DIR = "supabase/tests/database";
 export const DATABASE_PARTS = 3;
-export const BROWSER_PARTS = 2;
+export const BROWSER_PARTS = 3;
 
 // Seconds on GitHub, 26 Dec 2026, of the files that take more than 15. A name that is missing here
 // still runs: it counts as a short one. Only the balance between the parts depends on this list.
@@ -26,7 +26,10 @@ const SLOW = {
   "99_m7_recurring_speed.test.sql": 36,
   "99_m6_matching_speed.test.sql": 36,
   "99_console_terms_random.test.sql": 32,
+  "99_m13_company_walk.test.sql": 28,
+  "99_m13_permission_walk.test.sql": 28,
   "77_jobs_review_fixes.test.sql": 19,
+  "99_m13_builtin_roles.test.sql": 17,
   "95_leads_speed.test.sql": 16,
 };
 const secondsOf = (file) => SLOW[file] ?? (file.endsWith("_speed.test.sql") ? 60 : 1.5);
@@ -63,18 +66,29 @@ export function parsePart(text, parts) {
   return part;
 }
 
-// The acceptance walks change data, so they come after the other browser tests of their part. The
-// widths go with them, because then both parts take about the same time.
+// "gates" first; "acceptance" and "final" change data, so they come after the gates of their part, and
+// "final" (M13) goes one test at a time: its tests look at the whole company, and one that adds records
+// disturbs one that measures a page. "walks" (every page and button as every role) change nothing and
+// come last. Each part takes about 20 minutes.
 const BROWSER_PLAN = {
-  1: { gates: /e2e\/.*\.spec\.ts/, acceptance: null },
-  2: { gates: /widths\/.*\.spec\.ts/, acceptance: /acceptance\/.*\.spec\.ts/ },
+  1: { gates: /e2e\/.*\.spec\.ts/, final: /acceptance\/m13-.*\.spec\.ts/ },
+  2: {
+    gates: /widths\/.*\.spec\.ts/,
+    acceptance: /acceptance\/(?!m13-|walk-).*\.spec\.ts/,
+    walks: /acceptance\/walk-pages\.spec\.ts/,
+  },
+  3: { walks: /acceptance\/walk-(?!pages\.).*\.spec\.ts/ },
 };
 const BROWSER_ALL = {
   gates: /(e2e|widths)\/.*\.spec\.ts/,
-  acceptance: /acceptance\/.*\.spec\.ts/,
+  acceptance: /acceptance\/(?!m13-|walk-).*\.spec\.ts/,
+  final: /acceptance\/m13-.*\.spec\.ts/,
+  walks: /acceptance\/walk-.*\.spec\.ts/,
 };
+/** In the order they run: each waits for the one before it in the same part. */
+export const BROWSER_STEPS = ["gates", "acceptance", "final", "walks"];
 
-/** Which browser tests playwright.config.ts takes: everything, or one part ("1/2"). */
+/** Which browser tests playwright.config.ts takes: everything, or one part ("1/3"). */
 export function browserPlan(part = process.env.BROWSER_PART) {
   return part ? BROWSER_PLAN[parsePart(part, BROWSER_PARTS)] : BROWSER_ALL;
 }

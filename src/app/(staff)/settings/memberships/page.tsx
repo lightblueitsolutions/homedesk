@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { PageHeader } from "@/core/ui";
+import { MayChange } from "@/core/ui/may-change";
 import { maySetting } from "@/core/permissions/settings-access";
 import { requireScreen } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
@@ -31,7 +32,9 @@ export default async function MembershipPackagesPage() {
     <>
       <PageHeader title={t("memberships.packages.title")} />
       <p>{t("memberships.packages.intro")}</p>
-      <PackagesScreen data={data} currency={money.currency} save={savePackage} />
+      <MayChange ok={maySetting(me, "memberships", "manage")}>
+        <PackagesScreen data={data} currency={money.currency} save={savePackage} />
+      </MayChange>
     </>
   );
 }

@@ -20,13 +20,16 @@ describe("the long gates in parts (DL-5263)", () => {
 
   it("puts every browser test file into exactly one part", () => {
     for (const file of parts.browserFiles() as string[]) {
-      const takes = [1, 2].filter((n) => {
-        const plan = parts.browserPlan(`${n}/2`);
-        return plan.gates.test(file) || plan.acceptance?.test(file);
+      const takes = [1, 2, 3].filter((n) => {
+        const plan = parts.browserPlan(`${n}/3`);
+        return (parts.BROWSER_STEPS as string[]).some((step) => plan[step]?.test(file));
       });
       expect(takes, file).toHaveLength(1);
       const all = parts.browserPlan("");
-      expect(all.gates.test(file) || all.acceptance.test(file), file).toBe(true);
+      expect(
+        (parts.BROWSER_STEPS as string[]).filter((step) => all[step].test(file)),
+        file,
+      ).toHaveLength(1);
     }
   });
 
@@ -43,7 +46,7 @@ describe("the long gates in parts (DL-5263)", () => {
     );
     expect(jobs.map((j) => Number(j[2]))).toEqual([parts.BROWSER_PARTS, parts.DATABASE_PARTS]);
     expect(lists).toEqual([
-      [1, 2],
+      [1, 2, 3],
       [1, 2, 3],
     ]);
     const names = jobs.flatMap((j, i) => lists[i]!.map((n) => `${j[1]}, part ${n} of ${j[2]}`));

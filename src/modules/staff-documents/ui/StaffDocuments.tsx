@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { answered, keyed, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -73,7 +73,10 @@ export function AddDocumentForm({
     const problem = fileProblem(file.type, file.size);
     if (problem) return setErrors([problem]);
     setBusy(true);
-    const ticket = await keyed(actions.prepare)({
+    const ticket = await keyedAnswer(
+      actions.prepare,
+      "AddDocumentForm.prepare",
+    )({
       staffId,
       typeId,
       number,
@@ -87,7 +90,10 @@ export function AddDocumentForm({
     }
     const sent = await sendToTicket("staff-documents", ticket.data, file);
     if (!sent) {
-      await keyed(actions.abandon)(ticket.data.documentId).catch(() => undefined);
+      await keyed(
+        actions.abandon,
+        "AddDocumentForm.abandon",
+      )(ticket.data.documentId).catch(() => undefined);
       setBusy(false);
       return setErrors(["upload_failed"]);
     }
@@ -197,7 +203,7 @@ function DocumentRow({
 
   const run = async (fn: () => Promise<StaffDocResult<unknown>>, after?: () => void) => {
     setBusy(true);
-    const r = await fn();
+    const r = await answered(fn);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
@@ -210,7 +216,7 @@ function DocumentRow({
     // is logged.
     const tab = typeof window !== "undefined" ? window.open("", "_blank") : null;
     setBusy(true);
-    const r = await keyed(actions.open)(doc.id);
+    const r = await keyedAnswer(actions.open, "DocumentRow.open")(doc.id);
     setBusy(false);
     if (!r.ok) {
       tab?.close();
@@ -226,7 +232,7 @@ function DocumentRow({
   const showViews = async () => {
     if (mode === "views") return setMode("none");
     setMode("views");
-    const r = await keyed(actions.views)(doc.id);
+    const r = await keyedAnswer(actions.views, "DocumentRow.views")(doc.id);
     if (!r.ok) return setErrors(r.errors);
     setViews(r.data);
   };
@@ -318,7 +324,7 @@ function DocumentRow({
             doneLabel={false}
             variant="secondary"
             disabled={busy}
-            onAction={() => run(() => keyed(actions.abandon)(doc.id))}
+            onAction={() => run(() => keyedAnswer(actions.abandon, "DocumentRow.abandon")(doc.id))}
           >
             {t("staffDocuments.actions.clear")}
           </ActionButton>
@@ -330,7 +336,11 @@ function DocumentRow({
           onSubmit={(e) => {
             e.preventDefault();
             void run(
-              () => keyed(actions.update)({ documentId: doc.id, typeId, number, expiresOn }),
+              () =>
+                keyedAnswer(
+                  actions.update,
+                  "DocumentRow.update",
+                )({ documentId: doc.id, typeId, number, expiresOn }),
               () => setMode("none"),
             );
           }}
@@ -361,7 +371,8 @@ function DocumentRow({
           onSubmit={(e) => {
             e.preventDefault();
             void run(
-              () => keyed(actions.remove)({ documentId: doc.id, reason }),
+              () =>
+                keyedAnswer(actions.remove, "DocumentRow.remove")({ documentId: doc.id, reason }),
               () => setMode("none"),
             );
           }}

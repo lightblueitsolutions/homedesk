@@ -1,11 +1,12 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Dialog, Input, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { HeldFields } from "@/core/ui/held-fields";
 import { Field } from "@/modules/customers/components/Field";
 import type { CustomerOffers, Entitlement, OffersResult } from "../model";
 import { OffersErrors, newKey, useOffersAction } from "./shared";
@@ -43,7 +44,7 @@ function AddDialog({
   // The end of the day, until another time is typed.
   const [endsTime, setEndsTime] = useState("23:59");
   const [reason, setReason] = useState("");
-  const { busy, errors, setErrors, run } = useOffersAction();
+  const { busy, errors, setErrors, run, held } = useOffersAction();
 
   const submit = async () => {
     let endsAt: string | null = null;
@@ -91,38 +92,40 @@ function AddDialog({
         }}
       >
         <OffersErrors errors={errors} />
-        <div className="dof-group">
-          <span className="dof-label">{t("deliveryOffers.customer.workspaces")}</span>
-          <ToggleList
-            items={data.workspaces.map((w) => ({
-              id: w.id,
-              label: w.name,
-              checked: chosen.has(w.id),
-            }))}
-            onChange={(id, on) =>
-              setChosen((s) => {
-                const n = new Set(s);
-                if (on) n.add(id);
-                else n.delete(id);
-                return n;
-              })
-            }
-          />
-        </div>
-        <Toggle checked={noEnd} onChange={setNoEnd} label={t("deliveryOffers.customer.noEnd")} />
-        {noEnd ? null : (
-          <div className="dof-grid">
-            <Field label={t("deliveryOffers.customer.endsOn")} required>
-              <Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
-            </Field>
-            <Field label={t("deliveryOffers.customer.endsTime")} required>
-              <Input type="time" value={endsTime} onChange={(e) => setEndsTime(e.target.value)} />
-            </Field>
+        <HeldFields held={held}>
+          <div className="dof-group">
+            <span className="dof-label">{t("deliveryOffers.customer.workspaces")}</span>
+            <ToggleList
+              items={data.workspaces.map((w) => ({
+                id: w.id,
+                label: w.name,
+                checked: chosen.has(w.id),
+              }))}
+              onChange={(id, on) =>
+                setChosen((s) => {
+                  const n = new Set(s);
+                  if (on) n.add(id);
+                  else n.delete(id);
+                  return n;
+                })
+              }
+            />
           </div>
-        )}
-        <Field label={t("deliveryOffers.customer.reason")} required>
-          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-        </Field>
+          <Toggle checked={noEnd} onChange={setNoEnd} label={t("deliveryOffers.customer.noEnd")} />
+          {noEnd ? null : (
+            <div className="dof-grid">
+              <Field label={t("deliveryOffers.customer.endsOn")} required>
+                <Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+              </Field>
+              <Field label={t("deliveryOffers.customer.endsTime")} required>
+                <Input type="time" value={endsTime} onChange={(e) => setEndsTime(e.target.value)} />
+              </Field>
+            </div>
+          )}
+          <Field label={t("deliveryOffers.customer.reason")} required>
+            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </HeldFields>
       </form>
     </Dialog>
   );
@@ -154,7 +157,9 @@ function RemoveDialog({
             variant="primary"
             disabled={busy}
             onClick={() =>
-              void run(() => keyed(remove)({ entitlementId: item.id, reason })).then((ok) => {
+              void run(() =>
+                keyedAnswer(remove, "RemoveDialog.remove")({ entitlementId: item.id, reason }),
+              ).then((ok) => {
                 if (ok) {
                   onClose();
                   router.refresh();

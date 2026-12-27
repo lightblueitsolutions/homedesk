@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useMemo, useState, type ReactNode } from "react";
@@ -77,7 +77,10 @@ export function RoleEditor({
     if (!save) return;
     setBusy(true);
     setErrors([]);
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "RoleEditor.save",
+    )({
       roleId: role.id,
       name: name.trim(),
       description: description.trim(),

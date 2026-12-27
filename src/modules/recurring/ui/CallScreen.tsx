@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionButton, Badge, Card, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { formatDialNumber, telHref } from "@/modules/jobs/model";
 import {
@@ -171,7 +171,7 @@ export function CallScreen({
                   doneLabel={false}
                   onAction={async () => {
                     setErrors([]);
-                    const r = await keyed(finish)(call.id);
+                    const r = await keyedAnswer(finish, "CallScreen.finish")(call.id);
                     if (r.ok) router.refresh();
                     else setErrors(r.errors);
                   }}

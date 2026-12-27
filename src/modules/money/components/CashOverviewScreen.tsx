@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ActionButton, Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { HeldFields } from "@/core/ui/held-fields";
+import { useChoice } from "@/core/ui/use-choice";
 import { Field } from "@/modules/customers/components/Field";
 import type { MoneyCharts } from "../charts";
 import { type CashOverview, type MoneyResult } from "../model";
@@ -51,24 +53,24 @@ export function CashOverviewScreen({
   const formats = useFormats();
   const [data, setData] = useState(initial);
   const [charts, setCharts] = useState(initialCharts);
-  // Only the latest branch choice may land, so a slow earlier answer never shows (review N2).
-  const latest = useRef(0);
-  const [branchId, setBranchId] = useState<string>("");
+  const { choice: branchId, now, read } = useChoice("");
   const [reverse, setReverse] = useState<Handover | null>(null);
   const money = (n: number) => formats.money(n, currency);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(0);
   const reload = async (id: string) => {
-    const ticket = ++latest.current;
-    setLoading(true);
-    const [next, pictures] = await Promise.all([
-      actions.load(id || null).catch(() => null),
-      actions.charts ? actions.charts(id || null).catch(() => null) : Promise.resolve(undefined),
-    ]);
-    if (ticket !== latest.current) return;
-    setLoading(false);
-    if (next) setData(next);
-    if (pictures !== undefined) setCharts(pictures);
+    setLoading((n) => n + 1);
+    const got = await read(id, async () => {
+      const [next, pictures] = await Promise.all([
+        actions.load(id || null),
+        actions.charts ? actions.charts(id || null).catch(() => null) : Promise.resolve(undefined),
+      ]);
+      return next && { next, pictures };
+    });
+    setLoading((n) => n - 1);
+    if (!got) return;
+    setData(got.next);
+    if (got.pictures !== undefined) setCharts(got.pictures);
   };
 
   const staffTotal = data.staff.reduce((a, s) => a + Number(s.cash_in_hand), 0);
@@ -78,8 +80,8 @@ export function CashOverviewScreen({
   return (
     <div
       className="app-stack money-screen hd-live"
-      data-refreshing={loading || undefined}
-      aria-busy={loading}
+      data-refreshing={loading > 0 || undefined}
+      aria-busy={loading > 0}
     >
       <PageHeader title={t("money.overview.title")} breadcrumbs={[t("money.nav.group")]} />
       {data.branches.length > 1 ? (
@@ -87,10 +89,7 @@ export function CashOverviewScreen({
           <Field label={t("money.common.branch")}>
             <Select
               value={branchId}
-              onChange={(e) => {
-                setBranchId(e.target.value);
-                void reload(e.target.value);
-              }}
+              onChange={(e) => void reload(e.target.value)}
               options={[
                 { value: "", label: t("money.common.allBranches") },
                 ...data.branches.map((b) => ({ value: b.id, label: b.name })),
@@ -251,9 +250,10 @@ export function CashOverviewScreen({
           handover={reverse}
           money={money}
           onClose={() => setReverse(null)}
+          reRead={() => void reload(now())}
           onDone={() => {
             setReverse(null);
-            void reload(branchId);
+            void reload(now());
           }}
           action={actions.reverse}
         />
@@ -266,12 +266,15 @@ function ReverseDialog({
   handover,
   money,
   onClose,
+  reRead,
   onDone,
   action,
 }: {
   handover: Handover;
   money: (n: number) => string;
   onClose: () => void;
+  /** Closed without an answer: the figures behind are read again. */
+  reRead: () => void;
   onDone: () => void;
   action: (input: {
     handoverId: string;
@@ -283,7 +286,7 @@ function ReverseDialog({
   const [key] = useState(newKey);
   const [amount, setAmount] = useState(String(handover.amount - handover.reversed));
   const [reason, setReason] = useState("");
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction(true, reRead);
   return (
     <Dialog
       open
@@ -321,10 +324,12 @@ function ReverseDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        <AmountField value={amount} onChange={setAmount} />
-        <Field label={t("money.common.reason")} required>
-          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-        </Field>
+        <HeldFields held={held}>
+          <AmountField value={amount} onChange={setAmount} />
+          <Field label={t("money.common.reason")} required>
+            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </HeldFields>
       </form>
     </Dialog>
   );

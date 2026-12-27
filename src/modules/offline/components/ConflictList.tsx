@@ -68,7 +68,10 @@ export function ConflictList({
   const mark = async (id: string) => {
     setBusy(id);
     setError(null);
-    const r = await keyed(review)(id).catch(() => ({ ok: false as const, error: "failed" }));
+    const r = await keyed(
+      review,
+      "ConflictList.review",
+    )(id).catch(() => ({ ok: false as const, error: "failed" }));
     setBusy(null);
     if (!r.ok) setError(t("offline.conflicts.failed"));
     else router.refresh();

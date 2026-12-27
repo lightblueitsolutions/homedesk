@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionButton, Badge, Button, Card, PageHeader, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { formatDialNumber, telHref } from "@/modules/jobs/model";
 import {
@@ -76,7 +76,7 @@ export function PlanScreen({
   const running = p.status === "active";
 
   const setState = async (to: "pause" | "resume" | "cancel", reason: string) => {
-    const r = await keyed(actions.setState)(p.id, to, reason);
+    const r = await keyedAnswer(actions.setState, "PlanScreen.setState")(p.id, to, reason);
     if (r.ok) {
       if (to === "cancel") {
         const n = r.data.open_orders ?? 0;
@@ -87,7 +87,12 @@ export function PlanScreen({
     return r;
   };
   const changeDate = async (original: string, day: string | null, reason: string) => {
-    const r = await keyed(actions.changeDate)(p.id, original, day, reason);
+    const r = await keyedAnswer(actions.changeDate, "PlanScreen.changeDate")(
+      p.id,
+      original,
+      day,
+      reason,
+    );
     if (r.ok) router.refresh();
     return r;
   };
@@ -441,7 +446,7 @@ function Tasks({ items, finish }: { items: OpenItem[]; finish: PlanActions["fini
                 doneLabel={false}
                 onAction={async () => {
                   setErrors([]);
-                  const r = await keyed(finish)(i.id);
+                  const r = await keyedAnswer(finish, "Tasks.finish")(i.id);
                   if (r.ok) router.refresh();
                   else setErrors(r.errors);
                 }}

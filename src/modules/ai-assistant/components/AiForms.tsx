@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { keyed } from "@/core/idempotency/keyed";
+import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import { t } from "@/core/i18n";
 import { ActionButton, Button, Dialog, SavedSignal, Toggle, isSavedNote } from "@/core/ui";
 import {
@@ -25,7 +25,7 @@ function useChange() {
     setBusy(true);
     setError(null);
     setNote(null);
-    const r = await work();
+    const r = await answered(work);
     setBusy(false);
     setError(errorText(r));
     if (r.ok) {
@@ -130,10 +130,10 @@ export function AiSwitch({
     run(
       () =>
         kind === "tenant"
-          ? keyed(setAiAssistantAccess)(on)
+          ? keyedAnswer(setAiAssistantAccess, "AiSwitch.setAiAssistantAccess")(on)
           : kind === "role"
-            ? keyed(setRoleAiAssistant)(roleId, on)
-            : keyed(setMyAiAccess)(on),
+            ? keyedAnswer(setRoleAiAssistant, "AiSwitch.setRoleAiAssistant")(roleId, on)
+            : keyedAnswer(setMyAiAccess, "AiSwitch.setMyAiAccess")(on),
       t("aiAssistant.common.saved"),
     );
   return (
@@ -181,7 +181,10 @@ export function DisconnectButton({
   const { busy, error, run } = useChange();
   const [asking, setAsking] = useState(false);
   const go = () =>
-    run(() => keyed(disconnectAi)(id ? { id } : { scope }), t("aiAssistant.common.disconnected"));
+    run(
+      () => keyedAnswer(disconnectAi, "DisconnectButton.disconnectAi")(id ? { id } : { scope }),
+      t("aiAssistant.common.disconnected"),
+    );
   return (
     <>
       <ActionButton

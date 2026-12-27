@@ -18,7 +18,14 @@ import { appNameOf } from "./connect";
 
 export type AiResult = { ok: true } | { ok: false; error: string };
 
-const KNOWN = ["not_allowed", "not_found", "tenant_off", "not_through_ai", "value_invalid"];
+const KNOWN = [
+  "not_allowed",
+  "not_found",
+  "tenant_off",
+  "not_through_ai",
+  "value_invalid",
+  "request_key_used",
+];
 const isUuid = (v: unknown): v is string =>
   typeof v === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);

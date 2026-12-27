@@ -62,7 +62,7 @@ export function OwnerHandoverPanel({
       ...body,
       requestKey: one.key,
     });
-    if (res.status !== 0) one.answered();
+    one.answered({ status: res.status, error: res.data.error });
     setBusy(false);
     return res;
   }

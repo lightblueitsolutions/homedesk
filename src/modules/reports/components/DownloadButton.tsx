@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Download, FileSpreadsheet, FileText, Sheet } from "lucide-react";
 import { t } from "@/core/i18n";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { ActionButton, Button, Dialog, useSoftNavigate } from "@/core/ui";
 import {
@@ -56,7 +56,7 @@ export function DownloadButton({
 
   const openNow = useCallback(
     async (file: ReportFile) => {
-      const r = await keyed(openFile)({ id: file.id, name });
+      const r = await keyedAnswer(openFile, "DownloadButton.openFile")({ id: file.id, name });
       if (r.ok) go(r.data.url);
       setStep({ at: "ready", file, error: r.ok ? undefined : errorText(r.error) });
     },
@@ -93,7 +93,10 @@ export function DownloadButton({
     if (asking) return;
     setAsking(format);
     try {
-      const r = await keyed(askFile)({ key: reportKey, format, filters, savedId });
+      const r = await keyedAnswer(
+        askFile,
+        "DownloadButton.askFile",
+      )({ key: reportKey, format, filters, savedId });
       setStep(
         r.ok
           ? { at: "waiting", id: r.data.id, long: false }

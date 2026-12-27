@@ -190,6 +190,25 @@ describe("the order a complaint is about (P3-117)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save complaint" }));
   };
 
+  it("asks for the lists once more when they did not come, and the button works every time", async () => {
+    const optionsFor = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue(options("s1"));
+    setup({ initialOptions: null, optionsFor: optionsFor as never });
+    // The page came without its lists: it asks by itself once.
+    await waitFor(() => expect(optionsFor).toHaveBeenCalledTimes(1));
+    const again = () => screen.getByRole("button", { name: "Try again" });
+    await waitFor(() => expect((again() as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(again());
+    await waitFor(() => expect(optionsFor).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect((again() as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(again());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).toBeNull());
+    expect((screen.getByLabelText(/Looked after by/) as HTMLSelectElement).value).toBe("s1");
+  });
+
   it("lists the customer's orders; the chosen one goes along and decides the location", async () => {
     const { submit, customerOrders } = setup();
     const list = (await screen.findByLabelText(/^Job/)) as HTMLSelectElement;

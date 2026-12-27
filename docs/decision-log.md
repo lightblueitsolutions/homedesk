@@ -9510,3 +9510,52 @@ Question: What happens to a person's place as manager or in-charge of a location
 Decision: It follows. Only people with the Branch Manager role, or a copy of it, run a location (Phase 1 section 4.5): the database asks for that, and another role ends every place as manager. When the Owner takes a location off a person's list on the Staff page, their place as its manager ends too, also when it comes off because the location is closed. Only the Owner chooses managers, so nobody else ends a manager's place this way. The in-charge of a location who no longer works there is no longer its in-charge. A manager chosen for a location that was never on their list is taken away where they were chosen, on the location's page. A manager's entry is switched off, never deleted, and the activity log tells who did each change. Giving the role or the location back does not make somebody manager again: that is chosen on the location's page.
 Decided by: Builder, from the documents named
 Tier: C (permissions) · Card: TC-P22M13-05 · Affects: branch_managers, branches (in-charge), staff_profiles, staff_branches · Supersedes: none
+
+## DL-6221 · 26 Dec 2026
+
+Question: What does a screen reader say when a window opens?
+Decision: The title of the window. Every window is named by its own title, in one shared place.
+Decided by: Builder
+Tier: A · Affects: src/core/ui/dialog-a11y.tsx · Supersedes: none
+
+## DL-6223 · 26 Dec 2026
+
+Question: Some small buttons had the browser's own letters. Which letters do they get?
+Decision: Those of the page (Inter), by one rule for every button and box. Codes that are read letter by letter keep figures of one width.
+Decided by: Builder
+Tier: A · Affects: src/app/globals.css · Supersedes: none
+
+## DL-6224 · 27 Dec 2026
+
+Question: What does a person see at an address that does not exist?
+Decision: A page in the HomeDesk look with the words "This page isn't here" and one button: back to Today for who is signed in, to sign-in for everybody else. A person who is signed in keeps the menu. When a page of the staff area breaks, the menu stays too and one button loads the page again.
+Decided by: Builder, at the lead's request
+Tier: A · Affects: src/app/not-found.tsx, src/app/(staff)/not-found.tsx, src/app/error.tsx, src/app/(staff)/error.tsx, src/core/shell/PageMissing.tsx, src/core/shell/PageBroke.tsx · Supersedes: none
+
+## DL-6225 · 27 Dec 2026
+
+Question: What happens when the connection drops while something is saved, or a list is read?
+Decision: The page stays as it is with everything that was typed, the button works again, and one line says that no answer came back and to try again. Trying again with the same values sends the same one-time key, so nothing is saved twice when the first try did arrive. The key is kept for the page and the name of the save, so it holds after the page was read again, and it goes once a later save of the same record was heard. Changed values are a new save, so the words ask to press again without changing anything. A form that keeps one key for all its values, as every payment form does, locks what was typed until an answer comes: a changed amount is never answered with the first one, and never recorded beside it. Whoever wants another amount closes the form, and the page behind is read again and shows what was really recorded. A code by SMS has its own words, because the first one may be on its way. A code that was used by the press whose answer was lost brings that answer again. A link or code that is shown only once is not shown a second time: the page says that it was made, and the next press makes a new one. A form that stays on its page and cannot be closed offers to start over, once the page was read again. A list keeps what it showed, under the filters it was read with. A late answer never lands under a choice that was made after it. All screens use the same words, from one place in the language file. The phone page that works without a connection keeps its own way. When the sign-in ended while the page was open, the next press or list leads to sign-in and from there back to the page (without its filters), instead of asking for a better connection. When somebody else moved the order first, the page says so and shows the order as it is now.
+Decided by: Builder, from the check of every button without a connection (M13)
+Tier: B · Affects: src/core/idempotency/keyed.ts (answered, keyedAnswer), src/core/ui/no-connection.ts, the screens that save · Supersedes: none
+
+## DL-6226 · 27 Dec 2026
+
+Question: What does a Settings screen show to a person who may look at it and not change it?
+Decision: The same values, one line that says that this person can look and not change, and no button or switch that the database would refuse. The stages of a workspace follow the right for stages, also on the page of the workspace. The database decided this before and still does; only the screen is new. The list of coupon codes can still be downloaded, because the right to look covers it.
+Decided by: Builder, from the check of every right (M13)
+Tier: B · Affects: src/core/ui/may-change.tsx and the pages under Settings · Supersedes: none
+
+## DL-6227 · 27 Dec 2026
+
+Question: Which day does a new colleague join on when nobody types one?
+Decision: The company's day, like every other day that is written on a record. From midnight to half past five in India it was the day before.
+Decided by: Builder, from the check of the hours around midnight (M13)
+Tier: B (database: one default) · Affects: app.admin_save_staff · Supersedes: none
+
+## DL-6228 · 27 Dec 2026
+
+Question: The final walks open every page and press every button as every role. Where do they run?
+Decision: The browser checks get a third part beside the two of DL-5263, on every pull request, and "All gates" counts it like the others. Part 1 runs the gates and then the tests of the final checks, one at a time, because they look at the whole company and disturb each other. Part 2 runs the widths, the acceptance tests and every page as every role. Part 3 presses every button. No test is left out.
+Decided by: Builder, within the approved split (TC-P22M4-26)
+Tier: C · Affects: .github/workflows/ci.yml, scripts/test-parts.mjs, playwright.config.ts · Supersedes: the number of parts in DL-5263

@@ -175,6 +175,7 @@
     "driver_required": "Choose the vehicle and a driver.",
     "external_driver": "Orders with an external driver have no tracking link.",
     "external_driver_required": "Choose the external driver.",
+    "request_key_used": "This was made already, but it did not reach this screen. Press again to make a new one.",
     "failed": "That did not work. Check your connection and try again.",
     "fields_missing": "Fill the required job details first.",
     "job_ended": "This job is closed.",

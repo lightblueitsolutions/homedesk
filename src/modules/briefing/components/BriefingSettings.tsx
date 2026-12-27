@@ -34,9 +34,10 @@ export function BriefingSettings({
     setBusy(true);
     setError(null);
     setSaved(false);
-    const r = await keyed(save)({ isOn: on, at: time }).catch(
-      () => ({ ok: false, error: "failed" }) as const,
-    );
+    const r = await keyed(
+      save,
+      "BriefingSettings.save",
+    )({ isOn: on, at: time }).catch(() => ({ ok: false, error: "failed" }) as const);
     setBusy(false);
     if (!r.ok) setError(r.error);
     else {

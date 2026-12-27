@@ -1,4 +1,5 @@
 "use client";
+import { answered } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -60,7 +61,9 @@ export function SignInRulesForm({
     setBusy(true);
     setSaved(false);
     setError(null);
-    const res = await save({ idleSignOutMinutes: minutes, dailySignOutTime: dailyValue ?? "" });
+    const res = await answered(() =>
+      save({ idleSignOutMinutes: minutes, dailySignOutTime: dailyValue ?? "" }),
+    );
     setBusy(false);
     if (res.ok) {
       setStored({ idle: minutes, daily: dailyValue });

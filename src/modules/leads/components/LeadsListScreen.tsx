@@ -1,5 +1,6 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { readOrSay } from "@/core/ui/no-connection";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -119,7 +120,7 @@ export function LeadsListScreen({
   const load = async (f: ListFilters, more = false) => {
     const ticket = ++asked.current;
     setBusy(true);
-    const next = await refresh({ ...f, offset: more ? list.rows.length : 0 });
+    const next = await readOrSay(refresh({ ...f, offset: more ? list.rows.length : 0 }));
     if (ticket !== asked.current) return;
     setBusy(false);
     if (!next) return;
@@ -146,7 +147,10 @@ export function LeadsListScreen({
 
   const give = async () => {
     if (!assign || !giveTo || !chosen.length) return;
-    const r = await keyed(assign)({ leadIds: chosen, ownerId: giveTo });
+    const r = await keyedAnswer(
+      assign,
+      "LeadsListScreen.assign",
+    )({ leadIds: chosen, ownerId: giveTo });
     // The result floats over the page and never pushes the list down (section 25.2).
     if (!r.ok) return void toast.error(r.errors.map((e) => t(`leads.errors.${e}`)).join(" "));
     toast.success(t("leads.list.assigned", { n: r.data.changed }));

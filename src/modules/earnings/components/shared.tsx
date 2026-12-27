@@ -1,4 +1,5 @@
 "use client";
+import { answered } from "@/core/idempotency/keyed";
 
 import { useCallback, useState, type ReactNode } from "react";
 import { Badge, Icon } from "@/core/ui";
@@ -29,7 +30,7 @@ export function useAction(refresh = true) {
     async <T,>(fn: () => Promise<EarningsResult<T>>): Promise<T | null> => {
       setBusy(true);
       setErrors([]);
-      const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+      const r = await answered(fn);
       if (!r.ok) {
         setBusy(false);
         setErrors(r.errors);

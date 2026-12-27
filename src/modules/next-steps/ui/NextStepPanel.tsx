@@ -221,7 +221,11 @@ function Suggestion({
     setErrors(problems);
     if (problems.length) return;
     const slow = setTimeout(() => setLost(true), SLOW_MS);
-    const r: NextStepResult = await keyed(actions.answer)(about, step.rule_id, said)
+    const r: NextStepResult = await keyed(actions.answer, "Suggestion.answer")(
+      about,
+      step.rule_id,
+      said,
+    )
       .catch((): NextStepResult => ({ ok: false, errors: ["failed"] }))
       .finally(() => clearTimeout(slow));
     if (r.ok) return onAnswered();
@@ -231,7 +235,10 @@ function Suggestion({
   const prepare = async () => {
     if (!openMessage || !jobId || !step.template_id) return;
     setMessageErrors([]);
-    const r = await keyed(openMessage)({ jobId, templateId: step.template_id }).catch(
+    const r = await keyed(
+      openMessage,
+      "Suggestion.openMessage",
+    )({ jobId, templateId: step.template_id }).catch(
       () => ({ ok: false, errors: ["failed"] }) as const,
     );
     if (r.ok) setMessage(r.data);

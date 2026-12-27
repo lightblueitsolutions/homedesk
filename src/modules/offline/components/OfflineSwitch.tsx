@@ -26,7 +26,10 @@ export function OfflineSwitch({
   const change = async (next: boolean) => {
     setBusy(true);
     setNote(null);
-    const r = await keyed(save)(next).catch(() => ({ ok: false as const, error: "failed" }));
+    const r = await keyed(
+      save,
+      "OfflineSwitch.save",
+    )(next).catch(() => ({ ok: false as const, error: "failed" }));
     setBusy(false);
     if (r.ok) {
       setOn(r.data.is_on);

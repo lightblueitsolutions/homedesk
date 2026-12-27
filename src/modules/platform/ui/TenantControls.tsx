@@ -1,13 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Field, Input, SavedSignal, Select, Toggle, isSavedNote } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { HeldFields, useHeld } from "@/core/ui/held-fields";
+import { refreshWhenReached } from "@/core/ui/refresh-when-reached";
+import { useRefreshAndWait } from "@/core/ui/refresh-and-wait";
 import { errorKey, postJson } from "@/modules/access/ui/post";
 import type { ModuleState, TenantStatus } from "../model";
 import "./platform-console.css";
 import { isBuiltModule } from "@/core/modules/built";
+import { isUnclear, NO_ANSWER } from "@/core/idempotency/keyed";
 
 // The Super admin's controls on one tenant (Phase 4 sections 3.2, 6 to 9). Each form posts to the
 // subscription door; the database checks the Super admin again, applies every rule and logs the
@@ -37,8 +41,15 @@ const newKey = () =>
 
 function useDoor(tenantId: string) {
   const router = useRouter();
+  const [, refreshAndWait] = useRefreshAndWait();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [held, heard, free] = useHeld();
+  const [isStarting, setStarting] = useState(false);
+  const live = useRef({ held, busy });
+  useEffect(() => {
+    live.current = { held, busy };
+  }, [held, busy]);
   async function send(action: string, values: Record<string, unknown>, okText?: string) {
     setBusy(true);
     setMsg(null);
@@ -46,6 +57,12 @@ function useDoor(tenantId: string) {
       tenant_id: tenantId,
       values,
     });
+    // A gateway's own page, or a fault the server could not name, does not say what happened.
+    heard(
+      isUnclear({ status: res.status, error: res.data.error }) && res.data.error !== "invalid"
+        ? NO_ANSWER
+        : { ok: res.ok },
+    );
     setBusy(false);
     if (!res.ok) {
       const key = errorKey(res.data);
@@ -67,7 +84,36 @@ function useDoor(tenantId: string) {
     router.refresh();
     return true;
   }
-  return { busy, msg, send };
+  /** These forms stay on the page: a held one starts anew once the page was read again. */
+  const startOver = (clear: () => void) => {
+    setStarting(true);
+    const start = async () => {
+      await refreshAndWait();
+      setStarting(false);
+      // Saved after all, or pressed again meanwhile: that press says how it ended.
+      if (!live.current.held || live.current.busy) return;
+      setMsg(null);
+      clear();
+      free();
+    };
+    refreshWhenReached(() => void start());
+  };
+  return { busy, msg, send, held, startOver, isStarting };
+}
+
+/** The way out of a held form: look at what was recorded, then type again. */
+function StartOver({ door, clear }: { door: ReturnType<typeof useDoor>; clear: () => void }) {
+  if (!door.held) return null;
+  return (
+    <Button
+      variant="ghost"
+      disabled={door.busy || door.isStarting}
+      aria-busy={door.isStarting}
+      onClick={() => door.startOver(clear)}
+    >
+      {t("platform.controls.startOver")}
+    </Button>
+  );
 }
 
 function Box({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -345,6 +391,8 @@ function StateForm(p: TenantControlsProps) {
 
 function PaymentForm(p: TenantControlsProps) {
   const door = useDoor(p.tenantId);
+  // Taking a payment back is its own save, with its own answer.
+  const back = useDoor(p.tenantId);
   const empty = {
     amount: "",
     paid_on: "",
@@ -361,6 +409,14 @@ function PaymentForm(p: TenantControlsProps) {
     reason: "",
   });
   const [revKey, setRevKey] = useState(newKey);
+  const clear = () => {
+    setV(empty);
+    setKey(newKey());
+  };
+  const clearBack = () => {
+    setRev({ id: "", reason: "" });
+    setRevKey(newKey());
+  };
   const field = (k: keyof typeof empty, type = "text") => (
     <Field label={t(`platform.controls.pay.${k}`)} id={`ctl-pay-${k}`}>
       <Input
@@ -374,6 +430,9 @@ function PaymentForm(p: TenantControlsProps) {
     </Field>
   );
   const reversible = p.payments.filter((x) => x.reversible);
+  // The one the list shows. A held form keeps its own, also when the page was read again under it.
+  const revId =
+    back.held || reversible.some((x) => x.id === rev.id) ? rev.id : (reversible[0]?.id ?? "");
   return (
     <Box id="ctl-pay" title={t("platform.controls.payTitle")}>
       <form
@@ -382,26 +441,24 @@ function PaymentForm(p: TenantControlsProps) {
           e.preventDefault();
           void door
             .send("record_payment", { ...v, amount: Number(v.amount), request_key: key })
-            .then((ok) => {
-              if (ok) {
-                setV(empty);
-                setKey(newKey());
-              }
-            });
+            .then((ok) => ok && clear());
         }}
       >
-        {field("amount")}
-        {field("paid_on", "date")}
-        {field("method")}
-        {field("reference")}
-        {field("period_from", "date")}
-        {field("period_to", "date")}
-        {field("note")}
+        <HeldFields held={door.held}>
+          {field("amount")}
+          {field("paid_on", "date")}
+          {field("method")}
+          {field("reference")}
+          {field("period_from", "date")}
+          {field("period_to", "date")}
+          {field("note")}
+        </HeldFields>
         <p className="pc-muted platform-form__wide">{t("platform.controls.payHint")}</p>
         <div className="platform-form__actions platform-form__wide">
           <Button type="submit" variant="primary" disabled={door.busy}>
             {t("platform.controls.paySave")}
           </Button>
+          <StartOver door={door} clear={clear} />
         </div>
       </form>
       {reversible.length > 0 ? (
@@ -409,44 +466,44 @@ function PaymentForm(p: TenantControlsProps) {
           className="platform-form"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
-            void door
+            setRev({ ...rev, id: revId });
+            void back
               .send("reverse_payment", {
-                payment_id: rev.id,
+                payment_id: revId,
                 reason: rev.reason,
                 request_key: revKey,
               })
-              .then((ok) => {
-                if (ok) {
-                  setRev({ id: "", reason: "" });
-                  setRevKey(newKey());
-                }
-              });
+              .then((ok) => ok && clearBack());
           }}
         >
-          <Field label={t("platform.controls.reverseWhich")} id="ctl-rev">
-            <Select
-              id="ctl-rev"
-              value={rev.id}
-              onChange={(e) => setRev({ ...rev, id: e.target.value })}
-              options={reversible.map((x) => ({ value: x.id, label: x.label }))}
-            />
-          </Field>
-          <Field label={t("platform.controls.reason")} id="ctl-rev-r">
-            <Input
-              id="ctl-rev-r"
-              value={rev.reason}
-              maxLength={300}
-              onChange={(e) => setRev({ ...rev, reason: e.target.value })}
-            />
-          </Field>
+          <HeldFields held={back.held}>
+            <Field label={t("platform.controls.reverseWhich")} id="ctl-rev">
+              <Select
+                id="ctl-rev"
+                value={revId}
+                onChange={(e) => setRev({ ...rev, id: e.target.value })}
+                options={reversible.map((x) => ({ value: x.id, label: x.label }))}
+              />
+            </Field>
+            <Field label={t("platform.controls.reason")} id="ctl-rev-r">
+              <Input
+                id="ctl-rev-r"
+                value={rev.reason}
+                maxLength={300}
+                onChange={(e) => setRev({ ...rev, reason: e.target.value })}
+              />
+            </Field>
+          </HeldFields>
           <div className="platform-form__actions platform-form__wide">
-            <Button type="submit" variant="secondary" disabled={door.busy || !rev.id}>
+            <Button type="submit" variant="secondary" disabled={back.busy || !revId}>
               {t("platform.controls.reverseSave")}
             </Button>
+            <StartOver door={back} clear={clearBack} />
           </div>
         </form>
       ) : null}
       <Msg msg={door.msg} />
+      <Msg msg={back.msg} />
     </Box>
   );
 }
@@ -455,38 +512,42 @@ function SmsPriceForm(p: TenantControlsProps) {
   const door = useDoor(p.tenantId);
   const [price, setPrice] = useState("");
   const [key, setKey] = useState(newKey);
+  const clear = () => {
+    setPrice("");
+    setKey(newKey());
+  };
   return (
     <Box id="ctl-sms" title={t("platform.tenant.smsPriceTitle")}>
       <form
         className="platform-form"
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          void door.send("set_sms_price", { price: Number(price), request_key: key }).then((ok) => {
-            if (ok) {
-              setPrice("");
-              setKey(newKey());
-            }
-          });
+          void door
+            .send("set_sms_price", { price: Number(price), request_key: key })
+            .then((ok) => ok && clear());
         }}
       >
-        <Field
-          label={t("platform.controls.smsPrice")}
-          hint={t("platform.controls.smsPriceHint")}
-          id="ctl-sms-p"
-        >
-          <Input
+        <HeldFields held={door.held}>
+          <Field
+            label={t("platform.controls.smsPrice")}
+            hint={t("platform.controls.smsPriceHint")}
             id="ctl-sms-p"
-            inputMode="decimal"
-            value={price}
-            maxLength={10}
-            onChange={(e) => setPrice(e.target.value)}
-          />
-        </Field>
-        <Msg msg={door.msg} />
+          >
+            <Input
+              id="ctl-sms-p"
+              inputMode="decimal"
+              value={price}
+              maxLength={10}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </Field>
+          <Msg msg={door.msg} />
+        </HeldFields>
         <div className="platform-form__actions platform-form__wide">
           <Button type="submit" variant="primary" disabled={door.busy || price === ""}>
             {t("platform.controls.save")}
           </Button>
+          <StartOver door={door} clear={clear} />
         </div>
       </form>
     </Box>

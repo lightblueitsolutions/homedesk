@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { answered, isUnanswered, keyedAnswer } from "@/core/idempotency/keyed";
 
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Dialog, Input } from "@/core/ui";
@@ -50,23 +50,25 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
   const sendCode = async () => {
     if (!mobileCode) return;
     sendKey.current ??= crypto.randomUUID();
-    const r = await mobileCode.sendCode({
-      customerId: customer.id,
-      newMobile: digits!,
-      requestKey: sendKey.current,
-    });
+    const requestKey = sendKey.current;
+    const r = await answered(() =>
+      mobileCode.sendCode({ customerId: customer.id, newMobile: digits!, requestKey }),
+    );
     sendKey.current = null;
     if (r.ok && r.data.otpId) {
       setOtpId(r.data.otpId);
       setCode("");
-    } else if (!r.ok) refused(r);
+    } else if (!r.ok) refused(isUnanswered(r) ? { errors: ["code_no_answer"] } : r);
   };
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
       if (mobileCode) {
-        const r = await keyed(mobileCode.change)({
+        const r = await keyedAnswer(
+          mobileCode.change,
+          "ChangeMobileBody.mobileCode.change",
+        )({
           customerId: customer.id,
           newMobile: digits!,
           reason: reason.trim(),

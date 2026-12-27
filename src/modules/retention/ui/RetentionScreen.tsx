@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -62,7 +62,7 @@ export function RetentionScreen({
     }
     setBusy(true);
     setErrors([]);
-    const r = await preview(p);
+    const r = await answered(() => preview(p));
     setBusy(false);
     if (!r.ok) {
       setErrors(r.errors);
@@ -75,7 +75,7 @@ export function RetentionScreen({
   const store = async (p: RetentionPatch) => {
     setBusy(true);
     setErrors([]);
-    const r = await keyed(save)(p);
+    const r = await keyedAnswer(save, "RetentionScreen.save")(p);
     setBusy(false);
     setConfirm(null);
     if (!r.ok) {

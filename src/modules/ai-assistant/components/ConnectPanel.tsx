@@ -1,4 +1,5 @@
 "use client";
+import { answered } from "@/core/idempotency/keyed";
 
 import { useEffect, useState, useTransition } from "react";
 import { t } from "@/core/i18n";
@@ -44,7 +45,7 @@ export function ConnectPanel({
   }, [goTo, done]);
 
   const act = (fn: (id: string) => Promise<ConnectResult>) =>
-    start(async () => setResult(await fn(authorizationId)));
+    start(async () => setResult(await answered(() => fn(authorizationId))));
 
   const whoBlock = who ? (
     <dl className="aia-who" data-testid="connect-who">
@@ -95,7 +96,9 @@ export function ConnectPanel({
     result && !result.ok && result.error !== "cancelled"
       ? result.error === "expired"
         ? t("aiAssistant.connect.expired")
-        : result.error
+        : result.error === "no_connection"
+          ? t("core.errors.noConnection")
+          : result.error
       : null;
   const cancelButton = (label: string) => (
     <button

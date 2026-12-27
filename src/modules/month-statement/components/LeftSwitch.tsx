@@ -23,9 +23,10 @@ export function LeftSwitch({
     setBusy(true);
     setError(null);
     setOn(next);
-    const r = await keyed(save)({ isShown: next }).catch(
-      () => ({ ok: false, error: "failed" }) as const,
-    );
+    const r = await keyed(
+      save,
+      "LeftSwitch.save",
+    )({ isShown: next }).catch(() => ({ ok: false, error: "failed" }) as const);
     setBusy(false);
     if (r.ok) router.refresh();
     else {

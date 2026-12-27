@@ -1,0 +1,85 @@
+-- Every function a signed-in person can read with, and every report, as calls with the records of each
+-- company of "sides" (tenant, other, owner). One argument at a time; what must be given besides is of the
+-- same company. Needs _doors.psql, the filled "world" and pg_temp.take_ids(). The functions come from the
+-- database itself, so a new one is called too.
+create temp table given (arg text, val text, tenant uuid);
+insert into given
+select x.arg, i.id, i.tenant from (values
+  ('p_job_id', 'jobs'), ('p_branch_id', 'branches'), ('p_customer_id', 'customers'), ('p_trip_id', 'trips'), ('p_workspace_id', 'workspaces'), ('p_lead_id', 'leads'),
+  ('p_complaint_id', 'complaints'), ('p_item_id', 'follow_up_items'), ('p_plan_id', 'recurring_plans'), ('p_attempt_id', 'cash_handover_attempts'),
+  ('p_announcement_id', 'announcements'), ('p_rule_id', 'incentive_rules'), ('p_voucher_id', 'vouchers'), ('p_document_id', 'staff_documents'), ('p_driver_id', 'external_drivers'),
+  ('p_staff_id', 'staff_profiles')) x(arg, t)
+join ids i on i.t = x.t
+union all select 'p_id', id, tenant from ids where t in ('complaints', 'saved_reports', 'reconciliation_uploads')
+union all select 'p_keep_id', id, tenant from ids where t = 'customers' union all select 'p_role_id', id, tenant from ids where t = 'roles'
+union all select 'p_role', id, tenant from ids where t = 'roles' union all select 'p_staff', id, tenant from ids where t = 'staff_profiles'
+union all select 'p_flag_type_id', id, tenant from ids where t = 'flag_types' union all select 'p_tenant_id', id, tenant from ids where t = 'tenants'
+union all select 'p_line_ids', array_agg(id)::text, tenant from ids where t = 'incentive_lines' group by tenant
+union all select 'p_customer_ids', array_agg(id)::text, tenant from ids where t = 'customers' group by tenant
+union all select 'p_workspace_ids', array_agg(id)::text, tenant from ids where t = 'workspaces' group by tenant
+union all select distinct on (tenant_id) 'p_mobile', mobile, tenant_id from public.customers where mobile is not null and name like 'Door Newer%'
+union all select distinct on (tenant_id) 'p_query', name, tenant_id from public.customers order by 1;
+delete from given g using (select ctid, row_number() over (partition by arg, tenant order by val in (select w.val from world w where w.name in ('job', 'job_paid', 'customer', 'field', 'branch', 'workspace', 'plan_active', 'lead_match')) desc, val) as n from given) x where x.ctid = g.ctid and x.n > 3;
+-- These take one bag of values: the other company's location, workspace, customer and so on in it.
+create temp table bags as
+select tenant, jsonb_object_agg(k, val) as bag from (
+  select w.tenant, x.k, w.val from (values ('branch_id', 'branch'), ('workspace_id', 'workspace'), ('customer_id', 'customer'), ('staff_id', 'field'), ('owner_staff_id', 'owner'), ('plan_id', 'plan_active'),
+    ('lead_id', 'lead_match'), ('job_id', 'job')) x(k, n) join world w on w.name = x.n) y group by tenant;
+
+create temp table calls (n serial, f text, arg text, tenant uuid, q text);
+do $$
+declare
+  r record;
+  g record;
+  v_type text;
+begin
+  -- One argument at a time from the other company; what must be given besides is empty. A pair (a
+  -- location and a workspace) goes together.
+  for r in select p.oid, p.proname, p.pronargs, p.pronargdefaults, p.proargnames, p.proargtypes::oid[] as types from pg_proc p
+           where p.pronamespace = 'public'::regnamespace and p.provolatile <> 'v' and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute') loop
+    for g in
+      select s.tenant, k.arg, v.val, (select string_agg(format('%s => %L::%s', o.arg, coalesce(case when o.arg = k.arg then v.val end,
+                 case when o.typ = 'jsonb' then (select bag::text from bags b where b.tenant = s.tenant) end,
+                 case o.arg when 'p_day' then app.tenant_today(s.tenant)::text when 'p_from' then app.tenant_today(s.tenant)::text when 'p_to' then app.tenant_today(s.tenant)::text when 'p_days' then '7'
+                   when 'p_branch_id' then (select w.val from world w where w.tenant = s.tenant and w.name = 'branch')
+                   when 'p_workspace_id' then (select w.val from world w where w.tenant = s.tenant and w.name = 'workspace')
+                   when 'p_staff_id' then case when o.needed then (select w.val from world w where w.tenant = s.tenant and w.name = 'field') end
+                   when 'p_merge_id' then (select w.val from world w where w.tenant = s.tenant and w.name = 'person_free')
+                   when 'p_key' then 'jobs_by_stage' when 'p_base' then 'incentive_lines' when 'p_columns' then '{rule,amount}' when 'p_username' then 'door.person'
+                   when 'p_pin' then '682001' when 'p_pin_code' then '682001' when 'p_query' then 'Door' end), o.typ), ', ' order by o.pos)
+               from (select a.pos, r.proargnames[a.pos] as arg, format_type(r.types[a.pos - 1], null) as typ, a.pos <= r.pronargs - r.pronargdefaults as needed from generate_series(1, r.pronargs) a(pos)) o
+               where o.needed or o.arg = k.arg or o.typ = 'jsonb' or o.arg in ('p_day', 'p_from', 'p_to')) as list
+      from sides s,
+           lateral (select r.proargnames[a.pos] as arg from generate_series(1, r.pronargs) a(pos) union all select '-') k,
+           lateral (select val from given x where x.arg = k.arg and x.tenant = s.tenant union all select null where k.arg = '-') v loop
+      insert into calls (f, arg, tenant, q) values (r.proname, g.arg, g.tenant, format('select string_agg(x::text, '' '') from public.%I(%s) x', r.proname, coalesce(g.list, '')));
+    end loop;
+  end loop;
+end;
+$$;
+-- These answer only to their own few values, not to the whole bag.
+insert into calls (f, arg, tenant, q)
+select x.f, 'p', s.tenant, format('select string_agg(x::text, '' '') from public.%I(%L::jsonb) x', x.f, pg_temp.fill(s.tenant, x.p))
+from sides s, (values ('next_steps', '{"job_id":"@job"}'), ('win_back_list', '{"state":"done","branch_id":"@branch"}'), ('next_step_declined', '{"branch_id":"@branch"}'),
+  ('scorecard_orders', '{"period":"week","staff_id":"@field","branch_id":"@branch","measure":"finished"}')) x(f, p);
+insert into calls (f, arg, tenant, q)
+select 'report_run leads_list', 'p_filters', s.tenant, format('select string_agg(x::text, '' '') from public.report_run(''leads_list'', %L) x', pg_temp.fill(s.tenant, '{"branch_id":"@branch"}')) from sides s;
+-- Every report, asked for the other company's location.
+insert into calls (f, arg, tenant, q)
+select 'report_run ' || r.report_key, 'p_filters', s.tenant, format('select string_agg(x::text, '' '') from public.report_run(%L, %L) x', r.report_key,
+         (select bag from bags b where b.tenant = s.tenant) || jsonb_build_object('from', app.tenant_today(s.tenant) - 30, 'to', app.tenant_today(s.tenant)))
+from app.reports r, sides s where not r.is_base;
+create function pg_temp.answer(p_user uuid, p_q text) returns text language plpgsql as $$
+declare v text;
+begin
+  begin
+    perform pg_temp.login_as(p_user);
+    perform set_config('role', 'authenticated', true);
+    execute p_q into v;
+  exception when others then
+    v := 'refused: ' || sqlstate || ' ' || sqlerrm;
+  end;
+  perform set_config('role', 'none', true);
+  return coalesce(v, '');
+end;
+$$;

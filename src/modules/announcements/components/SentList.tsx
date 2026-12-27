@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -64,7 +64,10 @@ function SentRow({ item }: { item: SentAnnouncement }) {
               onAction={async () => {
                 setBusy(true);
                 setErrors([]);
-                const r = await keyed(withdrawAnnouncement)(item.id);
+                const r = await keyedAnswer(
+                  withdrawAnnouncement,
+                  "SentRow.withdrawAnnouncement",
+                )(item.id);
                 setBusy(false);
                 if (r.ok) router.refresh();
                 else setErrors(r.errors);

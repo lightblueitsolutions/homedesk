@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ActionButton, Button, Card, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { readTable, TableError, type Table } from "@/core/files/table";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { bindFormats } from "@/core/regional/bound";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
@@ -225,7 +225,10 @@ export function MatchScreen({
     setProblem(null);
     setBusy(true);
     try {
-      const r = await keyed(submit)({
+      const r = await keyedAnswer(
+        submit,
+        "MatchScreen.submit",
+      )({
         branchId: placeId,
         from: period.from,
         to: period.to,

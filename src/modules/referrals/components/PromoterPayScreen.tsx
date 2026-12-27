@@ -1,11 +1,12 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ActionButton, Button, Dialog, Input, PageHeader, RowToggle, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useChoice } from "@/core/ui/use-choice";
 import { Field } from "@/modules/customers/components/Field";
 import {
   LINE_STATUSES,
@@ -52,14 +53,19 @@ export function PromoterPayScreen({
 }) {
   const formats = useFormats();
   const [page, setPage] = useState(initial);
-  const [status, setStatus] = useState<LineStatus | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<Pending>(null);
   const [text, setText] = useState("");
   const [done, setDone] = useState<number | null>(null);
   const act = useAction(false);
 
+  // The month is the one the shown page answered with; without a page there is none to choose.
   const month = page?.month ?? "";
+  const { choice, now, read } = useChoice<{ month: string; status: LineStatus | null }>({
+    month,
+    status: null,
+  });
+  const { status } = choice;
   const lines = useMemo(() => page?.lines ?? [], [page]);
   const totals = totalsByStatus(lines);
   const picked = lines.filter((l) => selected.has(l.id));
@@ -67,16 +73,17 @@ export function PromoterPayScreen({
   const canSettle = picked.length > 0 && picked.every((l) => l.can_settle);
 
   const reload = async (next: { month: string; status: LineStatus | null }) => {
-    setStatus(next.status);
     setSelected(new Set());
-    setPage(await actions.load(next).catch(() => null));
+    // Without an answer the old rows stay, under the choice they were read with.
+    const got = await read(next, () => actions.load(next));
+    if (got) setPage(got);
   };
   const finish = async (r: { count: number } | null) => {
     if (!r) return;
     setPending(null);
     setText("");
     setDone(r.count);
-    await reload({ month, status });
+    await reload(now());
   };
   const toggle = (l: PromoterPayLine, on: boolean) =>
     setSelected((s) => {
@@ -105,7 +112,7 @@ export function PromoterPayScreen({
       <div className="ref-pick">
         <Button
           variant="ghost"
-          onClick={() => void reload({ month: shiftMonth(month, -1), status })}
+          onClick={() => void reload({ month: shiftMonth(now().month, -1), status: now().status })}
         >
           {t("referrals.pay.previous")}
         </Button>
@@ -114,7 +121,7 @@ export function PromoterPayScreen({
         </span>
         <Button
           variant="ghost"
-          onClick={() => void reload({ month: shiftMonth(month, 1), status })}
+          onClick={() => void reload({ month: shiftMonth(now().month, 1), status: now().status })}
         >
           {t("referrals.pay.next")}
         </Button>
@@ -122,7 +129,7 @@ export function PromoterPayScreen({
           <Select
             value={status ?? ""}
             onChange={(e) =>
-              void reload({ month, status: (e.target.value || null) as LineStatus | null })
+              void reload({ ...now(), status: (e.target.value || null) as LineStatus | null })
             }
             options={[
               { value: "", label: t("referrals.pay.all") },
@@ -189,7 +196,14 @@ export function PromoterPayScreen({
           variant="primary"
           disabled={!canApprove || act.busy}
           onAction={() =>
-            act.run(() => keyed(actions.decide)({ ids: [...selected], approve: true })).then(finish)
+            act
+              .run(() =>
+                keyedAnswer(
+                  actions.decide,
+                  "PromoterPayScreen.decide",
+                )({ ids: [...selected], approve: true }),
+              )
+              .then(finish)
           }
           doneLabel={false}
         >
@@ -235,8 +249,18 @@ export function PromoterPayScreen({
                 act
                   .run(() =>
                     pending?.kind === "reject"
-                      ? keyed(actions.decide)({ ids: [...selected], approve: false, reason: text })
-                      : keyed(actions.settle)({ ids: [...selected], note: text }),
+                      ? keyedAnswer(
+                          actions.decide,
+                          "PromoterPayScreen.decide",
+                        )({
+                          ids: [...selected],
+                          approve: false,
+                          reason: text,
+                        })
+                      : keyedAnswer(
+                          actions.settle,
+                          "PromoterPayScreen.settle",
+                        )({ ids: [...selected], note: text }),
                   )
                   .then(finish)
               }

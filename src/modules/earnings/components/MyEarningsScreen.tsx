@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, Icon, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useChoice } from "@/core/ui/use-choice";
 import { shiftMonth, type Line, type Mine } from "../model";
 import { DisputeDialog, type DisputeAction } from "./LineDialogs";
 import { LineRow, TotalsGrid } from "./shared";
@@ -31,16 +32,17 @@ export function MyEarningsScreen({
 }) {
   const formats = useFormats();
   const [mine, setMine] = useState(initial);
-  const [m, setM] = useState(month);
+  const { choice: m, now, read } = useChoice(month);
   const [busy, setBusy] = useState(false);
   const [about, setAbout] = useState<Line | null>(null);
   const [sent, setSent] = useState(false);
 
   const go = async (next: string) => {
-    setM(next);
     setSent(false);
     setBusy(true);
-    setMine(await load(next).catch(() => null));
+    // Without an answer the month that was shown stays, with its own name.
+    const got = await read(next, () => load(next));
+    if (got) setMine(got);
     setBusy(false);
   };
 
@@ -93,7 +95,7 @@ export function MyEarningsScreen({
             </section>
           ) : null}
           <div className="earn-month">
-            <Button variant="secondary" onClick={() => void go(shiftMonth(m, -1))}>
+            <Button variant="secondary" onClick={() => void go(shiftMonth(now(), -1))}>
               {t("earnings.common.previousMonth")}
             </Button>
             <span className="earn-month__label" aria-live="polite">
@@ -102,7 +104,7 @@ export function MyEarningsScreen({
             <Button
               variant="secondary"
               iconRight={<Icon name="chevronRight" size={16} />}
-              onClick={() => void go(shiftMonth(m, 1))}
+              onClick={() => void go(shiftMonth(now(), 1))}
             >
               {t("earnings.common.nextMonth")}
             </Button>
@@ -123,7 +125,7 @@ export function MyEarningsScreen({
           onClose={() => setAbout(null)}
           onDone={async () => {
             setAbout(null);
-            await go(m);
+            await go(now());
             setSent(true);
           }}
         />

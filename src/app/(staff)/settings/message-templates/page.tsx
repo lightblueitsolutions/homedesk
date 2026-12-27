@@ -1,3 +1,5 @@
+import { MayChange } from "@/core/ui/may-change";
+import { maySetting } from "@/core/permissions/settings-access";
 import { requireScreen } from "@/modules/settings/server/frame";
 import { can } from "@/core/auth/access";
 import { moduleOn } from "@/core/auth/company-plan";
@@ -21,20 +23,22 @@ export default async function Page({
     moduleOn("recurring_orders"),
   ]);
   return (
-    <TemplateMasterTabs
-      initial={type}
-      recurring={recurring}
-      alerts={
-        <NotificationRules
-          mode="texts"
-          view={view}
-          mayManage={me.isOwner || can(me, "access.manage_settings")}
-          isOwner={me.isOwner}
-          screens={notificationScreenLinks()}
-          saveSwitch={saveEventChannel}
-          saveText={saveNotificationText}
-        />
-      }
-    />
+    <MayChange ok={maySetting(me, "templates", "manage")}>
+      <TemplateMasterTabs
+        initial={type}
+        recurring={recurring}
+        alerts={
+          <NotificationRules
+            mode="texts"
+            view={view}
+            mayManage={me.isOwner || can(me, "access.manage_settings")}
+            isOwner={me.isOwner}
+            screens={notificationScreenLinks()}
+            saveSwitch={saveEventChannel}
+            saveText={saveNotificationText}
+          />
+        }
+      />
+    </MayChange>
   );
 }

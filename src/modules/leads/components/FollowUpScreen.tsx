@@ -1,5 +1,6 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { readOrSay } from "@/core/ui/no-connection";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -53,7 +54,7 @@ export function FollowUpScreen({
   const reload = async (m: boolean) => {
     const ticket = ++asked.current;
     setBusy(true);
-    const next = await refresh(m);
+    const next = await readOrSay(refresh(m));
     if (ticket !== asked.current) return;
     setBusy(false);
     if (next) setList(next);
@@ -282,7 +283,7 @@ export function ItemCallScreen({
           convertHref={`/follow-ups/${item.id}/convert`}
           timeZone={timeZone}
           outcomes={facts ? WIN_BACK_OUTCOMES : undefined}
-          save={(input) => keyed(save)({ ...input, itemId: item.id })}
+          save={(input) => keyedAnswer(save, "ItemCallScreen.save")({ ...input, itemId: item.id })}
           onSaved={(o) => {
             toast.success(t("leads.call.saved", { outcome: t(`leads.outcomes.${o}`) }));
             router.refresh();

@@ -75,6 +75,7 @@ export const STAFF_DOC_ERRORS = [
   "list_full",
   "last_type",
   "upload_failed",
+  "request_key_used",
   "failed",
 ] as const;
 export type StaffDocErrorKey = (typeof STAFF_DOC_ERRORS)[number];

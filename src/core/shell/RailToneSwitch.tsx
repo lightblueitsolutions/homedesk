@@ -29,7 +29,7 @@ export function RailToneSwitch({
     setBusy(true);
     setFailed(false);
     setLight(on);
-    const ok = await keyed(save)(on ? "light" : "dark").catch(() => false);
+    const ok = await keyed(save, "RailToneSwitch.save")(on ? "light" : "dark").catch(() => false);
     setBusy(false);
     if (!ok) {
       setLight(!on);

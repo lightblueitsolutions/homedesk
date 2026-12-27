@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -105,7 +105,7 @@ export function BranchHoursPanel({
     }
     setBusy(true);
     setWeekErrors([]);
-    const r = await keyed(saveWeek)({ branchId, days: week });
+    const r = await keyedAnswer(saveWeek, "BranchHoursPanel.saveWeek")({ branchId, days: week });
     setBusy(false);
     if (!r.ok) {
       setWeekErrors(r.errors);
@@ -119,7 +119,10 @@ export function BranchHoursPanel({
     setHNote(null);
     setBusy(true);
     setHErrors([]);
-    const r = await keyed(addHoliday)({ branchId, on: hDate, name: hName });
+    const r = await keyedAnswer(
+      addHoliday,
+      "BranchHoursPanel.addHoliday",
+    )({ branchId, on: hDate, name: hName });
     setBusy(false);
     if (!r.ok) {
       setHErrors(r.errors);
@@ -135,7 +138,10 @@ export function BranchHoursPanel({
     setHNote(null);
     setBusy(true);
     setHErrors([]);
-    const r = await keyed(removeHoliday)({ branchId, holidayId: h.id });
+    const r = await keyedAnswer(
+      removeHoliday,
+      "BranchHoursPanel.removeHoliday",
+    )({ branchId, holidayId: h.id });
     setBusy(false);
     if (!r.ok) {
       setHErrors(r.errors);

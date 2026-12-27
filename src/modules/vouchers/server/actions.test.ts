@@ -75,7 +75,7 @@ beforeEach(() => {
 
 describe("voucher server actions", () => {
   it("saves a voucher with dates read in the company's time zone", async () => {
-    await keyed(saveVoucher)(form());
+    await keyed(saveVoucher, "test")(form());
     expect(lastArgs().p_action).toBe("save");
     expect(lastArgs().p_args).toMatchObject({
       name: "Flat 300",
@@ -92,7 +92,10 @@ describe("voucher server actions", () => {
   });
 
   it("sends a coupon as a code voucher without a shared code, and a flash sale's days and hours", async () => {
-    await keyed(saveVoucher)(
+    await keyed(
+      saveVoucher,
+      "test",
+    )(
       form({
         howApplied: "coupon",
         isFlash: true,
@@ -112,42 +115,46 @@ describe("voucher server actions", () => {
   });
 
   it("refuses bad forms before the database", async () => {
-    expect(await keyed(saveVoucher)(form({ name: " ", value: "0" }))).toEqual({
+    expect(await keyed(saveVoucher, "test")(form({ name: " ", value: "0" }))).toEqual({
       ok: false,
       errors: ["name_required", "voucher_value_invalid"],
     });
-    expect(await keyed(saveVoucher)(form({ kind: "percent_off", value: "120" }))).toEqual({
+    expect(await keyed(saveVoucher, "test")(form({ kind: "percent_off", value: "120" }))).toEqual({
       ok: false,
       errors: ["voucher_value_invalid"],
     });
-    expect(await keyed(saveVoucher)(form({ validTo: "2026-11-01T09:00" }))).toEqual({
+    expect(await keyed(saveVoucher, "test")(form({ validTo: "2026-11-01T09:00" }))).toEqual({
       ok: false,
       errors: ["voucher_dates_invalid"],
     });
     expect(
-      await keyed(saveVoucher)(
-        form({ isFlash: true, weekdays: [6], timeFrom: "19:00", timeTo: "17:00" }),
-      ),
+      await keyed(
+        saveVoucher,
+        "test",
+      )(form({ isFlash: true, weekdays: [6], timeFrom: "19:00", timeTo: "17:00" })),
     ).toEqual({ ok: false, errors: ["voucher_hours_invalid"] });
-    expect(await keyed(saveVoucher)(form({ howApplied: "code", code: "a b" }))).toEqual({
+    expect(await keyed(saveVoucher, "test")(form({ howApplied: "code", code: "a b" }))).toEqual({
       ok: false,
       errors: ["voucher_code_invalid"],
     });
-    expect(await keyed(saveVoucher)(form({ usesLimit: "0" }))).toEqual({
+    expect(await keyed(saveVoucher, "test")(form({ usesLimit: "0" }))).toEqual({
       ok: false,
       errors: ["limit_invalid"],
     });
-    expect((await keyed(saveVoucher)(form({ workspaceIds: ["x"] }))).ok).toBe(false);
+    expect((await keyed(saveVoucher, "test")(form({ workspaceIds: ["x"] }))).ok).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it("finds named customers by their mobile numbers, and refuses an unknown one", async () => {
     customers = [{ id: V, mobile: "9811100001" }];
-    await keyed(saveVoucher)(form({ audience: "named", namedMobiles: "98111 00001" }));
+    await keyed(saveVoucher, "test")(form({ audience: "named", namedMobiles: "98111 00001" }));
     expect(lastArgs().p_args).toMatchObject({ audience: "named", named_customer_ids: [V] });
     rpc.mockClear();
     expect(
-      await keyed(saveVoucher)(form({ audience: "named", namedMobiles: "9811100001\n9811100009" })),
+      await keyed(
+        saveVoucher,
+        "test",
+      )(form({ audience: "named", namedMobiles: "9811100001\n9811100009" })),
     ).toEqual({ ok: false, errors: ["voucher_named_unknown"] });
     expect(rpc).not.toHaveBeenCalled();
   });
@@ -203,12 +210,12 @@ describe("voucher server actions", () => {
       ok: false,
       errors: ["reason_required"],
     });
-    expect(await keyed(makeCoupons)({ voucherId: V, count: "1001" })).toEqual({
+    expect(await keyed(makeCoupons, "test")({ voucherId: V, count: "1001" })).toEqual({
       ok: false,
       errors: ["coupon_count_invalid"],
     });
     signedIn = false;
-    expect(await keyed(setVip)({ customerId: J, isVip: true })).toEqual({
+    expect(await keyed(setVip, "test")({ customerId: J, isVip: true })).toEqual({
       ok: false,
       errors: ["not_signed_in"],
     });

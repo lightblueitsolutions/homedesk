@@ -42,6 +42,12 @@ describe("dialogs", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it("are named by their title, so a screen reader says it", () => {
+    render(<Opener />);
+    fireEvent.click(screen.getByRole("button", { name: "Open it" }));
+    expect(screen.getByRole("dialog", { name: "Change name" })).toBeTruthy();
+  });
+
   it("keep Tab and Shift+Tab inside", () => {
     render(<Opener />);
     fireEvent.click(screen.getByRole("button", { name: "Open it" }));

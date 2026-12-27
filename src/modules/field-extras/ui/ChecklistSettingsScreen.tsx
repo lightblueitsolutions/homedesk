@@ -51,7 +51,10 @@ function Row({
     setBusy(true);
     setErrors([]);
     setDone(null);
-    const r = await keyed(save)({
+    const r = await keyed(
+      save,
+      "Row.save",
+    )({
       id: item?.id,
       workspaceId,
       label,

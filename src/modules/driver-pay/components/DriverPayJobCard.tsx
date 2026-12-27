@@ -1,10 +1,11 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { ActionButton, Button, Dialog, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { HeldFields } from "@/core/ui/held-fields";
 import { Field } from "@/modules/customers/components/Field";
 import type { DriverPayResult, JobDriverPay, PayoutLine } from "../model";
 import { DriverPayErrors, PayoutRow, useAction } from "./shared";
@@ -182,7 +183,7 @@ function TipDialog({
   ];
   const [collector, setCollector] = useState("me");
   const [requestKey] = useState(() => crypto.randomUUID());
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
 
   return (
     <Dialog
@@ -220,31 +221,37 @@ function TipDialog({
       }
     >
       <div className="dp-tip-form">
-        <Field label={t("driverPay.common.amount")} required>
-          <Input
-            inputMode="decimal"
-            value={amount}
-            maxLength={12}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-        </Field>
-        <Field label={t("driverPay.job.mode")} required>
-          <Select
-            value={modeId}
-            onChange={(e) => setModeId(e.target.value)}
-            options={data.modes.map((m) => ({ value: m.id, label: m.name }))}
-          />
-        </Field>
-        <Field label={t("driverPay.job.collectedByLabel")}>
-          <Select
-            value={collector}
-            onChange={(e) => setCollector(e.target.value)}
-            options={collectors}
-          />
-        </Field>
-        <Field label={t("driverPay.job.reference")}>
-          <Input value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
-        </Field>
+        <HeldFields held={held}>
+          <Field label={t("driverPay.common.amount")} required>
+            <Input
+              inputMode="decimal"
+              value={amount}
+              maxLength={12}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </Field>
+          <Field label={t("driverPay.job.mode")} required>
+            <Select
+              value={modeId}
+              onChange={(e) => setModeId(e.target.value)}
+              options={data.modes.map((m) => ({ value: m.id, label: m.name }))}
+            />
+          </Field>
+          <Field label={t("driverPay.job.collectedByLabel")}>
+            <Select
+              value={collector}
+              onChange={(e) => setCollector(e.target.value)}
+              options={collectors}
+            />
+          </Field>
+          <Field label={t("driverPay.job.reference")}>
+            <Input
+              value={reference}
+              maxLength={80}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </Field>
+        </HeldFields>
       </div>
       <DriverPayErrors errors={errors} />
     </Dialog>
@@ -264,7 +271,7 @@ function EnterPayDialog({
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [requestKey] = useState(() => crypto.randomUUID());
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
   return (
     <Dialog
       open
@@ -292,17 +299,19 @@ function EnterPayDialog({
         </div>
       }
     >
-      <Field label={t("driverPay.common.amount")} required>
-        <Input
-          inputMode="decimal"
-          value={amount}
-          maxLength={12}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </Field>
-      <Field label={t("driverPay.common.reason")} required>
-        <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-      </Field>
+      <HeldFields held={held}>
+        <Field label={t("driverPay.common.amount")} required>
+          <Input
+            inputMode="decimal"
+            value={amount}
+            maxLength={12}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </Field>
+        <Field label={t("driverPay.common.reason")} required>
+          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      </HeldFields>
       <DriverPayErrors errors={errors} />
     </Dialog>
   );
@@ -341,7 +350,10 @@ function OverrideDialog({
             disabled={busy || !amount.trim() || !reason.trim()}
             onAction={async () => {
               const r = await run(() =>
-                keyed(actions.override)({ payoutId: line.id, amount, reason }),
+                keyedAnswer(
+                  actions.override,
+                  "OverrideDialog.override",
+                )({ payoutId: line.id, amount, reason }),
               );
               if (r) onClose();
             }}

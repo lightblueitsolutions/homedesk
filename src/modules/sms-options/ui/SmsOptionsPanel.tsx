@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -32,7 +32,7 @@ export function SmsOptionsPanel({
   const submit = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await keyed(save)(v);
+    const r = await keyedAnswer(save, "SmsOptionsPanel.save")(v);
     setBusy(false);
     if (r.ok) setSaved(true);
     else setErrors(r.errors);

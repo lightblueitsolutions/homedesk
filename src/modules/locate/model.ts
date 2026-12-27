@@ -39,6 +39,7 @@ export const LOCATE_ERRORS = [
   "email_invalid",
   "email_not_configured",
   "email_failed",
+  "request_key_used",
   "offline",
   "failed",
 ] as const;

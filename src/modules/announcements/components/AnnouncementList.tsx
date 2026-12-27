@@ -1,6 +1,6 @@
 "use client";
 
-import { keyed } from "@/core/idempotency/keyed";
+import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton, Badge, Button } from "@/core/ui";
@@ -46,7 +46,7 @@ export function AnnouncementCard({
   const act = async (run: (id: string) => Promise<AnnouncementResult<null>>) => {
     setBusy(true);
     setErrors([]);
-    const r = await run(item.id);
+    const r = await answered(() => run(item.id));
     setBusy(false);
     if (!r.ok) {
       setErrors(r.errors);
@@ -80,7 +80,9 @@ export function AnnouncementCard({
             doneLabel={false}
             variant="primary"
             disabled={busy}
-            onAction={() => act(keyed(acknowledgeAnnouncement))}
+            onAction={() =>
+              act(keyedAnswer(acknowledgeAnnouncement, "AnnouncementList.acknowledge"))
+            }
           >
             {t("announcements.acknowledge")}
           </ActionButton>
@@ -91,7 +93,7 @@ export function AnnouncementCard({
             doneLabel={false}
             variant="secondary"
             disabled={busy}
-            onAction={() => act(keyed(markAnnouncementRead))}
+            onAction={() => act(keyedAnswer(markAnnouncementRead, "AnnouncementList.read"))}
           >
             {t("announcements.dismiss")}
           </ActionButton>

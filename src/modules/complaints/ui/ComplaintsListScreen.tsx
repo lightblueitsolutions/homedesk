@@ -1,4 +1,5 @@
 "use client";
+import { readOrSay } from "@/core/ui/no-connection";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -45,7 +46,7 @@ export function ComplaintsListScreen({
     async (f: ListFilters) => {
       const mine = ++seq.current;
       setBusy(true);
-      const next = await refresh(f);
+      const next = await readOrSay(refresh(f));
       if (mine !== seq.current) return;
       setBusy(false);
       setFailed(next === null);

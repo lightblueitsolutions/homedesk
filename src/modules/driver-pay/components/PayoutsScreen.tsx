@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -15,6 +15,8 @@ import {
   SelectAllToggle,
 } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useChoice } from "@/core/ui/use-choice";
+import { HeldFields } from "@/core/ui/held-fields";
 import { Field } from "@/modules/customers/components/Field";
 import {
   movable,
@@ -51,7 +53,7 @@ export interface PayoutsActions {
 
 type Edit =
   | { kind: "override"; line: PayoutLine }
-  | { kind: "correct"; line: PayoutLine; key: string }
+  | { kind: "correct"; line: PayoutLine }
   | { kind: "settle" }
   | null;
 
@@ -73,19 +75,19 @@ export function PayoutsScreen({
 }) {
   const formats = useFormats();
   const [page, setPage] = useState(initial);
-  const [filters, setFilters] = useState<PayoutFilters>(initialFilters);
+  const { choice: filters, now, read } = useChoice<PayoutFilters>(initialFilters);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [edit, setEdit] = useState<Edit>(null);
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const [direction, setDirection] = useState<"plus" | "minus">("plus");
   const [done, setDone] = useState<number | null>(null);
   const { busy, errors, setErrors, run } = useAction(false);
 
   const reload = async (next: PayoutFilters) => {
-    setFilters(next);
     setSelected(new Set());
-    setPage(await actions.load(next).catch(() => null));
+    // Without an answer the old rows stay, under the filters they were read with.
+    const got = await read(next, () => actions.load(next));
+    if (got) setPage(got);
   };
 
   const lines = useMemo(() => page?.lines ?? [], [page]);
@@ -104,13 +106,12 @@ export function PayoutsScreen({
     setErrors([]);
     setAmount("");
     setReason("");
-    setDirection("plus");
     setEdit(e);
   };
   const finish = async (count: number) => {
     setEdit(null);
     setDone(count);
-    await reload(filters);
+    await reload(now());
   };
 
   if (!page) {
@@ -142,7 +143,7 @@ export function PayoutsScreen({
           <Select
             value={filters.status ?? ""}
             onChange={(e) =>
-              void reload({ ...filters, status: (e.target.value || null) as PayoutStatus | null })
+              void reload({ ...now(), status: (e.target.value || null) as PayoutStatus | null })
             }
             options={[
               { value: "", label: t("driverPay.common.all") },
@@ -154,7 +155,7 @@ export function PayoutsScreen({
           <Field label={t("driverPay.common.branch")}>
             <Select
               value={filters.branchId ?? ""}
-              onChange={(e) => void reload({ ...filters, branchId: e.target.value || null })}
+              onChange={(e) => void reload({ ...now(), branchId: e.target.value || null })}
               options={[
                 { value: "", label: t("driverPay.common.all") },
                 ...page.branches.map((b) => ({ value: b.id, label: b.name })),
@@ -166,14 +167,14 @@ export function PayoutsScreen({
           <Input
             type="date"
             value={filters.from ?? ""}
-            onChange={(e) => void reload({ ...filters, from: e.target.value || null })}
+            onChange={(e) => void reload({ ...now(), from: e.target.value || null })}
           />
         </Field>
         <Field label={t("driverPay.common.to")}>
           <Input
             type="date"
             value={filters.to ?? ""}
-            onChange={(e) => void reload({ ...filters, to: e.target.value || null })}
+            onChange={(e) => void reload({ ...now(), to: e.target.value || null })}
           />
         </Field>
       </div>
@@ -252,9 +253,7 @@ export function PayoutsScreen({
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() =>
-                              openEdit({ kind: "correct", line: l, key: crypto.randomUUID() })
-                            }
+                            onClick={() => openEdit({ kind: "correct", line: l })}
                           >
                             {t("driverPay.payouts.correct")}
                           </Button>
@@ -282,7 +281,12 @@ export function PayoutsScreen({
               variant="primary"
               disabled={busy || !approvable.length}
               onAction={async () => {
-                const r = await run(() => keyed(actions.approve)(approvable.map((l) => l.id)));
+                const r = await run(() =>
+                  keyedAnswer(
+                    actions.approve,
+                    "PayoutsScreen.approve",
+                  )(approvable.map((l) => l.id)),
+                );
                 if (r) await finish(r.count);
               }}
               doneLabel={false}
@@ -315,7 +319,9 @@ export function PayoutsScreen({
               variant="primary"
               disabled={busy || !settleable.length}
               onAction={async () => {
-                const r = await run(() => keyed(actions.settle)(settleable.map((l) => l.id)));
+                const r = await run(() =>
+                  keyedAnswer(actions.settle, "PayoutsScreen.settle")(settleable.map((l) => l.id)),
+                );
                 if (r) await finish(r.count);
               }}
               doneLabel={false}
@@ -358,7 +364,10 @@ export function PayoutsScreen({
               onAction={async () => {
                 if (edit?.kind !== "override") return;
                 const r = await run(() =>
-                  keyed(actions.override)({ payoutId: edit.line.id, amount, reason }),
+                  keyedAnswer(
+                    actions.override,
+                    "PayoutsScreen.override",
+                  )({ payoutId: edit.line.id, amount, reason }),
                 );
                 if (r) await finish(1);
               }}
@@ -383,39 +392,67 @@ export function PayoutsScreen({
         <DriverPayErrors errors={errors} />
       </Dialog>
 
-      <Dialog
-        open={edit?.kind === "correct"}
-        title={t("driverPay.payouts.correctTitle")}
-        description={t("driverPay.payouts.correctHint")}
-        onClose={() => setEdit(null)}
-        footer={
-          <div className="earn-actions">
-            <Button variant="ghost" onClick={() => setEdit(null)}>
-              {t("driverPay.common.cancel")}
-            </Button>
-            <ActionButton
-              variant="primary"
-              disabled={busy || !amount.trim() || !reason.trim()}
-              onAction={async () => {
-                if (edit?.kind !== "correct") return;
-                const r = await run(() =>
-                  actions.correct({
-                    payoutId: edit.line.id,
-                    direction,
-                    amount,
-                    reason,
-                    requestKey: edit.key,
-                  }),
-                );
-                if (r) await finish(1);
-              }}
-              doneLabel={false}
-            >
-              {t("driverPay.common.save")}
-            </ActionButton>
-          </div>
-        }
-      >
+      {edit?.kind === "correct" ? (
+        <CorrectDialog
+          line={edit.line}
+          action={actions.correct}
+          onClose={() => setEdit(null)}
+          reRead={() => void reload(now())}
+          onDone={() => finish(1)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** A line of its own beside the paid one: plus or minus an amount, with the reason. */
+function CorrectDialog({
+  line,
+  action,
+  onClose,
+  reRead,
+  onDone,
+}: {
+  line: PayoutLine;
+  action: PayoutsActions["correct"];
+  onClose: () => void;
+  /** Closed without an answer: the lines behind are read again. */
+  reRead: () => void;
+  onDone: () => Promise<void>;
+}) {
+  const [key] = useState(() => crypto.randomUUID());
+  const [direction, setDirection] = useState<"plus" | "minus">("plus");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const { busy, errors, run, held } = useAction(false, reRead);
+  return (
+    <Dialog
+      open
+      title={t("driverPay.payouts.correctTitle")}
+      description={t("driverPay.payouts.correctHint")}
+      onClose={onClose}
+      footer={
+        <div className="earn-actions">
+          <Button variant="ghost" onClick={onClose}>
+            {t("driverPay.common.cancel")}
+          </Button>
+          <ActionButton
+            variant="primary"
+            disabled={busy || !amount.trim() || !reason.trim()}
+            onAction={async () => {
+              const r = await run(() =>
+                action({ payoutId: line.id, direction, amount, reason, requestKey: key }),
+              );
+              if (r) await onDone();
+            }}
+            doneLabel={false}
+          >
+            {t("driverPay.common.save")}
+          </ActionButton>
+        </div>
+      }
+    >
+      <HeldFields held={held}>
         <Segmented<"plus" | "minus">
           label={t("driverPay.payouts.direction")}
           value={direction}
@@ -436,8 +473,8 @@ export function PayoutsScreen({
         <Field label={t("driverPay.common.reason")} required>
           <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
         </Field>
-        <DriverPayErrors errors={errors} />
-      </Dialog>
-    </div>
+      </HeldFields>
+      <DriverPayErrors errors={errors} />
+    </Dialog>
   );
 }

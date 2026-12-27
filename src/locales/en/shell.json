@@ -86,6 +86,19 @@
     "moduleOffAsk": "Ask your Super Admin if you need it.",
     "moduleOffPlan": "See your plan"
   },
+  "missing": {
+    "title": "This page isn't here",
+    "body": "The address may be old or mistyped, or you may not have access to it.",
+    "today": "Back to Today",
+    "field": "Back to my jobs",
+    "console": "Back to the console",
+    "signIn": "Go to sign-in"
+  },
+  "broke": {
+    "title": "This page stopped",
+    "body": "Something went wrong here. What was saved stays saved. Open the page again.",
+    "retry": "Open again"
+  },
   "landing": {
     "title": "Landing page",
     "label": "Opens when I sign in or tap the logo",

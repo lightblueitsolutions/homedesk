@@ -1,12 +1,13 @@
 "use client";
 
+import { useOnce } from "@/core/idempotency/use-once";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { parsePoints, type PointsCustomer, type PointsErrorKey, type PointsResult } from "../model";
-import { PointsErrors, newKey } from "./Feedback";
+import { PointsErrors } from "./Feedback";
 import { RemindLink, type Remind } from "./RemindLink";
 import "./loyalty.css";
 import { useFormats } from "@/core/regional/RegionalProvider";
@@ -20,7 +21,7 @@ function CorrectForm({ customerId, correct }: { customerId: string; correct: Cor
   const [direction, setDirection] = useState<"plus" | "minus">("plus");
   const [points, setPoints] = useState("");
   const [reason, setReason] = useState("");
-  const [key, setKey] = useState(newKey);
+  const once = useOnce();
   const [errors, setErrors] = useState<PointsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   if (!open)
@@ -37,13 +38,12 @@ function CorrectForm({ customerId, correct }: { customerId: string; correct: Cor
     if (!reason.trim()) local.push("reason_required");
     if (local.length) return setErrors(local);
     setBusy(true);
-    const r = await correct({ customerId, direction, points, reason, requestKey: key });
+    const r = await once(correct, { customerId, direction, points, reason });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
     setPoints("");
     setReason("");
-    setKey(newKey());
     setOpen(false);
     router.refresh();
   };

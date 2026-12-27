@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { MayChange } from "@/core/ui/may-change";
+import { maySetting } from "@/core/permissions/settings-access";
 import { requireScreen } from "@/modules/settings/server/frame";
 
 import { userClient } from "@/core/auth/supabase";
@@ -17,13 +19,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!uuid.test(id)) notFound();
   const s = await loadSettings(await userClient(), me.tenantId);
   return (
-    <WorkspaceScreen
-      workspaceId={id}
-      isOwner={me.isOwner}
-      company={{
-        autoCancelAt: s.autoCancelAt,
-        isCompletionAssignedOnly: s.isCompletionAssignedOnly,
-      }}
-    />
+    <MayChange ok={maySetting(me, "workspaces", "manage")}>
+      <WorkspaceScreen
+        workspaceId={id}
+        isOwner={me.isOwner}
+        mayStages={maySetting(me, "stages", "manage")}
+        company={{
+          autoCancelAt: s.autoCancelAt,
+          isCompletionAssignedOnly: s.isCompletionAssignedOnly,
+        }}
+      />
+    </MayChange>
   );
 }

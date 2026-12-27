@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ActionButton, Badge, Button, Dialog, Icon, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { HeldFields } from "@/core/ui/held-fields";
 import { Field } from "@/modules/customers/components/Field";
 import {
   liveBills,
@@ -670,7 +671,7 @@ function InvoiceRowDialog({
   const [number, setNumber] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
   const liveJobs = panel.jobs.filter((j) => !j.is_cancelled);
   return (
     <Dialog
@@ -705,36 +706,38 @@ function InvoiceRowDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        {liveJobs.length > 1 ? (
-          <Field label={t("money.panel.forJob")}>
-            <Select
-              value={jobId}
-              onChange={(e) => setJobId(e.target.value)}
-              options={liveJobs.map((j) => ({
-                value: j.id,
-                label: `${j.job_number} · ${j.workspace_name}`,
-              }))}
+        <HeldFields held={held}>
+          {liveJobs.length > 1 ? (
+            <Field label={t("money.panel.forJob")}>
+              <Select
+                value={jobId}
+                onChange={(e) => setJobId(e.target.value)}
+                options={liveJobs.map((j) => ({
+                  value: j.id,
+                  label: `${j.job_number} · ${j.workspace_name}`,
+                }))}
+              />
+            </Field>
+          ) : null}
+          <Field label={t("money.panel.invoiceNumber")} required>
+            <Input
+              value={number}
+              maxLength={60}
+              onChange={(e) => setNumber(e.target.value)}
+              autoComplete="off"
             />
           </Field>
-        ) : null}
-        <Field label={t("money.panel.invoiceNumber")} required>
-          <Input
-            value={number}
-            maxLength={60}
-            onChange={(e) => setNumber(e.target.value)}
-            autoComplete="off"
-          />
-        </Field>
-        <AmountField value={amount} onChange={setAmount} />
-        {ended ? (
-          <Field
-            label={t("money.common.reason")}
-            required
-            hint={t("money.panel.afterCompletedHint")}
-          >
-            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-          </Field>
-        ) : null}
+          <AmountField value={amount} onChange={setAmount} />
+          {ended ? (
+            <Field
+              label={t("money.common.reason")}
+              required
+              hint={t("money.panel.afterCompletedHint")}
+            >
+              <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+            </Field>
+          ) : null}
+        </HeldFields>
       </form>
     </Dialog>
   );
@@ -751,7 +754,7 @@ function NoInvoiceDialog({
 }) {
   const [key] = useState(newKey);
   const [reason, setReason] = useState("");
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
   return (
     <Dialog
       open
@@ -778,10 +781,12 @@ function NoInvoiceDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        {/* The database requires a reason (money is never marked "no invoice" silently). */}
-        <Field label={t("money.common.reason")} required>
-          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-        </Field>
+        <HeldFields held={held}>
+          {/* The database requires a reason (money is never marked "no invoice" silently). */}
+          <Field label={t("money.common.reason")} required>
+            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </HeldFields>
       </form>
     </Dialog>
   );
@@ -860,7 +865,7 @@ function CorrectRowDialog({
   const [direction, setDirection] = useState<"plus" | "minus">("minus");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
   return (
     <Dialog
       open
@@ -890,11 +895,13 @@ function CorrectRowDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        <DirectionField value={direction} onChange={setDirection} />
-        <AmountField value={amount} onChange={setAmount} />
-        <Field label={t("money.common.reason")} required>
-          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-        </Field>
+        <HeldFields held={held}>
+          <DirectionField value={direction} onChange={setDirection} />
+          <AmountField value={amount} onChange={setAmount} />
+          <Field label={t("money.common.reason")} required>
+            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        </HeldFields>
       </form>
     </Dialog>
   );
@@ -919,7 +926,7 @@ function FeeDialog({
     panel.delivery_fee?.is_customer_paying ? String(panel.delivery_fee.amount) : "",
   );
   const [reason, setReason] = useState("");
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
   const changing = panel.delivery_fee !== null;
   return (
     <Dialog
@@ -953,19 +960,21 @@ function FeeDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        <Toggle
-          checked={paying}
-          onChange={setPaying}
-          label={t("money.panel.customerPays")}
-          hint={freeDelivery ? t("money.panel.feeLockedFree") : undefined}
-          disabled={freeDelivery}
-        />
-        {paying ? <AmountField value={amount} onChange={setAmount} /> : null}
-        {changing ? (
-          <Field label={t("money.common.reason")} required>
-            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-          </Field>
-        ) : null}
+        <HeldFields held={held}>
+          <Toggle
+            checked={paying}
+            onChange={setPaying}
+            label={t("money.panel.customerPays")}
+            hint={freeDelivery ? t("money.panel.feeLockedFree") : undefined}
+            disabled={freeDelivery}
+          />
+          {paying ? <AmountField value={amount} onChange={setAmount} /> : null}
+          {changing ? (
+            <Field label={t("money.common.reason")} required>
+              <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+            </Field>
+          ) : null}
+        </HeldFields>
       </form>
     </Dialog>
   );
@@ -1024,7 +1033,7 @@ function PayDialog({
     return list;
   }, [panel]);
   const [collector, setCollector] = useState("me");
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
   const title = t(`money.pay.title.${kind}`);
   const payLater = isPayLater ? payLaterCheck(panel.pay_later, amount) : null;
   return (
@@ -1065,49 +1074,53 @@ function PayDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        <Field label={t("money.pay.mode")} required>
-          <Select
-            value={modeId}
-            onChange={(e) => setModeId(e.target.value)}
-            options={modes.map((m) => ({ value: m.id, label: m.name }))}
-          />
-        </Field>
-        <AmountField value={amount} onChange={setAmount} />
-        {kind === "final" ? <p className="money-muted">{t("money.pay.splitHint")}</p> : null}
-        {isPayLater ? <PayLaterInfo info={panel.pay_later} check={payLater} money={money} /> : null}
-        {payLater === "override" ? (
-          <Field
-            label={t("money.payLater.overrideReason")}
-            hint={t("money.payLater.overrideHint")}
-            required
-          >
-            <Input
-              value={overrideReason}
-              maxLength={300}
-              onChange={(e) => setOverrideReason(e.target.value)}
+        <HeldFields held={held}>
+          <Field label={t("money.pay.mode")} required>
+            <Select
+              value={modeId}
+              onChange={(e) => setModeId(e.target.value)}
+              options={modes.map((m) => ({ value: m.id, label: m.name }))}
             />
           </Field>
-        ) : null}
-        <Field label={kind === "refund" ? t("money.pay.paidBackBy") : t("money.pay.collectedBy")}>
-          <Select
-            value={collector}
-            onChange={(e) => setCollector(e.target.value)}
-            options={collectors}
-          />
-        </Field>
-        <Field label={t("money.pay.reference")} hint={t("money.pay.referenceHint")}>
-          <Input
-            value={reference}
-            maxLength={80}
-            onChange={(e) => setReference(e.target.value)}
-            autoComplete="off"
-          />
-        </Field>
-        {kind === "refund" ? (
-          <Field label={t("money.common.reason")} required>
-            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+          <AmountField value={amount} onChange={setAmount} />
+          {kind === "final" ? <p className="money-muted">{t("money.pay.splitHint")}</p> : null}
+          {isPayLater ? (
+            <PayLaterInfo info={panel.pay_later} check={payLater} money={money} />
+          ) : null}
+          {payLater === "override" ? (
+            <Field
+              label={t("money.payLater.overrideReason")}
+              hint={t("money.payLater.overrideHint")}
+              required
+            >
+              <Input
+                value={overrideReason}
+                maxLength={300}
+                onChange={(e) => setOverrideReason(e.target.value)}
+              />
+            </Field>
+          ) : null}
+          <Field label={kind === "refund" ? t("money.pay.paidBackBy") : t("money.pay.collectedBy")}>
+            <Select
+              value={collector}
+              onChange={(e) => setCollector(e.target.value)}
+              options={collectors}
+            />
           </Field>
-        ) : null}
+          <Field label={t("money.pay.reference")} hint={t("money.pay.referenceHint")}>
+            <Input
+              value={reference}
+              maxLength={80}
+              onChange={(e) => setReference(e.target.value)}
+              autoComplete="off"
+            />
+          </Field>
+          {kind === "refund" ? (
+            <Field label={t("money.common.reason")} required>
+              <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+            </Field>
+          ) : null}
+        </HeldFields>
       </form>
     </Dialog>
   );
@@ -1137,7 +1150,7 @@ function CorrectPaymentDialog({
   );
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const { busy, errors, run } = useAction();
+  const { busy, errors, run, held } = useAction();
   return (
     <Dialog
       open
@@ -1174,20 +1187,22 @@ function CorrectPaymentDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        <DirectionField value={direction} onChange={setDirection} />
-        {direction === "plus" ? (
-          <Field label={t("money.pay.mode")}>
-            <Select
-              value={modeId}
-              onChange={(e) => setModeId(e.target.value)}
-              options={plusModes.map((m) => ({ value: m.id, label: m.name }))}
-            />
+        <HeldFields held={held}>
+          <DirectionField value={direction} onChange={setDirection} />
+          {direction === "plus" ? (
+            <Field label={t("money.pay.mode")}>
+              <Select
+                value={modeId}
+                onChange={(e) => setModeId(e.target.value)}
+                options={plusModes.map((m) => ({ value: m.id, label: m.name }))}
+              />
+            </Field>
+          ) : null}
+          <AmountField value={amount} onChange={setAmount} />
+          <Field label={t("money.common.reason")} required>
+            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
           </Field>
-        ) : null}
-        <AmountField value={amount} onChange={setAmount} />
-        <Field label={t("money.common.reason")} required>
-          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-        </Field>
+        </HeldFields>
       </form>
     </Dialog>
   );

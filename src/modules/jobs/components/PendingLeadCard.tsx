@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -207,7 +207,10 @@ export function CancelDialog({
   const save = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await keyed(cancel)({ jobId, categoryId, text: text.trim() || null });
+    const r = await keyedAnswer(
+      cancel,
+      "CancelDialog.cancel",
+    )({ jobId, categoryId, text: text.trim() || null });
     setBusy(false);
     if (r.ok) onDone(r.data);
     else setErrors(r.errors);
@@ -286,7 +289,10 @@ function LocationDialog({
   const send = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await keyed(save)({ jobId, kind: "map_link", link: link.trim() });
+    const r = await keyedAnswer(
+      save,
+      "LocationDialog.save",
+    )({ jobId, kind: "map_link", link: link.trim() });
     setBusy(false);
     if (r.ok) onDone();
     else setErrors(r.errors);

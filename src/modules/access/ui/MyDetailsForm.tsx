@@ -39,7 +39,10 @@ export function MyDetailsForm({
   async function submit() {
     setError(null);
     setDone(false);
-    const res = await keyed(save)({ fullName: name, mobile }).catch(() => null);
+    const res = await keyed(
+      save,
+      "MyDetailsForm.save",
+    )({ fullName: name, mobile }).catch(() => null);
     if (!res?.ok) {
       setError(t(`access.admin.errors.${res?.errors[0] ?? "failed"}`));
       return;

@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -54,7 +54,10 @@ export function LoyaltySettingsForm({
     if (parseMinimum(min) === null) local.push("amount_invalid");
     if (local.length) return setErrors(local);
     setBusy(true);
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "LoyaltySettingsForm.save",
+    )({
       isLoyaltyOn: on,
       earnPercent: pct,
       noEarnWorkspaceIds: off,

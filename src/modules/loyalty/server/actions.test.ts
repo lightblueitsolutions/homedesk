@@ -146,6 +146,20 @@ describe("loyalty points server actions", () => {
     ).toEqual({ ok: false, errors: ["points_code_used"] });
   });
 
+  // The answer of the first press was lost: its code is used by now, and only the database knows
+  // whether that was this very press (DL-6225).
+  it("asks the database about a used code, with the same key", async () => {
+    rpc.mockResolvedValueOnce({ data: "used", error: null });
+    rpc.mockResolvedValueOnce({
+      data: { ok: true, data: { id: "p", repeated: true } },
+      error: null,
+    });
+    expect(
+      (await redeemPoints({ jobId: J, points: "40", requestKey: K, otpId: O, code: "123456" })).ok,
+    ).toBe(true);
+    expect(lastArgs().p_args).toEqual({ job_id: J, points: "40", request_key: K, otp_id: O });
+  });
+
   it("refuses bad input before the database", async () => {
     expect((await redeemPoints({ jobId: "x", points: "4", requestKey: K })).ok).toBe(false);
     expect(await redeemPoints({ jobId: J, points: "0", requestKey: K })).toEqual({
@@ -173,7 +187,10 @@ describe("loyalty points server actions", () => {
       ).ok,
     ).toBe(false);
     expect(
-      await keyed(saveLoyaltySettings)({
+      await keyed(
+        saveLoyaltySettings,
+        "test",
+      )({
         isLoyaltyOn: true,
         earnPercent: "101",
         noEarnWorkspaceIds: [],
@@ -188,7 +205,10 @@ describe("loyalty points server actions", () => {
   });
 
   it("saves settings with Never as no months", async () => {
-    await keyed(saveLoyaltySettings)({
+    await keyed(
+      saveLoyaltySettings,
+      "test",
+    )({
       isLoyaltyOn: true,
       earnPercent: "2.5",
       noEarnWorkspaceIds: [J],

@@ -29,6 +29,7 @@ export const ERROR_KEYS = [
   "unknown_placeholder",
   "text_required",
   "text_too_long",
+  "request_key_used",
   "failed",
 ] as const;
 export type MessagingErrorKey = (typeof ERROR_KEYS)[number];

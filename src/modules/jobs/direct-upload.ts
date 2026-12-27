@@ -59,13 +59,18 @@ export async function uploadDirect<E extends string>(
   | { ok: false; errors: (E | "failed")[]; isLost?: boolean }
 > {
   // One key for this file's record (a repeat of the tap records it once), another for the undo.
-  const ticket = await (again ? prepare(meta, again.key) : keyed(prepare)(meta));
+  const ticket = await (again
+    ? prepare(meta, again.key)
+    : keyed(prepare, "DirectUpload.uploadDirect.prepare")(meta));
   if (!ticket.ok) return ticket;
   const sent = ticket.data.isStored ? "already" : await sendFile("attachments", ticket.data, file);
   if (sent !== "arrived" && sent !== "already") {
     const isLost = sent === "no_answer";
     if (again && isLost) return { ok: false, errors: ["failed"], isLost };
-    await keyed(abandon)(ticket.data.attachmentId).catch(() => undefined);
+    await keyed(
+      abandon,
+      "DirectUpload.uploadDirect.abandon",
+    )(ticket.data.attachmentId).catch(() => undefined);
     return { ok: false, errors: ["failed"] };
   }
   return { ok: true, data: undefined, attachmentId: ticket.data.attachmentId };
@@ -136,13 +141,19 @@ export async function savePhotoDetail<E extends string>(
     file,
   );
   if (!sent.ok) return sent;
-  const saved = await keyed(actions.setValue)({
+  const saved = await keyed(
+    actions.setValue,
+    "DirectUpload.savePhotoDetail.setValue",
+  )({
     jobId,
     fieldId,
     value: sent.attachmentId,
     reason: null,
   });
   if (!saved.ok && !(saved.errors as string[]).includes("failed"))
-    await keyed(actions.abandonUpload)(sent.attachmentId).catch(() => undefined);
+    await keyed(
+      actions.abandonUpload,
+      "DirectUpload.savePhotoDetail.abandonUpload",
+    )(sent.attachmentId).catch(() => undefined);
   return saved;
 }

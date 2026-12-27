@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -128,7 +128,12 @@ export function ReferralJobCard({
                     disabled={act.busy}
                     onAction={() =>
                       act
-                        .run(() => keyed(actions.cancel)({ referralId: r.id, reason }))
+                        .run(() =>
+                          keyedAnswer(
+                            actions.cancel,
+                            "ReferralJobCard.cancel",
+                          )({ referralId: r.id, reason }),
+                        )
                         .then((ok) => ok && setCancelling(false))
                     }
                     doneLabel={false}
@@ -165,7 +170,10 @@ export function ReferralJobCard({
                   pick &&
                   act
                     .run(() =>
-                      keyed(actions.record)({ jobId, kind: pick.kind, referrerId: pick.id }),
+                      keyedAnswer(
+                        actions.record,
+                        "ReferralJobCard.record",
+                      )({ jobId, kind: pick.kind, referrerId: pick.id }),
                     )
                     .then((ok) => ok && setAdding(false))
                 }

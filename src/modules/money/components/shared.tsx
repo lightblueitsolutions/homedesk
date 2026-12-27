@@ -1,7 +1,9 @@
 "use client";
+import { answered } from "@/core/idempotency/keyed";
 
 import { useCallback, useId, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
+import { useHeld } from "@/core/ui/held-fields";
 import { useRefreshAndWait } from "@/core/ui/refresh-and-wait";
 import type { MoneyErrorKey, MoneyResult } from "../model";
 
@@ -26,15 +28,17 @@ export function MoneyErrors({ errors }: { errors: MoneyErrorKey[] }) {
  * save had failed (standard 8.1 section 25.4). Nothing is ever shown before the server agrees
  * (section 25.5: money is never optimistic).
  */
-export function useAction(refresh = true) {
+export function useAction(refresh = true, reRead?: () => void) {
   const [, refreshAndWait] = useRefreshAndWait();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<MoneyErrorKey[]>([]);
+  const [held, heard] = useHeld(reRead);
   const run = useCallback(
     async <T,>(fn: () => Promise<MoneyResult<T>>): Promise<T | null> => {
       setBusy(true);
       setErrors([]);
-      const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+      const r = await answered(fn);
+      heard(r);
       if (!r.ok) {
         setBusy(false);
         setErrors(r.errors);
@@ -44,9 +48,9 @@ export function useAction(refresh = true) {
       setBusy(false);
       return r.data;
     },
-    [refreshAndWait, refresh],
+    [refreshAndWait, refresh, heard],
   );
-  return { busy, errors, setErrors, run };
+  return { busy, errors, setErrors, run, held };
 }
 
 /** A section of a money screen. */

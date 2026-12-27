@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Input, SectionSave, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { keyed, type WithKey } from "@/core/idempotency/keyed";
+import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { Field } from "@/modules/customers/components/Field";
 import {
   isLapseDays,
@@ -38,7 +38,7 @@ export function WinBackSettingsScreen({
     setErrors([]);
     setBusy(true);
     const next = { lapseDays: typed, perWorkspace: each };
-    const r = await keyed(save)(next);
+    const r = await keyedAnswer(save, "WinBackSettingsScreen.save")(next);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setStored(next);

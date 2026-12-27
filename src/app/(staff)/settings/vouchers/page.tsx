@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { PageHeader } from "@/core/ui";
+import { MayChange } from "@/core/ui/may-change";
 import { maySetting } from "@/core/permissions/settings-access";
 import { requireScreen } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
@@ -47,23 +48,25 @@ export default async function VouchersSettingsPage() {
     <>
       <PageHeader title={t("vouchers.list.title")} />
       <p>{t("vouchers.list.intro")}</p>
-      <VoucherScreen
-        vouchers={vouchers}
-        workspaces={lists.workspaces}
-        branches={lists.branches}
-        roles={lists.roles}
-        named={named}
-        timeZone={money.timeZone}
-        currency={money.currency}
-        now={new Date().toISOString()}
-        actions={{
-          save: saveVoucher,
-          switchOn: switchVoucher,
-          makeCoupons,
-          downloadCodes: couponCodesCsv,
-        }}
-        tellStaff={audience ? { audience, send: sendAnnouncement } : null}
-      />
+      <MayChange ok={maySetting(me, "vouchers", "manage")}>
+        <VoucherScreen
+          vouchers={vouchers}
+          workspaces={lists.workspaces}
+          branches={lists.branches}
+          roles={lists.roles}
+          named={named}
+          timeZone={money.timeZone}
+          currency={money.currency}
+          now={new Date().toISOString()}
+          actions={{
+            save: saveVoucher,
+            switchOn: switchVoucher,
+            makeCoupons,
+            downloadCodes: couponCodesCsv,
+          }}
+          tellStaff={audience ? { audience, send: sendAnnouncement } : null}
+        />
+      </MayChange>
     </>
   );
 }

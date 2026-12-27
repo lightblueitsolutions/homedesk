@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -67,7 +67,7 @@ export function ProfileEditor({
     const p = draftProblems(d);
     setProblems(p);
     if (p.length) return;
-    const r = await run(() => keyed(actions.save)(profileArgs(d)));
+    const r = await run(() => keyedAnswer(actions.save, "ProfileEditor.save")(profileArgs(d)));
     if (r) onClose(true);
   };
 

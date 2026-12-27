@@ -42,6 +42,12 @@ export function translate(texts: Record<string, unknown>, key: string, vars?: Va
     if (section && typeof section === "object")
       node = (section as Record<string, unknown>)[path.slice(1).join(".")];
   }
+  // Two answers every module can get without knowing them (DL-6225): nothing came back, and a link or
+  // code that is shown once was made already by the press whose answer was lost.
+  if (typeof node !== "string" && path.at(-1) === "no_connection")
+    node = en.core.errors.noConnection;
+  if (typeof node !== "string" && path.at(-1) === "request_key_used")
+    node = en.core.errors.madeAlready;
   if (typeof node !== "string") {
     if (process.env.NODE_ENV !== "production") console.warn(`Missing language key: ${key}`);
     return key;

@@ -14,7 +14,14 @@ import { REPORT_FILES } from "@/modules/reports/server/files-db";
 // zips are made after it by this same run, and by the every-minute run when that did not finish.
 export const maxDuration = 300;
 
-const ERRORS = new Set(["not_allowed", "not_found", "not_ready", "link_ended", "value_invalid"]);
+const ERRORS = new Set([
+  "not_allowed",
+  "not_found",
+  "not_ready",
+  "link_ended",
+  "value_invalid",
+  "request_key_used",
+]);
 
 /** The person's own downloads of the last seven days. */
 export async function GET() {

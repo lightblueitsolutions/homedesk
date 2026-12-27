@@ -1,5 +1,6 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { readOrSay } from "@/core/ui/no-connection";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -107,8 +108,8 @@ export function LeadImportScreen({
   useEffect(() => {
     if (!branchId) return;
     let live = true;
-    void ownersFor(branchId).then((o) => {
-      if (!live) return;
+    void readOrSay(ownersFor(branchId)).then((o) => {
+      if (!live || !o) return;
       setOwners(o);
       setChosen((c) => {
         const kept = c.filter((id) => o.some((x) => x.id === id));
@@ -159,7 +160,10 @@ export function LeadImportScreen({
     const out = await importInParts(
       parts,
       (part, batchId, rrOffset) =>
-        keyed(submit)({
+        keyedAnswer(
+          submit,
+          "LeadImportScreen.submit",
+        )({
           branchId,
           ownerIds: chosen,
           source,

@@ -1,0 +1,9 @@
+/* A form whose save got no answer: what was typed stays as it is (DL-6225). */
+.held-fields {
+  display: contents;
+}
+.held-fields__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink-muted, inherit);
+}

@@ -1,4 +1,5 @@
 "use client";
+import { answered } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -52,7 +53,7 @@ export function TemplatesPanel({
     const problems = templateProblems({ event, dltId, body });
     if (problems.length) return setErrors(problems);
     setBusy(true);
-    const r = await add({ event, language, dltId, body });
+    const r = await answered(() => add({ event, language, dltId, body }));
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
@@ -64,7 +65,7 @@ export function TemplatesPanel({
 
   const flip = async (tpl: SmsTemplate, next: boolean) => {
     setBusy(true);
-    const r = await toggle({ templateId: tpl.id, isActive: next });
+    const r = await answered(() => toggle({ templateId: tpl.id, isActive: next }));
     setBusy(false);
     setListErrors(r.ok ? [] : r.errors);
     router.refresh();

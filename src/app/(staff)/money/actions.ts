@@ -346,7 +346,9 @@ export async function confirmHandover(input: unknown): Promise<MoneyResult<Confi
   return call<ConfirmOutcome>(c, "confirm_handover", { attempt_id: a.attemptId, code: a.code });
 }
 
-export async function cancelHandover(attemptId: unknown): Promise<MoneyResult<unknown>> {
+export async function cancelHandover(
+  attemptId: unknown,
+): Promise<MoneyResult<{ outcome?: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(attemptId)) return invalid();

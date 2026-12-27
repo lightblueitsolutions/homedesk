@@ -1,4 +1,5 @@
 "use client";
+import { MayChange, Still } from "@/core/ui/may-change";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -67,10 +68,12 @@ export function clockText(v: string): string {
 export function WorkspaceScreen({
   workspaceId,
   isOwner,
+  mayStages = true,
   company,
 }: {
   workspaceId: string;
   isOwner: boolean;
+  mayStages?: boolean;
   company: CompanyJobRules;
 }) {
   const repo = useSettingsRepository();
@@ -142,41 +145,50 @@ export function WorkspaceScreen({
         </p>
       ) : null}
 
-      {section === "basics" ? (
-        <Basics
-          // A fresh form whenever the saved values change (no copying state in an effect).
-          key={`${workspace.display_name}|${workspace.workspace_type}|${workspace.job_number_prefix}`}
-          workspace={workspace}
-          onSave={patch}
-        />
-      ) : section === "pipeline" ? (
-        <>
+      {section === "pipeline" ? (
+        // The stages have a right of their own (Settings, Stages).
+        <MayChange ok={mayStages}>
           <p className="settings-note">{t("settings.workspace.pipelineIntro")}</p>
           <StagesScreen
             workspaceId={workspace.id}
             embedded
             onChanged={() => void stagesRows.reload()}
           />
-        </>
-      ) : section === "payment" ? (
-        <Payment workspace={workspace} stages={stagesRows.rows} isOwner={isOwner} onSave={patch} />
-      ) : (
-        <>
-          <Rules
-            key={workspace.pending_auto_cancel_at ?? "company"}
+        </MayChange>
+      ) : null}
+      <Still>
+        {section === "pipeline" ? null : section === "basics" ? (
+          <Basics
+            // A fresh form whenever the saved values change (no copying state in an effect).
+            key={`${workspace.display_name}|${workspace.workspace_type}|${workspace.job_number_prefix}`}
             workspace={workspace}
-            company={company}
+            onSave={patch}
+          />
+        ) : section === "payment" ? (
+          <Payment
+            workspace={workspace}
+            stages={stagesRows.rows}
             isOwner={isOwner}
             onSave={patch}
           />
-          <ProofAndTeam
-            key={`lead-${workspace.lead_worker_share_percent}`}
-            workspace={workspace}
-            isOwner={isOwner}
-            onSave={patch}
-          />
-        </>
-      )}
+        ) : (
+          <>
+            <Rules
+              key={workspace.pending_auto_cancel_at ?? "company"}
+              workspace={workspace}
+              company={company}
+              isOwner={isOwner}
+              onSave={patch}
+            />
+            <ProofAndTeam
+              key={`lead-${workspace.lead_worker_share_percent}`}
+              workspace={workspace}
+              isOwner={isOwner}
+              onSave={patch}
+            />
+          </>
+        )}
+      </Still>
     </div>
   );
 }

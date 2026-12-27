@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ActionButton, Badge, Card, Input, PageHeader, Select, Toggle } from "@/core/ui";
+import { useMayChange } from "@/core/ui/may-change";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { errorText } from "./format";
@@ -14,7 +15,8 @@ const TONES: Tone[] = ["warn", "danger", "info", "brand", "neutral"];
  * With recurring orders or leads on, a flag can also mean "do not contact".
  */
 export function FlagTypesScreen({ contacts = false }: { contacts?: boolean }) {
-  const { repo, viewer } = useCustomers();
+  const { repo } = useCustomers();
+  const mayChange = useMayChange();
   const t = useLabelled();
   const [rows, setRows] = useState<FlagType[]>([]);
   const [name, setName] = useState("");
@@ -37,37 +39,42 @@ export function FlagTypesScreen({ contacts = false }: { contacts?: boolean }) {
       throw e; // the button then shows no "Saved"
     }
   };
-  if (!viewer.permissions.manageSettings)
-    return <p className="app-empty">{t("customers.errors.notAllowed")}</p>;
   return (
     <div className="cust-page">
       <PageHeader
         title={t("customers.flagTypes.title")}
         breadcrumbs={[t("customers.list.title")]}
       />
-      <Card title={t("customers.flagTypes.addTitle")}>
-        <div className="cust-inline-form">
-          <Field label={t("customers.flagTypes.name")}>
-            <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <Field label={t("customers.flagTypes.tone")}>
-            <Select
-              value={tone}
-              onChange={(e) => setTone(e.target.value as Tone)}
-              options={TONES.map((x) => ({ value: x, label: t(`customers.flagTypes.tones.${x}`) }))}
-            />
-          </Field>
-          <ActionButton
-            variant="primary"
-            disabled={!name.trim()}
-            onAction={() =>
-              save({ name: name.trim(), tone, sort_order: rows.length + 1 }).then(() => setName(""))
-            }
-          >
-            {t("customers.flagTypes.add")}
-          </ActionButton>
-        </div>
-      </Card>
+      {mayChange ? (
+        <Card title={t("customers.flagTypes.addTitle")}>
+          <div className="cust-inline-form">
+            <Field label={t("customers.flagTypes.name")}>
+              <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field label={t("customers.flagTypes.tone")}>
+              <Select
+                value={tone}
+                onChange={(e) => setTone(e.target.value as Tone)}
+                options={TONES.map((x) => ({
+                  value: x,
+                  label: t(`customers.flagTypes.tones.${x}`),
+                }))}
+              />
+            </Field>
+            <ActionButton
+              variant="primary"
+              disabled={!name.trim()}
+              onAction={() =>
+                save({ name: name.trim(), tone, sort_order: rows.length + 1 }).then(() =>
+                  setName(""),
+                )
+              }
+            >
+              {t("customers.flagTypes.add")}
+            </ActionButton>
+          </div>
+        </Card>
+      ) : null}
       {error ? (
         <p className="cust-error" role="alert">
           {error}
@@ -87,6 +94,7 @@ export function FlagTypesScreen({ contacts = false }: { contacts?: boolean }) {
               <Toggle
                 label={t("customers.flagTypes.inUse")}
                 checked={f.is_active}
+                disabled={!mayChange}
                 onChange={(on) =>
                   save({ id: f.id, name: f.name, is_active: on }).catch(() => undefined)
                 }
@@ -95,6 +103,7 @@ export function FlagTypesScreen({ contacts = false }: { contacts?: boolean }) {
                 <Toggle
                   label={t("customers.flagTypes.stopsContact")}
                   checked={f.stops_contact ?? false}
+                  disabled={!mayChange}
                   onChange={(on) => save({ id: f.id, name: f.name, stops_contact: on })}
                 />
               ) : null}

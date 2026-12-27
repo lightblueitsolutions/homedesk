@@ -36,7 +36,7 @@ export function ReferredByPicker({
   const search = async () => {
     if (!valid) return;
     setBusy(true);
-    const found = await keyed(find)(mobile).catch(() => []);
+    const found = await keyed(find, "ReferredByPicker.find")(mobile).catch(() => []);
     setBusy(false);
     setMatches(found);
     onChange(found.length === 1 ? (found[0] ?? null) : null);

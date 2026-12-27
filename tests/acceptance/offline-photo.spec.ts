@@ -23,6 +23,7 @@ const png = {
     "base64",
   ),
 };
+const CHANGES = "**/api/offline/sync";
 const UPLOAD = "**/storage/v1/object/upload/sign/**";
 
 let workspace = "";
@@ -152,5 +153,91 @@ test("the proof photo goes first, and the order is finished when it has arrived"
     await expect.poll(state).toBe("completed 1 1");
     await expect(fp.getByRole("heading", { name: /Waiting to send/ })).toHaveCount(0);
   });
+  await field.close();
+});
+
+// Phase 3 section 15: the rest of a field person's day without a connection. The order is started,
+// money is taken and a note is written. The first answer about it all is lost on the way back, so
+// the phone sends everything again: the money is there once (P3-149 to P3-152, P3-156).
+test("a start, money and a note made without a connection arrive once", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const desk = await contextAs(browser, baseURL!, "sept.owner", {
+    viewport: { width: 1366, height: 900 },
+  });
+  const page = await desk.newPage();
+  const { id } = await firstEntry(page, workspace, {
+    mobile: freshMobile(),
+    name: "No Line",
+    needs: "One box",
+  });
+  const number = sql(`select job_number from public.jobs where id = '${id}'`);
+  await page.goto(`/jobs/${id}`);
+  const invoice = page.getByRole("button", { name: "Add invoice row" });
+  await untilLive(invoice);
+  await invoice.click();
+  const bill = page.getByRole("dialog");
+  await bill.getByRole("textbox", { name: "Invoice number" }).fill(`OFF-${Date.now()}`);
+  await bill.getByRole("textbox", { name: "Amount" }).fill("120.50");
+  await bill.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(bill).toHaveCount(0);
+  await page.goto(`/jobs/${id}/dispatch`);
+  await page
+    .getByRole("combobox", { name: "Assigned staff" })
+    .selectOption({ label: "Test Field" });
+  await page.getByRole("button", { name: "Dispatch", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Dispatch saved" })).toBeVisible();
+  await desk.close();
+  const state = () =>
+    sql(
+      `select s.tag || ' ' || coalesce(j.proof_note, '-') || ' '
+              || (select count(*) || ' ' || coalesce(sum(p.amount), 0) from public.payments p where p.job_id = j.id)
+       from public.jobs j join public.workspace_stages s on s.id = j.stage_id where j.id = '${id}'`,
+    );
+
+  const field = await contextAs(browser, baseURL!, "sept.field1", phone);
+  const fp: Page = await field.newPage();
+  await fp.goto("/field");
+  await expect
+    .poll(() => fp.evaluate(async () => Boolean(await caches.match("/offline"))), {
+      timeout: 30_000,
+    })
+    .toBe(true);
+  await fp.goto("/offline");
+  await expect(fp.getByRole("button", { name: new RegExp(number) })).toBeVisible();
+
+  await field.setOffline(true);
+  // The usual address: without a connection the phone shows its own copy.
+  await fp.goto("/field");
+  await expect(fp.getByText("You are offline", { exact: true })).toBeVisible();
+  await fp.getByRole("button", { name: new RegExp(number) }).click();
+  await fp.getByRole("button", { name: /Deliver this order|Start job/ }).click();
+  // An amount opens the number keypad of the phone (P1B-188).
+  await expect(fp.getByRole("textbox", { name: "Amount" })).toHaveAttribute("inputmode", "decimal");
+  await fp.getByRole("textbox", { name: "Amount" }).fill("120.50");
+  await fp.getByRole("button", { name: "Save payment" }).click();
+  await expect(fp.getByText(/Payment saved on this phone/)).toBeVisible();
+  await fp.getByRole("textbox", { name: /note/i }).fill("Left with the guard");
+  await fp.getByRole("button", { name: "Save note" }).click();
+  await expect(fp.getByText("Note saved on this phone.")).toBeVisible();
+  await fp.getByRole("button", { name: "All jobs" }).click();
+  await expect(fp.getByRole("heading", { name: "Waiting to send (3)" })).toBeVisible();
+  for (const width of [320, 360, 390]) await expectNoSidewaysScroll(fp, width, "offline list");
+
+  let lost = 0;
+  await fp.route(CHANGES, async (route) => {
+    lost += 1;
+    await route.fetch();
+    await route.abort("connectionreset");
+  });
+  await field.setOffline(false);
+  await expect.poll(() => lost).toBeGreaterThan(0);
+  await expect(fp.getByRole("button", { name: "Send now" })).toBeEnabled();
+  await fp.unroute(CHANGES);
+  await fp.getByRole("button", { name: "Send now" }).click();
+  await expect(fp.getByRole("heading", { name: /Waiting to send/ })).toHaveCount(0);
+  expect(state()).toBe("in_progress Left with the guard 1 120.50");
   await field.close();
 });

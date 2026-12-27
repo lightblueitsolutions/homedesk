@@ -72,6 +72,8 @@
   "new": {
     "title": "New complaint",
     "save": "Save complaint",
+    "listsMissing": "The people and kinds of complaint of this {loc} did not load.",
+    "listsAgain": "Try again",
     "changeCustomer": "Change customer",
     "customerHint": "Search the customer by name or mobile number.",
     "noJob": "Not about one job",

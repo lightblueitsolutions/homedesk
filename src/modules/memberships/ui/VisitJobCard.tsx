@@ -1,12 +1,13 @@
 "use client";
 
+import { useOnce } from "@/core/idempotency/use-once";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type { MembershipErrorKey, MembershipResult, MembershipsForJob } from "../model";
-import { MembershipErrors, newKey } from "./Feedback";
+import { MembershipErrors } from "./Feedback";
 import "./memberships.css";
 
 /**
@@ -27,16 +28,15 @@ export function VisitJobCard({
   const [pick, setPick] = useState("");
   const [giving, setGiving] = useState(false);
   const [reason, setReason] = useState("");
-  const [key, setKey] = useState(newKey);
+  const once = useOnce();
   const [errors, setErrors] = useState<MembershipErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const run = async (input: Record<string, unknown>) => {
     setBusy(true);
-    const r = await visit({ jobId, requestKey: key, ...input });
+    const r = await once(visit, { jobId, ...input });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
-    setKey(newKey());
     setGiving(false);
     setReason("");
     router.refresh();

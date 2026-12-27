@@ -1,5 +1,6 @@
 "use client";
 
+import { useOnce } from "@/core/idempotency/use-once";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Input, Select } from "@/core/ui";
@@ -12,7 +13,7 @@ import {
   type VoucherResult,
   type VouchersForJob,
 } from "../model";
-import { VoucherErrors, newKey } from "./Feedback";
+import { VoucherErrors } from "./Feedback";
 import { GiftList } from "./Gifts";
 import "./vouchers.css";
 import { useFormats } from "@/core/regional/RegionalProvider";
@@ -37,16 +38,15 @@ function OnJob({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [key, setKey] = useState(newKey);
+  const once = useOnce();
   const [errors, setErrors] = useState<VoucherErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     if (!remove) return;
     if (!reason.trim()) return setErrors(["reason_required"]);
     setBusy(true);
-    const r = await remove({ jobId, reason, requestKey: key });
+    const r = await once(remove, { jobId, reason });
     setBusy(false);
-    setKey(newKey());
     if (!r.ok) return setErrors(r.errors);
     setOpen(false);
     router.refresh();
@@ -123,7 +123,7 @@ export function VoucherJobCard({
   );
   const [code, setCode] = useState(given?.code ?? "");
   const [bill, setBill] = useState("");
-  const [key, setKey] = useState(newKey);
+  const once = useOnce();
   const [errors, setErrors] = useState<VoucherErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -137,15 +137,13 @@ export function VoucherJobCard({
     if (!code.trim() && !pick) local.push("voucher_pick_required");
     if (local.length) return setErrors(local);
     setBusy(true);
-    const r = await actions.apply({
+    const r = await once(actions.apply, {
       jobId,
       voucherId: code.trim() ? null : pick,
       code: code.trim() || null,
       billAmount: bill,
-      requestKey: key,
     });
     setBusy(false);
-    setKey(newKey());
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
     router.refresh();

@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -68,7 +68,10 @@ function BranchLink({
             onAction={async () => {
               setBusy(true);
               setErrors([]);
-              const r = await keyed(save)({ branchId: branch.id, link: value });
+              const r = await keyedAnswer(
+                save,
+                "BranchLink.save",
+              )({ branchId: branch.id, link: value });
               setBusy(false);
               if (r.ok) setSaved(true);
               else setErrors(r.errors);
@@ -139,7 +142,10 @@ export function RatingSettingsScreen({
       visibility: id === "visibility" ? visibility : base.visibility,
       viewers: id === "visibility" ? new Map(viewers) : base.viewers,
     };
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "RatingSettingsScreen.save",
+    )({
       isRatingRequestSent: next.on,
       googleReviewPromptAfter: next.after,
       ratingVisibility: next.visibility,

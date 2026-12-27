@@ -13,7 +13,9 @@ import { needsRequestKey } from "../server/handler";
 export function createHttpCustomersRepository(): CustomersRepository {
   async function call<T = Record<string, unknown>>(payload: Record<string, unknown>): Promise<T> {
     // A change carries a one-time key, kept until an answer arrives (standard 1.3, DL-2402).
-    const one = needsRequestKey(payload) ? takeKey("customers", payload) : null;
+    const one = needsRequestKey(payload)
+      ? takeKey(`customers:${String(payload.op)}`, payload)
+      : null;
     let res: Response;
     try {
       res = await fetch("/api/customers", {
@@ -24,12 +26,12 @@ export function createHttpCustomersRepository(): CustomersRepository {
     } catch {
       throw new CustomersError(t("customers.errors.network"), null);
     }
-    one?.answered();
     const data = (await res.json().catch(() => ({}))) as {
       error?: string;
       message?: string;
       existingId?: string | null;
     };
+    one?.answered({ status: res.status, error: data.error });
     if (res.ok) return data as T;
     if (res.status === 401) {
       window.location.reload();

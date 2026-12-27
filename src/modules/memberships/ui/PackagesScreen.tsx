@@ -1,5 +1,6 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { useMayChange } from "@/core/ui/may-change";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
@@ -46,7 +47,10 @@ function PackageForm({
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
-    const r = await keyed(save)({
+    const r = await keyedAnswer(
+      save,
+      "PackageForm.save",
+    )({
       id: pkg?.id ?? null,
       name,
       kind,
@@ -153,6 +157,8 @@ export function PackagesScreen({
   save: WithKey<Save>;
 }) {
   const formats = useFormats();
+  // The list is also read by who sells packages: the page says who may change them.
+  const mayChange = useMayChange() && data.may_manage;
   const router = useRouter();
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const done = () => {
@@ -164,13 +170,13 @@ export function PackagesScreen({
     <div className="mbr-form">
       {editing === "new" ? (
         <PackageForm pkg={null} workspaces={data.workspaces} save={save} onDone={done} />
-      ) : (
+      ) : mayChange ? (
         <div className="mbr-actions">
           <Button variant="primary" onClick={() => setEditing("new")}>
             {t("memberships.packages.add")}
           </Button>
         </div>
-      )}
+      ) : null}
       {data.packages.length === 0 ? (
         <p className="mbr-muted">{t("memberships.packages.none")}</p>
       ) : (
@@ -208,7 +214,7 @@ export function PackagesScreen({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
-                {data.may_manage ? (
+                {mayChange ? (
                   <div className="mbr-actions">
                     <Button variant="secondary" size="sm" onClick={() => setEditing(p.id)}>
                       {t("memberships.common.change")}

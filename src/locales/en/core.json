@@ -1,4 +1,6 @@
 {
+  "held": "What you typed stays as it is until an answer comes. To change something, close this first and look at what was recorded.",
+  "lookOnly": "You can look at this screen. Changing it needs the right to edit it.",
   "toggle": {
     "on": "On",
     "off": "Off",
@@ -18,6 +20,9 @@
   },
   "errors": {
     "generic": "Something went wrong. Try again, or refresh the page.",
+    "noAnswerRead": "No answer came back. Check your connection and try again.",
+    "noConnection": "No answer came back. Check your connection and press again without changing anything. Nothing is saved twice.",
+    "madeAlready": "This was made already, but it did not reach this screen. Press again to make a new one.",
     "failed": "Something went wrong. Try again, or refresh the page.",
     "not_allowed": "You do not have permission to do this.",
     "not_found": "This record no longer exists. Refresh the page.",

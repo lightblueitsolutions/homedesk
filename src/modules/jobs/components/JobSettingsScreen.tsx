@@ -1,5 +1,5 @@
 "use client";
-import { keyed } from "@/core/idempotency/keyed";
+import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
@@ -51,7 +51,13 @@ export function JobSettingsScreen({
     setOne(id, { busy: true, saved: false, errors: [] });
     const sendTime = id === "time" ? time : base.time;
     const sendAssigned = id === "completion" ? assignedOnly : base.assignedOnly;
-    const r = await keyed(save)({ autoCancelAt: sendTime, isCompletionAssignedOnly: sendAssigned });
+    const r = await keyedAnswer(
+      save,
+      "JobSettingsScreen.save",
+    )({
+      autoCancelAt: sendTime,
+      isCompletionAssignedOnly: sendAssigned,
+    });
     if (!r.ok) setOne(id, { busy: false, errors: r.errors });
     else {
       const savedTime = formatTimeOfDay(r.data.autoCancelAt);

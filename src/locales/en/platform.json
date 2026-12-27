@@ -258,6 +258,7 @@
       "note": "Note"
     },
     "payHint": "Recording a payment extends paid until and brings a read-only or suspended company back to Active. A mistake is fixed with a reversal, never by editing.",
+    "startOver": "Start over",
     "paySave": "Record payment",
     "reverseWhich": "Reverse a payment",
     "reverseSave": "Reverse payment",

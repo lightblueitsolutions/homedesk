@@ -40,14 +40,15 @@ export type LeadSoundSave = (
  * the right to manage settings and every value again (RLS and column checks). */
 export const saveThroughSettings: LeadSoundSave = async (workspaceId, patch) => {
   const payload = { op: "update", table: "workspaces", id: workspaceId, patch };
-  const one = takeKey("settings", payload);
+  const one = takeKey(`settings:${payload.op}`, payload);
   try {
     const res = await fetch("/api/settings", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...payload, requestKey: one.key }),
     });
-    one.answered();
+    const said = (await res.json().catch(() => ({}))) as { error?: unknown };
+    one.answered({ status: res.status, error: said.error });
     return res.ok ? { ok: true } : { ok: false };
   } catch {
     return { ok: false };

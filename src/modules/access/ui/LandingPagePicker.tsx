@@ -24,7 +24,7 @@ export function LandingPagePicker({
     const before = value;
     setValue(next);
     setState("busy");
-    const ok = await keyed(save)(next).catch(() => false);
+    const ok = await keyed(save, "LandingPagePicker.save")(next).catch(() => false);
     if (!ok) {
       setValue(before);
       setState("failed");

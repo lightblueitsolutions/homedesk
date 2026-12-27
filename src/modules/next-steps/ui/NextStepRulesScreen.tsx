@@ -77,15 +77,18 @@ function Place({
   const changeMust = async (on: boolean) => {
     setMust(on);
     setBusy(true);
-    const ok = settle(await keyed(actions.saveMustAnswer)(w.id, on).catch(() => null));
+    const ok = settle(
+      await keyed(actions.saveMustAnswer, "Place.saveMustAnswer")(w.id, on).catch(() => null),
+    );
     setBusy(false);
     if (!ok) setMust(!on);
   };
   const flip = async (r: Rule) => {
     settle(
-      await keyed(actions.saveRule)({ ...ruleInput(r, w.id), active: !r.is_active }).catch(
-        () => null,
-      ),
+      await keyed(
+        actions.saveRule,
+        "Place.saveRule",
+      )({ ...ruleInput(r, w.id), active: !r.is_active }).catch(() => null),
     );
   };
   return (
@@ -198,7 +201,10 @@ function RuleForm({
     const problems = ruleProblems(input);
     setErrors(problems);
     if (problems.length) return;
-    const r = await keyed(save)({
+    const r = await keyed(
+      save,
+      "RuleForm.save",
+    )({
       ...input,
       name: input.name.trim(),
       text: input.text.trim(),
