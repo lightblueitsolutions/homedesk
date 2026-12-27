@@ -1,0 +1,5 @@
+# Approvals: the company download follows the newer rules too (P22-M10)
+
+No card was pressed for this. It is recorded under Ibrahim's standing rule of 27 December 2026 (message cmsg_018iPxArNKZrka8CPzWioQG18aF7RMwG6c2UkFCCvZ9j1X): a privacy change is merged when it is ready if the decision is already made and does not change. The decisions are his: a Super Admin downloads everything of the company (TC-P22M10-01, 26 December 2026), a customer's details can be removed, and a company is removed at the end of its removal period. Who may download stays as it is. The change only makes the download, and the removal of a company, keep to those decisions where a newer feature was not known yet. No stored row changes when it goes in. He has not looked at this himself. A fresh reader found the points; each has a test that failed before the repair.
+
+TC-P22M10-05 · Approved · 27 Dec 2026 · standing rule: the download leaves out removed photos and words about removed customers; a company with an approval file can be removed at the end of its removal period
