@@ -136,9 +136,8 @@ export function DirectoryList({
     {
       key: "mobile",
       header: t("customers.list.colMobile"),
-      code: true,
       width: "128px",
-      render: (r) => displayPhone(r.mobile),
+      render: (r) => <span className="cust-dir__mobile">{displayPhone(r.mobile)}</span>,
     },
     {
       key: "area",
