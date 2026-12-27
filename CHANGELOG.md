@@ -1,5 +1,9 @@
 # Change log
 
+## Home stays quick as a company grows (27 Dec 2026)
+
+- The cash tile on Home, the cash page and the morning briefing look up what they need instead of going through every payment and every cancelled order of the company. With 100,000 orders Home is ready on the server in under 0.2 seconds, before 0.28 (DL-5748, DL-5749).
+
 ## Customers, Settings and Home open faster (27 Dec 2026)
 
 - Customers: the first page of the list comes with the page instead of being asked for afterwards. On a slow phone line it is there after about 1.1 seconds instead of 3.3 (DL-5744).

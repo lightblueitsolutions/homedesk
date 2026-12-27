@@ -7807,6 +7807,20 @@ Decision: The clock in the top bar knows the time only once the page's code runs
 Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
 Tier: B · Card: none · Affects: top bar, src/core/shell/Clock.tsx · Supersedes: none
 
+## DL-5748 · 27 Dec 2026
+
+Question: The cash tile on Home takes 90 ms with 100,000 orders and grows with every payment. What is repaired?
+Decision: Each person stands at the location where they last took cash. To find it, the database sorted all cash payments the company ever had. It now looks up each person's newest one on a list by date that is already there. The rule of DL-5253 stays word for word: money given back and a correction are not taking cash, and decide only when the reader sees nothing else of that person. Who may see the figures and every amount are the same. 90 to 40 ms. A test counts the payments read, so it cannot come back unnoticed.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: C (database, money read only) · Card: TC-P22M3-10 · Affects: public.money_cash_overview · Supersedes: none
+
+## DL-5749 · 27 Dec 2026
+
+Question: The morning briefing on Home takes 62 ms with 100,000 orders. What is repaired?
+Decision: To count yesterday's cancelled orders, the database went through every cancelled order there ever was and looked at the day last. The day is now asked first. The rule and the counts are the same. 62 to about 25 ms. With this and DL-5746 and DL-5748 the server's time for Home went from 275 to 176 ms in the middle and from 360 to 222 ms for the slowest twentieth, measured side by side on one computer; the limits are 200 and 500 ms. A test counts the orders looked at.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: C (database, read only) · Card: TC-P22M3-11 · Affects: app.briefing_orders · Supersedes: none
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?
