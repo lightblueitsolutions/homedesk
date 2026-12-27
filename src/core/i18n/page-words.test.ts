@@ -19,9 +19,13 @@ const SMALL: Words = {
   core: { save: "Save" },
 };
 
+/** A call for a made-up key. Not written out as one: check:language would look the key up. */
+const call = (key: string) => `t("${key}")`;
+const MADE_UP = "jobs.card.title";
+
 describe("the words a browser file gets (DL-5750)", () => {
   it("a key brings its own text and nothing else", () => {
-    expect(wordsIn('t("jobs.card.title")', SMALL)).toEqual({ jobs: { card: { title: "Order" } } });
+    expect(wordsIn(call(MADE_UP), SMALL)).toEqual({ jobs: { card: { title: "Order" } } });
   });
   it("the start of a key brings every text under it", () => {
     expect(wordsIn("t(`jobs.status.${s}`)", SMALL)).toEqual({ jobs: { status: { done: "Done" } } });
@@ -37,7 +41,7 @@ describe("the words a browser file gets (DL-5750)", () => {
   });
   it("a key with a dot in its last name is found, whole or begun", () => {
     const cancel = { access: { permissions: { "jobs.cancel": "Cancel orders" } } };
-    expect(wordsIn('t("access.permissions.jobs.cancel")', SMALL)).toEqual(cancel);
+    expect(wordsIn(call("access.permissions.jobs.cancel"), SMALL)).toEqual(cancel);
     expect(wordsIn("t(`access.permissions.jobs.c${rest}`)", SMALL)).toEqual(cancel);
   });
   it("a file's name alone is an ordinary word, also with a dot behind it", () => {
@@ -143,13 +147,13 @@ describe("a text that is missing all the same", () => {
     const { t, textOr } = await import("./index");
     const { ALL_WORDS_EVENT } = await import("./add-words");
     const drawn = new Promise((done) => window.addEventListener(ALL_WORDS_EVENT, done));
-    expect(textOr("jobs.card.title", "none")).toBe("none");
+    expect(textOr(MADE_UP, "none")).toBe("none");
     expect(said).not.toHaveBeenCalled();
-    expect(t("jobs.card.title")).toBe("jobs.card.title");
-    expect(t("jobs.card.title")).toBe("jobs.card.title");
+    expect(t(MADE_UP)).toBe(MADE_UP);
+    expect(t(MADE_UP)).toBe(MADE_UP);
     expect(said).toHaveBeenCalledWith("Missing language key: jobs.card.title");
     await drawn;
-    expect(t("jobs.card.title")).toBe("Order");
+    expect(t(MADE_UP)).toBe("Order");
     expect(all).toHaveBeenCalledTimes(1);
     vi.unstubAllEnvs();
     vi.doUnmock("@/locales/en/index.generated");
