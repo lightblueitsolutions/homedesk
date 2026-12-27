@@ -137,6 +137,10 @@ select is((select string_agg(t || ' ' || what || ' ' || a, ', ' order by t) from
 -- ================================================================================ 4. every total
 -- Totals show no id, so they are proved another way: with everything of the second company gone, the
 -- first gets the same answer to every question, about its own records and about the other's.
+-- The whole walk is one moment, so records made or finished in it share their time, and a list by time may
+-- show them in any order. An answer is compared by everything it says, not by that order.
+create function pg_temp.said(p text) returns text language sql immutable as
+$$ select string_agg(x, ',' order by x collate "C") from regexp_split_to_table(p, '[][{},]') x $$;
 create temp table alone (n integer, a text);
 set local session_replication_role = replica;
 do $$
@@ -150,7 +154,7 @@ end;
 $$;
 set local session_replication_role = origin;
 insert into alone select c.n, pg_temp.answer((select owner from sides where who = 'first'), c.q) from calls c;
-select is((select string_agg(distinct a.f || ' (' || a.arg || ')', ', ') from answers a join alone b using (n) where a.by_tenant = :tenant_a and a.a <> b.a
+select is((select string_agg(distinct a.f || ' (' || a.arg || ')', ', ') from answers a join alone b using (n) where a.by_tenant = :tenant_a and pg_temp.said(a.a) <> pg_temp.said(b.a)
              and a.f not in ('access_sessions', 'my_sessions', 'access_sign_in_overview')), null, -- every question of this walk is a new sign-in, and these three show it
          
           'and every answer, totals too, is the same when the other company has nothing at all');
