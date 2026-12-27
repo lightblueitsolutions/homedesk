@@ -4,31 +4,49 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { searchCustomers } from "@/modules/complaints/server/actions";
-import { isUuid } from "@/modules/recurring/model";
+import { stepFrom } from "@/modules/next-steps/model";
+import { createPlanForStep } from "@/modules/next-steps/server/actions";
+import { isUuid, startAgain } from "@/modules/recurring/model";
 import { createPlan, editPlan } from "@/modules/recurring/server/actions";
-import { loadForm } from "@/modules/recurring/server/data";
+import { loadForm, loadPlan } from "@/modules/recurring/server/data";
 import { ChooseCustomerScreen, PlanForm } from "@/modules/recurring/ui/PlanForm";
 
 export const metadata: Metadata = {
   title: `${t("recurring.form.newTitle")} · ${t("shell.product.name")}`,
 };
 
-/** A new recurring order: from a customer, from a finished order ("Make this repeat"), or neither. */
+/**
+ * A new recurring order: from a customer, from a finished order ("Make this repeat"), from one that
+ * has ended, or neither. Opened from a next step, saving it also answers that suggestion.
+ */
 export default async function NewRecurringPage({
   searchParams,
 }: {
-  searchParams: Promise<{ customer?: string | string[]; job?: string | string[] }>;
+  searchParams: Promise<Partial<Record<"customer" | "job" | "plan" | "step", string | string[]>>>;
 }) {
   await requireStaff("jobs.manage_recurring");
-  const { customer, job } = await searchParams;
-  if (!customer && !job) return <ChooseCustomerScreen search={searchCustomers} />;
-  if (!isUuid(job ?? customer)) notFound();
+  const asked = await searchParams;
+  const { customer, job, plan } = asked;
+  const from = job ?? plan ?? customer;
+  if (!from) return <ChooseCustomerScreen search={searchCustomers} />;
+  if (!isUuid(from)) notFound();
+  const db = await userClient();
+  // What was agreed in the one that has ended is offered again.
+  const ended = !job && plan ? ((await loadPlan(db, from))?.plan ?? null) : null;
+  if (!job && plan && !ended?.ended_at) notFound();
   const form = await loadForm(
-    await userClient(),
-    isUuid(job) ? { job_id: job } : { customer_id: customer as string },
+    db,
+    job ? { job_id: from } : { customer_id: ended ? ended.customer_id : from },
   );
   if (!form?.customer) notFound();
+  const filled = ended ? { ...form, start: { ...form.start, ...startAgain(ended) } } : form;
+  const step = stepFrom(asked);
   return (
-    <PlanForm key={(job ?? customer) as string} form={form} create={createPlan} edit={editPlan} />
+    <PlanForm
+      key={from}
+      form={filled}
+      create={step ? createPlanForStep.bind(null, step) : createPlan}
+      edit={editPlan}
+    />
   );
 }

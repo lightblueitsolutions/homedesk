@@ -9033,12 +9033,131 @@ Decision: Yes. They stand on the approval card, the switch for the leaderboard s
 Decided by: Builder (finish plan M9)
 Tier: C (privacy) · Card: TC-P22M9-01 · Affects: scorecards · Supersedes: none
 
+## DL-6340 · 26 Dec 2026
+
+Question: When does a next step show, and for how long?
+Decision: For seven days after the moment, until it is answered, and never for a moment from before the suggestion was written. A new suggestion would otherwise come up on every old order at once.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6341 · 26 Dec 2026
+
+Question: Who gets a next step?
+Decision: The desk of the location and the field person who did the order. Nobody gets a new right: the suggestion shows only on a page they can open already.
+Decided by: Builder (finish plan M9)
+Tier: C (permission) · Card: TC-P22M9-01 · Affects: next steps · Supersedes: none
+
+## DL-6342 · 26 Dec 2026
+
+Question: After which rating?
+Decision: After 4 or 5 stars, by the lowest of the stars, and only to people who may see ratings at that location, because the suggestion would tell of the rating.
+Decided by: Builder (finish plan M9)
+Tier: C (privacy) · Card: TC-P22M9-01 · Affects: next steps · Supersedes: none
+
+## DL-6343 · 26 Dec 2026
+
+Question: Whom does "Only without a recurring order" mean?
+Decision: A customer with a recurring order in the workspace of the suggestion that has not ended, also a paused one or one that waits for the customer's yes, also under a record that was joined.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6344 · 26 Dec 2026
+
+Question: What does "do not contact" mean here?
+Decision: No suggestion that calls the customer, writes to them or repeats by itself. A plain text or an order in another workspace may still show, because the customer is there or has just called.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6345 · 26 Dec 2026
+
+Question: What may a person do who can't do what is suggested?
+Decision: Write down that the customer said no, and leave the rest to the office. "Done" or "not now" from them would hide the suggestion from the people who can act.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6346 · 26 Dec 2026
+
+Question: Whom does "an answer is needed" hold?
+Decision: The desk only, and only somebody who can act. Never a field person at the door, never while the network is away, never when the answer did not arrive (more in DL-6356). The database does not refuse other work because an answer is missing.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6347 · 26 Dec 2026
+
+Question: How often can one suggestion be answered on one order?
+Decision: Once. The first answer stays; a second person at the same moment is not told off, and nothing is stored twice. The database holds the rule.
+Decided by: Builder (finish plan M9)
+Tier: C (database) · Card: TC-P22M9-01 · Affects: next steps · Supersedes: none
+
+## DL-6348 · 26 Dec 2026
+
+Question: When is a suggestion with a form "done"?
+Decision: When the form is saved. The answer then names the recurring order or the order that was made, which must be for the same customer in the workspace that was suggested. When only the answer fails, the saved order stands and the suggestion waits, so a saved order never looks like an error.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6349 · 26 Dec 2026
+
+Question: Which messages can a next step send?
+Decision: The company's own ready messages of that workspace ("When used" is their own use). After a recurring order has ended none, because that page has its own ready messages. HomeDesk opens WhatsApp; a person sends.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6350 · 26 Dec 2026
+
+Question: Where do customers who said no to a suggested recurring order stand?
+Decision: In a second list under "Said no". The first list holds recurring orders that were written down and refused; here there never was one, so mixing them would show empty dates and amounts.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: next steps, recurring orders · Supersedes: none
+
 ## DL-6351 · 26 Dec 2026
 
 Question: Does the "Do not contact" switch on a customer flag need recurring orders?
-Decision: No. It shows when recurring orders or leads are on, because the win-back list follows it too.
+Decision: No. It shows when recurring orders or leads are on, because the win-back list and next steps follow it too.
 Decided by: Builder (finish plan M9)
 Tier: B · Affects: customer flags · Supersedes: none
+
+## DL-6352 · 26 Dec 2026
+
+Question: What happens to what a customer said, in words, when a suggestion was refused?
+Decision: It is stored in the answer only, never copied into the activity log, and becomes "Removed" when the customer's details are removed, also on a record that was joined. The database allows no other change of an answer.
+Decided by: Builder (finish plan M9, after an independent review)
+Tier: C (privacy) · Card: TC-P22M9-01 · Affects: next steps, removing a customer · Supersedes: none
+
+## DL-6353 · 26 Dec 2026
+
+Question: Can an answer or a call tell somebody of a rating they may not see?
+Decision: No. An answer after a rating is read only by people who may see ratings at that location and by who gave it. The rule is read only by people who may see ratings, and the activity log does not say what an answer came after. The call that comes of it looks like every other call, with the words the Owner wrote; an empty one would stand out. The form tells the Owner not to mention the rating in them. The activity log of the ratings themselves is older and is not changed here.
+Decided by: Builder (finish plan M9, after an independent review)
+Tier: C (privacy) · Card: TC-P22M9-01 · Affects: next steps, follow-ups · Supersedes: none
+
+## DL-6354 · 26 Dec 2026
+
+Question: From when does a suggestion count after it was changed?
+Decision: From the change, when it was switched on again or when its moment, workspace, button or "only without a recurring order" changed. Better words alone do not start it afresh.
+Decided by: Builder (finish plan M9, after an independent review)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6355 · 26 Dec 2026
+
+Question: What if there are several suggestions on one order?
+Decision: They come up one after another, and closing one goes on to the next, so a needed answer is never skipped because another suggestion stood before it. Each waits as a line on the page.
+Decided by: Builder (finish plan M9, after an independent review)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6356 · 26 Dec 2026
+
+Question: When is somebody let go although an answer is needed?
+Decision: On the phone pages of field staff always. At the desk when the network is away, when the answer takes longer than eight seconds, or when it was refused for a reason the person can't repair, for example while the company is read-only.
+Decided by: Builder (finish plan M9, after an independent review)
+Tier: B · Affects: next steps · Supersedes: none
+
+## DL-6357 · 26 Dec 2026
+
+Question: Does a recurring order at a location the reader does not see count for the list of who said no?
+Decision: Yes. The list would otherwise say that a customer has none although they have. It tells nothing about where.
+Decided by: Builder (finish plan M9, after an independent review)
+Tier: B · Affects: next steps, recurring orders · Supersedes: none
 
 ## DL-6358 · 27 Dec 2026
 

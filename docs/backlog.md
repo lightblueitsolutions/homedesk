@@ -8,7 +8,7 @@ Built only after the 25 Dec 2026 audit repairs are finished ("fix the repair and
 2. Step 12 is built but for the company download (6 below): bill matching (DL-6000), the morning briefing (DL-6010) and the month-end statement (DL-6020).
 3. Recurring orders (step 4).
 4. Incentive disputes and overrides, recurring incentive (step 7).
-5. Next-step panel (8).
+5. The next-step panel (8), win-back list, scorecards and leaderboards (9) are built (DL-6300 to DL-6359).
 6. Owner download at any time (step 12) and the small gaps below.
 7. Phase 2 acceptance run (13).
 
@@ -18,7 +18,7 @@ Built only after the 25 Dec 2026 audit repairs are finished ("fix the repair and
 - Super admin view-only look at a company (DL-1510).
 - A ready message for points about to expire (new message kind).
 - Lead list download.
-- Settings columns kept but unused until their features exist: `whatsapp_api_*`, `workspaces.is_next_step_compulsory`.
+- Settings columns kept but unused until their features exist: `whatsapp_api_*`.
 
 ## Repairs that wait for other work (not new features)
 

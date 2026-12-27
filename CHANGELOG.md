@@ -1,5 +1,11 @@
 # Change log
 
+## Next steps (26 Dec 2026)
+
+- The Owner writes what staff should suggest after an order, for each workspace: a recurring order, an order in another workspace, a message or a follow-up call. It comes up on the order and is answered with done, not now, or the customer said no (DL-6340 to DL-6349).
+- A workspace can ask for an answer. It never holds a field person, or anybody while the network is away (DL-6346).
+- Customers who said no to a suggested recurring order stand under Recurring orders, Said no (DL-6350).
+
 ## Win-back list, scorecards and leaderboard (26 Dec 2026)
 
 - Leads, Win-back list: customers with no finished order for 60 days (the Owner can choose 7 to 730), each once for a call. A new order takes them off. A customer with a "do not contact" flag is never on it (DL-6300 to DL-6305).

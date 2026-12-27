@@ -6,8 +6,11 @@ import { getAddressSetup } from "@/core/address/server";
 import { userClient } from "@/core/auth/supabase";
 import { dayIn, shiftDay } from "@/core/regional/days";
 import { moduleOn } from "@/core/auth/company-plan";
+import { stepFrom, type About } from "@/modules/next-steps/model";
+import { createEntryForStep } from "@/modules/next-steps/server/actions";
+import { loadPlan } from "@/modules/recurring/server/data";
 import { customersViewer } from "@/modules/customers/server/viewer";
-import { loadContext, withEntryOptions } from "@/modules/jobs/server/data";
+import { loadContext, loadSheet, withEntryOptions } from "@/modules/jobs/server/data";
 import { bookJobSlot, loadFreeSlots } from "@/modules/booking/server/actions";
 import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
@@ -33,10 +36,14 @@ export const metadata: Metadata = {
 export default async function NewEntryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ w?: string }>;
+  searchParams: Promise<{ w?: string; step?: string; job?: string; plan?: string }>;
 }) {
   const me = await requireStaff("jobs.create_first_entry");
-  const { w } = await searchParams;
+  const asked = await searchParams;
+  const { w } = asked;
+  // Opened from a next step: for the same customer, and saving it answers that suggestion.
+  const step = stepFrom(asked);
+  const start = step ? await startFrom(await userClient(), step.about) : null;
   const ctx = await loadContext(await userClient(), me.tenantId, me.jobBranchIds);
   if (!ctx.workspaces.length || !ctx.branches.length)
     return <p className="app-empty">{t("jobs.home.noWorkspaces")}</p>;
@@ -76,7 +83,10 @@ export default async function NewEntryPage({
         today={today}
         lastDay={lastDay}
         viewer={await customersViewer(me)}
-        submit={createEntry}
+        initialMobile={start?.mobile}
+        initialName={start?.name}
+        initialPlan={start?.plan}
+        submit={step ? createEntryForStep.bind(null, step) : createEntry}
         listPeople={listPeople}
         setPaymentChoices={setPaymentChoices}
         takeAdvance={
@@ -104,4 +114,24 @@ export default async function NewEntryPage({
       />
     </AddressSetupProvider>
   );
+}
+
+/** What a next step starts a new order with: the customer, the place and the address of the order or
+ * the recurring order it belongs to, as this person sees them. */
+async function startFrom(db: Awaited<ReturnType<typeof userClient>>, about: About) {
+  const from =
+    "jobId" in about
+      ? await loadSheet(db, about.jobId).then((s) => s && { customer: s.customer, of: s.job })
+      : await loadPlan(db, about.planId).then((p) => p && { customer: p.customer, of: p.plan });
+  if (!from) return null;
+  return {
+    mobile: from.customer?.mobile ?? undefined,
+    name: from.customer?.name ?? undefined,
+    plan: {
+      branchId: from.of.branch_id,
+      addressId: from.of.address_id ?? null,
+      personId: from.of.person_id ?? null,
+      needs: "",
+    },
+  };
 }

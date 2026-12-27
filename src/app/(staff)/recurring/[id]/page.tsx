@@ -18,6 +18,9 @@ import {
   setPlanState,
 } from "@/modules/recurring/server/actions";
 import { loadPlan } from "@/modules/recurring/server/data";
+import { NextStepPanel } from "@/modules/next-steps/ui/NextStepPanel";
+import { answerStep } from "@/modules/next-steps/server/actions";
+import { loadNextSteps } from "@/modules/next-steps/server/data";
 import { PlanScreen } from "@/modules/recurring/ui/PlanScreen";
 
 export const metadata: Metadata = {
@@ -30,10 +33,19 @@ export default async function RecurringPlanPage({ params }: { params: Promise<{ 
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [page, viewer] = await Promise.all([loadPlan(db, id), leadsViewer(db, me)]);
+  const [page, viewer, nextSteps] = await Promise.all([
+    loadPlan(db, id),
+    leadsViewer(db, me),
+    loadNextSteps(db, { planId: id }),
+  ]);
   if (!page) notFound();
   return (
     <BranchFormats tenantId={me.tenantId} branchId={page.plan.branch_id}>
+      <NextStepPanel
+        about={{ planId: id }}
+        data={nextSteps}
+        actions={{ answer: answerStep, openMessage: null }}
+      />
       <PlanScreen
         page={page}
         countryCode={viewer.countryCode}

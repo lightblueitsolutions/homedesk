@@ -111,6 +111,9 @@ import { todayIn } from "@/modules/booking/model";
 import { loadJobPanel } from "@/modules/complaints/server/data";
 import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
 import { createRedoVisit } from "@/modules/complaints/server/actions";
+import { NextStepPanel } from "@/modules/next-steps/ui/NextStepPanel";
+import { answerStep } from "@/modules/next-steps/server/actions";
+import { loadNextSteps } from "@/modules/next-steps/server/data";
 import { JobRecurringPanel } from "@/modules/recurring/ui/JobRecurringPanel";
 import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
 import { loadJobLocation } from "@/modules/locate/server/data";
@@ -173,6 +176,7 @@ export default async function JobSheetPage({
     billPhotos,
     extras,
     recurringOn,
+    nextSteps,
   ] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
@@ -199,6 +203,7 @@ export default async function JobSheetPage({
     db.rpc("money_bill_photos", { p_job_id: id }),
     loadExtras(db, id),
     moduleOn("recurring_orders"),
+    loadNextSteps(db, { jobId: id }),
   ]);
   if (!sheet) notFound();
   const [addressSetup, viewer, addresses] = await Promise.all([
@@ -219,6 +224,11 @@ export default async function JobSheetPage({
   return (
     <BranchFormats tenantId={me.tenantId} branchId={sheet.job.branch_id}>
       <div className="app-stack">
+        <NextStepPanel
+          about={{ jobId: id }}
+          data={nextSteps}
+          actions={{ answer: answerStep, openMessage: openTemplate }}
+        />
         <AddressSetupProvider {...addressSetup}>
           <CustomersProvider viewer={viewer}>
             <JobSheetScreen

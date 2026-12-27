@@ -45,6 +45,9 @@ import {
   removeBillPhoto,
   sendBillPhotoCheck,
 } from "@/app/(staff)/money/bill-photos";
+import { NextStepPanel } from "@/modules/next-steps/ui/NextStepPanel";
+import { answerStep } from "@/modules/next-steps/server/actions";
+import { loadNextSteps } from "@/modules/next-steps/server/data";
 import { completeAndCollect } from "@/app/(staff)/money/actions";
 
 export const metadata: Metadata = {
@@ -69,6 +72,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
     sheet,
     billPhotos,
     extras,
+    nextSteps,
   ] = await Promise.all([
     loadFieldJob(db, id),
     loadFieldSettings(db, me.tenantId),
@@ -81,6 +85,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
     loadSheet(db, id),
     db.rpc("money_bill_photos", { p_job_id: id }),
     loadExtras(db, id, false),
+    loadNextSteps(db, { jobId: id }),
   ]);
   if (!job) notFound();
   // Pay on delivery (DL-856): the person completing takes the money in the same save.
@@ -97,6 +102,12 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   );
   return (
     <BranchFormats tenantId={me.tenantId} branchId={sheet?.job.branch_id ?? null}>
+      <NextStepPanel
+        about={{ jobId: id }}
+        data={nextSteps}
+        variant="phone"
+        actions={{ answer: answerStep, openMessage: null }}
+      />
       <FieldJobView
         job={job}
         serverTime={new Date().toISOString()}
