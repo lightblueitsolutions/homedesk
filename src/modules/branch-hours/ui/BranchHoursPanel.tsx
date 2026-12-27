@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ActionButton, Input, Toggle } from "@/core/ui";
+import { ActionButton, Badge, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -224,26 +224,31 @@ export function BranchHoursPanel({
         ) : (
           <ul className="bh-holidays">
             {holidays.map((h) => (
-              <li key={h.id} className="bh-holiday">
+              <li key={`${h.id}-${h.on}`} className="bh-holiday">
                 <span className="bh-holiday__text">
                   <span className="bh-holiday__date">{formats.day(h.on)}</span>
-                  <span>{h.name}</span>
+                  <span>
+                    {h.name}{" "}
+                    {h.branchId === null ? <Badge>{t("branchHours.company.whole")}</Badge> : null}
+                  </span>
                 </span>
-                <ActionButton
-                  actsAtOnce
-                  busyLabel={t("core.feel.working")}
-                  doneLabel={false}
-                  variant="secondary"
-                  type="button"
-                  disabled={busy}
-                  title={t("branchHours.holidays.removeLabel", {
-                    name: h.name,
-                    date: formats.day(h.on),
-                  })}
-                  onAction={() => remove(h)}
-                >
-                  {t("branchHours.holidays.remove")}
-                </ActionButton>
+                {h.branchId === null ? null : (
+                  <ActionButton
+                    actsAtOnce
+                    busyLabel={t("core.feel.working")}
+                    doneLabel={false}
+                    variant="secondary"
+                    type="button"
+                    disabled={busy}
+                    title={t("branchHours.holidays.removeLabel", {
+                      name: h.name,
+                      date: formats.day(h.on),
+                    })}
+                    onAction={() => remove(h)}
+                  >
+                    {t("branchHours.holidays.remove")}
+                  </ActionButton>
+                )}
               </li>
             ))}
           </ul>

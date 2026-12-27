@@ -95,6 +95,7 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
   { navId: "settings-terminology", group: "words", prefix: "terminology", actions: VE },
   { navId: "settings-templates", group: "words", prefix: "templates", actions: VED },
   // Other shared lists, A to Z.
+  { navId: "settings-holidays", group: "lists", prefix: "holidays", actions: VED },
   { navId: "settings-payment-modes", group: "lists", prefix: "payment_modes", actions: VED },
   {
     navId: "settings-staff-document-types",

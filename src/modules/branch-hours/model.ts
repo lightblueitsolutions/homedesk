@@ -21,6 +21,9 @@ export interface Holiday {
   /** YYYY-MM-DD */
   on: string;
   name: string;
+  /** The location, or null for a holiday of the whole company (DL-5868). */
+  branchId: string | null;
+  isYearly: boolean;
 }
 
 /** What the first entry form needs to warn about a closed day, per branch. */
