@@ -84,7 +84,7 @@ select is((select string_agg(door || ' ' || action, ', ' order by door, action) 
           || 'next_step_action save_rule, offline_action review_conflict, offline_action save_settings, order_action remove_note, owner_handover_action confirm_from, '
           || 'owner_handover_action confirm_to, owner_handover_action send_to, owner_handover_action start, pay_later_action save_settings, '
           || 'pay_later_action write_off, recurring_action set_max_months, retention_action preview, retention_action save_settings, scorecard_action save_settings, sign_in_action end_session, '
-          || 'sign_in_action mobile_sign_in, sign_in_action my_backup_codes, sign_in_action reset_two_factor, sign_in_action role_two_factor, '
+          || 'sign_in_action mobile_sign_in, sign_in_action my_backup_codes, sign_in_action role_two_factor, '
           || 'sign_in_action save_rules, sms_options_action cancel_send_code, sms_options_action cancel_with_code, sms_options_action mobile_send_code, '
           || 'sms_options_action save_settings, staff_documents_action remove, vouchers_action apply',
           'with every right that can be given, these stay with the Super Admin, the location''s own manager, or wait for a rule of the order');
@@ -127,7 +127,7 @@ select is((select string_agg(door || ' ' || action || ' with ' || key || ': ' ||
 
 -- Nobody changes a person who may do more than they may themselves.
 select pg_temp.without(array['jobs.cancel']);
-select is((select string_agg(door || ' ' || action, ', ' order by door, action) from asks where action in ('unblock', 'disable', 'suspend', 'unsuspend', 'force_password', 'cancel_force_password', 'link', 'save_staff', 'save_module_exclusions', 'staff_two_factor')
+select is((select string_agg(door || ' ' || action, ', ' order by door, action) from asks where action in ('unblock', 'disable', 'suspend', 'unsuspend', 'force_password', 'cancel_force_password', 'link', 'save_staff', 'save_module_exclusions', 'staff_two_factor', 'reset_two_factor')
              and pg_temp.try_it(:a_owner, as_role, q) not like 'refused 42501 %'), null, 'a person with a right that you do not have cannot be changed by you');
 
 -- ================================================================================ 4. one right alone

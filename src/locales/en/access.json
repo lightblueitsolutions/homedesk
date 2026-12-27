@@ -230,7 +230,7 @@
     "confirmUnsuspend": "End {name}'s suspension? They can sign in again.",
     "confirmForcePassword": "Ask {name} for a new password? Their next screen, on every device, asks them to choose one before anything else.",
     "twoFactorReset": "Reset two-step sign-in",
-    "confirmTwoFactorReset": "Reset {name}'s two-step sign-in? Their authenticator app, backup codes and remembered computers are removed, they are signed out on every device, and they are told. Write the support request this answers."
+    "confirmTwoFactorReset": "Reset {name}'s two-step sign-in? Their authenticator app, backup codes and remembered computers are removed, they are signed out on every device, their AI apps are disconnected, and they are told. Write the support request this answers."
   },
   "status": {
     "active": "Active",
@@ -269,6 +269,7 @@
     "access.manage_staff": "Manage staff",
     "access.unblock_accounts": "Unblock accounts",
     "access.issue_reset_links": "Issue password links",
+    "access.reset_two_factor": "Reset a person's two-step sign-in",
     "access.manage_settings": "Manage settings (workspaces, modes, templates)",
     "access.view_activity_log": "View activity log",
     "access.all_branches": "See all {locs}",
@@ -395,6 +396,7 @@
       "email_owner_only": "An Owner's email does not change here. Add a person with the new email and use Make Owner on their page, or ask HomeDesk support.",
       "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Owner.",
       "needs_app": "Set up the authenticator app first.",
+      "identity_first": "Make sure first that it is really this person who asks.",
       "two_factor_first": "Set up your own two-step sign-in in My profile first. The authenticator app always works; an email code counts only if you have a password and have used a code at your present address.",
       "app_in_use": "Sign out and sign in again first, then do this within 15 minutes. If you no longer have the app, ask a Super Admin to reset your two-step sign-in.",
       "password_missing": "Somebody in this role signs in by email code and has no password, so an email code alone cannot be their second check. Allow the authenticator app, or give them a password first.",
@@ -1055,7 +1057,9 @@
     "theirAppReady": "Authenticator app set up.",
     "theirAppMissing": "No authenticator app set up.",
     "reset": "Reset two-step sign-in",
-    "resetConfirm": "{name}'s authenticator app, backup codes and remembered computers are removed, and they are signed out on every device. They set it up again at their next sign-in. They are told.",
+    "resetConfirm": "{name}'s authenticator app, backup codes and remembered computers are removed, they are signed out on every device, and their AI apps are disconnected. They set it up again at their next sign-in. They are told.",
+    "resetKnown": "I met {name}, or called a number that I already knew",
+    "resetKnownHint": "A message or a call that comes in is not enough: somebody else may be asking in their name.",
     "resetDone": "Two-step sign-in reset. The person has been told.",
     "remember": "Remember this computer for {n} {n|day|days}",
     "appTitle": "Enter the app code",

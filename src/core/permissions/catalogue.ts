@@ -309,6 +309,11 @@ export const PERMISSIONS: readonly PermissionDef[] = [
   { key: "access.unblock_accounts", place: { kind: "access", row: "staff" }, addedOn: P1 },
   { key: "access.issue_reset_links", place: { kind: "access", row: "staff" }, addedOn: P1 },
   {
+    key: "access.reset_two_factor",
+    place: { kind: "access", row: "staff" },
+    addedOn: "2026-12-27",
+  },
+  {
     key: "access.view_staff_documents",
     place: { kind: "verb", row: "staffDocuments", verb: "view" },
     addedOn: P3,

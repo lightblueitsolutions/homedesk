@@ -80,10 +80,19 @@ export async function saveStaffTwoFactor(
   return door("staff_two_factor", { staff_id: staffId, is_on: isOn, is_locked: isLocked });
 }
 
-/** Removes a person's authenticator, backup codes and remembered computers (the Super Admin). */
-export async function resetStaffTwoFactor(staffId: unknown): Promise<AdminResult<unknown>> {
+/**
+ * Removes a person's authenticator, backup codes and remembered computers, and signs them out
+ * everywhere, AI apps too. Whoever resets says that they recognised the person outside HomeDesk.
+ */
+export async function resetStaffTwoFactor(
+  staffId: unknown,
+  identityChecked: unknown,
+): Promise<AdminResult<unknown>> {
   if (!isUuid(staffId)) return { ok: false, errors: ["value_invalid"] };
-  return door("reset_two_factor", { staff_id: staffId });
+  return door("reset_two_factor", {
+    staff_id: staffId,
+    identity_checked: identityChecked === true,
+  });
 }
 
 /** My own switch, when my role leaves it to me. */

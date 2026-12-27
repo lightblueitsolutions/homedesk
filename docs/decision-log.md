@@ -9832,3 +9832,10 @@ Question: How does a Super Admin keep new backup codes?
 Decision: As standard 8.1 §5.7 says. The ten codes stay on the page with a button that copies all of them and one that downloads them as a text file. "Finish" works only after the switch "I have saved these codes" is on (a switch, because HomeDesk has no tick-boxes), and until then no second set can be made and closing the page asks first. The old set still stops working the moment the new one is made, as before. Nothing changes in the database.
 Decided by: standard 8.1 §5.7 (Ibrahim's document), on his standing rule of 27 Dec 2026, no card pressed
 Tier: C (sign-in, screen only) · Card TC-P22M13-27 · Affects: My profile, src/modules/access/ui/BackupCodes.tsx (new) · Supersedes: none
+
+## DL-5870 · 27 Dec 2026
+
+Question: Who may reset the two-step sign-in of somebody who lost their phone, and what is asked first?
+Decision: As standard 8.1 §5.7 and §6.1 say. The Super Admin as before, and now also a role with the new right "Reset a person's two-step sign-in", for the people whom that role manages. No role has the right at first; only a Super Admin gives it. Nobody resets their own, and nobody but a Super Admin or the Product Admin resets a Super Admin's. Before the reset the page asks whether the person was recognised outside HomeDesk (met, or called on a number already known), because whoever asks for a reset may be the thief; without that answer the database refuses, and the Audit Trail keeps it. An AI app resets nobody. The reset now also disconnects the person's AI apps when no browser of theirs is signed in, and says that the reset was the reason (§22.6). The Product Admin's reset keeps its written reason, and the console does not ask this question, so the Audit Trail does not say that it was answered.
+Decided by: standard 8.1 §5.7, §6.1 and §22.6 (Ibrahim's document), on his standing rule of 27 Dec 2026, no card pressed
+Tier: C (sign-in, permission) · Card TC-P22M13-28 · Affects: permission catalogue (access.reset_two_factor), public.sign_in_action, app.two_factor_reset, staff page · Supersedes: the part of DL-3120 to DL-3149 that let only the Super Admin reset

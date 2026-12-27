@@ -33,6 +33,8 @@ insert into expected_matrix values
   ('access.manage_staff',       'B----'),
   ('access.unblock_accounts',   'B----'),
   ('access.issue_reset_links',  'B----'),
+  -- Reset two-step sign-in (standard 8.1 §5.7, DL-5870): Owner only by default; given to a custom role.
+  ('access.reset_two_factor',   '-----'),
   ('earnings.manage_rules',     '-----'),
   ('earnings.approve',          'Y----'),
   ('earnings.mark_settled',     'Y-Y--'),  -- DL-3206: Branch Managers settle too

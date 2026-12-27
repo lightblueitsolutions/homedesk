@@ -141,6 +141,7 @@ referrals_action|settle|all|earnings.mark_settled
 reports_action|download|all|insights.export_data,insights.view_reports
 reports_action|open_file|all|insights.export_data,insights.view_reports
 reports_action|save_own|all|insights.view_money_reports
+sign_in_action|reset_two_factor|all|access.reset_two_factor
 sign_in_action|staff_two_factor|all|access.manage_staff
 sms_options_action|change_mobile|all|customers.change_mobile,customers.view
 staff_documents_action|add|all|access.view_staff_documents

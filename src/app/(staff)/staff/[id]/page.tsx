@@ -244,7 +244,7 @@ export default async function StaffDetailPage({
             staffId={staff.id}
             name={staff.fullName}
             state={twoFactor}
-            canReset={me.isOwner && staff.hasSignIn}
+            canReset={(me.isOwner || can(me, "access.reset_two_factor")) && staff.hasSignIn}
             save={saveStaffTwoFactor}
             reset={resetStaffTwoFactor}
           />

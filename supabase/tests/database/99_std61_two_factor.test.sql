@@ -221,14 +221,14 @@ select is(public.auth_two_factor_backup(pg_temp.s('p10'), '10.61.0.5', lpad(to_h
 insert into hold select 'p11', pg_temp.start(:a_owner);
 select is(public.auth_two_factor_backup(pg_temp.s('p11'), '10.61.0.5', lpad(to_hex(3), 64, '0'), null) ->> 'outcome', 'wrong',
   'a backup code works once');
-select is(pg_temp.act(:a_owner, 'reset_two_factor', jsonb_build_object('staff_id', :a_reception)) ->> 'reset', 'true',
+select is(pg_temp.act(:a_owner, 'reset_two_factor', jsonb_build_object('staff_id', :a_reception, 'identity_checked', true)) ->> 'reset', 'true',
   'the Super Admin resets a person''s two-factor');
 select is((select count(*)::int from app_auth.totp where user_id = :a_reception), 0, 'their authenticator is removed');
 select ok(exists (select 1 from public.notifications where recipient_staff_id = :a_reception and event_key = 'access.two_factor_reset'),
   'and the person is told');
-select is(pg_temp.act(:a_owner, 'reset_two_factor', jsonb_build_object('staff_id', :a_owner)) ->> 'refused', 'staff_invalid',
+select is(pg_temp.act(:a_owner, 'reset_two_factor', jsonb_build_object('staff_id', :a_owner, 'identity_checked', true)) ->> 'refused', 'staff_invalid',
   'a Super Admin cannot reset their own (another Super Admin or the Product Admin does)');
-select is(pg_temp.act(:a_manager, 'reset_two_factor', jsonb_build_object('staff_id', :a_reception)) ->> 'refused', 'not_allowed',
+select is(pg_temp.act(:a_manager, 'reset_two_factor', jsonb_build_object('staff_id', :a_reception, 'identity_checked', true)) ->> 'refused', 'not_allowed',
   'a manager cannot reset two-factor');
 select pg_temp.login_as(:super_admin);
 select throws_ok(format($$select public.platform_two_factor_reset(%L::uuid, '10.61.0.9', %L::uuid, '')$$, pg_temp.sid(), :a_owner),
