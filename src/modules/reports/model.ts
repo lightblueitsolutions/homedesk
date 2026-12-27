@@ -209,6 +209,7 @@ export const PERIODS = [
   "this_month",
   "last_month",
   "this_year",
+  "this_financial_year",
   "all",
 ] as const;
 

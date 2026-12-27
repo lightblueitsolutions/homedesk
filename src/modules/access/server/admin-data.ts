@@ -251,6 +251,8 @@ export interface CompanySettings {
   timeFormat: string;
   dateFormat: string;
   numberFormat: string;
+  /** Standard §2.3: 1 to 12, or null while the company follows the usual month of its country. */
+  financialYearStartMonth: number | null;
   /** Standard §2.3 / §12.5 registered address; all empty until the Owner first gives it. */
   registeredAddress: AddressParts;
 }
@@ -262,7 +264,7 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     db
       .from("tenant_settings")
       .select(
-        "currency_code, time_zone, phone_country_code, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format, address_line1, address_line2, address_line3, address_city, address_state_code, address_country_code, address_postal_code",
+        "currency_code, time_zone, phone_country_code, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format, financial_year_start_month, address_line1, address_line2, address_line3, address_city, address_state_code, address_country_code, address_postal_code",
       )
       .eq("tenant_id", tenantId)
       .maybeSingle(),
@@ -296,6 +298,7 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     timeFormat: s.time_format as string,
     dateFormat: s.date_format as string,
     numberFormat: s.number_format as string,
+    financialYearStartMonth: (s.financial_year_start_month as number | null) ?? null,
     registeredAddress: {
       line1: (s.address_line1 as string | null) ?? "",
       line2: (s.address_line2 as string | null) ?? "",

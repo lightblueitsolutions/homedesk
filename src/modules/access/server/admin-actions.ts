@@ -322,10 +322,13 @@ export interface CompanySettingsInput {
   timeFormat: string;
   dateFormat: string;
   numberFormat: string;
+  /** Standard 2.3: 1 to 12, or null while nobody chose one (the usual month of the country). */
+  financialYearStartMonth: number | null;
   /** Registered address (standard 2.3); all parts empty while the company has none yet. */
   registeredAddress: AddressParts;
 }
 
+const MONTH_NUMBERS: readonly unknown[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const WORDS = ["customer_label_singular", "customer_label_plural", "front_desk_label"] as const;
 
 /**
@@ -378,9 +381,11 @@ export async function saveCompanySettings(
     typeof a.externalDriverCashLimitAmount === "string"
       ? a.externalDriverCashLimitAmount.replace(/,/g, "").trim()
       : "";
+  const month = a.financialYearStartMonth ?? null;
   if (
     Object.values(strings).some((v) => v === null) ||
     !Number.isInteger(a.cashOverdueAfterHours) ||
+    (month !== null && !MONTH_NUMBERS.includes(month)) ||
     !/^\d{1,7}(\.\d{1,2})?$/.test(limit)
   ) {
     return invalid();
@@ -401,6 +406,7 @@ export async function saveCompanySettings(
       is_contact_sharing_on: a.isContactSharingOn !== false,
       cash_overdue_after_hours: a.cashOverdueAfterHours,
       external_driver_cash_limit_amount: limit,
+      ...(month === null ? {} : { financial_year_start_month: month as number }),
     },
     requestKey,
   );

@@ -657,6 +657,8 @@
       },
       "dateFormat": "Date format",
       "numberFormat": "Number format",
+      "financialYear": "Financial year starts in",
+      "financialYearHint": "Used by the reports for \"This financial year\".",
       "preview": "Example: {date}, {time} · {number}",
       "regionDiffers": "{country} usually uses time zone {zone}, phone code {code} and currency {currency}. HomeDesk support changes those for you; your formats change when you save.",
       "addressTitle": "Registered address",

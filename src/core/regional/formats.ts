@@ -57,6 +57,8 @@ export interface RegionCountry {
   timeFormat: TimeFormat;
   dateFormat: DateFormat;
   numberFormat: NumberFormat;
+  /** Standard 2.3: the month, 1 to 12, a financial year usually starts in here. */
+  financialYearStartMonth?: number;
   /** Standard 12.5 (step 6): what the postal code is called here. */
   postalLabel?: PostalLabel;
   /** Postal code pattern after trimming and upper case; null when the country uses none. */

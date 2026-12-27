@@ -50,6 +50,24 @@ const settings = (signInMethod: string) => ({
   cancellationControl: "any_staff_with_reason",
 });
 
+describe("company settings: the financial year (DL-5865)", () => {
+  it("sends a chosen month, nothing when none was chosen, and refuses anything else", async () => {
+    const send = async (financialYearStartMonth: unknown) => {
+      rpc.mockClear();
+      return keyed(
+        saveCompanySettings,
+        "test",
+      )({ ...settings("password"), financialYearStartMonth });
+    };
+    expect((await send(7)).ok).toBe(true);
+    expect(JSON.stringify(rpc.mock.calls[0])).toContain('"financial_year_start_month":7');
+    expect((await send(null)).ok).toBe(true);
+    expect(JSON.stringify(rpc.mock.calls[0])).not.toContain("financial_year_start_month");
+    for (const wrong of [0, 13, 1.5, "4"]) expect((await send(wrong)).ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("company settings: automatic sign-out lives in Sign-in Rules (DL-3141)", () => {
   it("passes the stored value through and ignores one an old tab sends", async () => {
     storedIdle = 45;

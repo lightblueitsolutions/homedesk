@@ -9,6 +9,7 @@ import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
   DATE_FORMATS,
+  MONTHS,
   NUMBER_FORMATS,
   TIME_FORMATS,
   formatDate,
@@ -67,13 +68,21 @@ type Draft = {
   timeFormat: string;
   dateFormat: string;
   numberFormat: string;
+  financialYearStartMonth: number | null;
 };
 const SECTION_FIELDS: Record<Exclude<SectionId, "address">, Array<keyof Draft>> & {
   address: Array<keyof Draft>;
 } = {
   support: ["supportName", "supportEmail", "supportPhone"],
   address: [],
-  region: ["countryCode", "stateCode", "timeFormat", "dateFormat", "numberFormat"],
+  region: [
+    "countryCode",
+    "stateCode",
+    "timeFormat",
+    "dateFormat",
+    "numberFormat",
+    "financialYearStartMonth",
+  ],
   names: ["displayName"],
   signIn: ["isOwnPasswordChangeAllowed"],
   work: [
@@ -133,6 +142,7 @@ export function CompanySettingsForm({
     timeFormat: initial.timeFormat,
     dateFormat: initial.dateFormat,
     numberFormat: initial.numberFormat,
+    financialYearStartMonth: initial.financialYearStartMonth,
   });
   const countryOptions = useMemo(
     () =>
@@ -166,7 +176,12 @@ export function CompanySettingsForm({
       countryCode: code,
       stateCode: "",
       ...(c
-        ? { timeFormat: c.timeFormat, dateFormat: c.dateFormat, numberFormat: c.numberFormat }
+        ? {
+            timeFormat: c.timeFormat,
+            dateFormat: c.dateFormat,
+            numberFormat: c.numberFormat,
+            financialYearStartMonth: c.financialYearStartMonth ?? null,
+          }
         : {}),
     });
   };
@@ -458,6 +473,18 @@ export function CompanySettingsForm({
                 value: f,
                 label: formatNumber(1234567.89, { numberFormat: f }),
               }))}
+            />
+          </Field>
+          <Field
+            label={t("access.admin.company.financialYear")}
+            hint={t("access.admin.company.financialYearHint")}
+            required
+          >
+            <Select
+              value={String(v.financialYearStartMonth ?? chosen?.financialYearStartMonth ?? 1)}
+              disabled={d}
+              onChange={(e) => setV({ ...v, financialYearStartMonth: Number(e.target.value) })}
+              options={MONTHS.map((label, i) => ({ value: String(i + 1), label }))}
             />
           </Field>
         </div>
