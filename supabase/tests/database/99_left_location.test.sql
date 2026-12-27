@@ -2,7 +2,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(17);
+select plan(26);
 
 create function pg_temp.save_staff(p_who uuid, p_role uuid, p_branches uuid[]) returns text language plpgsql as $$
 declare s public.staff_profiles; v_hint text;
@@ -72,7 +72,44 @@ select pg_temp.save_staff(:a_reception, :'r_desk', array[:one::uuid, :two::uuid]
 select is((select in_charge_staff_id from public.branches where id = :two), :a_reception::uuid, 'the in-charge who keeps the location stays');
 select pg_temp.save_staff(:a_reception, :'r_desk', array[:one::uuid]);
 select is((select in_charge_staff_id from public.branches where id = :two), null, 'the in-charge who leaves it does not');
-select is((select string_agg(distinct tenant_id::text, ',') from public.branch_managers where not is_active), :tenant_a, 'nothing changes in another company');
+
+-- ---------------------------------------------------------------- the table itself, without the pages
+create function pg_temp.direct(p_who uuid, p_sql text) returns text language plpgsql as $$
+declare n int; v_hint text;
+begin
+  perform pg_temp.login_as(p_who);
+  perform set_config('role', 'authenticated', true);
+  begin
+    execute p_sql;
+    get diagnostics n = row_count;
+  exception when others then get stacked diagnostics v_hint = pg_exception_hint; n := -1;
+  end;
+  perform set_config('role', 'none', true);
+  perform set_config('request.jwt.claims', '', true);
+  return case n when -1 then v_hint else n::text end;
+end;
+$$;
+select pg_temp.save_staff(:a_manager, :'r_manager', array[:one::uuid]);
+update public.branch_managers set is_active = true where staff_id = :a_manager and branch_id = :one;
+select pg_temp.direct(:a_manager, format('update public.staff_branches set is_active = false where staff_id = %L and branch_id = %L', :a_cashier, :one));
+select is(pg_temp.manages(:a_cashier), 'Central Clinic', 'a manager does not end the place of another manager');
+update public.staff_branches set is_active = true where staff_id = :a_cashier and branch_id = :one;
+select is(pg_temp.direct(:a_owner, format('update public.staff_branches set is_active = false where staff_id = %L and branch_id = %L', :a_cashier, :one)), '1', 'the Owner takes the location off');
+select is(pg_temp.manages(:a_cashier), '-', '... and ends it');
+select is(pg_temp.direct(:a_owner, format('insert into public.branch_managers (tenant_id, branch_id, staff_id) values (%L, %L, %L)', :tenant_a, :one, :a_verifier)), 'managers_invalid', 'nobody without the role becomes manager');
+update public.staff_profiles set role_id = :'r_desk' where id = :a_cashier;
+select is(pg_temp.direct(:a_owner, format('update public.branch_managers set is_active = true where staff_id = %L', :a_cashier)), 'managers_invalid', 'or is made one again');
+select is(pg_temp.direct(:a_owner, format('update public.branch_managers set is_active = false where staff_id = %L', :a_manager)), '2', 'an entry can always be switched off');
+
+-- ---------------------------------------------------------------- not on the list, and a closed location
+update public.branch_managers set is_active = true where staff_id = :a_manager and branch_id = :two;
+select pg_temp.save_staff(:a_manager, :'r_manager', array[:one::uuid]);
+select is(pg_temp.manages(:a_manager), 'North Collection Centre', 'a location that was never on their list is taken away on its own page');
+select is(pg_temp.save_staff(:a_manager, :'r_desk', array[:one::uuid]), 'ok', 'another role');
+select is(pg_temp.manages(:a_manager), '-', '... ends every place');
+
+select is((select count(*)::int from public.branch_managers where tenant_id = :tenant_b and is_active),
+          (select count(*)::int from public.branch_managers where tenant_id = :tenant_b), 'nothing changes in another company');
 
 select * from finish();
 rollback;
