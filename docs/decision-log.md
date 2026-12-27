@@ -7765,6 +7765,13 @@ Decision: No trial. Ibrahim wrote in the project chat on 26 Dec 2026 at 23:19 IS
 Decided by: Ibrahim (no trial); Builder (the wording and the place of the switch)
 Tier: C (money, shown only) · Card: TC-P22M3-05, whose "until the trial on a phone" his words above replace · Affects: Settings > Orders, photos of the bill · Supersedes: DL-5735, and the last sentence of DL-5740
 
+## DL-5742 · 27 Dec 2026
+
+Question: Why does the search for late orders take almost half a second with 3,000 late orders, and what is repaired?
+Decision: The opening hours of a location and the start of an order's clock are now worked out once per search for late orders. The database had folded these steps into the rest of the question and ran them again for every late order: 6,000 and 8,009 times where 4 and 2,003 are enough. With 20,000 orders the search went from about 450 to about 70 ms. The rule and its answer are the same: old and new found the same orders at seven moments. The limit of the speed test stays at 500 ms, and a new test counts the calls. The step after it in the minute run, which works out when the next order can be late (app.delay_alert_next_due), took 137 ms at the same size and stays as it is.
+Decided by: Builder (finish plan of 26 Dec 2026: speed limits stay, what is slow is repaired)
+Tier: C (database) · Card: TC-P22M3-08 · Affects: app.delay_alert_due · Supersedes: none
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?

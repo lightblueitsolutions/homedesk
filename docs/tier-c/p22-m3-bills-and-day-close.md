@@ -183,3 +183,25 @@ Yes. Only the order inside one function changes.
 Recommendation
 Approve.
 ```
+
+```
+TC-P22M3-08  ·  Late orders are found faster
+Area: delay alerts, the search for late orders (DL-5742)
+
+What changes
+Each location's opening hours and each order's clock start are worked out once
+per search, not again for every late order. The rule for "late" stays the same.
+
+What could go wrong
+- An order is no longer found late, or is found late too early.
+How we guard against it
+- Old and new gave the same orders at seven different moments, with 20,000
+  orders and different limits per workspace.
+- The tests of delay alerts pass unchanged, and a new one counts the work done.
+
+Can it be undone?
+Yes. The older text of one function can be put back; no stored row changes.
+
+Recommendation
+Approve.
+```

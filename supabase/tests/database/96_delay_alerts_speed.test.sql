@@ -74,6 +74,37 @@ select pg_temp.ms('select count(*) from app.delay_alert_due(now())') as due_ms;
 select cmp_ok((select due_ms from timing), '<', 500::numeric,
   format('finding late jobs among 20,000 (3,000 open) takes under 0.5 s (took %s ms)', (select due_ms from timing)));
 
+-- What makes the time grow is how often the hours and the clock starts are worked out (DL-5742): count it.
+create temp sequence cutoff_calls;
+create temp sequence start_calls;
+alter function app.branch_open_cutoff(uuid, timestamptz, bigint) rename to branch_open_cutoff_counted;
+create function app.branch_open_cutoff(p_branch_id uuid, p_at timestamptz, p_seconds bigint) returns timestamptz
+language plpgsql stable set search_path = '' as $$
+begin
+  perform nextval('pg_temp.cutoff_calls');
+  return app.branch_open_cutoff_counted(p_branch_id, p_at, p_seconds);
+end;
+$$;
+alter function app.delay_new_at(uuid, uuid, timestamptz) rename to delay_new_at_counted;
+create function app.delay_new_at(p_tenant_id uuid, p_job_id uuid, p_created_at timestamptz) returns timestamptz
+language plpgsql stable set search_path = '' as $$
+begin
+  perform nextval('pg_temp.start_calls');
+  return app.delay_new_at_counted(p_tenant_id, p_job_id, p_created_at);
+end;
+$$;
+create temp table counted as select count(*) as late from app.delay_alert_due(now());
+select cmp_ok((select late from counted), '>', 1000::bigint, 'over a thousand late orders are found');
+select cmp_ok((select last_value from cutoff_calls), '<=',
+  (select count(*) * 2 from public.branches b join public.delay_alert_settings d on d.tenant_id = b.tenant_id),
+  'the opening hours are worked out once per location and limit, not once per late order');
+select cmp_ok((select last_value from start_calls), '<=',
+  (select count(*) from public.jobs where dispatched_at is null and completed_at is null and cancelled_at is null),
+  'and the start of an order''s clock once per order');
+drop function app.branch_open_cutoff(uuid, timestamptz, bigint), app.delay_new_at(uuid, uuid, timestamptz);
+alter function app.branch_open_cutoff_counted(uuid, timestamptz, bigint) rename to branch_open_cutoff;
+alter function app.delay_new_at_counted(uuid, uuid, timestamptz) rename to delay_new_at;
+
 create temp table first_run as
 select clock_timestamp() as t0, app.run_delay_alerts(now()) as sent, clock_timestamp() as t1;
 select cmp_ok((select count(*) from app.delay_alerts_sent where job_id in (select id from public.jobs where needs_text = 'Delay speed job')),
