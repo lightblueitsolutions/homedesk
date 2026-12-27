@@ -302,11 +302,13 @@ select is((select count(*)::int from app.briefing_days), 2, 'and the next minute
 -- One company fails: the others get theirs, the fault is noted, and the next minute tries again.
 delete from app.briefing_days;
 delete from public.notifications where event_key = 'insights.morning_briefing';
-create function pg_temp.break_a() returns trigger language plpgsql as $$ begin if new.tenant_id = 'd1000000-0000-4000-8000-000000000000' and new.event_key = 'insights.morning_briefing' then raise exception 'broken on purpose'; end if; return new; end $$;
+create function pg_temp.break_a() returns trigger language plpgsql as $$ begin if current_setting('homedesk.test_break', true) = 'on' and new.tenant_id = 'd1000000-0000-4000-8000-000000000000' and new.event_key = 'insights.morning_briefing' then raise exception 'broken on purpose'; end if; return new; end $$;
 create trigger break_a before insert on public.notifications for each row execute function pg_temp.break_a();
+-- Switched off by a setting: dropping it would wait for the every-minute job of the same database.
+select set_config('homedesk.test_break', 'on', true);
 do $$ begin perform app.run_morning_briefings(pg_temp.at('08:00', -4)); end $$;
 select is(pg_temp.sent(:a_owner) || ' ' || pg_temp.sent(:b_owner), '0 1', 'one company fails, the other still gets it');
-drop trigger break_a on public.notifications;
+select set_config('homedesk.test_break', 'off', true);
 do $$ begin perform app.run_morning_briefings(pg_temp.at('08:01', -4)); end $$;
 select is(pg_temp.sent(:a_owner) || ' ' || pg_temp.sent(:b_owner), '1 1', 'the next minute it goes out there, and nobody gets a second one');
 
