@@ -39,6 +39,8 @@ export default async function ReferralSettingsPage() {
       .gt("valid_to", new Date().toISOString())
       .order("name"),
   ]);
+  // Never "off" in place of an answer: the page would offer to save it.
+  if (row.error) throw row.error;
   const s = (row.data as (ReferralSettings & { is_loyalty_on: boolean }) | null) ?? null;
   return (
     <ReferralSettingsScreen

@@ -8956,6 +8956,20 @@ Decision: The recurring order lets go of the file first, then both are removed w
 Decided by: Builder
 Tier: C (removal of a company works as decided) · Card: TC-P22M10-05 · Affects: app.p4_remove_tenant_data · Supersedes: none
 
+## DL-6431 · 27 Dec 2026
+
+Question: On the incentive calculator somebody types an average sale and changes it again before the answer for the first one is there. Which figures stand?
+Decision: Those of the amount in the box. An answer that is still on its way when the amount changes no longer counts. An amount that is typed while another plan is being opened is asked for that plan.
+Decided by: Builder, from the tests of the money pages
+Tier: B · Affects: src/modules/incentive-calculator/components/CalculatorScreen.tsx · Supersedes: none
+
+## DL-6432 · 27 Dec 2026
+
+Question: What does a money page show when the database gives no answer?
+Decision: That it could not be opened, and never a zero or "off" in its place. Cash in hand on the phone says so instead of an amount. The settings for referrals, for the automatic VIP amount and for the day-end alert open the "could not be opened" page, so the company's own amounts cannot be saved over with standard ones.
+Decided by: Builder, from the tests of the money pages
+Tier: B · Affects: src/app/(field)/field/cash/page.tsx, src/app/(staff)/settings/referrals/page.tsx, loadVipAmount, loadOrderMoneyRules · Supersedes: none
+
 ## DL-6010 · 26 Dec 2026
 
 Question: When does the morning briefing go out, who gets it, and how is it never sent twice?

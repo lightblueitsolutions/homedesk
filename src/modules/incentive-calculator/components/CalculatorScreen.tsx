@@ -151,12 +151,18 @@ export function CalculatorScreen({
     if (avgTimer.current) clearTimeout(avgTimer.current);
     const clean = cleanAmount(value);
     if (!plan || !dept || clean === null) return;
+    // An answer still on its way is for the amount that was in the box before: it no longer counts.
+    latest.current++;
     // Emptied: back to the person's own average (the answer fills the box again).
     if (clean === "") {
       avgTimer.current = setTimeout(() => void fetchMonth(plan, dept.id, ""), 450);
       return;
     }
-    if (Number(clean) === month?.avg_sale) return;
+    const isShown = month?.rule_id === plan.rule_id && month.workspace_id === dept.id;
+    if (isShown && Number(clean) === month.avg_sale) {
+      setBusy(false);
+      return;
+    }
     avgTimer.current = setTimeout(() => void fetchMonth(plan, dept.id, clean), 450);
   };
   useEffect(

@@ -20,16 +20,17 @@ export default async function FieldCashPage() {
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_my_cash"),
   ]);
-  const cash = (mine.data as MyCash | null) ?? {
-    cash_in_hand: 0,
-    overdue: 0,
-    oldest_collected_at: null,
-    overdue_after_hours: 12,
-    held: [],
-    waiting: null,
-    recent: [],
-    server_time: new Date().toISOString(),
-  };
+  const cash = (mine.data as MyCash | null) ?? null;
+  // Never a zero in place of an answer: the person may be holding cash.
+  if (!cash)
+    return (
+      <div className="app-stack money-field">
+        <h1 className="heading">{t("money.field.title")}</h1>
+        <p className="money-errors" role="alert">
+          {t("money.due.failed")}
+        </p>
+      </div>
+    );
   return (
     <FieldCashScreen
       initial={cash}

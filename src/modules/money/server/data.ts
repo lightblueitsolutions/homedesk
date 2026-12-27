@@ -60,11 +60,13 @@ export async function loadOrderMoneyRules(
   db: SupabaseClient,
   tenantId: string,
 ): Promise<{ closeAlertAt: string; isPhotoCheckOn: boolean }> {
-  const { data } = await db
+  const { data, error } = await db
     .from("tenant_settings")
     .select("day_close_alert_at, is_bill_photo_check_on")
     .eq("tenant_id", tenantId)
     .maybeSingle();
+  // Never the standard rules in place of the company's own: the page would offer to save them.
+  if (error) throw error;
   const s = (data ?? {}) as { day_close_alert_at?: string; is_bill_photo_check_on?: boolean };
   return {
     closeAlertAt: s.day_close_alert_at ?? "07:00:00",

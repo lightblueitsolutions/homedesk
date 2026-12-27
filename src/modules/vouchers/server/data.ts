@@ -87,13 +87,17 @@ export async function loadNamedMobiles(
   );
 }
 
-/** The automatic VIP amount (null: VIP is set by hand only). */
+/**
+ * The automatic VIP amount (null: VIP is set by hand only). A failed read is not a null: the page
+ * would offer to save it.
+ */
 export async function loadVipAmount(db: SupabaseClient, tenantId: string): Promise<number | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from("vip_settings")
     .select("auto_vip_sales_amount")
     .eq("tenant_id", tenantId)
     .maybeSingle();
+  if (error) throw error;
   const v = (data as { auto_vip_sales_amount?: number | string | null } | null)
     ?.auto_vip_sales_amount;
   return v === null || v === undefined ? null : Number(v);
