@@ -9762,3 +9762,10 @@ Each night, right after a good backup, the same job opens the copy it just saved
 - Why not a second database: Ibrahim decided that there is none (25 Dec 2026), and this way no key and no copy leaves the server.
 
 Tier: B · Affects: src/core/backup, src/app/api/cron/backup · Approved as part of TC-P20M3-01 (the nightly backup) · Supersedes: nothing
+
+## DL-5860 · 27 Dec 2026
+
+Question: The old form of the three database functions behind the points, offers and campaign reports stood next to the new one for pages still open at the change (DL-5854). When does it go?
+Decision: Now. Nothing in the product calls it any more. A star in place of the type, which only the old form used, now counts nothing, like any word no location has. A page left open since before the change of 27 December says that the report could not be read, until it is loaded again.
+Decided by: Builder (finish plan M5; announced in DL-5854)
+Tier: C (database) · Card: TC-P22M13-20 · Affects: campaign reports · Supersedes: DL-5854
