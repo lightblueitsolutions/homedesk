@@ -277,3 +277,27 @@ Yes. The text of one function; no stored row changes.
 Recommendation
 Approve.
 ```
+
+```
+TC-P22M3-12  ·  More tests for the money rules
+Area: tests only
+
+What changes
+Nothing in the product. About 340 new checks of the database's money rules: the
+same save sent twice, a handover called off, what each guard refuses. The share
+of money code that the tests run goes from 90 to 97 of 100 statements. One old
+test of the minute run failed only between 7:59 and 8:00 in the morning, when
+the demo company's briefing went out; its company now has the briefing off.
+
+What could go wrong
+- A test asks for something the rules do not say.
+How we guard against it
+- Rules were taken out one by one on a copy: the tests noticed. Where they did
+  not, a second rule behind it gives the same refusal.
+
+Can it be undone?
+Yes. Tests only.
+
+Recommendation
+Approve.
+```
