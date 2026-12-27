@@ -34,7 +34,13 @@ export interface FileSection {
   /** One value per column, or null for none. */
   totals: Cell[] | null;
   count: number;
+  /** Said under the table in place of the number of rows; empty for nothing. */
+  foot?: string;
 }
+
+/** The line under a table. */
+export const footOf = (s: FileSection, words: FileDocument["words"]): string =>
+  s.count === 0 ? words.empty : (s.foot ?? words.rows(s.count));
 
 export interface FileDocument {
   company: string;

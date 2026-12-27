@@ -11,6 +11,7 @@ import {
   draftFromRule,
   emptyDraft,
   type EarningsResult,
+  type Leaver,
   type Options,
   type Preview,
   type RuleData,
@@ -18,6 +19,7 @@ import {
   type RuleRow,
 } from "../model";
 import { RuleEditor } from "./RuleEditor";
+import { LeaversSection, type ContinuePlanAction } from "./LeaversSection";
 import { EarningsErrors, useAction } from "./shared";
 
 export interface RulesActions {
@@ -26,6 +28,7 @@ export interface RulesActions {
   setActive: WithKey<
     (input: { ruleId: string; isActive: boolean }) => Promise<EarningsResult<{ rule_id: string }>>
   >;
+  continuePlan: ContinuePlanAction;
   preview: (input: {
     rule: Record<string, unknown>;
     jobNumber: string;
@@ -38,7 +41,16 @@ export interface RulesActions {
 
 /** One line that says what a rule pays. */
 export function ruleSummary(
-  r: Pick<RuleRow, "basis" | "flat_amount" | "percent" | "tier_measure">,
+  r: Pick<
+    RuleRow,
+    | "basis"
+    | "flat_amount"
+    | "percent"
+    | "tier_measure"
+    | "first_amount"
+    | "later_amount"
+    | "earning_window"
+  >,
   currency: string,
   formats: Formats,
 ) {
@@ -46,6 +58,12 @@ export function ruleSummary(
     return t("earnings.rules.summaryFlat", { amount: formats.money(r.flat_amount, currency) });
   if (r.basis === "percent_of_sales")
     return t("earnings.rules.summaryPercent", { percent: Number(r.percent) });
+  if (r.basis === "plan_orders")
+    return t("earnings.rules.summaryRecurring", {
+      first: formats.money(r.first_amount ?? 0, currency),
+      later: formats.money(r.later_amount ?? 0, currency),
+      window: t(`earnings.window.${r.earning_window ?? "12_months"}`).toLowerCase(),
+    });
   return t("earnings.rules.summaryTiered", {
     measure: t(`earnings.measure.${r.tier_measure ?? "jobs_this_month"}`).toLowerCase(),
   });
@@ -57,11 +75,14 @@ export function ruleSummary(
  */
 export function RulesScreen({
   rules,
+  leavers = [],
   options,
   currency,
   actions,
 }: {
   rules: RuleRow[] | null;
+  /** Recurring orders whose signer left; empty for everyone but the Owner. */
+  leavers?: Leaver[];
   options: Options | null;
   currency: string;
   actions: RulesActions;
@@ -190,6 +211,9 @@ export function RulesScreen({
       ) : (
         <p className="earn-muted">{t("earnings.rules.empty")}</p>
       )}
+      {leavers.length ? (
+        <LeaversSection leavers={leavers} today={options.today} action={actions.continuePlan} />
+      ) : null}
     </div>
   );
 }

@@ -77,6 +77,10 @@
       "title": "Pay Later dues",
       "about": "Every {customer} who owes on Pay Later today. The oldest unpaid bill decides the days."
     },
+    "month_statement": {
+      "title": "Month-end statement",
+      "about": "One month of one {loc}: billed, discounts, received, tips, cash, what is still owed, incentives and driver pay."
+    },
     "refunds_corrections": {
       "title": "Refunds and corrections",
       "about": "Every refund, and every correction of a payment, a tip or a bill, written in these days."
@@ -103,11 +107,15 @@
     },
     "incentives": {
       "title": "Incentives",
-      "about": "Incentives earned in these days, by person. Earned is everything that was not rejected."
+      "about": "Incentives earned in these days, by person, as they are to be paid after disputes. Earned is everything that was not rejected."
     },
     "incentives_lines": {
       "title": "Incentives, line by line",
-      "about": "Every incentive earned in these days, with its order and rule."
+      "about": "Every incentive earned in these days, with its order and rule. First amount shows only where a dispute changed what is paid."
+    },
+    "incentive_disputes": {
+      "title": "Incentive disputes",
+      "about": "Incentives that staff disputed in these days, what was decided, by whom and why. The difference is what the decisions added or took away."
     },
     "driver_payouts": {
       "title": "Driver payouts",
@@ -144,6 +152,14 @@
     "campaigns": {
       "title": "Campaign results",
       "about": "Offers, lead campaigns and referrals in these days. Sales are the bills on their completed orders."
+    },
+    "recurring": {
+      "title": "Recurring orders",
+      "about": "How many recurring orders are running, waiting, paused, ending within 30 days or ended, as of now."
+    },
+    "recurring_list": {
+      "title": "Each recurring order",
+      "about": "Every recurring order with how often it repeats, its next and last day, and why a customer said no."
     }
   },
   "views": {
@@ -200,6 +216,8 @@
     "customers": "All {customers}",
     "day": "Date",
     "days": "Days",
+    "decided_at": "Decided at",
+    "decided_by": "Decided by",
     "delivery": "Delivery",
     "delivery_fees": "Delivery fees billed",
     "difference": "Difference",
@@ -214,10 +232,12 @@
     "fee": "Delivery fee",
     "fee_share": "Delivery fee share",
     "finished_at": "Finished at",
+    "first_amount": "First amount",
     "found_by": "Came through",
     "give_back": "To give back",
     "handed_over": "Handed over",
     "held": "Held now",
+    "job_number": "Order",
     "landmark": "Landmark",
     "last_collected": "Last collected",
     "last_order": "Last order",
@@ -233,6 +253,7 @@
     "name": "Name",
     "net": "Received",
     "net_cost": "Net driver cost",
+    "new_amount": "New amount",
     "new_customers": "New {customers}",
     "new_leads": "New leads",
     "new_orders": "Orders from new",
@@ -241,7 +262,6 @@
     "oldest": "Oldest since",
     "oldest_unpaid": "Oldest unpaid",
     "order": "Order",
-    "job_number": "Order",
     "orders": "Orders",
     "other_phone": "Other phone",
     "over_limit": "Over the limit",
@@ -259,6 +279,7 @@
     "postal_code": "Postal code",
     "product": "Product",
     "profile": "Pay profile",
+    "raised_at": "Raised at",
     "rate": "Rate",
     "reason": "Reason",
     "received": "Received",
@@ -279,9 +300,9 @@
     "source": "Source",
     "staff": "Staff",
     "stage": "Stage",
-    "surcharges": "Urgent surcharges",
     "state": "State",
     "still_open": "Still open",
+    "surcharges": "Urgent surcharges",
     "tip_correction": "Tip correction",
     "tips": "Tips",
     "to_correct": "To put right by correction",
@@ -292,7 +313,19 @@
     "weekday": "Weekday",
     "what": "What",
     "window": "Asked time",
-    "workspace": "Workspace"
+    "workspace": "Workspace",
+    "plans": "Recurring orders",
+    "standing": "Makes orders",
+    "reminders": "Reminder calls",
+    "plan_type": "What happens",
+    "every": "Repeats every",
+    "unit": "Days, weeks or months",
+    "first_day": "First day",
+    "next_day": "Next day",
+    "last_day": "Last day",
+    "signed_by": "Offered by",
+    "declined_reason": "Why not",
+    "call_back": "Call back on"
   },
   "sections": {
     "details": "Details",
@@ -318,8 +351,14 @@
       "other": "Other",
       "category": "Own reason"
     },
-    "late": { "not_dispatched": "Not sent out in time", "not_completed": "Not finished in time" },
-    "redo_what": { "redo": "Redo order", "complaint": "Complaint" },
+    "late": {
+      "not_dispatched": "Not sent out in time",
+      "not_completed": "Not finished in time"
+    },
+    "redo_what": {
+      "redo": "Redo order",
+      "complaint": "Complaint"
+    },
     "redo_state": {
       "open": "Open",
       "in_progress": "In progress",
@@ -338,7 +377,10 @@
       "6": "Saturday",
       "7": "Sunday"
     },
-    "day_state": { "closed": "Closed", "open": "Not closed" },
+    "day_state": {
+      "closed": "Closed",
+      "open": "Not closed"
+    },
     "handover_kind": {
       "staff": "Handed over",
       "external_driver": "Handed over by an outside driver",
@@ -356,7 +398,17 @@
       "rejected": "Rejected",
       "settled": "Paid"
     },
-    "yes_no": { "yes": "Yes", "no": "No" },
+    "dispute_state": {
+      "open": "Waiting for a decision",
+      "kept": "Amount kept",
+      "changed": "Amount changed",
+      "rejected": "Line rejected",
+      "closed": "Closed, order changed"
+    },
+    "yes_no": {
+      "yes": "Yes",
+      "no": "No"
+    },
     "lead_source": {
       "import": "Import",
       "campaign": "Campaign",
@@ -371,11 +423,15 @@
       "quick_entry": "Quick entry",
       "field_staff": "Field staff",
       "other": "Other",
-      "recurring": "Repeat plan",
+      "recurring": "Recurring order",
       "redo": "Redo",
       "booking_link": "Booking link"
     },
-    "bill_kind": { "invoice": "Bill", "correction": "Correction", "no_invoice": "No bill needed" },
+    "bill_kind": {
+      "invoice": "Bill",
+      "correction": "Correction",
+      "no_invoice": "No bill needed"
+    },
     "payment_kind": {
       "advance": "Advance",
       "final": "Payment",
@@ -394,7 +450,10 @@
       "import": "Import",
       "other": "Other"
     },
-    "wallet_bucket": { "pay_later": "Pay Later", "prepaid": "Prepaid" },
+    "wallet_bucket": {
+      "pay_later": "Pay Later",
+      "prepaid": "Prepaid"
+    },
     "wallet_kind": {
       "charge": "Bought on Pay Later",
       "settlement": "Paid",
@@ -420,6 +479,30 @@
       "expire": "Expired",
       "reverse": "Taken back",
       "correction_minus": "Correction, less"
+    },
+    "recurring_state": {
+      "awaiting_confirmation": "Waiting for the customer",
+      "active": "Running",
+      "ending": "Ending within 30 days",
+      "paused": "Paused",
+      "declined": "{Customer} said no",
+      "expired": "Finished",
+      "cancelled": "Stopped"
+    },
+    "recurring_type": {
+      "standing_order": "Makes orders",
+      "reminder": "Reminder call"
+    },
+    "repeat_unit": {
+      "day": "Days",
+      "week": "Weeks",
+      "month": "Months"
+    },
+    "declined_reason": {
+      "price": "Price",
+      "not_needed_regularly": "Not needed regularly",
+      "prefers_to_call": "Prefers to call when needed",
+      "other": "Another reason"
     }
   },
   "hiddenPerson": "A colleague you may not see",
@@ -434,7 +517,10 @@
   "empty": "Nothing in this period.",
   "emptyNow": "Nothing at this moment.",
   "asOf": "As of {time}",
-  "units": { "hour": "h", "minute": "min" },
+  "units": {
+    "hour": "h",
+    "minute": "min"
+  },
   "filters": {
     "label": "What to show",
     "period": "Period",

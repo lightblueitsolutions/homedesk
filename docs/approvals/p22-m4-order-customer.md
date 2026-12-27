@@ -22,3 +22,7 @@ The next three rest on the same words, "Everything else: go ahead without me", a
 TC-P22M4-22 · Approved · 27 Dec 2026 · standing rules: a first entry with a workspace that is not the company's is refused, and nothing is made
 TC-P22M4-23 · Approved · 27 Dec 2026 · standing rules: "Open map" on the order page for a typed address
 TC-P22M4-24 · Approved · 27 Dec 2026 · standing rules: a button or switch that acts with no question does not keep a press made before the page is ready
+
+The next one is already decided in Phase 1 section 7.3, an order from the mobile number alone, and does not change it. It merges when ready on his rule of 27 December 2026 (message cmsg_018iPxArNKZrka8CPzWioQG18aF7RMwG6c2UkFCCvZ9j1X); no card was pressed.
+
+TC-P22M4-25 · Approved · 27 Dec 2026 · standing rule: a Quick Entry saves from a new mobile number alone; the customer is called "New Customer" until somebody gives the name

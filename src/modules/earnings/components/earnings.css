@@ -372,6 +372,21 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+.earn-open-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.earn-open-link:hover {
+  background: var(--surface-hover);
+}
 
 /* ---------- The approved look (DL-2060, TC-P3M60-01) ----------
    Visual only: the prototype's panels, number tiles, rows and sliding-colour choices on the earnings
@@ -544,4 +559,38 @@
 }
 .earn-calc-link:active {
   transform: scale(0.97);
+}
+
+/* What a payment comes to for one person. */
+.earn-pay {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.earn-pay p,
+.earn-item__body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.earn-team {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.earn-team legend {
+  padding: 0 0 var(--space-1);
+  font-weight: 600;
+}
+.earn-team__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

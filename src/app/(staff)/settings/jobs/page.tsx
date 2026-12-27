@@ -18,6 +18,10 @@ import { BillPhotoCheckPanel } from "@/modules/jobs/components/BillPhotoCheckPan
 import { loadOrderMoneyRules } from "@/modules/money/server/data";
 import { saveDayCloseAlert } from "../../money/actions";
 import { saveBillPhotoCheck } from "../../money/bill-photos";
+import { moduleOn } from "@/core/auth/company-plan";
+import { MaxMonthsPanel } from "@/modules/recurring/ui/MaxMonthsPanel";
+import { loadMaxMonths } from "@/modules/recurring/server/data";
+import { saveMaxMonths } from "@/modules/recurring/server/actions";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/money/components/money.css";
 
@@ -28,10 +32,12 @@ export const metadata: Metadata = {
 /** Company job rules. Everyone with "Manage settings" sees them; only the Owner changes them. */
 export default async function JobSettingsPage() {
   const me = await requireSetting("access.manage_settings", "/settings/jobs");
-  const [s, categories, money] = await Promise.all([
+  const [s, categories, money, recurring, maxMonths] = await Promise.all([
     loadSettings(await userClient(), me.tenantId),
     listCancelCategories(),
     loadOrderMoneyRules(await userClient(), me.tenantId),
+    moduleOn("recurring_orders"),
+    loadMaxMonths(await userClient(), me.tenantId),
   ]);
   return (
     <div className="app-stack">
@@ -53,6 +59,9 @@ export default async function JobSettingsPage() {
         canEdit={me.isOwner}
         save={saveBillPhotoCheck}
       />
+      {recurring ? (
+        <MaxMonthsPanel months={maxMonths} canEdit={me.isOwner} save={saveMaxMonths} />
+      ) : null}
       <CancelReasonsPanel categories={categories} canEdit={me.isOwner} save={saveCancelCategory} />
     </div>
   );

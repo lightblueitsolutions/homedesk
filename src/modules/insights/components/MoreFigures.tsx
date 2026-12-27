@@ -116,6 +116,17 @@ function Group({
             }
           />
         ) : null}
+        {g.recurring ? (
+          <StatTile
+            label={t(`${k}.recurring`)}
+            value={formats.count(g.recurring.active)}
+            caption={t(`${k}.recurringHint`, {
+              paused: g.recurring.paused,
+              waiting: g.recurring.waiting,
+              ending: g.recurring.ending,
+            })}
+          />
+        ) : null}
         {g.ratings ? (
           <StatTile
             label={t(`${k}.ratings`)}

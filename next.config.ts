@@ -53,6 +53,7 @@ const config: NextConfig = {
     "/api/cron/push": REPORT_FILE_PARTS,
     "/reports/**": REPORT_FILE_PARTS,
     "/today/**": REPORT_FILE_PARTS,
+    "/api/matching/**": REPORT_FILE_PARTS,
   },
   async headers() {
     // The Product Admin Console sends its own, stricter set (src/core/auth/console-address.ts).

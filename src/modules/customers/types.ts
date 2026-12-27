@@ -23,6 +23,8 @@ export interface FlagType {
   name: string;
   tone: Tone;
   is_active: boolean;
+  /** A customer with this flag gets no recurring order and no call about one (DL-6103). */
+  stops_contact?: boolean;
   sort_order: number;
 }
 

@@ -124,6 +124,11 @@ describe("bell text", () => {
       "customers.free_delivery_ending",
       "loyalty.compensation_waiting",
       "insights.file_ready",
+      "earnings.dispute_raised",
+      "earnings.dispute_decided",
+      "earnings.dispute_closed",
+      "earnings.line_corrected",
+      "earnings.signer_left",
     ];
     for (const e of events) {
       const { key, vars } = bellText(
@@ -185,6 +190,28 @@ describe("bell text", () => {
       "Main closed 22 Nov 2026: received ₹1,25,000.00, still with staff and drivers ₹0.00, difference -₹10.00. Coin short",
     );
     expect(say("money.give_back", { job_number: "PD-1", amount: 300 })).toContain("₹300.00");
+  });
+
+  it("says what happened to recurring orders, with the number, the place and the day (DL-6111)", () => {
+    const say = (event_key: string, params: Record<string, unknown>) => {
+      const { key, vars } = bellText({ event_key, params }, formats);
+      return t(key, vars).trim();
+    };
+    expect(say("jobs.recurring_made", { count: 1, branch: "Main" })).toBe(
+      "1 order was made from recurring orders at Main.",
+    );
+    expect(say("jobs.recurring_missed", { count: 3, branch: "Main" })).toContain(
+      "3 recurring orders could not be made at Main.",
+    );
+    expect(say("jobs.recurring_paused", { why: "no_contact" })).toBe(
+      "A recurring order was paused. Open it to see why.",
+    );
+    expect(say("jobs.recurring_paused_many", { count: 12, branch: "Main" })).toContain(
+      "12 recurring orders were paused at Main.",
+    );
+    expect(say("jobs.recurring_ending", { day: "2027-12-05" })).toBe(
+      "A recurring order ends on 5 Dec 2027. Ask the customer whether to go on.",
+    );
   });
 
   it("reminders raise the same large alert as the first notice", () => {

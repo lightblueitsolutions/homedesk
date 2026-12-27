@@ -12,19 +12,39 @@ export const isDay = (v: unknown): v is string =>
 
 /** Every reason the database gives for refusing an earnings action; each has a sentence in earnings.errors. */
 export const ERROR_KEYS = [
+  "already_continued",
+  "already_disputed",
   "amount_invalid",
   "branches_required",
   "dates_invalid",
+  "dispute_decided",
   "end_before_lines",
+  "end_date_invalid",
+  "job_not_finished",
   "job_not_found",
+  "lead_invalid",
+  "line_disputed",
+  "line_not_paid",
+  "line_paid",
   "line_status_changed",
   "lines_required",
   "measure_invalid",
+  "more_than_paid",
+  "new_amount_invalid",
   "not_allowed",
   "not_found",
   "not_signed_in",
   "note_invalid",
+  "note_required",
+  "nothing_to_pay",
+  "order_number_required",
+  "own_dispute",
+  "own_line",
+  "paid_by_other",
+  "payment_changed",
   "percent_invalid",
+  "plan_amounts_invalid",
+  "plan_ended",
   "reason_required",
   "roles_required",
   "rule_name_invalid",
@@ -34,6 +54,12 @@ export const ERROR_KEYS = [
   "shares_invalid",
   "shares_not_used",
   "shares_total",
+  "signer_here",
+  "staff_invalid",
+  "staff_required",
+  "team_not_allowed",
+  "team_reason_required",
+  "team_unchanged",
   "tiers_invalid",
   "value_invalid",
   "workspaces_required",
@@ -59,11 +85,32 @@ export function errorKeysFrom(
   return ["failed"];
 }
 
-export type Basis = "percent_of_sales" | "flat_per_job" | "tiered";
-export type WhoEarns = "job_team" | "first_entry";
+/** "plan_orders" is the recurring order rule: one amount for the first order of a plan, another for later ones. */
+export type Basis = "percent_of_sales" | "flat_per_job" | "tiered" | "plan_orders";
+export type WhoEarns = "job_team" | "first_entry" | "plan_signer";
+/** How long a recurring order rule pays: the first 12 months of the plan, or the whole plan. */
+export type EarningWindow = "12_months" | "plan";
 export type TierMeasure = "jobs_this_month" | "sales_this_month";
 export type LineStatus = "pending_approval" | "approved" | "rejected" | "settled";
 export const LINE_STATUSES: LineStatus[] = ["pending_approval", "approved", "settled", "rejected"];
+/** What the list can be narrowed to: a status, or the lines with an open dispute. */
+export type LineFilter = LineStatus | "disputed";
+export const LINE_FILTERS: LineFilter[] = [...LINE_STATUSES, "disputed"];
+export type DisputeDecision = "keep" | "change" | "reject";
+export const DISPUTE_DECISIONS: DisputeDecision[] = ["keep", "change", "reject"];
+
+export interface Dispute {
+  id: string;
+  /** "closed" = the order changed and the line was worked out again: nobody decided. */
+  status: "open" | "kept" | "changed" | "rejected" | "closed";
+  reason: string;
+  old_amount: number;
+  new_amount: number | null;
+  decision_note: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+}
 
 export interface Tier {
   from_value: string;
@@ -89,6 +136,9 @@ export interface RuleDraft {
   flat_amount: string;
   tier_measure: TierMeasure;
   tiers: Tier[];
+  first_amount: string;
+  later_amount: string;
+  earning_window: EarningWindow;
   active_from: string;
   active_to: string;
   is_active: boolean;
@@ -109,6 +159,9 @@ export interface RuleData {
   percent: number | null;
   flat_amount: number | null;
   tier_measure: TierMeasure | null;
+  first_amount?: number | null;
+  later_amount?: number | null;
+  earning_window?: EarningWindow | null;
   active_from: string;
   active_to: string | null;
   is_active: boolean;
@@ -129,6 +182,9 @@ export interface RuleRow {
   percent: number | null;
   flat_amount: number | null;
   tier_measure: TierMeasure | null;
+  first_amount?: number | null;
+  later_amount?: number | null;
+  earning_window?: EarningWindow | null;
   active_from: string;
   active_to: string | null;
   is_active: boolean;
@@ -138,6 +194,26 @@ export interface RuleRow {
   is_all_branches: boolean;
   branch_count: number;
   line_count: number;
+}
+
+/** A running recurring order whose signer left, and what the Owner decided about it. */
+export interface Leaver {
+  plan_id: string;
+  customer_name: string | null;
+  branch_name: string;
+  workspace_name: string;
+  signer_id: string;
+  signer_name: string;
+  left_on: string;
+  plan_ends_on: string;
+  continued: null | {
+    name: string;
+    ends_on: string;
+    reason: string;
+    is_signer: boolean;
+    has_left: boolean;
+  };
+  people: Array<{ id: string; name: string }>;
 }
 
 export interface Options {
@@ -160,6 +236,8 @@ export interface PreviewLine {
   is_lead: boolean;
   measure?: number;
   tier?: number;
+  /** Recurring order rule: the first finished order of the plan, or a later one. */
+  place?: "first" | "later" | null;
   rule_amount: number;
   share_percent: number;
   amount: number;
@@ -187,7 +265,14 @@ export interface Line {
   rule_name: string;
   branch_name: string | null;
   line_kind: "earning" | "correction";
+  /** The amount to pay: what a dispute decided, or else what the rule gave. */
   amount: number;
+  /** What the rule gave, when a dispute changed it. */
+  first_amount?: number | null;
+  origin?: "calculated" | "by_hand" | "carried";
+  correct_reason?: string | null;
+  made_reason?: string | null;
+  dispute?: Dispute | null;
   status: LineStatus;
   earned_on: string;
   reject_reason: string | null;
@@ -200,10 +285,42 @@ export interface Line {
   basis: Basis | null;
   is_lead: boolean | null;
   tier: number | null;
+  place?: "first" | "later" | null;
   note: string | null;
   created_at: string;
   can_decide?: boolean;
   can_settle?: boolean;
+  can_dispute?: boolean;
+  can_decide_dispute?: boolean;
+  can_correct?: boolean;
+  /** Its dispute is open, so a payment of this person leaves it out. */
+  held_by_dispute?: boolean;
+  /** The reader raised this amount by hand, so somebody else marks it paid. */
+  settle_by_other?: boolean;
+  /** Only the person themselves could decide the open dispute: another Owner is needed. */
+  nobody_can_decide?: boolean;
+}
+
+/** What marking the chosen lines settled comes to, line by line and per person. */
+export interface SettlePreview {
+  total: number;
+  people: Array<{
+    staff_id: string;
+    name: string;
+    added: number;
+    taken_off: number;
+    pays: number;
+    waits: number;
+    lines: Array<{
+      line_id: string;
+      job_number: string;
+      amount: number;
+      used: number;
+      what: "pay" | "take" | "split" | "waits" | "disputed" | "by_you" | "not_approved";
+      earned_on: string;
+      reason: string | null;
+    }>;
+  }>;
 }
 
 export interface Totals {
@@ -212,6 +329,7 @@ export interface Totals {
   settled: number;
   rejected: number;
   count?: number;
+  disputed_count?: number;
 }
 
 export interface LinesPage {
@@ -221,12 +339,16 @@ export interface LinesPage {
   branches: Array<{ id: string; name: string }>;
   can_approve: boolean;
   can_settle: boolean;
+  /** The Owner: may raise an amount and mark it paid too. */
+  may_pay_raised: boolean;
   is_truncated: boolean;
 }
 
 export interface Mine {
   month: string;
   lines: Line[];
+  /** What will be taken off the next payment, of every month. */
+  to_take_back?: Line[];
   totals: Totals;
   unpaid_total: number;
 }
@@ -237,10 +359,20 @@ export interface JobEarnings {
     can_edit: boolean;
     team: Array<{ staff_id: string; name: string; share_percent: number | null }>;
   };
+  /** For somebody who may correct who did this finished order. */
+  team_fix?: null | {
+    is_team_allowed: boolean;
+    is_lead_worker_used: boolean;
+    may_be_nobody: boolean;
+    assigned: string | null;
+    accompanying: string[];
+    lead: string | null;
+    people: Array<{ id: string; name: string; has_left: boolean }>;
+  };
 }
 
 export interface LineFilters {
-  status: LineStatus | null;
+  status: LineFilter | null;
   staffId: string | null;
   month: string | null;
   branchId: string | null;
@@ -268,6 +400,9 @@ export function emptyDraft(today: string): RuleDraft {
     flat_amount: "",
     tier_measure: "jobs_this_month",
     tiers: [emptyTier("1")],
+    first_amount: "",
+    later_amount: "",
+    earning_window: "12_months",
     active_from: today,
     active_to: "",
     is_active: true,
@@ -305,6 +440,9 @@ export function draftFromRule(r: RuleData): RuleDraft {
           kind: t.tier_percent !== null && t.tier_percent !== undefined ? "percent" : "amount",
         }))
       : [emptyTier("1")],
+    first_amount: str(r.first_amount),
+    later_amount: str(r.later_amount),
+    earning_window: r.earning_window ?? "12_months",
     active_from: r.active_from,
     active_to: r.active_to ?? "",
     is_active: r.is_active,
@@ -330,6 +468,11 @@ export function ruleArgs(d: RuleDraft): Record<string, unknown> {
   if (d.rule_id) args.rule_id = d.rule_id;
   if (d.basis === "percent_of_sales") args.percent = d.percent.trim();
   if (d.basis === "flat_per_job") args.flat_amount = d.flat_amount.trim();
+  if (d.basis === "plan_orders") {
+    args.first_amount = d.first_amount.trim();
+    args.later_amount = d.later_amount.trim();
+    args.earning_window = d.earning_window;
+  }
   if (d.basis === "tiered") {
     args.tier_measure = d.tier_measure;
     args.tiers = d.tiers.map((t) => ({
@@ -357,6 +500,12 @@ export function draftProblems(d: RuleDraft): EarningsErrorKey[] {
   if (d.basis === "flat_per_job") {
     const a = parseNumber(d.flat_amount);
     if (!a || Number(a) <= 0) out.push("amount_invalid");
+  }
+  if (d.basis === "plan_orders") {
+    const first = parseNumber(d.first_amount);
+    const later = parseNumber(d.later_amount);
+    if (first === null || later === null || Number(first) + Number(later) <= 0)
+      out.push("plan_amounts_invalid");
   }
   if (d.basis === "tiered" && !tiersValid(d.tiers)) out.push("tiers_invalid");
   if (
@@ -415,6 +564,10 @@ export function shiftMonth(month: string, by: number): string {
   const d = new Date(Date.UTC(y, m - 1 + by, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
+
+/** A payment also names the chosen lines it leaves out because their dispute is open. */
+export const payable = (lines: Line[], selected: Set<string>): Line[] =>
+  lines.filter((l) => selected.has(l.id) && (l.can_settle || l.held_by_dispute));
 
 /** Lines the person may act on together: the selected ones that allow the action. */
 export function actionable(lines: Line[], selected: Set<string>, action: "decide" | "settle") {

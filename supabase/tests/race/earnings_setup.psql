@@ -40,11 +40,14 @@ $$;
 select pg_temp.race_job('IV-790001', :a_field1);
 select pg_temp.race_job('IV-790002', :a_field2);
 select pg_temp.race_job('IV-790003', :a_field1);
+-- Disputes, corrections and payments (DL-6200 to DL-6208).
+select pg_temp.race_job('IV-7900' || n, :a_field1) from generate_series(31, 38) n;
 
 -- Live sessions for the cashier and the branch manager (the door acts as them); the script reads
 -- their ids from app_auth.sessions.
 select pg_temp.login_as(:a_cashier);
 select pg_temp.login_as(:a_manager);
+select pg_temp.login_as(:a_field1);
 
 -- Pay Later races (Phase 2 step 5) share this run.
 \ir pay_later_setup.psql
@@ -67,6 +70,9 @@ select pg_temp.login_as(:a_manager);
 \ir offline_setup.psql
 -- Prepaid balance race (Phase 3 step 5, review S1 of PR 84).
 \ir memberships_setup.psql
+
+-- Two at once on recurring orders (M7, races 27 to 29).
+\ir recurring_setup.psql
 
 -- Voucher race (Phase 3 step 4): two open jobs and a 300-off voucher with a budget of 500.
 \set cust_any 'd1d00000-0000-4000-8000-000000000001'

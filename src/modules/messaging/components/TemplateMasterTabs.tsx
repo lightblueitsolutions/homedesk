@@ -11,9 +11,12 @@ import { TemplatesScreen } from "@/modules/settings/components/screens";
  */
 export function TemplateMasterTabs({
   initial,
+  recurring,
   alerts,
 }: {
   initial: "customers" | "alerts";
+  /** Whether the company has recurring orders: their two texts show only then. */
+  recurring: boolean;
   alerts: ReactNode;
 }) {
   const [type, setType] = useState(initial);
@@ -27,7 +30,7 @@ export function TemplateMasterTabs({
       onChange={(id) => setType(id === "alerts" ? "alerts" : "customers")}
     />
   );
-  if (type === "customers") return <TemplatesScreen tabs={tabs} />;
+  if (type === "customers") return <TemplatesScreen tabs={tabs} recurring={recurring} />;
   return (
     <div className="settings-page">
       <PageHeader

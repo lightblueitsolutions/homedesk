@@ -3,7 +3,7 @@ import { fromColumns, type AddressParts } from "@/core/address/model";
 import { getAccess } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { areaOf, EXCLUDABLE_AREAS, type ExcludableArea } from "@/core/permissions/catalogue";
-import { type StaffRow, type StaffStatus } from "../admin-model";
+import { type ApproverChoices, type StaffRow, type StaffStatus } from "../admin-model";
 import { isBuiltPermission } from "@/core/modules/built";
 import { fetchAllRows } from "@/core/data/fetch-all";
 
@@ -204,6 +204,14 @@ export async function loadStaffDetail(staffId: string): Promise<StaffDetail | nu
     forcePasswordReset: Boolean(r.force_password_reset),
     releasedUsername: (r.released_username as string | null) ?? null,
   };
+}
+
+/** Who can be the incentive approver of this person (or of a new one), and who it is now. */
+export async function loadApproverChoices(staffId: string | null): Promise<ApproverChoices | null> {
+  const { data, error } = await (
+    await userClient()
+  ).rpc("earnings_approver_choices", { p_staff_id: staffId });
+  return error ? null : ((data as ApproverChoices | null) ?? null);
 }
 
 /** Names of the company's staff (no phone, email or status) for pickers and the log. */

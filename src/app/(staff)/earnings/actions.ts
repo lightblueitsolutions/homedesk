@@ -8,9 +8,11 @@ import { currentSessionId } from "@/core/auth/sign-in";
 import { userClient } from "@/core/auth/supabase";
 import {
   errorKeysFrom,
+  isDay,
   isMonth,
+  DISPUTE_DECISIONS,
   isUuid,
-  LINE_STATUSES,
+  LINE_FILTERS,
   parseNumber,
   type EarningsResult,
   type JobEarnings,
@@ -18,6 +20,7 @@ import {
   type Mine,
   type Preview,
   type RuleData,
+  type SettlePreview,
 } from "@/modules/earnings/model";
 import { keyedDoor } from "@/core/idempotency/server";
 
@@ -83,7 +86,7 @@ export async function loadRule(ruleId: unknown): Promise<RuleData | null> {
 export async function loadLines(input: unknown): Promise<LinesPage | null> {
   const a = asRecord(input) ?? {};
   const status = a.status ?? null;
-  if (status !== null && !LINE_STATUSES.includes(status as never)) return null;
+  if (status !== null && !LINE_FILTERS.includes(status as never)) return null;
   for (const k of ["staffId", "branchId"]) {
     if (a[k] !== null && a[k] !== undefined && !isUuid(a[k])) return null;
   }
@@ -102,6 +105,12 @@ export async function loadMine(month: unknown): Promise<Mine | null> {
 
 export async function loadJobEarnings(jobId: unknown): Promise<JobEarnings | null> {
   return isUuid(jobId) ? read<JobEarnings>("earnings_job", { p_job_id: jobId }) : null;
+}
+
+/** What marking these lines settled comes to: also what is taken off and what is left out. */
+export async function previewSettle(lineIds: unknown): Promise<SettlePreview | null> {
+  const ids = uuidList(lineIds, 500);
+  return ids?.length ? read<SettlePreview>("earnings_settle_preview", { p_line_ids: ids }) : null;
 }
 
 /** The preview box: the rule as typed, and a past job's number or a typed amount and team size. */
@@ -155,6 +164,24 @@ export async function setRuleActive(
   return call("set_rule_active", { rule_id: a.ruleId, is_active: a.isActive }, requestKey);
 }
 
+/** The Owner's one decision about a recurring order whose signer left: who gets it, and until when. */
+export async function continuePlan(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ continued_id: string }>> {
+  const a = asRecord(input);
+  if (!a || !isUuid(a.planId)) return invalid();
+  if (!isUuid(a.payTo)) return { ok: false, errors: ["staff_invalid"] };
+  if (!isDay(a.endsOn)) return { ok: false, errors: ["end_date_invalid"] };
+  const reason = text(a.reason, 300);
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  return call(
+    "continue_plan",
+    { plan_id: a.planId, pay_to_staff_id: a.payTo, ends_on: a.endsOn, reason },
+    requestKey,
+  );
+}
+
 export async function approveLines(
   lineIds: unknown,
   requestKey: string,
@@ -186,7 +213,97 @@ export async function settleLines(
   if (!ids?.length) return { ok: false, errors: ["lines_required"] };
   const note = typeof a?.note === "string" ? a.note.trim() : "";
   if (note.length > 200) return { ok: false, errors: ["note_invalid"] };
-  return call("settle_lines", { line_ids: ids, note: note || null }, requestKey);
+  // The total the person saw: the database refuses when it has changed since.
+  if (typeof a?.total !== "number" || !Number.isFinite(a.total)) return invalid();
+  return call(
+    "settle_lines",
+    { line_ids: ids, note: note || null, total: a.total.toFixed(2) },
+    requestKey,
+  );
+}
+
+const text = (v: unknown, max: number): string | null =>
+  typeof v === "string" && v.trim() && v.trim().length <= max ? v.trim() : null;
+
+/** A person says that one of their own lines is not right. */
+export async function disputeLine(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ dispute_id: string }>> {
+  const a = asRecord(input);
+  if (!a || !isUuid(a.lineId)) return invalid();
+  const reason = text(a.reason, 300);
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  return call("dispute_line", { line_id: a.lineId, reason }, requestKey);
+}
+
+export async function decideDispute(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ dispute_id: string }>> {
+  const a = asRecord(input);
+  if (!a || !isUuid(a.disputeId) || !DISPUTE_DECISIONS.includes(a.decision as never))
+    return invalid();
+  const note = text(a.note, 300);
+  if (!note) return { ok: false, errors: ["note_required"] };
+  const amount = signedAmount(a.newAmount);
+  if (a.decision === "change" && amount === null) return { ok: false, errors: ["amount_invalid"] };
+  return call(
+    "decide_dispute",
+    {
+      dispute_id: a.disputeId,
+      decision: a.decision,
+      note,
+      new_amount: a.decision === "change" ? amount : null,
+    },
+    requestKey,
+  );
+}
+
+/** "-50" or "50.5" as typed; null when it is no amount. */
+function signedAmount(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const minus = v.trim().startsWith("-");
+  const n = parseNumber(minus ? v.trim().slice(1) : v);
+  return n === null || Number(n) === 0 ? null : `${minus ? "-" : ""}${n}`;
+}
+
+/** A plus or a minus on top of a paid line, for the next payment. */
+export async function correctLine(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ line_id: string }>> {
+  const a = asRecord(input);
+  if (!a || !isUuid(a.lineId)) return invalid();
+  const amount = signedAmount(a.amount);
+  if (amount === null) return { ok: false, errors: ["amount_invalid"] };
+  const reason = text(a.reason, 300);
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  return call("correct_line", { line_id: a.lineId, amount, reason }, requestKey);
+}
+
+/** Who really did a finished order. */
+export async function correctTeam(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ job_id: string }>> {
+  const a = asRecord(input);
+  const others = uuidList(a?.accompanying, 20);
+  if (!a || !isUuid(a.jobId) || !others) return invalid();
+  if (![a.assigned, a.lead].every((v) => v === null || isUuid(v))) return invalid();
+  const reason = text(a.reason, 200);
+  if (!reason) return { ok: false, errors: ["team_reason_required"] };
+  return call(
+    "correct_team",
+    {
+      job_id: a.jobId,
+      assigned_staff_id: a.assigned,
+      accompanying_staff_ids: others,
+      lead_worker_id: a.lead,
+      reason,
+    },
+    requestKey,
+  );
 }
 
 export async function setJobShares(

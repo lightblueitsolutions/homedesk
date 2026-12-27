@@ -13,7 +13,13 @@ import {
   MAX_CUSTOM_FIELDS,
   MAX_QUICK_ENTRY_BUTTONS,
 } from "../validation";
-import { colours, customFieldTypes, quickEntryIcons, templateEvents } from "../types";
+import {
+  colours,
+  customFieldTypes,
+  quickEntryIcons,
+  recurringEvents,
+  templateEvents,
+} from "../types";
 
 const opts = (keys: readonly string[], prefix: string) =>
   keys.map((k) => ({ value: k, label: t(`${prefix}.${k}`) }));
@@ -352,6 +358,16 @@ const templates: ListConfig = {
       required: true,
       maxLength: 1000,
       hintKey: "settings.templates.placeholders",
+      showIf: (v) => !recurringEvents.includes(String(v.when_used)),
+    },
+    {
+      key: "message_text",
+      labelKey: "settings.templates.text",
+      kind: "longtext",
+      required: true,
+      maxLength: 1000,
+      hintKey: "settings.templates.recurringPlaceholders",
+      showIf: (v) => recurringEvents.includes(String(v.when_used)),
     },
   ],
   defaults: { name: "", when_used: "custom", message_text: "" },
@@ -360,7 +376,27 @@ const templates: ListConfig = {
     when_used: v.when_used,
     message_text: String(v.message_text).trim(),
   }),
-  validate: (v) => (badPlaceholder(String(v.message_text)) ? "settings.errors.placeholder" : null),
+  validate: (v) =>
+    badPlaceholder(String(v.message_text), String(v.when_used))
+      ? "settings.errors.placeholder"
+      : null,
+};
+
+/** The same list without the recurring order messages, for a company that has those off. */
+const templatesWithoutRecurring: ListConfig = {
+  ...templates,
+  fields: templates.fields.map((f) =>
+    f.key === "when_used"
+      ? {
+          ...f,
+          options: opts(
+            templateEvents.filter((e) => !recurringEvents.includes(e)),
+            "settings.events",
+          ),
+        }
+      : f,
+  ),
+  isRowShown: (r) => !recurringEvents.includes(String(r.when_used)),
 };
 
 export const CustomFieldsScreen = () => <ListScreen config={customFields} />;
@@ -370,7 +406,7 @@ export const VehiclesScreen = () => <ListScreen config={vehicles} />;
 export const ExternalDriversScreen = ({ phoneCode }: { phoneCode: string }) => (
   <ListScreen config={externalDrivers} phoneCode={phoneCode} />
 );
-export const TemplatesScreen = ({ tabs }: { tabs?: ReactNode } = {}) => (
-  <ListScreen config={templates} tabs={tabs} />
+export const TemplatesScreen = ({ recurring, tabs }: { recurring: boolean; tabs?: ReactNode }) => (
+  <ListScreen config={recurring ? templates : templatesWithoutRecurring} tabs={tabs} />
 );
 export { placeholders };

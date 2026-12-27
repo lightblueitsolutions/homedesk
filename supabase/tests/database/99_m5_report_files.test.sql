@@ -328,6 +328,29 @@ select is(pg_temp.ask(:a_manager, 'collections', :parent) ->> 'error', 'not_allo
 select is(pg_temp.start(:'f1') ->> 'error', 'not_allowed', 'and one asked for just before is not made');
 rollback to s;
 
+-- The month-end statement (M6): the file holds what the page holds, and ends with its reader's right to
+-- staff pay, and when the Owner hides "what is left".
+savepoint s;
+select pg_temp.grant_key(:a_manager, k, true) from unnest(array['insights.export_data', 'insights.view_reports', 'insights.view_money_reports', 'earnings.mark_settled', 'earnings.settle_driver_payouts']) k;
+select pg_temp.ask(:a_manager, 'month_statement', :parent) ->> 'id' as m0 \gset
+create temp table mst as select pg_temp.start(:'m0') -> 'payload' as f, pg_temp.read_as(:a_manager, format('select public.report_month_statement(%L, %L, %L)', app.tenant_today(:tenant_a) - 20, app.tenant_today(:tenant_a) - 1, :a_branch_parent)) as p;
+select is(f - 'server_time', p - 'server_time', 'month-end statement: the file and the page hold the same') from mst;
+select isnt(f #>> '{left,amount}', null, 'with what is left') from mst;
+select pg_temp.made(:a_manager, 'month_statement', :parent) as m1 \gset
+select ok(pg_temp.open(:a_manager, :'m1') ? 'path', 'it opens');
+savepoint t;
+select pg_temp.grant_key(:a_manager, 'earnings.settle_driver_payouts', false);
+select is(pg_temp.open(:a_manager, :'m1') ->> 'error', 'not_allowed', 'the right to driver pay taken away: it stays closed');
+rollback to t;
+select pg_temp.grant_key(:a_manager, k, false) from (select distinct permission_key as k from public.role_permissions where permission_key like 'earnings.%' and permission_key <> 'earnings.settle_driver_payouts') x;
+select is(pg_temp.open(:a_manager, :'m1') ->> 'error', 'not_allowed', 'the right to incentives too');
+rollback to t;
+update public.tenant_settings set is_month_left_shown = false where tenant_id = :tenant_a;
+select is(pg_temp.open(:a_manager, :'m1') ->> 'error', 'not_allowed', 'what is left was hidden: a file that has it stays closed');
+select ok(pg_temp.open(:a_manager, pg_temp.made(:a_manager, 'month_statement', :parent)) ? 'path', 'one made after that opens');
+select ok(pg_temp.open(:a_manager, pg_temp.made(:a_manager, 'collections', :parent)) ? 'path', 'other reports are not touched');
+rollback to s;
+
 -- One report given to a person, with and without its Download.
 savepoint s;
 select pg_temp.grant_key(:a_reception, 'reports.points.view', true);

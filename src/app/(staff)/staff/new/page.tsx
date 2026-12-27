@@ -7,7 +7,7 @@ import {
   loadBranches,
   loadRoleAreas,
   loadRoles,
-  loadStaffNames,
+  loadApproverChoices,
   loadTenantBasics,
 } from "@/modules/access/server/admin-data";
 import { saveModuleExclusions, saveStaff } from "@/modules/access/server/admin-actions";
@@ -20,10 +20,10 @@ export const metadata: Metadata = {
 /** Add a staff member (Owner, or a branch manager for their branches). */
 export default async function NewStaffPage() {
   const me = await requireSetting("access.manage_staff", "/staff");
-  const [roles, branches, names, basics, roleAreas] = await Promise.all([
+  const [roles, branches, approvers, basics, roleAreas] = await Promise.all([
     loadRoles(),
     loadBranches(),
-    loadStaffNames(),
+    loadApproverChoices(null),
     loadTenantBasics(me.tenantId),
     loadRoleAreas(),
   ]);
@@ -38,7 +38,7 @@ export default async function NewStaffPage() {
         initial={null}
         roles={roles}
         branches={branches.filter((b) => b.isActive).map((b) => ({ id: b.id, name: b.name }))}
-        approvers={names}
+        approvers={approvers}
         isOwner={me.isOwner}
         phoneCountryCode={basics.phoneCountryCode}
         save={saveStaff}

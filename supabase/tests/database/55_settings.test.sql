@@ -17,7 +17,7 @@ select is((select string_agg(name, ' > ' order by sort_order) from public.worksp
 select is((select name from public.workspace_stages where workspace_id = :a_ws_lab and tag = 'in_progress'), 'Started',
   'service workspaces call the in-progress stage Started');
 select is((select count(*)::int from public.transport_options where tenant_id = :tenant_a), 5, 'default transport options exist');
-select is((select count(*)::int from public.message_templates where workspace_id = :a_ws_pharmacy and when_used <> 'custom'), 5,
+select is((select count(*)::int from public.message_templates where workspace_id = :a_ws_pharmacy and when_used <> 'custom'), 7,
   'default message templates exist for each event');
 
 -- ---------------------------------------------------------------- stages (Owner)

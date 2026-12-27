@@ -8815,3 +8815,248 @@ Question: What waits for other parts?
 Decision: "Bills to check" comes with the bills part and has its place on the page, under the days not closed. "Plans ending this week" comes with the plans part. Email uses the same dispatcher once email works; nothing is built twice for it.
 Decided by: Builder, from the owner's plan
 Tier: B · Card: none · Affects: /briefing · Supersedes: none
+
+## DL-6003 · 26 Dec 2026
+
+Question: How is a matching result downloaded, and by whom?
+Decision: The result page has PDF, Excel and CSV. The file holds the whole result: a table with the count and money of each kind, then every line of every kind, in the location's formats. It is written by the three writers of the reports (DL-5840), so text that a spreadsheet would run as a formula stays text. It is made at once instead of in the background: a result never changes, the file has at most 20,000 lines (more can only come from bills that are only in HomeDesk), and the lines are read in pieces. A file is sent only when it is complete. Downloading needs "Upload bills for matching" and "Download all reports", both at that location, so only the Super Admin by default; and Insights in the company's plan, as for every report file. Each download is in the activity log with the dates, the kind of file and the number of lines.
+Decided by: Builder
+Tier: C · Card: TC-P22M6-01 · Affects: public.reconciliation_action, public.reconciliation_may_download, src/modules/matching, src/app/api/matching · Supersedes: none
+
+## DL-6020 · 26 Dec 2026
+
+Question: Which figures does the month-end statement show?
+Decision: Those of the reports and the day-end close, for the chosen days, never sums of its own. Billed is what was written in the month; bills on orders cancelled later stay in it and are named. Offers are already off the bills and points were used to pay, so both are named and never taken off again. Refunds and Pay Later stand on their own lines, because they explain the difference between billed and received. Memberships and prepaid balance that were sold are named too: they are received without a bill. The offers total is shown to everyone who may open the statement, also without the offers report: it is one sum that the bills already carry.
+Decided by: Builder, from the owner's plan
+Tier: C (money figures) · Card: TC-P22M6-03 · Affects: public.report_month_statement, /reports/month_statement · Supersedes: none
+
+## DL-6021 · 26 Dec 2026
+
+Question: What is "what is left before rent and salaries", and who can hide it?
+Decision: Money in (without Pay Later, points and prepaid balance), less incentives, promoter pay and driver pay earned in the month. Tips are in neither. The page says that it is not profit. The Super Admin switches the line off for the whole company, at the foot of the statement; then the amount is not sent, and files that hold it stop opening. The figures it is made of stay for those who may see them.
+Decided by: Owner (shown, and can be hidden); the rest Builder
+Tier: C (money figures) · Card: TC-P22M6-03 · Affects: public.tenant_settings.is_month_left_shown, public.month_statement_action · Supersedes: none
+
+## DL-6022 · 26 Dec 2026
+
+Question: Incentives, driver pay and what is owed change after a month is over. Which moment counts?
+Decision: Now. Pay is what was earned in the month as it stands today, without rejected lines. Owed is what is unpaid today on finished orders of every month, as in Balance due. Pay Later owed is what was added at the location and not paid back there, so all locations together are what the Pay Later report says and no debt is counted at two of them. All of it is said on the page.
+Decided by: Builder
+Tier: C (money figures) · Card: TC-P22M6-03 · Affects: public.report_month_statement · Supersedes: none
+
+## DL-6023 · 26 Dec 2026
+
+Question: Which month opens first, and what of days nobody closed?
+Decision: The last month that is over; the running month can be chosen and says up to which day it counts. Days with money that nobody closed are named on top, today left out: their cash was not counted, so a difference may be missing.
+Decided by: Builder
+Tier: C (money figures) · Card: TC-P22M6-03 · Affects: /reports/month_statement, app.money_days_open · Supersedes: none
+
+## DL-6100 · 26 Dec 2026
+
+Question: Which dates does a recurring order have, and what happens on a closed day?
+Decision: The dates count from the first date: monthly plans keep one day of the month (1 to 28) and start on the first such day on or after it, so a month of 31 days never shifts them. The original plan date is what makes an order unique (one order for each plan and date, held by the database); the day the order is really asked for stands beside it. A closed day or a holiday moves the order to the next open day of that location, also past the plan's end, because the customer was promised that visit. The next date of the plan does not move with it, so a daily plan can have two orders on the day after a holiday. A person may move one date (at most 31 days past the end) or skip it, always with a reason; those dates have a small table of their own. A new schedule needs a new first date. The longest length of a plan counts from the day it first began, so it cannot be stretched by editing.
+Decided by: Builder, from Phase 2 section 5 and the owner's plan
+Tier: C (database) · Card: TC-P22M7-01 · Affects: recurring_plans, recurring_plan_dates, app.recurring_dates, app.recurring_set_date · Supersedes: none
+
+## DL-6101 · 26 Dec 2026
+
+Question: How are the orders made, and what if the system was off?
+Decision: By the one every-minute job, at most once an hour for each company unless a plan changed, in pieces of three seconds, one run at a time. Each plan is handled alone: one that fails is written down and tried again an hour later, and holds up nobody. After hours off, each missed date is made once. A date one day in the past becomes an order for the next open day; an older one is not made silently but listed for the desk with the reason. Such a task stays when the plan has ended since. Dates that passed while the company was switched off, or the feature was off, are marked as missed without tasks. A reminder call is always still made, and can be answered after the plan has ended. A date a person moved is still made when the schedule changes afterwards. Measured with 10,000 plans that all fall on one day: 14 runs.
+Decided by: Builder
+Tier: C (orders that appear by themselves) · Card: TC-P22M7-02 · Affects: app.run_recurring_orders, app.recurring_runs, app.run_every_minute · Supersedes: none
+
+## DL-6102 · 26 Dec 2026
+
+Question: Is an order made by a plan the same as a typed one?
+Decision: Yes, in every column that matters: number, first stage, address, person at the address, stage history, activity log. A test compares the two. It has its own insert built from the same parts, because the entry function needs a signed-in person, asks about doubles and refuses days more than 14 days ahead. Nobody took the entry, so nobody earns a first-entry incentive, and it never waits as a pending lead. The people who watch the queue get one alert for each location, however many orders: it often happens just after midnight.
+Decided by: Builder
+Tier: C · Card: TC-P22M7-02 · Affects: app.recurring_place, jobs_first_entry_by_booking · Supersedes: none
+
+## DL-6103 · 26 Dec 2026
+
+Question: When does HomeDesk itself stop a plan?
+Decision: It pauses a plan, writes why on it, and tells the location's managers and the person who offered it: after three reminder or confirm calls without an answer, when the workspace or the location is closed, when the address is gone, and when the customer carries a flag that stops contact. For the last two the desk gets a task as well, because somebody there can put it right. The flag's switch is new and off for every existing flag; it also takes the open calls and messages about the customer's recurring orders off the lists, and counts when the flag arrives by joining two customers. A plan is not started again by itself when the cause is gone: a person resumes it, with a reason. For a customer whose details are removed the plans end at once and their free text is cleared; reasons written in the locked history and on calls cannot be cleared, and are no longer shown on any page. When two customers are joined their plans go along.
+Decided by: Builder, from the owner's plan
+Tier: C (privacy) · Card: TC-P22M7-02 · Affects: app.recurring_auto_pause, flag_types.stops_contact, triggers on branches, workspaces, branch_workspaces, customers, customer_flags · Supersedes: none
+
+## DL-6104 · 26 Dec 2026
+
+Question: Who may do what, and what if two people work on one plan?
+Decision: "Manage recurring orders" makes, changes, skips, moves, pauses, resumes and ends plans, at the locations where the person has it: Super Admin, Branch Manager and Receptionist by default. Confirm and reminder calls belong to whoever has the follow-up list. Every change needs a reason, except making the plan. Somebody who saves from an old page is told that it was changed, and nothing is overwritten. The history names free text as changed and does not repeat it, because the history can never be cleared.
+Decided by: Builder, from the owner's plan
+Tier: C (permission) · Card: TC-P22M7-01 · Affects: public.recurring_action, public.keyed_action · Supersedes: none
+
+## DL-6105 · 26 Dec 2026
+
+Question: A follow-up item given to nobody could be answered by anybody. Is that intended?
+Decision: No. The check gave no answer for such an item, and no answer was read as yes. It now reads as no, unless the person has the follow-up list at that location. Nothing in the product made such items before recurring orders, so nobody could use it.
+Decided by: Builder
+Tier: C (permission) · Card: TC-P22M7-01 · Affects: app.leads_can_work_item · Supersedes: none
+
+## DL-6106 · 26 Dec 2026
+
+Question: Who earns for a recurring order, and can that person be changed?
+Decision: The person who signed the customer up stands on the plan, and every order leads to its plan. The signer can be put right until the customer has said yes, and then never again, whatever happens to the plan: they earn by the recurring rule (Phase 2 section 9.2), and nobody may put themselves there. Another person is paid only through the Owner's override, which comes with that rule. The first-entry incentive is not paid as well, so nobody earns twice for one order.
+Decided by: Builder, from Phase 2 section 9.2
+Tier: C (money) · Card: TC-P22M7-01 · Affects: recurring_plans, app.recurring_edit · Supersedes: none
+
+## DL-6107 · 26 Dec 2026
+
+Question: Who sees a recurring order, and who opens a call about one?
+Decision: Whoever manages recurring orders or sees the orders of its location, and the person who signed the customer up. A call opens for the person it is given to, for whoever sees the orders or manages recurring orders at its location, and for whoever hands out calls there. When Orders are switched off for somebody at a location, the call goes with them, unless it is given to that person. A caller sees what was agreed and the customer's number, but not the whole recurring order. The AI connector has no tool for it, and the pages' own reads refuse its sessions.
+Decided by: Builder
+Tier: C (permission) · Card: TC-P22M7-01 · Affects: public.recurring_list, recurring_plan_page, recurring_calls, recurring_call_page, app.recurring_can_call · Supersedes: none
+
+## DL-6108 · 26 Dec 2026
+
+Question: What is the approval photo or document, and who sees it?
+Decision: One photo or PDF of up to 5 MB on a recurring order that shows the customer agreed; a new one takes the place of the old one. It is private, opens with a link that ends after 10 minutes, follows the rules of an order's photo, is part of the company export, and goes with the customer's other files when their details are removed. The company's clean-up rule for photos counts for it once the recurring order has ended.
+Decided by: Builder, from the owner's plan
+Tier: C (compliance data) · Card: TC-P22M7-01 · Affects: attachments, app.recurring_file_add, storage rules, plan page · Supersedes: none
+
+## DL-6109 · 26 Dec 2026
+
+Question: What is written to the customer about a recurring order?
+Decision: Nothing by itself. Two ready messages, "Recurring order confirmed" and "Recurring order ended", with an example each that the company can change. A person opens WhatsApp with the text ready and sends it there. They have their own blanks (how often, next date, end date) and no order number; an order's page does not offer them. Every workspace that exists gets the two examples.
+Decided by: Builder, from the owner's plan
+Tier: C (privacy) · Card: TC-P22M7-01 · Affects: message_templates, app.recurring_message, Settings: Message templates · Supersedes: none
+
+## DL-6110 · 26 Dec 2026
+
+Question: A reminder plan makes a call, not an order. What does the desk do with it?
+Decision: The call opens its own screen with the plan's answers. "Yes, make the order now" opens the usual order form with the customer, the address, the person and what is needed filled in. When the order cannot be linked to the call, the call says so and leads to it, so nobody types it twice. It works in a company without the Leads part too. That order is typed by a person and counts as such, also for incentives; the recurring order keeps the call with the date it was about, and leads to the order. "Yes, but no order now", "Not this time" and the rest only write down the call. A call that is never answered counts like any other: after three in a row HomeDesk pauses the plan.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M7-02 · Affects: app.leads_item_convert, call screen, follow-up list · Supersedes: none
+
+## DL-6111 · 26 Dec 2026
+
+Question: Where do recurring orders show in figures?
+Decision: In one report with two tabs (numbers by location and workspace; every recurring order), one tile on the dashboard, and one line in the morning briefing when any end within 7 days. All of them follow the reader's locations. "Ending" means running and with a last day within 30 days. The managers are told in the bell about orders made, orders that could not be made, a pause, and an end that is near.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M7-01 · Affects: app.fig_recurring, app.reports, dashboard_more, briefing, alerts · Supersedes: none
+
+## DL-6112 · 26 Dec 2026
+
+Question: What does the form start with, and how long may a recurring order run?
+Decision: Every month from today (or a month after the order it is copied from), at the customer's own location and default address, for the longest time the company allows, 2 days ahead, offered by the person who is signed in. The longest time is 12 months; the Super Admin sets 1 to 60 under Settings, Orders. A shorter time counts for new ones and for a new last day; those already running keep theirs. The setting stands on the orders page and not on a page of its own, because a page needs its own permission key.
+Decided by: Builder
+Tier: C (permission) · Card: TC-P22M7-01 · Affects: recurring form, app.recurring_set_max_months, Settings: Orders · Supersedes: none
+
+## DL-6113 · 26 Dec 2026
+
+Question: Recurring orders were hidden everywhere while they were not built (DL-5320). What shows now?
+Decision: The plan module, the permission in the role grid and the order photo rule for recurring orders are offered like all others. With the module off for a company, the menu row, the pages, the panels on orders and customers, the report, the tile, the calls on the follow-up list, the ready messages, the photo rule and the "Do not contact" switch are gone, no order is made, and the history stays in the database.
+Decided by: Builder
+Tier: B · Affects: src/core/modules/built.ts, menu, settings pages · Supersedes: none
+
+## DL-6114 · 26 Dec 2026
+
+Question: The expected amount of a recurring order: is it charged?
+Decision: No. It is a note for the desk. Every order made by a plan gets its own bill, typed when it is finished, as any other order.
+Decided by: Builder, from Phase 2 section 5
+Tier: C (money) · Card: TC-P22M7-01 · Affects: recurring_plans.expected_amount · Supersedes: none
+
+## DL-6200 · 26 Dec 2026
+
+Question: Phase 2 section 9 lets a person dispute an incentive once per line. What holds a dispute, and what does it stop?
+Decision: A dispute belongs to one line and there is one per line for ever, kept by a unique index, so two presses at the same moment make one. It needs a reason and can be made until the line is paid; a paid line is corrected instead. While it is open the line can be neither approved nor paid. A line that carries the rest of a disputed one counts as the same line. Disputes are never deleted.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M8-01 · Affects: public.incentive_disputes, app.earnings_dispute_line, earnings screens · Supersedes: none
+
+## DL-6201 · 26 Dec 2026
+
+Question: A decided dispute can change the amount, but a money record is never edited. Which amount counts?
+Decision: The amount the rule gave stays as it was. The decided amount is written beside it. One function, app.incentive_to_pay, gives the amount to pay, and approval, payment, own page, order page and totals all read it. A test compares them to the paisa. No screen or report adds up the first amount again.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M8-01 · Affects: app.incentive_to_pay and every reader of incentive lines · Supersedes: none
+
+## DL-6202 · 26 Dec 2026
+
+Question: Who decides a dispute?
+Decision: Whoever may approve that line today: people with the approve right at that location, the person's named approver and every Owner. Never the person themselves, the Owner included. An Owner's dispute is decided by another Owner only. When nobody else can, it stays open and the screen says that another Owner is needed. Keep, change and reject all need a note; the person sees the decision, the name and the note. A decision is final.
+Decided by: Builder
+Tier: C (money, permissions) · Card: TC-P22M8-01 · Affects: app.earnings_approvers_of, app.earnings_decide_dispute · Supersedes: none
+
+## DL-6203 · 26 Dec 2026
+
+Question: An order can change after a person decided an amount by hand, and its incentive is then worked out again. What happens to the hand-made part?
+Decision: An extra that somebody gave, and a correction by hand, stay on top of what the rule now gives, together with who raised it, and are given once, however often the order changes. A cut counts in full, or by its share when the rule gives less than it did: 300 lowered to 140 is 70 when the person gets half of the order. An amount to take back that was eased or let go counts only while there is something to take back; it is never paid out on top. When the person no longer earns from the order at all, nothing stays, and what was paid is taken back. A person's incentive for one order and rule is never below zero.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M8-01 · Affects: app.incentive_recalc_job · Supersedes: none
+
+## DL-6204 · 26 Dec 2026
+
+Question: What happens to an open dispute when its line is replaced?
+Decision: It is closed with the status closed, decided by nobody, and the person is told. They can dispute the new line. The five alerts about incentives stand in the list of staff alerts: the bell always, push and email when the company switches them on.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M8-01 · Affects: app.incentive_recalc_job, notification earnings.dispute_closed · Supersedes: none
+
+## DL-6205 · 26 Dec 2026
+
+Question: How is a paid incentive put right?
+Decision: The paid line stays. An approver adds a new line, plus or minus, with a reason and a link to the paid one, and it joins the next payment. Nobody corrects their own pay. Not more can be taken back than was already paid for that order; an amount that still waits does not count. A correction that somebody rejects, or the rest of one, takes only itself away. The person is told and sees the reason on their own page before the payment.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M8-02 · Affects: app.earnings_correct_line, public.earnings_mine · Supersedes: none
+
+## DL-6206 · 26 Dec 2026
+
+Question: What if the amounts to take back are larger than the payment?
+Decision: Approved amounts to take back at the locations the payer looks after are always part of that person's payment, chosen or not. They are used up to what is being paid, oldest first; the rest is carried by a new line that points to the first one and waits for the next payment. A payment is never below zero and nobody pays in. An amount to take back that still waits for approval is not taken yet: the view before paying names it.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M8-02 · Affects: app.earnings_settle_rows, app.earnings_settle_lines · Supersedes: none
+
+## DL-6207 · 26 Dec 2026
+
+Question: May the person who raises an amount also mark it paid?
+Decision: No, only an Owner may do both. Raising is: a higher amount in a dispute, a plus correction, rejecting or easing an amount to take back, and correcting who did an order so that somebody gets more. The names of everyone who raised an amount by hand go along with the line through every recalculation and carry-over, so a repeated save does not lose them. Whoever rejects an amount to take back cannot pay that person until others have paid them as much as it would have taken off. Before payment the screen shows for each person what is added, taken off, left out and paid. A disputed line, or one the payer raised, is left out and named, and the rest is paid. When anything changed since that view, nothing is paid and the new figures are shown.
+Decided by: Builder
+Tier: C (money, permissions) · Card: TC-P22M8-02 · Affects: public.earnings_settle_preview, app.earnings_settle_lines · Supersedes: none
+
+## DL-6208 · 26 Dec 2026
+
+Question: A finished order can carry the wrong person. How is that corrected?
+Decision: People who may edit a finished order can say who did it, with a reason, inside the company's day limit; the Owner always. Only an Owner can correct an order they were on themselves, or add themselves. The choices are people who work or worked at that location. The order's history keeps the reason. The incentives are worked out again once, after the whole team is saved: what is not paid follows, and what is paid gets a correction line. When the workspace takes no team any more, those who went along may stay or be taken off, and nobody is added. Driver pay does not follow; it is corrected on its own page. The right is the one to edit a finished order, as for team shares, so it does not depend on the earnings area.
+Decided by: Builder
+Tier: C (money, permissions) · Card: TC-P22M8-03 · Affects: app.earnings_correct_team, public.earnings_job, app.tg_incentive_job_changed · Supersedes: none
+
+## DL-6209 · 26 Dec 2026
+
+Question: Who can be chosen as a person's incentive approver?
+Decision: An active colleague whose role allows approving incentives, or an Owner, never the person themselves; the database checks it on save. A name saved earlier stays until somebody changes it, and the page says when that person can no longer approve. A Branch Manager sees who it is; only the Owner changes it.
+Decided by: Builder
+Tier: C (permissions) · Card: TC-P22M8-04 · Affects: public.earnings_approver_choices, app.admin_save_staff, staff page · Supersedes: none
+
+## DL-6210 · 26 Dec 2026
+
+Question: How is the incentive for signing a customer up for a recurring order set up?
+Decision: As a second kind of rule beside the normal one: an amount for the first job, an amount for each later job (one of them may be 0), and how long it is earned, the first 12 months of the recurring order or as long as it runs. It is paid to the person who signed the customer up, never to the team, and only for standing orders: a reminder plan brings no job of its own. The two amounts of a used rule cannot be changed; a new amount is a new rule from a date. The incentive calculator leaves this kind out, and the preview needs the number of a real job, because an amount typed by hand belongs to no recurring order.
+Decided by: Builder, after Phase 2 section 9.2
+Tier: C (money) · Card: TC-P22M8-05 · Affects: public.incentive_rules, app.incentive_parse_rule, app.incentive_math, rules page · Supersedes: none
+
+## DL-6211 · 26 Dec 2026
+
+Question: Which job of a recurring order is the first, and when does it stop?
+Decision: The first one that is completed, not the first one planned. The place is written on the line and stays with it as long as the job pays something. When the first turns out not to be done after all, its amount is taken back and the next one completed becomes the first, so the first amount is paid once for each recurring order; a job already paid as a later one is not worked up. (No screen takes a completed job back today; the rule stands for when one does.) Two jobs completed at the same moment are worked out one after the other, so only one is the first. What counts is the day the job is planned for, the new day when the date was moved: nothing after the end of the recurring order, and with the 12 months window nothing planned 12 months or more after it began, also when such a job is completed late or early. When a recurring order is cancelled, jobs already made that are still done are paid, because the customer still gets them.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M8-05 · Affects: app.incentive_plan_place, app.incentive_plan_earner, app.incentive_recalc_job · Supersedes: none
+
+## DL-6212 · 26 Dec 2026
+
+Question: What happens when the person who signed the customer up leaves?
+Decision: Jobs completed before they left still pay them. New jobs pay nobody. Every Owner gets one notice, also when the customer confirms after that person left, and the rules page lists the running recurring orders of people who left. Only an Owner decides, once per recurring order, with a reason: the incentive goes on for the person who left, or for one person who works at that location, up to a date that is not after the end of the recurring order. It counts for jobs completed after the decision and planned up to that date. The decision is never changed afterwards. When the chosen person leaves as well, it stops again. It is not a permission that can be given to a role.
+Decided by: Builder, after Phase 2 section 9.2
+Tier: C (money, permissions) · Card: TC-P22M8-06 · Affects: app.earnings_continue_plan, public.earnings_leavers, app.tg_staff_left_plans, rules page · Supersedes: none
+
+## DL-6213 · 26 Dec 2026
+
+Question: The person is moved to a role that the rule does not cover, or comes back after leaving. What then?
+Decision: The role counts on the day a job is worked out, as for every other rule, and does not count for a person an Owner chose. Somebody who comes back earns from new jobs again. Jobs completed while they were away paid nobody; when one of them is worked out again after they are back, because its bill changes, they earn from it.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M8-06 · Affects: app.incentive_plan_earner · Supersedes: none
+
+## DL-6214 · 26 Dec 2026
+
+Question: Which amount do the reports show when a dispute changed it?
+Decision: The amount to pay, everywhere: Incentives by person and line by line, people's own reports, every download and the month-end statement. The line-by-line report shows the first amount beside it. The new report Incentive disputes lists each dispute with its reason, the amounts, the decision, who decided and why. It opens for whoever may open the Incentives report, for the same locations.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M8-01 · Affects: app.reports, app.report_columns, public.report_month_statement · Supersedes: none

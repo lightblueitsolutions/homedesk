@@ -1501,6 +1501,60 @@ try {
   check(self37.waited, "the switch waits for the Super Admin's own number being saved");
   check(self37.two.endsWith("on=false people=2"), "and is then answered", self37.two);
 
+  // Race 72 (M7): two people change the same recurring order. The second waits, then is told, and
+  // nothing of the first is lost.
+  const plan = (n) => `d7400000-0000-4000-8000-0000000000${n}`;
+  const planDoor = (who, action, args) =>
+    `select public.recurring_action('${who}'::uuid, '198.51.100.72'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const change72 = (needs) =>
+    planDoor(manager, "edit", {
+      plan_id: plan(72),
+      edits: 0,
+      reason: "Race change",
+      needs_text: needs,
+    });
+  const r72 = await hold(change72("Changed first"), change72("Changed second"));
+  check(r72.blocked, "race 72: the second person's change waits for the first");
+  check(
+    /Somebody else changed/.test(r72.bErr?.message ?? ""),
+    "and is told that somebody else changed it",
+    r72.bErr?.message ?? "saved",
+  );
+  const says72 = await one(
+    `select needs_text || ' ' || edits from public.recurring_plans where id = '${plan(72)}';`,
+  );
+  check(says72 === "Changed first 1", "the first change stands", says72);
+
+  // Race 73: somebody pauses an order that is due while the run is at work. The run does not wait
+  // for them, and does not make the order.
+  // Race 71: a second run at the same moment leaves the company to the first: one order, not two.
+  const runs = "select app.run_recurring_orders();";
+  // The database's own every-minute job stays away: b holds the run's lock from before the two orders
+  // are due until its own run is saved, and what that job did this hour is forgotten.
+  await b.send("begin;");
+  await b.send(
+    "select pg_advisory_xact_lock(hashtextextended('homedesk-recurring-orders', 0)) is null;",
+  );
+  await main.send(
+    `update public.recurring_plans set due_on = next_on where id in ('${plan(71)}', '${plan(73)}');
+     delete from app.recurring_runs;`,
+  );
+  await a.send("begin;");
+  await a.send("select set_config('role', 'service_role', true);");
+  await a.send(planDoor(manager, "pause", { plan_id: plan(73), reason: "Race pause" }));
+  const made71 = (await b.send(runs)).split("\n").pop();
+  check(made71 === "1", "race 73: the run passes by the order somebody is changing", made71);
+  await a.send("commit;");
+  const second71 = await one(runs);
+  check(second71 === "0", "race 71: a second run at the same moment makes nothing", second71);
+  await b.send("commit;");
+  await one(runs);
+  const n71 = await one(
+    `select string_agg(right(p.id::text, 2) || ':' || (select count(*) from public.jobs j where j.recurring_plan_id = p.id), ' ' order by p.id)
+     from public.recurring_plans p where p.id in ('${plan(71)}', '${plan(73)}');`,
+  );
+  check(n71 === "71:1 73:0", "one order for the one, none for the paused one", n71);
+
   // Race 38: two people each start an order of one trip. Starting is about one order: the second never waits
   // for the first, so they cannot end up waiting for each other (DL-5910). Sending out takes them all.
   const field = await session("d1c00000-0000-4000-8000-000000000007");
@@ -1561,6 +1615,153 @@ try {
   check(!err38, "and both orders are started", err38?.message ?? "");
   await b.send("reset lock_timeout;");
   await b.send("reset role;");
+  // Races 41 to 46 (DL-6200 to DL-6208): disputes, corrections and payments of incentives through the
+  // door. Every one of them locks the order first and the line after it.
+  const person = await session("d1c00000-0000-4000-8000-000000000006");
+  const lineOf = async (num) => JSON.parse(await lineIds(await jobId(num)))[0];
+  const dispute = (id, reason) => door(person, "dispute_line", { line_id: id, reason });
+  const pay = (ids, total) => door(cashier, "settle_lines", { line_ids: ids, total });
+
+  const l41 = await lineOf("IV-790031");
+  const r41 = await hold(dispute(l41, "First"), dispute(l41, "Second"));
+  check(r41.blocked, "race 41: a second dispute of the same line waits");
+  check(/disputed/i.test(r41.bErr?.message ?? ""), "and is refused", r41.bErr?.message ?? "");
+  const open41 = await one(
+    `select count(*) from public.incentive_disputes where line_id = '${l41}';`,
+  );
+  check(open41 === "1", "one dispute is kept", open41);
+
+  // The decision gives 50 more; the bill grows by 200 at the same moment (10% of it is 20).
+  const id41 = await one(
+    `select id from public.incentive_disputes where line_id = '${l41}' and status = 'open';`,
+  );
+  const j41 = await jobId("IV-790031");
+  const blocked42 = await race(
+    j41,
+    door(manager, "decide_dispute", {
+      dispute_id: id41,
+      decision: "change",
+      new_amount: "150",
+      note: "Fifty more",
+    }),
+  );
+  check(blocked42, "race 42: the recalculation waits for the decision");
+  const sum42 = await one(
+    `select sum(app.incentive_to_pay(l)) || ' ' || sum(cardinality(l.by_hand_staff_ids))
+     from public.incentive_lines l where l.job_id = '${j41}' and l.status <> 'rejected';`,
+  );
+  check(sum42 === "170.00 1", "and the 50 given by hand stays on top of 120", sum42);
+
+  // One amount to take back, two payments at once.
+  const l43 = await lineOf("IV-790032");
+  await main.send("select set_config('role', 'service_role', false);");
+  await main.send(pay([l43], 100));
+  await main.send(
+    door(manager, "correct_line", { line_id: l43, amount: "-40", reason: "Too much" }),
+  );
+  await main.send("reset role;");
+  const r43 = await hold(
+    pay([await lineOf("IV-790033")], 60),
+    pay([await lineOf("IV-790034")], 60),
+  );
+  check(r43.blocked && !!r43.bErr, "race 43: the second payment waits and shows the new figure");
+  check(/has changed/.test(r43.bErr?.message ?? ""), "it is not paid", r43.bErr?.message ?? "");
+  const taken = await one(
+    `select count(*) || ' ' || sum(amount) from public.incentive_lines
+     where corrects_line_id = '${l43}' and status = 'settled';`,
+  );
+  check(taken === "1 -40.00", "the 40 is taken off once", taken);
+
+  const l44 = await lineOf("IV-790033");
+  const back = (amount) =>
+    door(manager, "correct_line", { line_id: l44, amount, reason: "Taken back" });
+  const r44 = await hold(back("-70"), back("-70"));
+  check(
+    /more can be taken back than was paid/.test(r44.bErr?.message ?? ""),
+    "race 44: two people cannot take back more than was paid",
+    r44.bErr?.message ?? "",
+  );
+
+  const l45 = await lineOf("IV-790035");
+  const r45 = await hold(dispute(l45, "Before payday"), pay([l45], 100));
+  check(
+    r45.blocked && /disputed/.test(r45.bErr?.message ?? ""),
+    "race 45: a payment waits for the dispute, and is refused",
+    r45.bErr?.message ?? "",
+  );
+  // 100 comes with the 70 that waits to be taken off.
+  const l45b = await lineOf("IV-790036");
+  const r45b = await hold(pay([l45b], 30), dispute(l45b, "Too late"));
+  check(
+    r45b.blocked && !!r45b.bErr,
+    "a dispute waits for the payment, and is refused",
+    r45b.bErr?.message ?? "",
+  );
+
+  const l46 = await lineOf("IV-790037");
+  const j46 = await jobId("IV-790037");
+  const r46 = await hold(
+    door(manager, "correct_team", {
+      job_id: j46,
+      assigned_staff_id: "d1c00000-0000-4000-8000-000000000007",
+      accompanying_staff_ids: [],
+      reason: "Swapped",
+    }),
+    pay([l46], 100),
+  );
+  check(
+    r46.blocked && !!r46.bErr,
+    "race 46: a payment waits for the team correction, and the wrong person is not paid",
+    r46.bErr?.message ?? "",
+  );
+  const after46 = await lines(j46);
+  check(after46 === "earning 100.00 pending_approval", "the right person has the line", after46);
+
+  const l47 = await lineOf("IV-790038");
+  const r47 = await hold(
+    pay([l47], 100),
+    door(manager, "correct_team", {
+      job_id: await jobId("IV-790038"),
+      assigned_staff_id: "d1c00000-0000-4000-8000-000000000007",
+      accompanying_staff_ids: [],
+      reason: "Swapped",
+    }),
+  );
+  check(
+    r47.blocked && !r47.bErr,
+    "a team correction waits for the payment",
+    r47.bErr?.message ?? "",
+  );
+  const after47 = await one(
+    `select string_agg(line_kind || ' ' || amount || ' ' || status, '; ' order by amount desc, status)
+     from public.incentive_lines where job_id = '${await jobId("IV-790038")}' and status <> 'rejected';`,
+  );
+  check(
+    after47 ===
+      "earning 100.00 pending_approval; earning 100.00 settled; correction -100.00 approved",
+    "what was paid is taken back in the next payment",
+    after47,
+  );
+
+  // Race 48 (DL-6211): two orders of one recurring order are finished at the same moment. Only one of
+  // them is the first.
+  await main.send(`insert into public.incentive_rules (tenant_id, rule_name, workspace_ids, who_earns, basis, first_amount, later_amount, earning_window, active_from, created_by)
+    values ('${tenantA}', 'Race recurring rule', array['d1a00000-0000-4000-8000-000000000001']::uuid[], 'plan_signer', 'plan_orders', 50, 20, 'plan', '2020-01-01', 'd1c00000-0000-4000-8000-000000000001');`);
+  const made48 = JSON.parse(
+    await one(
+      `select jsonb_agg(app.recurring_place(p, p.first_on + n, p.first_on + n)) from public.recurring_plans p, generate_series(7, 14, 7) n where p.id = '${plan(72)}';`,
+    ),
+  );
+  const finish48 = (job) =>
+    `update public.jobs j set completed_at = now(), completed_by = 'd1c00000-0000-4000-8000-000000000002', stage_changed_at = now(),
+       stage_id = (select s.id from public.workspace_stages s where s.workspace_id = j.workspace_id and s.tag = 'completed' order by s.sort_order limit 1)
+     where j.id = '${job}';`;
+  const r48 = await hold(finish48(made48[0]), finish48(made48[1]));
+  check(r48.blocked && !r48.bErr, "race 48: the second order of the plan waits", r48.bErr?.message);
+  const sum48 = await one(
+    `select string_agg(amount || ' ' || (calc ->> 'place'), ', ' order by amount desc) from public.incentive_lines where job_id = any (array['${made48.join("','")}']::uuid[]);`,
+  );
+  check(sum48 === "50.00 first, 20.00 later", "and only one of them is the first", sum48);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

@@ -71,6 +71,8 @@ export interface ListConfig {
   links?: { table: LinkTable; labelKey: string };
   /** Returns a language key for a problem, or null. */
   validate?: (values: Values, rows: Row[], editing: Row | null) => string | null;
+  /** Leaves a row out of the list, such as one of a feature that is off. */
+  isRowShown?: (row: Row) => boolean;
   /** Shown when adding is not allowed (a limit is reached). */
   addBlocked?: (rows: Row[]) => string | null;
   /** Turn form values into the row to save. */
@@ -309,7 +311,7 @@ export function ListScreen({
         <div className="settings-table">
           <DataTable
             columns={columns}
-            rows={rows}
+            rows={config.isRowShown ? rows.filter(config.isRowShown) : rows}
             dense
             empty={loading ? t("settings.common.loading") : t(config.emptyKey)}
           />

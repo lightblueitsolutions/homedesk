@@ -1,3 +1,4 @@
+import { parseStatement, statementSections } from "@/modules/month-statement/model";
 import { t } from "@/core/i18n";
 import { currentWords, NEUTRAL_WORDS, parseWords, withWords } from "@/core/i18n/words";
 import type { Formats } from "@/core/regional/bound";
@@ -77,6 +78,10 @@ function build(s: FileStart, read: ReadChunk, f: Formats): FileDocument {
   const notes = [own ? t(`reports.own.basesAbout.${s.base ?? "jobs"}`, w) : reportAbout(s.key, w)];
   // Its discount to date is wider than the rest, so the file says so as the screen does.
   if (s.key === "vouchers") notes.push(t("campaignReports.vouchers.note"));
+  if (s.key === "month_statement") {
+    const month = parseStatement(s.payload);
+    if (month && !month.is_over) notes.push(t("monthStatement.notOver", { day: f.day(month.to) }));
+  }
   const title = own ? (s.own_name ?? t("reports.own.title")) : reportTitle(s.key, w);
   const payload = s.payload ? payloadSections(s.key, s.payload) : null;
   const sections: FileSection[] =
@@ -94,16 +99,19 @@ function build(s: FileStart, read: ReadChunk, f: Formats): FileDocument {
     lines: topLines(s, f, w),
     note: notes.join(" "),
     sections,
-    words: {
-      total: t("reports.total"),
-      rows: (n) => t("reports.rows", { count: n === 1 ? 1 : f.count(n) }),
-      pageOf: (page) => t("reports.file.pageOf", { page: f.count(page) }),
-      empty: t(s.date_kind === "now" ? "reports.emptyNow" : "reports.empty"),
-      hour: t("reports.units.hour"),
-      minute: t("reports.units.minute"),
-    },
+    words: fileWords(f, s.date_kind === "now"),
   };
 }
+
+/** The writers' own words. Also used by other files made with the three writers. */
+export const fileWords = (f: Formats, isNow = false): FileDocument["words"] => ({
+  total: t("reports.total"),
+  rows: (n) => t("reports.rows", { count: n === 1 ? 1 : f.count(n) }),
+  pageOf: (page) => t("reports.file.pageOf", { page: f.count(page) }),
+  empty: t(isNow ? "reports.emptyNow" : "reports.empty"),
+  hour: t("reports.units.hour"),
+  minute: t("reports.units.minute"),
+});
 
 function topLines(s: FileStart, f: Formats, w: Words): string[] {
   const { from, to } = s.filters;
@@ -173,7 +181,51 @@ function table(heading: string, specs: Spec[], rows: Row[], totals: Row | null):
   };
 }
 
+/** The lines of the month-end statement, as on its page; the days nobody closed come first. */
+function statementFile(raw: unknown): FileSection[] {
+  const s = parseStatement(raw);
+  if (!s) throw new Error("failed");
+  const k = "monthStatement";
+  const open = s.open_days.flatMap((o) => o.days.map((day) => ({ name: o.name, day })));
+  return [
+    ...(open.length
+      ? [
+          {
+            ...table(
+              t(`${k}.openDays.title`),
+              [
+                ["name", t(`${k}.openDays.column`), "text"],
+                ["day", t(`${k}.openDays.day`), "date"],
+              ],
+              open,
+              null,
+            ),
+            foot: t(`${k}.openDays.about`),
+          },
+        ]
+      : []),
+    ...statementSections(s).map((x): FileSection => {
+      // A sum at the end is the total row of its table; what a reader must know stands under it.
+      const last = x.lines[x.lines.length - 1];
+      const sum = last?.strong ? last : null;
+      return {
+        ...table(
+          x.title,
+          [
+            ["label", t(`${k}.line`), "text"],
+            ["amount", t(`${k}.amount`), "money"],
+          ],
+          (sum ? x.lines.slice(0, -1) : x.lines) as unknown as Row[],
+          sum as unknown as Row | null,
+        ),
+        foot: x.note ?? "",
+      };
+    }),
+  ];
+}
+
 function payloadSections(key: string, raw: unknown): FileSection[] {
+  if (key === "month_statement") return statementFile(raw);
   if (key === "points") {
     const r = parsePoints(raw);
     if (!r) throw new Error("failed");

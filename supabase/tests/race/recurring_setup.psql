@@ -1,0 +1,15 @@
+-- Setup for the recurring order race checks (scripts/db-race-test.mjs, M7). Included at the end of
+-- earnings_setup.psql, so the fixtures are already loaded. It COMMITS: throwaway databases only.
+-- Three standing orders of one customer: 71 falls on today (two runs), 72 falls later and is changed by two people,
+-- 73 falls on today and is paused while the run is at work. The race script makes 71 and 73 due when it is ready for
+-- them (the database's own every-minute job would otherwise take them first).
+select set_config('request.jwt.claims', '', false);
+insert into public.customers (id, tenant_id, mobile, name) values ('d7000000-0000-4000-8000-000000000071', :tenant_a, '+919811107127', 'Race plan customer');
+insert into public.customer_addresses (id, tenant_id, customer_id, address_line1, city, state_code, country_code, pin_code, is_default)
+values ('d7100000-0000-4000-8000-000000000071', :tenant_a, 'd7000000-0000-4000-8000-000000000071', '71 Race Road', 'Kochi', 'IN-KL', 'IN', '682001', true);
+insert into public.recurring_plans (id, tenant_id, branch_id, workspace_id, customer_id, plan_type, address_id, repeat_every, repeat_unit, first_on, began_on, ends_on,
+                                    days_ahead, needs_text, signed_by_staff_id, status, confirmed_at, next_on, due_on, created_by)
+select ('d7400000-0000-4000-8000-0000000000' || n)::uuid, :tenant_a, :a_branch_parent, 'd1a00000-0000-4000-8000-000000000001', 'd7000000-0000-4000-8000-000000000071',
+       'standing_order', 'd7100000-0000-4000-8000-000000000071', 1, 'week', d.first, d.first, d.first + 90, 0, 'Race standing order ' || n, :a_reception, 'active', now(),
+       d.first, d.first + 1, :a_reception
+from unnest(array[71, 72, 73]) n, lateral (select app.tenant_today(:tenant_a) + case when n = 72 then 9 else 0 end as first) d;

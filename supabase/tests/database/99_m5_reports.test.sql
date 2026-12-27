@@ -16,9 +16,9 @@ language sql as $$ select (select string_agg(x ->> 'key', ' ' order by n) from j
 
 -- ======================================================================== the list
 select is(pg_temp.keys(:a_owner),
-  'job_sheet jobs_by_stage jobs_by_workspace jobs_cancelled jobs_late redo_complaints busiest_hours day_end cash_handover collections pay_later refunds_corrections customers_new_returning customer_360 points vouchers ratings incentives driver_payouts driver_cash leads campaigns',
+  'job_sheet jobs_by_stage jobs_by_workspace jobs_cancelled jobs_late redo_complaints busiest_hours recurring day_end cash_handover collections pay_later refunds_corrections month_statement customers_new_returning customer_360 points vouchers ratings incentives incentive_disputes driver_payouts driver_cash leads campaigns',
   'the Owner sees every report that works, in the order of the document');
-select is(pg_temp.keys(:a_cashier), 'job_sheet day_end cash_handover collections pay_later refunds_corrections incentives driver_payouts driver_cash',
+select is(pg_temp.keys(:a_cashier), 'job_sheet day_end cash_handover collections pay_later refunds_corrections month_statement incentives incentive_disputes driver_payouts driver_cash',
   'the cashier has the money reports and the daily order list they can already open, and no other');
 select ok(pg_temp.read_as(:a_reception, 'select public.report_list()') is null, 'no report permission: no page');
 select ok(pg_temp.read_as(:a_field1, 'select public.report_list()') is null, 'nor for field staff');

@@ -67,9 +67,14 @@ export const templateEvents = [
   "verification_needed",
   "cancelled",
   "pay_later_reminder",
+  "plan_confirmed",
+  "plan_ended",
   "custom",
 ] as const;
 export type TemplateEvent = (typeof templateEvents)[number];
+
+/** Messages about a recurring order (DL-6109): offered only while recurring orders are on. */
+export const recurringEvents: readonly string[] = ["plan_confirmed", "plan_ended"];
 
 export interface Branch {
   id: string;

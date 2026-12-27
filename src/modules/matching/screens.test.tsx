@@ -284,6 +284,52 @@ describe("a result", () => {
     noCheckbox(container);
   });
 
+  it("offers the file only to who may have it", async () => {
+    const show = (mayDownload: boolean) =>
+      render(
+        <ResultScreen
+          upload={upload}
+          kind="matched"
+          rows={[]}
+          page={1}
+          formats={formats}
+          mayDownload={mayDownload}
+        />,
+      );
+    const without = show(false);
+    expect(screen.queryByRole("button", { name: /Excel/ })).toBeNull();
+    without.unmount();
+
+    const { container } = show(true);
+    const asked = vi.fn(async () => new Response("{}", { status: 403 }));
+    vi.stubGlobal("fetch", asked);
+    fireEvent.click(screen.getByRole("button", { name: "Excel" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "You may not download this result.",
+    );
+    expect(asked).toHaveBeenCalledWith(
+      "/api/matching/r1/file",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ format: "xlsx" }) }),
+    );
+
+    // A file that comes is saved under a name that says what it is.
+    const saved: string[] = [];
+    vi.stubGlobal("fetch", async () => new Response("file"));
+    URL.createObjectURL = () => "blob:made";
+    URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "PDF" }));
+    await waitFor(() => expect(saved).toEqual(["bill-matching-2026-04-01-to-2026-04-30.pdf"]));
+    expect(screen.queryByRole("alert")).toBeNull();
+    click.mockRestore();
+    vi.unstubAllGlobals();
+    noCheckbox(container);
+  });
+
   it("says where HomeDesk has something close", () => {
     render(
       <ResultScreen

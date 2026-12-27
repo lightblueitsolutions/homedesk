@@ -138,7 +138,8 @@
     "field_staff": "Field staff",
     "other": "Other",
     "quick_entry": "Quick Entry",
-    "redo": "Redo visit"
+    "redo": "Redo visit",
+    "recurring": "Recurring order"
   },
   "defer": {
     "customer_not_ready": "Customer not ready",
@@ -178,7 +179,8 @@
     "verification_approved": "Verification approved",
     "verification_rejected": "Verification rejected",
     "auto_closed": "Completed automatically at day end",
-    "auto_close_skipped": "Not closed at day end: {reason}"
+    "auto_close_skipped": "Not closed at day end: {reason}",
+    "team_corrected": "Who did the order was corrected"
   },
   "sheet": {
     "title": "Job",

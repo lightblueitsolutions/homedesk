@@ -2,6 +2,7 @@ import { deflateSync } from "node:zlib";
 import type { Formats } from "@/core/regional/bound";
 import {
   cellText,
+  footOf,
   isNumeric,
   type Cell,
   type FileColumn,
@@ -202,7 +203,7 @@ export async function writePdf(doc: FileDocument, f: Formats, sink: Sink): Promi
     const heads = s.columns.map((c) => c.label);
     const totals = s.totals && s.count > 0 ? show(s.totals) : null;
     if (totals && !totals[0]) totals[0] = w.total;
-    await set.prepare([...heads, ...(totals ?? [])]);
+    await set.prepare([...heads, ...(totals ?? []), footOf(s, w)]);
     const plan = planColumns(set, s.columns, heads, totals, piece ?? []);
 
     if (first) {
@@ -305,7 +306,8 @@ export async function writePdf(doc: FileDocument, f: Formats, sink: Sink): Promi
       await drawRow(totals, LATIN_BOLD);
     }
     y -= 3;
-    await block(s.count === 0 ? w.empty : w.rows(s.count), 8, LATIN, GREY);
+    const under = footOf(s, w);
+    if (under) await block(under, 8, LATIN, GREY);
   };
 
   await set.prepare([doc.company, doc.title, doc.note, ...doc.lines]);

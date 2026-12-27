@@ -173,6 +173,10 @@ export const PUSH_EVENTS = [
   "jobs.complaint_escalated_bm",
   "jobs.complaint_escalated_ow",
   "insights.morning_briefing",
+  "jobs.recurring_paused",
+  "jobs.recurring_paused_many",
+  "jobs.recurring_missed",
+  "jobs.recurring_ending",
 ] as const;
 
 /** What a push shows to one person: the company's events, and every new order when they chose it (DL-5932). */

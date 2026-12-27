@@ -23,7 +23,7 @@ export interface Place {
   settings?: RegionalSettings | null;
 }
 
-type Amount = string | number;
+export type Amount = string | number;
 export interface Upload {
   id: string;
   branch_id: string;

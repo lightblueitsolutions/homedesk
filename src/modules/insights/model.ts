@@ -59,6 +59,8 @@ export interface DashboardMoreGroup {
   cash?: { held: Amount; overdue: Amount; drivers: Amount };
   leads?: { entered: number; converted: number; became: number; rate: Amount | null };
   ratings?: { count: number; average: Amount | null; low: number };
+  /** Recurring orders now (P2-061 to P2-065); missing with the module or the orders switched off. */
+  recurring?: { active: number; paused: number; waiting: number; ending: number };
 }
 export interface DashboardMore {
   groups: DashboardMoreGroup[];

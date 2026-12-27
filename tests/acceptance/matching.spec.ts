@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { makeXlsx } from "../../src/core/files/test-zip";
 import { contextAs, expectNoSidewaysScroll, sql, W } from "./helpers";
@@ -112,6 +112,44 @@ for (const [who, width] of [
       await expect(main).toContainText("1 line of the file outside these dates was left out.");
       for (const w of [360, 768, 1280]) await expectNoSidewaysScroll(page, w, "the result");
       await page.setViewportSize({ width, height: 900 });
+
+      // The whole result as a file: only with "Download all reports" as well, which the Owner has.
+      const excel = page.getByRole("button", { name: "Excel", exact: true });
+      if (who === "demo.owner") {
+        for (const [name, start] of [
+          ["PDF", "%PDF-"],
+          ["Excel", "PK"],
+          ["CSV", "\uFEFF"],
+        ] as const) {
+          const [file] = await Promise.all([
+            page.waitForEvent("download"),
+            page.getByRole("button", { name, exact: true }).click(),
+          ]);
+          expect(file.suggestedFilename()).toMatch(
+            /^bill-matching-2024-03-01-to-2024-03-31\.(pdf|xlsx|csv)$/,
+          );
+          const text = await readFile(await file.path(), "utf8");
+          expect(text.startsWith(start)).toBe(true);
+          if (name === "CSV")
+            for (const part of ["MT2,MT 2,", ",260.50,250.50,10.00,PD-986002", "MT-9,", "MT-3,"])
+              expect(text).toContain(part);
+        }
+      } else {
+        await expect(excel).toHaveCount(0);
+        const id = page.url().split("/").pop()!.split("?")[0];
+        const refused = await page.evaluate(
+          async (at) =>
+            (
+              await fetch(at, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: '{"format":"csv"}',
+              })
+            ).status,
+          `/api/matching/${id}/file`,
+        );
+        expect(refused).toBe(403);
+      }
 
       await tabs.getByRole("link", { name: /^Only in HomeDesk 1/ }).click();
       await page.waitForURL(/show=homedesk_only/);

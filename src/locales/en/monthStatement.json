@@ -1,0 +1,87 @@
+{
+  "title": "Month-end statement",
+  "month": "Month",
+  "notOver": "This month is not over. The figures are up to {day}.",
+  "openDays": {
+    "title": "Days not closed",
+    "about": "Money moved on these days and nobody closed them. The cash was not counted, so a difference may be missing here.",
+    "more": "Show all {count}",
+    "column": "{Loc}",
+    "day": "Day"
+  },
+  "line": "Line",
+  "amount": "Amount",
+  "billed": {
+    "title": "Billed",
+    "corrections": "Corrections",
+    "delivery_fees": "Delivery fees",
+    "surcharges": "Urgent surcharges",
+    "cancelled": "On cancelled orders, already counted",
+    "bills": "Total of the bills",
+    "total": "Bills, fees and surcharges",
+    "cancelledNote": "Bills of orders that were cancelled later stay in the total until they are corrected."
+  },
+  "discounts": {
+    "title": "Discounts",
+    "note": "Bills are already less the offers. Points were used to pay.",
+    "vouchers": "Offers and codes",
+    "points": "Paid with points"
+  },
+  "received": {
+    "title": "Received",
+    "note": "After refunds and corrections. Tips are not included. Money in leaves out Pay Later, points and prepaid balance.",
+    "refunds": "Refunds, already counted",
+    "corrections": "Corrections, already counted",
+    "sold": "Memberships and prepaid balance sold, already counted",
+    "total": "Total received",
+    "money_in": "Money in"
+  },
+  "cash": {
+    "title": "Cash and tips",
+    "received": "Cash received",
+    "tips": "Tips, all payment modes",
+    "handed_over": "Cash handed over",
+    "difference": "Difference found when closing the days"
+  },
+  "pay_later": {
+    "title": "Pay Later",
+    "charged": "Added to accounts",
+    "paid_back": "Less paid back",
+    "written_off": "Less written off",
+    "other": "Other changes",
+    "change": "Change in what is owed"
+  },
+  "owed": {
+    "title": "Still owed now",
+    "note": "As it stands today, for every month. Pay Later is what was added at this {loc} and not paid back here.",
+    "orders": "Unpaid on finished orders",
+    "pay_later": "Pay Later"
+  },
+  "staff": {
+    "title": "Incentives and driver pay",
+    "note": "Earned in this month, paid or not, as it stands today. Rejected lines are left out.",
+    "incentives": "Incentives",
+    "promoters": "Promoters",
+    "driver_pay": "Driver pay",
+    "driver_tips": "Tips for drivers",
+    "driver_total": "Driver pay with tips"
+  },
+  "left": {
+    "title": "What is left before rent and salaries",
+    "note": "This is not profit. Rent, salaries, purchases and tax are not in HomeDesk.",
+    "money_in": "Money in",
+    "incentives": "Less incentives",
+    "driver_pay": "Less driver pay",
+    "amount": "What is left"
+  },
+  "settings": {
+    "title": "Show what is left",
+    "hint": "Off: this line is hidden for everyone in your company, here and in files. The figures it is made of stay."
+  },
+  "errors": {
+    "not_signed_in": "You are signed out. Sign in again.",
+    "not_allowed": "Only the Super Admin can change this.",
+    "value_invalid": "Choose on or off.",
+    "failed": "That did not save. Try again."
+  }
+}

@@ -133,6 +133,13 @@ export function FirstEntryForm(props: {
   /** Filled in when a lead or a follow-up call is converted (Phase 2 section 4.3). */
   initialMobile?: string;
   initialName?: string;
+  /** What was agreed already (a recurring order): the form starts with it. */
+  initialPlan?: {
+    branchId: string;
+    addressId: string | null;
+    personId: string | null;
+    needs: string;
+  };
   today: string;
   lastDay: string;
   viewer: Viewer;
@@ -203,6 +210,7 @@ function EntryForm({
   initialWorkspaceId,
   initialMobile,
   initialName,
+  initialPlan,
   today,
   lastDay,
   submit,
@@ -222,7 +230,9 @@ function EntryForm({
   const router = useRouter();
   const [referred, setReferred] = useState(false);
   const [referrer, setReferrer] = useState<ReferrerMatch | null>(null);
-  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const [branchId, setBranchId] = useState(
+    (branches.find((b) => b.id === initialPlan?.branchId) ?? branches[0])?.id ?? "",
+  );
   const offered = workspaces.filter((w) => w.branchIds.includes(branchId));
   const [chosen, setChosen] = useState<string[]>(
     initialWorkspaceId ? [initialWorkspaceId] : offered.length === 1 ? [offered[0]!.id] : [],
@@ -238,7 +248,7 @@ function EntryForm({
   const [source, setSource] = useState<string>("phone");
   const [requestedOn, setRequestedOn] = useState(today);
   const [window_, setWindow] = useState("");
-  const [needs, setNeeds] = useState("");
+  const [needs, setNeeds] = useState(initialPlan?.needs ?? "");
   const [deferred, setDeferred] = useState(false);
   const [deferReason, setDeferReason] = useState<string>("customer_not_ready");
   const [deferText, setDeferText] = useState("");
@@ -298,7 +308,10 @@ function EntryForm({
   // A found customer's default address is chosen; a new number starts a new address.
   const found = (next: CustomerCard | null) => {
     setCard(next);
-    const def = next?.addresses.find((a) => a.is_default) ?? next?.addresses[0];
+    const def =
+      next?.addresses.find((a) => a.id === initialPlan?.addressId) ??
+      next?.addresses.find((a) => a.is_default) ??
+      next?.addresses[0];
     setAddressId(def?.id ?? "");
     setPersonChoice(HOLDER);
     setPeople([]);
@@ -309,7 +322,11 @@ function EntryForm({
         .catch(() => setFreeWs([]));
     if (next)
       void listPeople(next.id)
-        .then(setPeople)
+        .then((list) => {
+          setPeople(list);
+          const agreed = list.find((p) => p.id === initialPlan?.personId);
+          if (agreed) setPersonChoice(agreed.id);
+        })
         .catch(() => setPeople([]));
   };
   const chosenWs = offered.filter((w) => chosen.includes(w.id));

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { t } from "@/core/i18n";
 import { UnlinkedNotice } from "@/modules/leads/components/UnlinkedNotice";
 import { requireStaff } from "@/core/auth/access";
@@ -29,6 +29,12 @@ export default async function FollowUpItemPage({
   const db = await userClient();
   const [item, viewer] = await Promise.all([loadFollowUpItem(db, id), leadsViewer(db, me)]);
   if (!item) notFound();
+  // A reminder of a recurring order has its own answers: unanswered calls count, and pause it.
+  // What an order could not be linked to goes along, or the person would type it a second time.
+  if (item.kind === "reminder_plan_call") {
+    const about = new URLSearchParams({ ...(unlinked && { unlinked }), ...(job && { job }) });
+    redirect(`/recurring/calls/${id}${about.size ? `?${about}` : ""}`);
+  }
   return (
     <>
       <UnlinkedNotice reason={unlinked} jobId={job} />

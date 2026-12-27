@@ -11,7 +11,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(179);
+select plan(180);
 
 -- ---------------------------------------------------------------------------- helpers
 -- The error code a statement raises as the test runner, or 'ok'.
@@ -575,8 +575,16 @@ select is((select count(*)::int from public.permission_keys where key in ('money
   'write-off and the leaver override are Owner-only, never keys a role could be given');
 
 -- ============================================================================ G. earnings
--- The fixture line of tenant A (field staff 2, approved, 25) already has a decided dispute.
-create temp table ln as select * from public.incentive_lines where rule_id = 'd1e80000-0000-4000-8000-000000000001';
+-- The fixture line of tenant A (field staff 2, approved, 25) already has a decided dispute, and a line can
+-- be disputed once (DL-6201), so the checks use a second line of the same person.
+select is(pg_temp.err($$insert into public.incentive_disputes (tenant_id, branch_id, line_id, staff_id, reason, old_amount, request_key)
+                        select tenant_id, branch_id, id, staff_id, 'Once more', amount, gen_random_uuid()
+                        from public.incentive_lines where rule_id = 'd1e80000-0000-4000-8000-000000000001'$$),
+  '23505', 'a line whose dispute was decided cannot be disputed again');
+insert into public.incentive_lines (tenant_id, branch_id, workspace_id, job_id, rule_id, staff_id, line_kind, amount, status, earned_on, decided_at)
+select tenant_id, branch_id, workspace_id, job_id, rule_id, staff_id, 'correction', 30, 'approved', earned_on, now()
+from public.incentive_lines where rule_id = 'd1e80000-0000-4000-8000-000000000001';
+create temp table ln as select * from public.incentive_lines where rule_id = 'd1e80000-0000-4000-8000-000000000001' and amount = 30;
 grant select on ln to authenticated;
 select is(pg_temp.err($$insert into public.incentive_disputes (tenant_id, branch_id, line_id, staff_id, reason, old_amount, request_key)
                         select tenant_id, branch_id, id, staff_id, 'Wrong', amount + 1, gen_random_uuid() from ln$$),
@@ -589,7 +597,7 @@ select is(pg_temp.err($$insert into public.incentive_disputes (tenant_id, branch
   'ok', 'the line''s person disputes an approved line');
 select is(pg_temp.err($$insert into public.incentive_disputes (tenant_id, branch_id, line_id, staff_id, reason, old_amount, request_key)
                         select tenant_id, branch_id, id, staff_id, 'Again', amount, gen_random_uuid() from ln$$),
-  '23505', 'only one open dispute per line');
+  '23505', 'one dispute per line');
 select is(pg_temp.err($$update public.incentive_lines set status = 'settled', settled_at = now(),
                         settled_by = 'd1c00000-0000-4000-8000-000000000001' where id = (select id from ln)$$),
   '23514', 'a disputed line cannot be settled until the dispute is decided');
