@@ -1,5 +1,5 @@
 "use client";
-import { sayNoConnection } from "@/core/ui/no-connection";
+import { openStored } from "@/core/ui/no-connection";
 import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -192,10 +192,7 @@ export function JobSheetScreen({
     return true;
   };
 
-  const openFile = (path: string) =>
-    void actions.fileLink(path).then((url) => {
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
-    }, sayNoConnection);
+  const openFile = (path: string) => void openStored(() => actions.fileLink(path));
   // A photo whose sending broke off keeps no place among the order's five (DL-6216).
   const isBroken = (file: { id: string }) => extras?.broken_files?.includes(file.id) ?? false;
   const isArriving = (file: { id: string }) => extras?.arriving_files?.includes(file.id) ?? false;

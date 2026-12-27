@@ -6,6 +6,7 @@ import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { readAnswer } from "@/core/auth/link-read";
 import { keyedDoor } from "@/core/idempotency/server";
 import {
   cleanFilters,
@@ -134,10 +135,12 @@ export async function findPeople(
   if (me?.kind !== "staff" || typeof q !== "string") return [];
   const term = q.trim().slice(0, 40);
   if (term.length < 3) return [];
-  const { data } = await (await userClient()).rpc("find_customers", { p_query: term, p_limit: 8 });
-  return (
-    (data ?? []) as { id: string; name: string | null; mobile: string | null; status: string }[]
-  )
+  type Row = { id: string; name: string | null; mobile: string | null; status: string };
+  const rows = readAnswer<Row[]>(
+    "find_customers",
+    await (await userClient()).rpc("find_customers", { p_query: term, p_limit: 8 }),
+  );
+  return (rows ?? [])
     .filter((r) => r.status === "active")
     .map((r) => ({ id: r.id, name: r.name, phone: r.mobile }));
 }

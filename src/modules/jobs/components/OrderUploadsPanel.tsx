@@ -1,6 +1,7 @@
 "use client";
 import { fitPhoto } from "@/core/files/fit-photo";
-import { sayNoConnection } from "@/core/ui/no-connection";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
+import { openStored } from "@/core/ui/no-connection";
 import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -44,7 +45,9 @@ export function OrderUploadsPanel({
 }) {
   const [, refreshAndWait] = useRefreshAndWait();
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const isMaking = useMakingPhoto();
+  const busy = sending || isMaking;
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [tooBig, setTooBig] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -91,10 +94,7 @@ export function OrderUploadsPanel({
     void run(() => uploadDirect(actions.prepare, actions.abandon, metaOf(jobId, file), file));
   };
 
-  const view = (path: string) =>
-    void actions.fileLink(path).then((url) => {
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
-    }, sayNoConnection);
+  const view = (path: string) => void openStored(() => actions.fileLink(path));
 
   const titleId = `order-uploads-${jobId}`;
   return (

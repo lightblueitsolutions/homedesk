@@ -63,6 +63,14 @@
 
 - Home needs 7 trips to the database instead of 37, and every other office page about 10 fewer than before: the menu, the top bar and Home's panels each come in one answer (DL-5752). Everyone sees the same numbers and rows as before.
 
+## Photos, links and lists say what is true (27 Dec 2026)
+
+- A photo of more than 5 MB no longer stops an order: the phone makes it smaller before it is sent (DL-6230).
+- Pages that could not be read say so. A customer's link is not called wrong, Today never shows one location under another's name, and cash in hand is never shown as 0 because the connection dropped (DL-6231, DL-6232, DL-6235).
+- Booking: sent twice, the customer is told which booking counts, and a filled form is kept when the session ends (DL-6233).
+- On the phone: a photo that cannot be opened says so, sign out without a connection says that you are still signed in, a customer without a number is named as that, the tracking link can be copied, and My earnings is one press from Cash in hand (DL-6236 to DL-6239).
+- Words of one trade are gone from all texts (DL-6234).
+
 ## Pages load less code (27 Dec 2026)
 
 - A page loads only the words it uses instead of the whole language file (DL-5750), and what is needed later comes later: the rules for phone numbers of all countries, the wording of notifications, the Quick Entry window (DL-5751). Home loads 212 KB of code instead of 351, the new order page 275 instead of 371.

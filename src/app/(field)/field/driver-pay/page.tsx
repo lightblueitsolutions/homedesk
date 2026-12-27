@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { readAnswer } from "@/core/auth/link-read";
 import { MyDriverPayScreen } from "@/modules/driver-pay/components/MyDriverPayScreen";
 import type { Mine } from "@/modules/driver-pay/model";
 import { loadMoneySettings } from "@/modules/money/server/data";
@@ -21,6 +22,9 @@ export default async function FieldDriverPayPage() {
     db.rpc("driver_pay_mine"),
   ]);
   return (
-    <MyDriverPayScreen mine={(mine.data as Mine | null) ?? null} currency={settings.currency} />
+    <MyDriverPayScreen
+      mine={readAnswer<Mine>("driver_pay_mine", mine)}
+      currency={settings.currency}
+    />
   );
 }

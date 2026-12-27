@@ -4,6 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { ActionButton } from "@/core/ui";
+import { readOrSay } from "@/core/ui/no-connection";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
@@ -36,10 +37,10 @@ export function ReferredByPicker({
   const search = async () => {
     if (!valid) return;
     setBusy(true);
-    const found = await keyed(find, "ReferredByPicker.find")(mobile).catch(() => []);
+    const found = await readOrSay(keyed(find, "ReferredByPicker.find")(mobile));
     setBusy(false);
     setMatches(found);
-    onChange(found.length === 1 ? (found[0] ?? null) : null);
+    onChange(found?.length === 1 ? (found[0] ?? null) : null);
   };
 
   return (

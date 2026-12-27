@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { fitPhoto } from "@/core/files/fit-photo";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
 import { ActionButton, Button, Card } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
@@ -47,7 +48,9 @@ export function ApprovalCard({
   const router = useRouter();
   const formats = useFormats();
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const isMaking = useMakingPhoto();
+  const busy = sending || isMaking;
   const [errors, setErrors] = useState<RecurringErrorKey[]>([]);
   const [closed, setClosed] = useState(false);
   const [asking, setAsking] = useState(false);

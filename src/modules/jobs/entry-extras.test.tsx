@@ -383,12 +383,14 @@ describe("new entry: photos", () => {
     expect(upload.mock.calls[0]![2]).toMatchObject({ jobId: "j-x", purpose: "job_photo" });
   });
 
-  it("refuses a file that is no photo, or too big, by name", () => {
+  it("refuses a file that is no photo, or too big, by name", async () => {
     open();
     pick(photo("list.pdf", "application/pdf"));
     expect(document.querySelector(".hd-field__error")!.textContent).toContain("list.pdf");
     pick(photo("big.jpg", "image/jpeg", 6 * 1024 * 1024));
-    expect(document.querySelector(".hd-field__error")!.textContent).toContain("big.jpg");
+    await waitFor(() =>
+      expect(document.querySelector(".hd-field__error")!.textContent).toContain("big.jpg"),
+    );
     expect(screen.queryByRole("button", { name: /^Take off/ })).toBeNull();
   });
 

@@ -6,6 +6,7 @@ import { can, getAccess, type StaffAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { readAnswer } from "@/core/auth/link-read";
 import {
   errorKeysFrom,
   isDay,
@@ -77,12 +78,11 @@ async function call<T>(
   return { ok: true, data: (data as { data: T }).data };
 }
 
-/** A read as the signed-in person: null when they may not see it. */
+/** A read as the signed-in person: null when they may not see it, thrown when no answer came. */
 async function read<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
   const c = await ctx();
   if (!c) return null;
-  const { data, error } = await c.db.rpc(fn, args);
-  return error ? null : ((data as T | null) ?? null);
+  return readAnswer<T>(fn, await c.db.rpc(fn, args));
 }
 
 const asRecord = (v: unknown): Record<string, unknown> | null =>

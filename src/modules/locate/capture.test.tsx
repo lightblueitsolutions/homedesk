@@ -52,7 +52,7 @@ describe("customer location page", () => {
     expect(screen.getByText("Powered by HomeDesk")).toBeTruthy();
   });
 
-  it("shows that a pasted link is being sent, and takes one press (DL-6235)", async () => {
+  it("shows that a pasted link is being sent, and takes one press", async () => {
     mockGeo("deny");
     let answer!: (r: Response) => void;
     fetchMock.mockImplementation(() => new Promise<Response>((done) => (answer = done)));

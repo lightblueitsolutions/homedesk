@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Badge, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useChoice } from "@/core/ui/use-choice";
 import { Field } from "@/modules/customers/components/Field";
 import { isDay, statementTotals, type DeskStatement } from "../model";
 import { MoneyLine, MoneySection, WithoutCode } from "./shared";
@@ -25,21 +26,19 @@ export function DeskStatementScreen({
 }) {
   const formats = useFormats();
   const [s, setS] = useState(initial);
-  const [d, setD] = useState(day);
-  const [staffId, setStaffId] = useState<string | null>(initial?.staff_id ?? null);
-  const [busy, setBusy] = useState(false);
+  // The day and the person asked for, next to the figures shown: only the newest choice lands, and
+  // one that could not be read goes back to what is on the page, never to "not allowed" (DL-6235).
+  const { choice, now, read } = useChoice({ day, staffId: initial?.staff_id ?? null });
+  const [typed, setTyped] = useState<string | null>(null);
+  const [asking, setAsking] = useState(0);
+  const busy = asking > 0;
   const money = (n: number) => formats.money(n, currency);
 
-  // Only the latest choice may land; the old figures stay, dimmed, until it does (25.6).
-  const latest = useRef(0);
-  const reload = async (nextDay: string, nextStaff: string | null) => {
-    if (!isDay(nextDay)) return;
-    const ticket = ++latest.current;
-    setBusy(true);
-    const next = await load({ day: nextDay, staffId: nextStaff }).catch(() => null);
-    if (ticket !== latest.current) return;
-    setS(next);
-    setBusy(false);
+  const reload = async (next: { day: string; staffId: string | null }) => {
+    setAsking((n) => n + 1);
+    const got = await read(next, () => load(next));
+    setAsking((n) => n - 1);
+    if (got) setS(got);
   };
 
   const totals = s ? statementTotals(s) : null;
@@ -55,21 +54,20 @@ export function DeskStatementScreen({
         <Field label={t("money.common.day")}>
           <Input
             type="date"
-            value={d}
+            value={typed ?? choice.day}
             onChange={(e) => {
-              setD(e.target.value);
-              void reload(e.target.value, staffId);
+              const next = e.target.value;
+              // A day that is only half typed is kept in the box and not asked for.
+              setTyped(isDay(next) ? null : next);
+              if (isDay(next)) void reload({ ...now(), day: next });
             }}
           />
         </Field>
         {s?.staff_options?.length ? (
           <Field label={t("money.statement.deskUser")}>
             <Select
-              value={staffId ?? ""}
-              onChange={(e) => {
-                setStaffId(e.target.value);
-                void reload(d, e.target.value);
-              }}
+              value={choice.staffId ?? ""}
+              onChange={(e) => void reload({ ...now(), staffId: e.target.value })}
               options={s.staff_options.map((o) => ({ value: o.staff_id, label: o.name }))}
             />
           </Field>

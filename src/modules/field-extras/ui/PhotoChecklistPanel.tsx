@@ -1,5 +1,5 @@
 "use client";
-import { fitPhoto } from "@/core/files/fit-photo";
+import { fitPhoto, isBigPhoto } from "@/core/files/fit-photo";
 import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -95,7 +95,9 @@ export function PhotoChecklistPanel({
     if (input.current) input.current.value = "";
     const itemId = target;
     if (!taken || !itemId) return;
+    if (isBigPhoto(taken)) setBusy(itemId);
     const file = await fitPhoto(taken);
+    setBusy(null);
     if (file.size > CHECKLIST_MAX_BYTES) {
       setErrors([]);
       setTooBig(

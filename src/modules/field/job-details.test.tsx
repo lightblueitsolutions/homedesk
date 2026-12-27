@@ -64,7 +64,11 @@ const details = (fields: Sheet["fields"]) => ({
   setValue: vi.fn(async () => ({ ok: true as const, data: undefined })),
 });
 
-const show = (d: ReturnType<typeof details>, over: Partial<FieldJobData> = {}) => {
+const show = (
+  d: ReturnType<typeof details>,
+  over: Partial<FieldJobData> = {},
+  money?: { bill: boolean; tip: boolean },
+) => {
   render(<Toaster />);
   render(
     <FieldJobView
@@ -75,6 +79,7 @@ const show = (d: ReturnType<typeof details>, over: Partial<FieldJobData> = {}) =
       prepareProof={vi.fn()}
       abandonProof={vi.fn()}
       details={d}
+      money={money}
     />,
   );
 };
@@ -364,5 +369,51 @@ describe("a proof photo that still waits on the phone (DL-6217)", () => {
     expect(sendWaiting).toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeTruthy();
     photoWaits.mockResolvedValue(false);
+  });
+});
+
+describe("what the phone says about a number, a link and money (DL-6238, DL-6239)", () => {
+  it("tells a customer without a number from a number the company keeps back", () => {
+    show(details([]), { contact_sharing: true });
+    expect(screen.getByText("No phone number is saved for this customer.")).toBeTruthy();
+    expect(screen.queryByText(/does not share the customer's number/)).toBeNull();
+  });
+
+  it("says when the company keeps the number back", () => {
+    show(details([]), { contact_sharing: false });
+    expect(screen.getByText(/does not share the customer's number/)).toBeTruthy();
+  });
+
+  it("gives the tracking link to copy when there is no WhatsApp number to send it to", async () => {
+    const url = "https://x.test/t/abc";
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ ok: true, url, whatsappNumber: null, message: null })),
+    );
+    show(details([]), {
+      contact_sharing: true,
+      can: { ...job.can, send_link: true },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send tracking link" }));
+    });
+    expect(screen.getByText(url)).toBeTruthy();
+    expect(screen.queryByText(/WhatsApp opens with the message/)).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    });
+    expect(writeText).toHaveBeenCalledWith(url);
+    vi.unstubAllGlobals();
+  });
+
+  it("offers the bill and a tip only to a person who may open them", () => {
+    show(details([]));
+    expect(screen.queryByRole("link", { name: "Bill and payment" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /tip/i })).toBeNull();
+    show(details([]), {}, { bill: true, tip: true });
+    expect(screen.getByRole("link", { name: "Bill and payment" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /tip/i })).toBeTruthy();
   });
 });

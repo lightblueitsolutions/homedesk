@@ -9986,3 +9986,73 @@ Question: What does an entry form say when something around the order changes or
 Decision: The "already open" warning belongs to the number, place and work it was asked about: when one of them changes it goes, with its reason, and saving asks again. So does the question about an address outside the area. When something changes while the answer is on its way, the form says that nothing was saved. When the location link or the reason for going outside the area could not be kept, the order is still saved and its page says what is missing. The note of an approval or a rejection takes 300 letters, the length that the order keeps.
 Decided by: Builder, from the rule that a save never fails without a word
 Tier: B · Affects: New entry, Quick Entry, order page · Supersedes: none
+
+## DL-6230 · 27 Dec 2026
+
+Question: A photo is bigger than the 5 MB that a store takes. What does the person see?
+Decision: Nothing is refused for its size alone. The phone makes a photo of more than 2 MB smaller before it is sent: at most 2,000 dots on its long side, as JPEG, which also leaves behind where it was taken. This holds for every place that takes a photo, also without a connection. The buttons of the page wait while that happens, so a photo just taken is never left out of what is saved. Only a file that this browser cannot open as a picture still meets the size check. The check of a bill photo reads the photo as it was taken. A refusal on the phone says its own reason and speaks of the connection only when no answer came.
+Decided by: Builder, at the lead's request (M13)
+Tier: B · Affects: src/core/files/fit-photo.ts, src/core/files/use-making-photo.ts and the photo fields · Supersedes: none
+
+## DL-6231 · 27 Dec 2026
+
+Question: A customer's link (tracking, booking, location, memberships, review) is opened while the database does not answer. What does it say?
+Decision: That the page stopped, with a button to open it again. It never calls a good link wrong. An open tracking page keeps what it shows and asks again.
+Decided by: Builder, at the lead's request (M13)
+Tier: B · Affects: src/core/auth/link-read.ts and the pages of the customer links · Supersedes: none
+
+## DL-6232 · 27 Dec 2026
+
+Question: Today is switched to another location and the figures of that location do not come. What stays on the page?
+Decision: The figures that were there, under the name they belong to: the choice and the address go back, and one line says that the page was not switched.
+Decided by: Builder, at the lead's request (M13)
+Tier: B · Affects: src/modules/today/components/TodayBoard.tsx · Supersedes: none
+
+## DL-6233 · 27 Dec 2026
+
+Question: A booking is sent and the answer is lost, or the customer's session ends while the form is open. What happens?
+Decision: Sent again, the first booking counts, and the page says so when the second one had other values, with the number to call. A form that was filled in stays filled in while the customer confirms the number again. Free times that could not be read are not shown as no free times.
+Decided by: Builder, at the lead's request (M13)
+Tier: B · Affects: src/modules/booking/components/BookingPage.tsx, src/modules/booking/server/public.ts · Supersedes: none
+
+## DL-6234 · 27 Dec 2026
+
+Question: Which words may the product not use, because it serves any industry?
+Decision: Words of one trade, such as those of health care. A test reads every language file and names the line. A company still types its own words in Settings.
+Decided by: Builder, at the lead's request (M13)
+Tier: A · Affects: tests/unit/no-industry-words.test.ts · Supersedes: none
+
+## DL-6235 · 27 Dec 2026
+
+Question: A list, a sum or a search for the staff could not be read. What does the page show?
+Decision: Not a fact. No cash in hand, nobody found and not allowed are answers of the database only. Without an answer a page says that it stopped, and a list or a search says that no answer came and keeps what it showed under the choice it belongs to.
+Decided by: Builder, at the lead's request (M13)
+Tier: B · Affects: src/core/auth/link-read.ts (readAnswer), the money and earnings pages, the pickers of a person · Supersedes: none
+
+## DL-6236 · 27 Dec 2026
+
+Question: A stored photo or file is opened and no link can be made for it. What happens?
+Decision: The page says that the file could not be opened. The tab opens with the press itself, because phones block one that opens later, and it closes again when there is nothing to show.
+Decided by: Builder, at the lead's request (M13)
+Tier: B · Affects: src/core/ui/no-connection.ts (openStored) and the photo panels · Supersedes: none
+
+## DL-6237 · 27 Dec 2026
+
+Question: Somebody signs out without a connection. Are they signed out?
+Decision: No, and the page says so: the server ends a session, and it did not hear of it. The saved orders leave the phone in any case, as in DL-1579. The page stays and the button works again. When nobody was at the screen for the set time, it goes away as before.
+Decided by: Builder, at the lead's request (M13)
+Tier: B · Affects: src/modules/access/ui/sign-out.ts · Supersedes: none
+
+## DL-6238 · 27 Dec 2026
+
+Question: What does the phone show when the customer has no number?
+Decision: That no number is saved, which is not the same as a number the company keeps back. A tracking link that cannot go by WhatsApp is shown to be copied.
+Decided by: Builder, at the lead's request (M13)
+Tier: B · Affects: src/modules/field/components/FieldJobView.tsx · Supersedes: none
+
+## DL-6239 · 27 Dec 2026
+
+Question: Which ways to money does the phone offer?
+Decision: Only those this person may use: Bill and payment with the right to see the bill, Add a tip with the right to record one, and My earnings with the right to see their own. The database decides all three, as before.
+Decided by: Builder, at the lead's request (M13)
+Tier: B · Affects: src/modules/field/components/FieldJobView.tsx, src/modules/field/components/FieldHome.tsx · Supersedes: none

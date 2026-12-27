@@ -5,6 +5,7 @@ import { readOrSay, sayNoConnection } from "@/core/ui/no-connection";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Card, Input, PageHeader, Select } from "@/core/ui";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
 import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
@@ -79,6 +80,7 @@ export function NewComplaintScreen({
   const [description, setDescription] = useState("");
   const [staffId, setStaffId] = useState(initialOptions?.default_staff_id ?? "");
   const [busy, setBusy] = useState(false);
+  const isMaking = useMakingPhoto();
   const [errors, setErrors] = useState<ComplaintErrorKey[]>([]);
   const [photos, setPhotos] = useState<WaitingPhoto[]>([]);
   // The complaint is saved, but some of its photos did not go through yet.
@@ -96,11 +98,9 @@ export function NewComplaintScreen({
   useEffect(() => {
     if (fromJob || !customerId) return;
     let live = true;
-    void customerOrders(customerId)
-      .catch(() => [])
-      .then((rows) => {
-        if (live) setOrders({ customerId, rows });
-      });
+    void readOrSay(customerOrders(customerId)).then((rows) => {
+      if (live) setOrders({ customerId, rows: rows ?? [] });
+    });
     return () => {
       live = false;
     };
@@ -371,7 +371,7 @@ export function NewComplaintScreen({
           <ActionButton
             doneLabel={false}
             variant="primary"
-            disabled={busy || !options}
+            disabled={busy || isMaking || !options}
             onAction={() => save()}
           >
             {busy ? t("complaints.common.saving") : t("complaints.new.save")}

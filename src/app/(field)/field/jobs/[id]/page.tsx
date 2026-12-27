@@ -117,6 +117,11 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         prepareProof={prepareJobFile}
         abandonProof={abandonJobFile}
         collect={collect}
+        // When the bill could not be read the way to it stays: the sheet itself says what is wrong.
+        money={{
+          bill: bill !== null || Boolean(panel.error),
+          tip: bill?.can.record ?? Boolean(panel.error),
+        }}
         details={
           sheet
             ? {

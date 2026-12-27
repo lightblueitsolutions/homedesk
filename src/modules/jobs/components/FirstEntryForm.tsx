@@ -5,6 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
 import { t } from "@/core/i18n";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { ExistingCustomerCard, MobileLookup } from "@/modules/customers/components/MobileLookup";
@@ -246,6 +247,7 @@ function EntryForm({
   const [callBack, setCallBack] = useState(today);
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
+  const isMaking = useMakingPhoto();
   const [tripWarning, setTripWarning] = useState(false);
   const [warning, setWarning] = useState<{ asked: string; list: DuplicateJob[] } | null>(null);
   // Outside the branch's served pin codes: the pin code, and the reason given to go on (DL-957).
@@ -930,7 +932,13 @@ function EntryForm({
           <Button variant="ghost" onClick={() => router.back()}>
             {t("jobs.common.cancel")}
           </Button>
-          <ActionButton variant="primary" type="submit" busy={busy} doneLabel={false}>
+          <ActionButton
+            variant="primary"
+            type="submit"
+            busy={busy}
+            disabled={isMaking}
+            doneLabel={false}
+          >
             {t("jobs.entry.save")}
           </ActionButton>
         </div>

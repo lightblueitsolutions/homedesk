@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { fitPhoto } from "@/core/files/fit-photo";
+import { useEffect, useRef, useState } from "react";
+import { fitPhoto, isBigPhoto } from "@/core/files/fit-photo";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
@@ -35,14 +36,21 @@ export function NewComplaintPhotos({
   const [problem, setProblem] = useState<string | null>(null);
   const isFull = photos.length >= COMPLAINT_PHOTO_MAX_COUNT;
 
+  const isMaking = useMakingPhoto();
+  // What is in the list now: it may have changed while a photo was being made smaller.
+  const now = useRef(photos);
+  useEffect(() => {
+    now.current = photos;
+  });
+
   const add = async (picked: File[]) => {
-    const files = await Promise.all(picked.map(fitPhoto));
+    const files = picked.some(isBigPhoto) ? await Promise.all(picked.map(fitPhoto)) : picked;
     const refused = files.find((f) => photoRefusal(f));
     setProblem(refused ? photoRefusalText(refused) : null);
     const good = files
       .filter((f) => !photoRefusal(f))
       .map((file) => ({ id: crypto.randomUUID(), file }));
-    setPhotos([...photos, ...good].slice(0, COMPLAINT_PHOTO_MAX_COUNT));
+    setPhotos([...now.current, ...good].slice(0, COMPLAINT_PHOTO_MAX_COUNT));
   };
 
   return (
@@ -74,8 +82,12 @@ export function NewComplaintPhotos({
       ) : (
         <>
           <div>
-            <Button variant="secondary" disabled={disabled} onClick={() => input.current?.click()}>
-              {t("complaints.photos.add")}
+            <Button
+              variant="secondary"
+              disabled={disabled || isMaking}
+              onClick={() => input.current?.click()}
+            >
+              {isMaking ? t("core.feel.photo") : t("complaints.photos.add")}
             </Button>
           </div>
           <input

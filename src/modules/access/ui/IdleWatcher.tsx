@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { postJson } from "./post";
+import { signOutHere } from "./sign-out";
 import { prepareSignOut } from "@/modules/offline/sync";
 
 const WARN_SECONDS = 60;
@@ -43,7 +44,12 @@ export function IdleWatcher({
     async (reason: "idle" | "signed_out") => {
       if (ending.current) return;
       ending.current = true;
-      // Offline mode: send what waits, then remove saved jobs from this phone (DL-1579).
+      if (reason === "signed_out") {
+        ending.current = await signOutHere(signInPath);
+        return;
+      }
+      // Nobody is at this screen: it goes away whether or not the server could be told. The server
+      // ends an idle session by its own clock.
       await prepareSignOut();
       await postJson("/api/auth/sign-out", { reason });
       window.location.replace(`${signInPath}?reason=${reason}`);

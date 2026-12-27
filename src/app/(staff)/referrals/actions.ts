@@ -5,6 +5,7 @@ import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { userClient } from "@/core/auth/supabase";
+import { readAnswer } from "@/core/auth/link-read";
 import {
   cleanMobile,
   cleanNumber,
@@ -131,8 +132,11 @@ export async function findReferrer(mobile: unknown): Promise<ReferrerMatch[]> {
   if (!m) return [];
   const me = await getAccess();
   if (!me || me.kind !== "staff") return [];
-  const { data } = await (await userClient()).rpc("referral_find", { p_mobile: m });
-  return ((data as { matches?: ReferrerMatch[] } | null)?.matches ?? []).slice(0, 10);
+  const found = readAnswer<{ matches?: ReferrerMatch[] }>(
+    "referral_find",
+    await (await userClient()).rpc("referral_find", { p_mobile: m }),
+  );
+  return (found?.matches ?? []).slice(0, 10);
 }
 
 export async function recordReferral(

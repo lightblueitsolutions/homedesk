@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { readAnswer } from "@/core/auth/link-read";
 import { ReceiveCashScreen } from "@/modules/money/components/ReceiveCashScreen";
 import { loadMoneyBranches, loadMoneySettings } from "@/modules/money/server/data";
 import type { ReceiveList } from "@/modules/money/model";
@@ -30,8 +31,10 @@ export default async function ReceiveCashPage() {
   const first = branches.find((b) => b.can_receive) ?? null;
   let list: ReceiveList | null = null;
   if (first) {
-    const { data } = await db.rpc("money_receive_list", { p_branch_id: first.id });
-    list = (data as ReceiveList | null) ?? null;
+    list = readAnswer<ReceiveList>(
+      "money_receive_list",
+      await db.rpc("money_receive_list", { p_branch_id: first.id }),
+    );
   }
   return (
     <ReceiveCashScreen

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { t } from "@/core/i18n";
 import { ActionButton, Input } from "@/core/ui";
+import { readOrSay } from "@/core/ui/no-connection";
 import { EmptyState } from "@/modules/campaign-reports/components/ReportParts";
 import { Field } from "@/modules/customers/components/Field";
 import { reportHref, toCell, type Words } from "../model";
@@ -19,7 +20,7 @@ export function CustomerPicker({ words }: { words: Words }) {
   const [busy, setBusy] = useState(false);
   const find = async () => {
     setBusy(true);
-    setFound(await findPeople(q).catch(() => []));
+    setFound(await readOrSay(findPeople(q)));
     setBusy(false);
   };
   return (

@@ -105,6 +105,7 @@
     "idleTitle": "Are you still there?",
     "idleBody": "You will be signed out in {seconds} {seconds|second|seconds} because the screen has not been used.",
     "stay": "Stay signed in",
+    "stillSignedIn": "You are still signed in: there is no connection. Press Sign out again when you are connected.",
     "signOut": "Sign out",
     "myProfile": "My profile",
     "signedInAs": "Signed in as {name}"

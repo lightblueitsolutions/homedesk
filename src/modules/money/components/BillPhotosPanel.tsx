@@ -1,10 +1,12 @@
 "use client";
 
 import { fitPhoto } from "@/core/files/fit-photo";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Dialog, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { openStored } from "@/core/ui/no-connection";
 import { Field } from "@/modules/customers/components/Field";
 import {
   metaOf,
@@ -60,7 +62,9 @@ export function BillPhotosPanel({
   actions: BillPhotoActions;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const { busy, errors, setErrors, run } = useAction();
+  const { busy: isSending, errors, setErrors, run } = useAction();
+  const isMaking = useMakingPhoto();
+  const busy = isSending || isMaking;
   const [removing, setRemoving] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [reading, setReading] = useState(false);
@@ -120,10 +124,7 @@ export function BillPhotosPanel({
     if (done && id) await compare(id, taken);
   };
 
-  const view = (path: string) =>
-    void actions.fileLink(path).then((url) => {
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
-    });
+  const view = (path: string) => void openStored(() => actions.fileLink(path));
 
   /** The answer beside a photo: the one just read, before the server's own list carries it. */
   const answerOf = (p: BillPhoto) => {
