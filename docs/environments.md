@@ -26,6 +26,6 @@ There is no staging environment and no second database, by the owner's decision 
 ## Rules
 
 - Test links (previews) have sign-in off and no live keys (DL-5218). Never add a Supabase, email, phone alert or scheduler key to the Preview environment in Vercel. Changes that need a sign-in are checked on a throwaway local database.
-- A pull request marked draft runs the quick checks only. Mark it ready to run the database and browser checks; the job "All gates" is green only when all of them ran and passed (DL-5200).
+- A pull request marked draft runs the quick checks only. Mark it ready to run the database and browser checks; the job "All gates" is green only when all of them ran and passed (DL-5200). The long ones run in parts side by side, and "All gates" counts that every test file ran (DL-5263). To run one part here: `node scripts/db-test.mjs --part 2/3`, or `BROWSER_PART=1/2 npx playwright test`; without a part, everything runs.
 - One Vercel project per repository. `homedesk1` on Vercel is the old version 1, linked to a different repository (`homedesk-v1`); never change or delete it, and never link it to this repository.
 - Secrets: Supabase keys, `CRON_SECRET`, and (when added) `ZOHO_CPAAS_API_KEY`, `SENTRY_DSN`, VAPID keys and the backup settings (docs/runbook.md) live in Vercel Environment Variables. `.env.example` lists the names without values.

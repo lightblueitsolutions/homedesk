@@ -6,6 +6,9 @@ name: CI
 # - a change to docs/ or CHANGELOG.md only, aimed at main: no database or browser gates.
 # "All gates" is the one check the branch rule asks for. It fails on a draft and whenever a gate that
 # should have run was skipped, so trimming runs can never let an untested change in.
+# The database and the browser gates run in parts side by side (DL-5263, scripts/test-parts.mjs says which
+# file runs where). Every part tells which files it ran, and "All gates" is red unless the parts together
+# ran every test file of the folders, each once.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -83,11 +86,19 @@ jobs:
         run: node scripts/check-bundle-size.mjs 430
 
   browser:
-    name: Browser gates and route-level G6 G7 (signed in for real)
+    name: Browser gates and route-level G6 G7 (signed in for real), part ${{ matrix.part }} of 2
     needs: checks
     if: github.event_name == 'push' || (github.event.pull_request.draft == false && needs.checks.outputs.docs_only != 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    outputs:
+      listed: ${{ steps.found.outputs.listed }}
+      ran_1: ${{ steps.ran.outputs.ran_1 }}
+      ran_2: ${{ steps.ran.outputs.ran_2 }}
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       EMAIL_PROVIDER: test-outbox
@@ -149,16 +160,32 @@ jobs:
         run: node scripts/provision-accounts.mjs --test-users
       - run: npm run build
       - name: Browser tests are discovered (fails if none are found)
+        id: found
         run: npm run test:e2e:guard
       - name: G6 G7 G9 G10 G11 G12 Browser and route tests (sign-in, separation, permissions, widths, accessibility, shell)
+        env:
+          BROWSER_PART: ${{ matrix.part }}/2
+          BROWSER_RESULT: ${{ runner.temp }}/browser.json
         run: npx playwright test --trace off
+      - name: Which test files this part ran
+        id: ran
+        run: node scripts/check-parts.mjs browser-ran "$RUNNER_TEMP/browser.json" ran_${{ matrix.part }}
 
   database:
-    name: Database gates (G5 G6 G7 G8)
+    name: Database gates (G5 G6 G7 G8), part ${{ matrix.part }} of 3
     needs: checks
     if: github.event_name == 'push' || (github.event.pull_request.draft == false && needs.checks.outputs.docs_only != 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    outputs:
+      ran_1: ${{ steps.ran.outputs.ran_1 }}
+      ran_2: ${{ steps.ran.outputs.ran_2 }}
+      ran_3: ${{ steps.ran.outputs.ran_3 }}
+      once: ${{ steps.once.outputs.once }}
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
     steps:
@@ -199,31 +226,41 @@ jobs:
           for run in 1 2; do
             for f in supabase/seed/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
           done
+      # What is about the whole database and not about a test file is done once, in part 1.
       - name: G8 Database lint (no error-level findings)
+        if: matrix.part == 1
         run: supabase db lint --local --schema public,app,app_auth --level error --fail-on error
       - name: G5 G6 G7 Catalogue, two-tenant separation and permission tests
+        id: ran
         run: |
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "create extension if not exists pgtap with schema extensions"
-          node scripts/db-test.mjs
+          node scripts/db-test.mjs --part ${{ matrix.part }}/3
       # Standard 6.1 §1.8 (DL-3641): the functions a browser can reach are exactly those listed in
       # docs/security-review.md.
       - name: G5 Function exposure matches docs/security-review.md
+        if: matrix.part == 1
         run: node scripts/check-function-exposure.mjs
       # Last on purpose: this step commits rows (two connections must see them).
       - name: G8 Two-connection race checks (earnings settle or reject versus a recalculation)
+        if: matrix.part == 1
         run: node scripts/db-race-test.mjs
       # After everything else: it empties the throwaway database and puts the backup back (DL-5234).
       - name: G8 A nightly backup restores in full
+        if: matrix.part == 1
         run: |
           npm ci --ignore-scripts
           npm run test:db:app
+      - name: The lint, the function list, the races and the restore are done
+        id: once
+        if: matrix.part == 1
+        run: echo "once=done" >> "$GITHUB_OUTPUT"
 
   all-gates:
     name: All gates
     needs: [checks, browser, database]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 4
     steps:
       - name: Every gate this change needs has passed
         env:
@@ -240,3 +277,11 @@ jobs:
           fi
           if [ "$DOCS_ONLY" = "true" ]; then echo "Documents only: no database or browser gates needed."; exit 0; fi
           [ "$BROWSER" = "success" ] && [ "$DATABASE" = "success" ] || { echo "A gate failed or did not run."; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: needs.checks.outputs.docs_only != 'true'
+      - name: The parts together ran every test file, each once
+        if: needs.checks.outputs.docs_only != 'true'
+        env:
+          PARTS_DATABASE: ${{ toJSON(needs.database.outputs) }}
+          PARTS_BROWSER: ${{ toJSON(needs.browser.outputs) }}
+        run: node scripts/check-parts.mjs check

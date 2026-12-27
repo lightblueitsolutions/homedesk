@@ -6,6 +6,8 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { browserCounts, output } from "./test-parts.mjs";
+
 const mode = process.argv[2];
 // Raise these as tests are added: about 90% of the count on main (DL-5202).
 const MIN_UNIT = 1000;
@@ -46,9 +48,14 @@ if (mode === "unit") {
     process.exit(1);
   }
 } else if (mode === "browser") {
-  const r = run("npx", ["playwright", "test", "--list"]);
-  const m = /Total:\s+(\d+)\s+tests?/.exec(r.stdout);
-  const total = m ? Number(m[1]) : 0;
+  const r = run("npx", ["playwright", "test", "--list", "--reporter=json"]);
+  let listed = {};
+  try {
+    listed = browserCounts(JSON.parse(r.stdout), { listed: true });
+  } catch {
+    console.error(r.stdout || r.stderr);
+  }
+  const total = Object.values(listed).reduce((a, b) => a + b, 0);
   console.log(`Browser tests found: ${total}.`);
   if (!total || total < MIN_BROWSER) {
     console.error(
@@ -56,6 +63,7 @@ if (mode === "unit") {
     );
     process.exit(1);
   }
+  output("listed", listed);
 } else {
   console.error("Usage: check-tests-ran.mjs unit|browser");
   process.exit(2);

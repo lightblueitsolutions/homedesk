@@ -4,23 +4,33 @@
 // Fails when psql errors, when any test is "not ok", or when the count does not match the plan.
 //
 // Usage: DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres node scripts/db-test.mjs [files...]
+//        ... node scripts/db-test.mjs --part 2/3      one of the parts CI runs side by side (DL-5263)
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
 import path from "node:path";
 
-const dir = "supabase/tests/database";
+import {
+  DATABASE_DIR as dir,
+  DATABASE_PARTS,
+  databaseFiles,
+  databasePlan,
+  output,
+  parsePart,
+} from "./test-parts.mjs";
+
 const url = process.env.DATABASE_URL;
 if (!url) {
   console.error("DATABASE_URL is not set.");
   process.exit(2);
 }
 
-const files = process.argv.slice(2).length
-  ? process.argv.slice(2)
-  : readdirSync(dir)
-      .filter((f) => f.endsWith(".test.sql"))
-      .sort()
-      .map((f) => path.join(dir, f));
+const args = process.argv.slice(2);
+const part = args[0] === "--part" ? parsePart(args[1], DATABASE_PARTS) : null;
+const inFolder = (names) => names.map((f) => path.join(dir, f));
+const files = part
+  ? inFolder(databasePlan(databaseFiles())[part - 1])
+  : args.length
+    ? args
+    : inFolder(databaseFiles());
 
 if (!files.length) {
   console.error(`No test files found in ${dir}.`);
@@ -29,6 +39,8 @@ if (!files.length) {
 
 let failedFiles = 0;
 let total = 0;
+/** File name to number of tests, of what really ran: the count behind "All gates" reads it. */
+const ran = {};
 
 for (const file of files) {
   // Every file rolls back, but the rows it wrote stay behind as dead rows until a vacuum. The
@@ -60,6 +72,7 @@ for (const file of files) {
   const results = lines.filter((l) => /^(not )?ok \d+/.test(l));
   const failed = lines.filter((l) => /^not ok \d+/.test(l));
   total += results.length;
+  ran[path.basename(file)] = results.length;
 
   const problems = [];
   if (run.status !== 0) problems.push(`psql exited with ${run.status}: ${run.stderr.trim()}`);
@@ -89,4 +102,5 @@ if (total === 0) {
   console.error("No database tests ran.");
   process.exit(1);
 }
+if (part && !failedFiles) output(`ran_${part}`, ran);
 process.exit(failedFiles ? 1 : 0);
