@@ -7772,6 +7772,13 @@ Decision: The opening hours of a location and the start of an order's clock are 
 Decided by: Builder (finish plan of 26 Dec 2026: speed limits stay, what is slow is repaired)
 Tier: C (database) · Card: TC-P22M3-08 · Affects: app.delay_alert_due · Supersedes: none
 
+## DL-5743 · 27 Dec 2026
+
+Question: Why does the Pay Later list take over half a second when 500 customers have a corrected payment, and what is repaired?
+Decision: Such an account is followed entry by entry, and the database worked out anew for every customer how to look the entries up. That took about five times as long as following them. The function that follows an account now keeps one plan for every customer, and looks up what an entry corrects one entry at a time, so the kept plan never reads the corrections of the whole company for one customer. With 5,000 owing customers, 500 of them corrected, the list went from about 570 to about 170 ms. The rule is the same: every line and every balance was equal to the rupee before and after, on that load and on three sets of about 5,900 random entries with every kind of correction. "Balance due" and the day-end close take as long as before. Whoever writes app.money_pay_later_lines again must keep both; tests ask for them.
+Decided by: Builder (finish plan of 26 Dec 2026: what is slow is repaired, the limits stay)
+Tier: C (database, money read only) · Card: TC-P22M3-09 · Affects: app.money_pay_later_lines, Pay Later list · Supersedes: none
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?

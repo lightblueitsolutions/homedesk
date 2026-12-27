@@ -205,3 +205,30 @@ Yes. The older text of one function can be put back; no stored row changes.
 Recommendation
 Approve.
 ```
+
+```
+TC-P22M3-09  ·  The Pay Later list opens faster
+Area: Pay Later, reading only (DL-5743)
+
+What changes
+The database keeps one plan for following a customer's account, and no longer
+works it out again for each customer. It looks up what an entry corrects one
+entry at a time. The rule and every amount stay the same.
+
+What could go wrong
+- An amount or date in the list differs from before.
+- Another money page gets slower.
+How we guard against it
+- 20,002 lines of 5,001 accounts were equal to the rupee, before and after, and
+  so were three sets of about 5,900 random entries with every kind of correction.
+- A fresh reader found no way for an amount to change and no new way to see one.
+  The reader found a rare mix of data where it stayed slow; that is repaired.
+- "Balance due" and the day-end close were measured before and after: the same.
+- The tests of Pay Later pass unchanged.
+
+Can it be undone?
+Yes. The text of one function; no stored row changes.
+
+Recommendation
+Approve.
+```
