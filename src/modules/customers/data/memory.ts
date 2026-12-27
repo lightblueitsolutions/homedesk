@@ -12,6 +12,7 @@ import {
   type CustomerFlag,
   type CustomerHistory,
   type FileRemoval,
+  type OpenWorkAnswer,
   type CustomerListRow,
   type FlagType,
   type Note,
@@ -37,6 +38,8 @@ export interface MemoryStore {
   files: Record<string, string>;
   /** Files still waiting to be deleted after a removal. */
   removals: FileRemoval[];
+  /** Orders and leads that keep a removal waiting (DL-6048). */
+  openWork: OpenWorkAnswer;
   /** Test switch: storage refuses deletions, so removals stay waiting. */
   storageDown?: boolean;
   /** What happened with a customer, per id; none unless a test sets it. */
@@ -165,6 +168,7 @@ export function sampleCustomersStore(): MemoryStore {
     },
     files: {},
     removals: [],
+    openWork: { work: [], not_shown: 0 },
     history: {},
   };
 }
@@ -592,10 +596,15 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
       Object.assign(other, { status: "merged", merged_into_customer_id: keepId });
       return moved;
     },
+    async openWork() {
+      return structuredClone(s.openWork);
+    },
     async anonymise(cid, reason, confirm) {
       if (confirm !== "REMOVE") throw err("Type REMOVE to confirm.", "23514");
       needReason(reason);
       active(cid);
+      if (s.openWork.work.length + s.openWork.not_shown)
+        throw err("There is still open work.", "23514");
       const ids = s.customers
         .filter((c) => c.id === cid || c.merged_into_customer_id === cid)
         .map((c) => c.id);

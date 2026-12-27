@@ -365,6 +365,22 @@ begin
 end;
 $$;
 
+-- Ends the open work of a customer and of the records merged into it, as the office would, so that the details can be
+-- removed (DL-6048). For tests whose subject is what the removal takes away.
+create function pg_temp.end_open_work(p_customer uuid) returns void language plpgsql as $$
+declare v_claims text := current_setting('request.jwt.claims', true);
+begin
+  perform set_config('request.jwt.claims', '', true);
+  update public.jobs j set cancelled_at = now(), cancelled_by = j.created_by, cancel_reason = 'other', cancel_reason_text = 'No longer needed'
+  where j.completed_at is null and j.cancelled_at is null
+    and j.customer_id in (select c.id from public.customers c where p_customer in (c.id, c.merged_into_customer_id));
+  update public.leads l set status = 'closed_not_interested', closed_reason = 'No longer needed'
+  where l.status in ('new', 'follow_up')
+    and (l.customer_id = p_customer or (l.customer_id is null and l.mobile = (select c.mobile from public.customers c where c.id = p_customer)));
+  perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+end;
+$$;
+
 -- Gives an order its bill, so it may leave a product workspace (DL-5703). For tests whose subject is not the bill.
 create function pg_temp.with_bill(p_job uuid, p_amount numeric default 500) returns void
 language sql as $$

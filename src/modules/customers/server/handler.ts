@@ -296,6 +296,10 @@ export async function handleCustomers(
           return out(200, { preview: await repo.mergePreview(body.keepId, body.mergeId) });
         if (!text(body.reason, 300)) return bad();
         return out(200, { moved: await repo.merge(body.keepId, body.mergeId, body.reason) });
+      case "openWork":
+        if (!allowed(who, "customers.anonymise")) return out(403, { error: "forbidden" });
+        if (!isId(body.customerId)) return bad();
+        return out(200, { open: await repo.openWork(body.customerId) });
       case "anonymise":
         if (!allowed(who, "customers.anonymise")) return out(403, { error: "forbidden" });
         if (!isId(body.id) || !text(body.reason, 300) || !text(body.confirm, 20)) return bad();
