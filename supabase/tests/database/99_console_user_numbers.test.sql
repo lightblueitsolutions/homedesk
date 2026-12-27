@@ -24,6 +24,9 @@ select isnt((select user_number from made), '48210937', 'nobody can choose one')
 select throws_ok(format('update public.staff_profiles set user_number = %L where id = %L', '48210937', :a_reception), '42501', null,
                  'the database owner cannot change a User ID');
 select throws_ok(format('update public.staff_profiles set user_number = null where id = %L', :a_reception), '42501', null, 'nor clear it');
+-- The server role opens no table any more (DL-5945). The right is given back inside this test, so that
+-- the guard behind it still has to answer.
+grant all on public.staff_profiles to service_role;
 set local role service_role;
 select throws_ok(format('update public.staff_profiles set user_number = %L where id = %L', '48210937', :a_reception), '42501', null,
                  'the service role cannot change a User ID');

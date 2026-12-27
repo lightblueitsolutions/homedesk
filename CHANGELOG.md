@@ -1,5 +1,9 @@
 # Change log
 
+## The server key opens no table (27 Dec 2026)
+
+- HomeDesk's own server key can no longer read or write a table directly, today's or a later one. It works through database functions only (DL-5945). Nothing changes on the screens.
+
 ## Two-step sign-in starts on a date (27 Dec 2026)
 
 - When a role starts to require two-step sign-in, the Super Admin chooses when: now, or in up to 14 days. Until then people work on and see a banner with the date. After it, an open screen asks for the second check once and goes on; nobody is signed out or locked out (DL-5943).

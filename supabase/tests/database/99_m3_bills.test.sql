@@ -47,9 +47,10 @@ begin
   return v;
 end;
 $$;
-create function pg_temp.job(p_number text) returns uuid language sql as $$ select id from public.jobs where job_number = p_number $$;
+-- They look things up as the test runner, because the server role opens no table (DL-5945).
+create function pg_temp.job(p_number text) returns uuid language sql security definer as $$ select id from public.jobs where job_number = p_number $$;
 create function pg_temp.mode(p_key text) returns uuid
-language sql as $$ select id from public.payment_modes where tenant_id = 'd1000000-0000-4000-8000-000000000000' and base_key = p_key $$;
+language sql security definer as $$ select id from public.payment_modes where tenant_id = 'd1000000-0000-4000-8000-000000000000' and base_key = p_key $$;
 create function pg_temp.due(p_number text) returns numeric
 language sql as $$
   select t.balance_due_amount from public.jobs j, app.money_bill_totals(j.tenant_id, coalesce(j.trip_id, j.id)) t
