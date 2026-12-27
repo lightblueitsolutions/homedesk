@@ -9669,5 +9669,12 @@ Tier: A · Affects: docs/pre-pilot-checklist.md · Supersedes: none
 
 Question: Which rights on tables does the server key keep?
 Decision: None, in every schema of HomeDesk, and none on tables that come later (standard 8.1 §1.1, §6.7). The app wrote nothing with them and read one public list. What the server needs goes through database functions, which run with their owner's rights; those that act for a person check that person's session. The file store and what Supabase itself owns stay as they are. A test of the database and one of the source fail when a direct use comes back.
-Decided by: standard 8.1 §1.1 and §6.7 (Ibrahim's document), on his standing rule of 27 Dec 2026, no card pressed
+Decided by: Ibrahim, 27 Dec 2026, on decision card cmsg_018iPxArNKZrka8CPzWioQG1CeUihbAMUF3K6dXGQoKqqu, "Keep it, lock it tighter"
 Tier: C (permissions) · Card TC-P22M4-39 · Affects: rights of service_role on all tables, public.auth_provision_staff (new), new company page, scripts/provision-accounts.mjs · Supersedes: none
+
+## DL-5946 · 27 Dec 2026
+
+Question: Standard 8.1 §1.1 and §6.7 allow the server key only in background jobs. HomeDesk's server uses it while people work. Rebuild, or keep it?
+Decision: Keep it, only for HomeDesk's own database functions and with no table of its own (DL-5945). The rule is not met in full. This is Ibrahim's written exception. It stands in docs/pre-pilot-checklist.md under "Lasting exception to the standard". Two tests in every run stop new code that goes around the functions, and the outside security test looks at these functions before the first real company.
+Decided by: Ibrahim, 27 Dec 2026, on the same decision card (the other choice was a rebuild)
+Tier: C (permissions) · Card TC-P22M4-39 · Affects: docs/pre-pilot-checklist.md · Supersedes: none
