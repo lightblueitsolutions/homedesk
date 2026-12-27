@@ -10,6 +10,7 @@
 - A wrong address shows a HomeDesk page with a way back (DL-6224).
 - Who may look at a Settings screen and not change it sees the values without the buttons that change them (DL-6226).
 - Somebody added just after midnight without a joining date joined that day, not the day before (DL-6227).
+- The activity log names a permission in words, as the role page does.
 
 ## Final checks of Phases 1 to 4 (26 Dec 2026)
 

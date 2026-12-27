@@ -3,6 +3,7 @@ import { t } from "@/core/i18n";
 // settings, activity log). Framework-free so they can be tested without a browser.
 
 import { scopesOf, type Scope } from "@/core/permissions/catalogue";
+import { permissionLabel } from "./permission-label";
 export type { Scope };
 export type StaffStatus = "active" | "locked" | "suspended" | "disabled";
 
@@ -238,11 +239,16 @@ export function changedFields(
   const keys = [...new Set([...Object.keys(oldValues ?? {}), ...Object.keys(newValues ?? {})])];
   return keys
     .filter((k) => !["tenant_id", "id", "created_by"].includes(k))
-    .map((k) => ({
-      field: k,
-      from: oldValues ? describeValue(oldValues[k]) : null,
-      to: describeValue(newValues?.[k]),
-    }));
+    .map((k) => {
+      // A permission reads by its name on the role page, not by its key.
+      const words = (v: unknown) =>
+        k === "permission_key" && typeof v === "string" ? permissionLabel(v) : describeValue(v);
+      return {
+        field: k,
+        from: oldValues ? words(oldValues[k]) : null,
+        to: words(newValues?.[k]),
+      };
+    });
 }
 
 export const ACTION_PREFIX_RE = /^[a-z_]{2,30}(\.[a-z_]{1,40}){0,2}$/;
