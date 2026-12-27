@@ -39,6 +39,8 @@ export interface Formats {
   /** A moment's time in the company's time zone and clock. */
   time(at: Moment, opts?: { seconds?: boolean }): string;
   dateTime(at: Moment, opts?: { seconds?: boolean }): string;
+  /** The same with the name of its time zone, for what is read in several places (standard 3.5). */
+  zoned(at: Moment): string;
   /** A calendar day ("2026-11-24"). It has no time zone, so it never moves to the day before. */
   day(day: string | null | undefined): string;
   /** A calendar day with its weekday: "Tue 24/11/2026". */
@@ -97,6 +99,10 @@ export function bindFormats(rs: RegionalSettings): Formats {
     dateTime: (at, opts) => {
       const d = toDate(at);
       return d ? formatDateTime(d, rs, opts) : "";
+    },
+    zoned: (at) => {
+      const d = toDate(at);
+      return d ? `${formatDateTime(d, rs)} (${rs.timeZone})` : "";
     },
     day,
     weekday: (text) => {

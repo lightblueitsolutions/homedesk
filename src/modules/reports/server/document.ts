@@ -138,7 +138,7 @@ function topLines(s: FileStart, f: Formats, w: Words): string[] {
   list(t("reports.filters.stage"), s.filters.stages);
   list(t("reports.filters.mode"), s.filters.modes);
   list(t("reports.filters.staff"), s.filters.staff ? [s.filters.staff] : null);
-  const time = f.dateTime(s.as_of);
+  const time = f.zoned(s.as_of);
   lines.push(
     s.asked_by
       ? t("reports.file.made", { time, name: s.asked_by })

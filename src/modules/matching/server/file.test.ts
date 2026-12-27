@@ -94,6 +94,7 @@ describe("the file of a saved result", () => {
       "april.csv",
       "2 lines of the file outside these dates were left out.",
       "Person Two",
+      "(Asia/Kolkata) by Person Two",
       "Only in HomeDesk,0",
       "Could not be read,1",
       "S 2,S-2,",

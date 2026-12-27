@@ -100,6 +100,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+it("names the time zone its days and times are counted in", () => {
+  show();
+  expect(screen.getByText(/As of 24 Dec 2026, 11:30 AM \(Asia\/Kolkata\)/)).toBeTruthy();
+});
+
 describe("the list of reports", () => {
   const list = {
     can_export: true,

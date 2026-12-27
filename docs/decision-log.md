@@ -9776,3 +9776,10 @@ Question: Which indexes are missing, and which are kept for nothing (standard 13
 Decision: Four links to another table get one: a company's onboarding record, the two-step sign-in rules of a role and of a person, and the main report of a tab. Two indexes that repeat another one go: waiting leads, and the steps of an incentive rule. One test now covers the inner tables too and refuses a repeated index, so neither comes back unseen.
 Decided by: Builder (standard 13.3)
 Tier: C (database) · Card: TC-P22M13-21 · Affects: speed only, no screen and no figure · Supersedes: none
+
+## DL-5862 · 27 Dec 2026
+
+Question: A report over several locations counts days and times in the company's time zone. Where does it say so (standard 3.5)?
+Decision: Next to the moment it was made: "As of 24 Dec 2026, 11:30 AM (Asia/Kolkata)" on the page, "Made on ..." in every PDF, Excel and CSV file, and at the end of the line "Showing ..." of the points, offers and campaign reports. The zone is written by the name it has in the company profile, as in every file. The line "Showing ..." always names the company's zone, because the days are the company's. A page about one location that writes its times in a zone of its own shows the moment it was made in that zone and names it. The file of a bill match says it too.
+Decided by: Builder (standard 3.5)
+Tier: B · Affects: reports and their files · Supersedes: none

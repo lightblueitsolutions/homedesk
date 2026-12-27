@@ -17,7 +17,7 @@
     "thisMonth": "This month",
     "lastYear": "Last 12 months",
     "quickRanges": "Quick ranges",
-    "showing": "Showing {from} to {to} · {branch}",
+    "showing": "Showing {from} to {to} · {branch} · {zone} time",
     "updatedAt": "Updated {time}",
     "noAccess": "You may not view this report. Ask the Owner for the permission \"View reports\".",
     "totalRow": "Total",

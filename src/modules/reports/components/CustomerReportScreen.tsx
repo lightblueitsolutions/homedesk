@@ -51,6 +51,9 @@ export function CustomerReportScreen({
       <p className="cr-muted">{reportAbout("customer_360", words)}</p>
       {!customerId || !report ? <CustomerPicker words={words} /> : null}
       {customerId && !report ? <NoRows asked={{}} /> : null}
+      {report ? (
+        <p className="cr-muted">{t("reports.asOf", { time: formats.zoned(report.as_of) })}</p>
+      ) : null}
       {report?.sections
         .filter((s) => s.count > 0)
         .map((s) => (
