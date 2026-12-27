@@ -190,10 +190,10 @@ export function CorrectPaymentDialog({
     <Dialog
       open
       title={t("money.panel.correctPayment")}
-      description={t("money.pay.correctHelp", {
-        mode: payment.mode_name,
-        amount: money(payment.amount),
-      })}
+      description={t(
+        payment.kind === "refund" ? "money.pay.correctRefundHelp" : "money.pay.correctHelp",
+        { mode: payment.mode_name, amount: money(payment.amount) },
+      )}
       onClose={onClose}
       footer={
         <MoneyDialogFooter

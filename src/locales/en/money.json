@@ -30,6 +30,7 @@
     "advance": "Advance",
     "final": "Final payment",
     "refund": "Refund",
+    "refund_less": "Refund correction (less given back)",
     "correction_plus": "Correction (more)",
     "correction_minus": "Correction (less)",
     "correction": "Invoice correction",
@@ -118,7 +119,8 @@
     "reference": "Reference",
     "referenceHint": "UPI or card reference, if any.",
     "save": "Save payment",
-    "correctHelp": "{mode} payment of {amount}. A correction line is added; the original stays."
+    "correctHelp": "{mode} payment of {amount}. A correction line is added; the original stays.",
+    "correctRefundHelp": "{mode} refund of {amount}. Choose less if less was given back, more if more was given back. A line is added; the original stays."
   },
   "field": {
     "title": "Cash in hand",
