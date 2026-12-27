@@ -10056,3 +10056,10 @@ Question: Which ways to money does the phone offer?
 Decision: Only those this person may use: Bill and payment with the right to see the bill, Add a tip with the right to record one, and My earnings with the right to see their own. The database decides all three, as before.
 Decided by: Builder, at the lead's request (M13)
 Tier: B · Affects: src/modules/field/components/FieldJobView.tsx, src/modules/field/components/FieldHome.tsx · Supersedes: none
+
+## DL-6241 · 27 Dec 2026
+
+Question: Who does the page for an address that is not there ask the database about?
+Decision: Only a visitor with a sign-in cookie. A stranger is led to sign-in without a question, so the error log holds real errors only.
+Decided by: Builder, found in the live log (M13)
+Tier: B · Affects: src/core/shell/PageMissing.tsx, src/core/auth/supabase.ts · Supersedes: none
