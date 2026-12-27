@@ -11,7 +11,7 @@ import { type CashOverview, type MoneyResult } from "../model";
 import { MoneyChartsPanel } from "./MoneyCharts";
 import { MoneyTilesRow } from "./MoneyTiles";
 import type { PayLaterTile } from "../tiles";
-import { AmountField } from "./PaymentPanel";
+import { AmountField } from "./MoneyFields";
 import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
