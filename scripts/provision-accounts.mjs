@@ -94,11 +94,8 @@ async function upsertSignIn({ id, kind, password }) {
 }
 
 async function provisionStaff(staffId, password, username) {
-  const { data: sp, error } = await admin
-    .from("staff_profiles")
-    .select("id, user_id, username")
-    .eq("id", staffId)
-    .maybeSingle();
+  const { data, error } = await admin.rpc("auth_provision_staff", { p_staff_id: staffId });
+  const sp = data?.[0];
   if (error || !sp) fail(`Staff member ${staffId} was not found. Run the seed first.`);
   const userId = await upsertSignIn({ id: sp.user_id ?? undefined, kind: "staff", password });
   const { error: linkError } = await admin.rpc("auth_provision_staff_login", {
@@ -142,10 +139,9 @@ async function main() {
       fail("--test-users only runs against a local Supabase.");
     const password = process.env.TEST_USER_PASSWORD ?? "";
     checkPassword("TEST_USER_PASSWORD", password);
-    const { data: staff, error } = await admin
-      .from("staff_profiles")
-      .select("id")
-      .in("tenant_id", SEED_TENANTS);
+    const { data: staff, error } = await admin.rpc("auth_provision_staff", {
+      p_tenant_ids: SEED_TENANTS,
+    });
     if (error) fail(`Could not read the seeded staff (${error.message}).`);
     for (const s of staff) await provisionStaff(s.id, password);
     await provisionSuperAdmin({

@@ -9664,3 +9664,10 @@ Question: Where do temporary exceptions to a security rule stand, and is the one
 Decision: In one dated table in docs/pre-pilot-checklist.md (standard 8.1 §1.10), each with whom it can reach, who agreed, the day it ends and how that is checked. DL-3125 is the only one. It stays for now: the email service is set up in the code, but no sign-in code has been seen to arrive yet, and without the exception a person whose only second step is an email could not sign in. It ends when one has arrived, at the latest on 31 Jan 2027 and before the first real company.
 Decided by: standard 8.1 §1.10; the date by the Builder
 Tier: A · Affects: docs/pre-pilot-checklist.md · Supersedes: none
+
+## DL-5945 · 27 Dec 2026
+
+Question: Which rights on tables does the server key keep?
+Decision: None, in every schema of HomeDesk, and none on tables that come later (standard 8.1 §1.1, §6.7). The app wrote nothing with them and read one public list. What the server needs goes through database functions, which run with their owner's rights; those that act for a person check that person's session. The file store and what Supabase itself owns stay as they are. A test of the database and one of the source fail when a direct use comes back.
+Decided by: standard 8.1 §1.1 and §6.7 (Ibrahim's document), on his standing rule of 27 Dec 2026, no card pressed
+Tier: C (permissions) · Card TC-P22M4-39 · Affects: rights of service_role on all tables, public.auth_provision_staff (new), new company page, scripts/provision-accounts.mjs · Supersedes: none
