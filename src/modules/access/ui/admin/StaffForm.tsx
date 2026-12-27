@@ -79,7 +79,8 @@ export function StaffForm({
   isOwner: boolean;
   /**
    * The email signs the person in with a code, so changing it needs the right to send password
-   * links, and an Owner's email only that Owner (review B1). The database checks again.
+   * links. An Owner's email does not change here at all (standard 8.1 §5.6), only a missing one is
+   * given by that Owner. The database checks again.
    */
   canChangeEmail?: boolean;
   phoneCountryCode: string;
@@ -122,6 +123,17 @@ export function StaffForm({
     (r) => r.isAssignable && r.isActive && isOwnerLikeRole(r.id, roles) && r.id !== initial?.roleId,
   );
   const canChangeUsername = isNew || isOwner;
+  // The saved role decides, not one chosen on the screen a moment ago.
+  const wasOwner = initial !== null && isOwnerLikeRole(initial.roleId, roles);
+  const emailHint = isNew
+    ? "emailRequired"
+    : canChangeEmail
+      ? wasOwner
+        ? "emailOwnerFirst"
+        : "emailRequired"
+      : wasOwner
+        ? "emailOwner"
+        : "emailLocked";
 
   // Standard 6.4: limits apply to the chosen role's areas at the chosen locations. The Owner role
   // is never limited, so the panel does not show for it.
@@ -291,11 +303,7 @@ export function StaffForm({
           </Field>
           <Field
             label={t("access.admin.staff.email")}
-            hint={
-              isNew || canChangeEmail
-                ? t("access.admin.staff.emailRequired")
-                : t("access.admin.staff.emailLocked")
-            }
+            hint={t(`access.admin.staff.${emailHint}`)}
             required
           >
             <Input

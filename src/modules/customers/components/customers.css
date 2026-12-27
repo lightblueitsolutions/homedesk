@@ -687,6 +687,12 @@ html .cust-dir__name:hover {
   text-overflow: ellipsis;
   color: var(--ink-secondary);
 }
+/* The product's own letter type, with figures of one width so the numbers stand under each other. */
+.cust-dir__mobile {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .cust-dir__last {
   font-size: 13px;
   color: var(--ink-secondary);

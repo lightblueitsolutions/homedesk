@@ -151,7 +151,7 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
         <PaymentsCard payments={payments} currency={billingCurrency} />
         <HistoryCard history={history} timeZone={tz} />
         <SmsPriceCard price={smsPrice} currency={billingCurrency} />
-        <TenantDataCard data={tenantData} timeZone={tz} />
+        <TenantDataCard data={tenantData} />
       </div>
 
       {superAdmin && sub ? (

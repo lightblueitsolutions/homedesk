@@ -119,7 +119,9 @@ on Monday and sold on Tuesday.
   codes, device keys, open customer links, HomeDesk's own console, the Product ID and HomeDesk's subscription
   records never go in, also not as lines of the audit trail (`is_ours`). A kept copy of a whole record loses the
   columns that its own list leaves out.
-- A photo or document that was removed is not in it, also while the store still has the file.
+- A photo or document that was removed is not in it, also while the store still has the file or the recycle bin can
+  bring it back. What was typed in the calls and changes of a recurring order is left out once the customer's
+  details are removed.
 - Phone numbers are in it in full, also when the company hides them on the screens. Staff documents are in it.
 - It is made by the same background run as every other file, and comes as numbered zips of about 180 MB. A run
   that is stopped goes on with the next zip. A zip with too few rows or photos is never given out.

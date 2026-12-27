@@ -73,3 +73,4 @@ export { toast, Toaster, AlertSlot } from "./toast";
 export { useSoftNavigate } from "./soft-navigate";
 export { useRefreshAndWait } from "./refresh-and-wait";
 export type { ToastOptions, ToastAction } from "./toast";
+export { CopyButton } from "./copy-button";

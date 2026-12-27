@@ -17,7 +17,7 @@ import {
   type PayLaterReminder,
   type PayLaterSettings,
 } from "../model";
-import { AmountField } from "./PaymentPanel";
+import { AmountField } from "./MoneyFields";
 import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { displayPhone } from "@/core/phone";

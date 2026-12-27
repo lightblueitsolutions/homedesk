@@ -6,9 +6,51 @@
 - When the desk and the phone both wrote a proof note, the later one stays and the other one is on the review list, also when the note came with the completion (DL-5262).
 - A phone of a read-only (overdue) company keeps its starts, payments and photos and sends them when the company can save again. The field screens say "read-only" and no longer "check your connection" (DL-5264).
 
+## The three largest screen files are split (27 Dec 2026)
+
+- The payment panel, the order page and the new entry form are divided into smaller files (DL-5947). Parts moved, nothing else changed: the screens look and work as before.
+
+## The server key opens no table (27 Dec 2026)
+
+- HomeDesk's own server key can no longer read or write a table directly, today's or a later one. It works through database functions only (DL-5945). Nothing changes on the screens. That the server uses its key while people work stays, as Ibrahim's written exception to standard 8.1 (DL-5946, docs/pre-pilot-checklist.md).
+
+## Two-step sign-in starts on a date (27 Dec 2026)
+
+- When a role starts to require two-step sign-in, the Super Admin chooses when: now, or in up to 14 days. Until then people work on and see a banner with the date. After it, an open screen asks for the second check once and goes on; nobody is signed out or locked out (DL-5943).
+- The Super Admin role always has it when another role does, so a Super Admin sets up their own first.
+
+## The two IDs that support asks for (27 Dec 2026)
+
+- My profile shows the Organisation ID and the User ID, each with a button to copy it. The staff page has the button too (DL-5942).
+
+## A Super Admin's email stays (27 Dec 2026)
+
+- Nobody in the company changes a Super Admin's email in the app. A new email is a new person and "Make Owner", confirmed by both. When the old email is gone, the Product Admin moves it in the console on a support request, with a reason that the company can read (DL-5941).
+
+## Home stays quick as a company grows (27 Dec 2026)
+
+- The cash tile on Home, the cash page and the morning briefing look up what they need instead of going through every payment and every cancelled order of the company. With 100,000 orders Home is ready on the server in under 0.2 seconds, before 0.28 (DL-5748, DL-5749).
+
+## Customers, Settings and Home open faster (27 Dec 2026)
+
+- Customers: the first page of the list comes with the page instead of being asked for afterwards. On a slow phone line it is there after about 1.1 seconds instead of 3.3 (DL-5744).
+- Settings: opened by its address it goes straight to the first screen, after about 1.2 seconds instead of 2.7 on a slow line (DL-5745).
+- Home: the boards, the announcements and the morning briefing are read beside the Today figures, not after them (DL-5746).
+
+## The top bar stands still while the page starts (27 Dec 2026)
+
+- A press on a button in the top bar, such as Quick Entry, right after a page opens is no longer lost: the clock keeps its place from the first moment (DL-5747).
+
 ## The long checks run side by side (27 Dec 2026)
 
 - The database tests run in three parts and the browser tests in two, at the same time. "All gates" counts afterwards that every test file ran, each once (DL-5263).
+
+## After a second look (27 Dec 2026)
+
+- Incentive calculator: for a plan that pays on sales, the month's sales amount stands beside the slider and moves with it (DL-6426).
+- Customers with a "do not contact" flag are left out of the points reminder, and are not offered a WhatsApp message about a voucher (DL-6428).
+- Full company download: photos that were removed, and words typed about a customer whose details are removed, stay out in every list (DL-6429).
+- HomeDesk's own page of a company shows no customers and no orders (DL-6427).
 
 ## When the connection drops, and pages that are not there (27 Dec 2026)
 

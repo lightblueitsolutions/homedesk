@@ -14,6 +14,9 @@ select plan(19);
 -- open only one minute a day (open-time limits stretch over days).
 update public.branch_hours set is_open = true, opens_at = '09:00', closes_at = '13:00' where branch_id = :a_branch_parent;
 update public.branch_hours set is_open = true, opens_at = '00:00', closes_at = '00:01' where branch_id = :b_branch;
+-- The morning briefing goes out at a fixed hour. Off here, or the minute after "now" is not a quiet one when this file
+-- runs at that hour (seen on 27 Dec 2026 at 07:59).
+update public.tenant_settings set is_morning_briefing_on = false;
 update app.delay_alerts_live set live_from = now() - interval '1 day';
 -- One order dispatched (not-completed clock), the rest waiting to be dispatched.
 update public.jobs set dispatched_at = now() + interval '50 minutes',

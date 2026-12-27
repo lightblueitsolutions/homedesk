@@ -3,6 +3,7 @@ import { siteOrigin } from "@/core/auth/request";
 import { reply, readRequest } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient } from "@/core/auth/supabase";
+import { getRegionCatalogue } from "@/core/regional/server";
 
 /**
  * Super admin: onboard a company (Phase 4 section 4, hidden page). Checked here (Super admin only),
@@ -25,13 +26,9 @@ export async function POST(request: Request) {
   // A new company's country comes from its phone code (DL-2342): a code with no country on
   // HomeDesk's list is refused here with the form's own message, not as a database error.
   const phone = (values as Record<string, unknown>).phone_country_code;
-  const { data: country } = await serverKeyClient()
-    .from("region_countries")
-    .select("code")
-    .eq("phone_code", typeof phone === "string" ? phone.trim() : "")
-    .limit(1)
-    .maybeSingle();
-  if (!country) return reply({ error: "region" }, 400);
+  const { countries } = await getRegionCatalogue();
+  if (!countries.some((c) => c.phoneCode === (typeof phone === "string" ? phone.trim() : "")))
+    return reply({ error: "region" }, 400);
 
   const { data, error } = await serverKeyClient().rpc("platform_onboard_tenant", {
     p_session_id: sessionId,

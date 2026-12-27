@@ -7,6 +7,12 @@ import { setRequestWords } from "@/core/i18n/words";
 
 export type Scope = "full" | "own" | "verification_only";
 
+/** A second step this session will owe, and whether the person has an app to set up (DL-5943). */
+export interface TwoFactorNotice {
+  startsAt: string;
+  setUp: boolean;
+}
+
 export interface StaffAccess {
   kind: "staff";
   userId: string;
@@ -31,6 +37,8 @@ export interface StaffAccess {
   aiMenu: boolean;
   /** The company's words for a branch and its head (standard 3.2). */
   words: CompanyWords;
+  /** Set during the grace period of a role that becomes Mandatory (standard 8.1 §5.7). */
+  twoFactor: TwoFactorNotice | null;
 }
 
 export type PlatformRole = "super_admin" | "support";
@@ -65,6 +73,7 @@ interface RawAccess {
   permissions?: Record<string, Scope>;
   ai_menu?: boolean;
   words?: unknown;
+  two_factor?: { starts_at: string; set_up: boolean } | null;
 }
 
 /**
@@ -106,6 +115,9 @@ export const getAccess = cache(async (): Promise<Access | null> => {
     permissions: a.permissions ?? {},
     aiMenu: a.ai_menu === true,
     words,
+    twoFactor: a.two_factor
+      ? { startsAt: a.two_factor.starts_at, setUp: a.two_factor.set_up }
+      : null,
   };
 });
 
@@ -114,10 +126,17 @@ export function can(access: Access | null, key: string): boolean {
   return access.isOwner || key in access.permissions;
 }
 
+async function owesSecondStep(): Promise<boolean> {
+  const { data } = await (await userClient()).rpc("my_session");
+  const s = data as { status?: string; kind?: string } | null;
+  return s?.status === "needs_code" && s.kind === "staff";
+}
+
 /** For staff pages: the signed-in staff member, or a redirect to the sign-in page. */
 export async function requireStaff(permission?: string): Promise<StaffAccess> {
   const access = await getAccess();
-  if (!access) redirect("/sign-in");
+  // An open session that owes a second step is not signed out: it goes to the page that asks for it.
+  if (!access) redirect((await owesSecondStep()) ? "/sign-in/code" : "/sign-in");
   if (access.kind !== "staff") redirect("/platform");
   if (permission && !can(access, permission)) redirect("/");
   return access;

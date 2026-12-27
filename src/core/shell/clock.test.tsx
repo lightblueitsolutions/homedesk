@@ -1,4 +1,6 @@
 import { act, render } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import { FALLBACK_REGIONAL } from "@/core/regional/bound";
@@ -57,6 +59,31 @@ describe("top-bar clock", () => {
     act(() => void vi.advanceTimersByTime(1000));
     expect(container.querySelector(".app-clock__time")?.textContent).toBe("5:15:31 AM");
     expect(container.querySelector(".app-clock__date")?.textContent).toBe("12/12/2026");
+  });
+
+  it("keeps its place, unseen, until the time is known, so the buttons beside it stay put", async () => {
+    const clock = (
+      <RegionalProvider settings={style("Asia/Kolkata", "12h", "DD/MM/YYYY")}>
+        <Clock showDate />
+      </RegionalProvider>
+    );
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(clock);
+    const box = host.querySelector(".app-clock")!;
+    // As wide as the real thing: a whole date and a whole time, hidden by the style sheet.
+    expect(box.getAttribute("data-waiting")).toBe("true");
+    expect(box.querySelector(".app-clock__date")?.textContent).toMatch(/^\d\d\/\d\d\/\d{4}$/);
+    expect(box.querySelector(".app-clock__time")?.textContent).toMatch(/^\d+:\d\d:\d\d [AP]M$/);
+    const wrong = vi.fn();
+    let root: ReturnType<typeof hydrateRoot>;
+    await act(async () => {
+      root = hydrateRoot(host, clock, { onRecoverableError: wrong });
+    });
+    expect(wrong).not.toHaveBeenCalled();
+    expect(host.querySelector(".app-clock")).toBe(box);
+    expect(box.hasAttribute("data-waiting")).toBe(false);
+    expect(box.querySelector(".app-clock__time")?.textContent).toBe("3:45:30 PM");
+    act(() => root.unmount());
   });
 
   it("renders nothing on phones (recorded exception, answer 7)", () => {

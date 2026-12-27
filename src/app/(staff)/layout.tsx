@@ -16,10 +16,12 @@ import { AnnouncementBanner } from "@/modules/announcements/components/Announcem
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 import { companyPlan } from "@/core/auth/company-plan";
 import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
-import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
+import { TwoFactorBanner } from "@/core/shell/TwoFactorBanner";
+import { twoFactorWhen } from "@/core/shell/two-factor-when";
+import { loadMenuNumbers } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
-import { getRegionalSettings, getSupportContact } from "@/core/regional/server";
+import { getCompanyLook, getRegionalSettings, getSupportContact } from "@/core/regional/server";
 import { markSetupStep } from "@/modules/setup/server/actions";
 import { loadSetup } from "@/modules/setup/server/data";
 import { SetupBar } from "@/modules/setup/ui/SetupBar";
@@ -49,11 +51,10 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   // the frame makes no extra trip (DL-3461); row rules still decide which locations come back.
   const mayPick = me.branchIds.length > 1;
   const [
-    settings,
+    data,
     profile,
     plan,
-    railCounts,
-    workspaces,
+    { railCounts, workspaces },
     support,
     landing,
     quickButtons,
@@ -61,13 +62,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     pickedRegional,
   ] = await Promise.all([
     // The menu uses the company's own customer word (for example "Members" or "Clients").
-    supabase
-      .from("tenant_settings")
-      .select(
-        "customer_label_singular, customer_label_plural, phone_country_code, clock_show_date, mask_phones",
-      )
-      .eq("tenant_id", me.tenantId)
-      .maybeSingle(),
+    getCompanyLook(me.tenantId),
     // The person's own left menu colour (light or dark), read as themselves.
     supabase
       .from("staff_profiles")
@@ -80,16 +75,14 @@ async function StaffFrame({ children }: { children: ReactNode }) {
       .maybeSingle(),
     // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
     companyPlan(),
-    loadRailCounts(supabase, me.staffId),
-    // The workspaces as rows under Workspace home, for people who may open it.
-    can(me, "jobs.view_queue")
-      ? loadMenuWorkspaces(supabase, me.jobBranchIds)
-      : Promise.resolve([]),
+    // The menu's small numbers, and the workspaces as rows under Workspace home for people who may
+    // open it.
+    loadMenuNumbers(supabase, me.staffId, can(me, "jobs.view_queue") ? me.jobBranchIds : null),
     // The help menu's support contact (standard 2.3).
     getSupportContact(me.tenantId),
     supabase.rpc("my_landing_path"),
     mayQuickEntry ? loadTopQuickButtons(supabase, me.jobBranchIds) : Promise.resolve([]),
-    // Shares its one read with the support contact above.
+    // Shares its one read with the company's words and the support contact above.
     getRegionalSettings(me.tenantId),
     // The clock follows the picked location's own time zone and formats (standard 9.4).
     remembered ? getRegionalSettings(me.tenantId, remembered) : Promise.resolve(null),
@@ -99,7 +92,6 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   const branches = pickerBranches(profile.data, me.branchIds);
   // A location closed since it was picked is no longer in the list, and counts as "All".
   const picked = branches.some((b) => b.id === remembered) ? remembered : null;
-  const data = settings.data;
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
   const label = data
@@ -132,9 +124,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
               quickButtons.length ? (
                 <TopQuickEntry
                   buttons={quickButtons}
-                  countryCode={
-                    (data as { phone_country_code?: string } | null)?.phone_country_code ?? "+91"
-                  }
+                  countryCode={data?.phone_country_code ?? "+91"}
                   submit={createQuickEntry}
                 />
               ) : undefined
@@ -162,6 +152,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
             <SetupGate open={landing.data === "/setup"} />
             {setup ? <SetupBar state={setup} mark={markSetupStep} /> : null}
             <CompanyStatusBanner plan={plan} />
+            <TwoFactorBanner notice={me.twoFactor} when={await twoFactorWhen(me)} />
             <AnnouncementBanner listPath="/announcements" />
             {children}
           </AppShell>

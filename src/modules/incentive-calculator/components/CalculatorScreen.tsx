@@ -7,6 +7,7 @@ import {
   cleanAmount,
   levelAt,
   nextLevel,
+  salesAt,
   startingJobs,
   totalPay,
   type CalcErrorKey,
@@ -177,6 +178,15 @@ export function CalculatorScreen({
     l && month ? month.levels.findIndex((x) => x.from_job === l.from_job) + 1 : 0;
   const hasLevels = (month?.levels.length ?? 0) > 1;
   const money = (n: number) => formats.money(n, currency, { trim: true });
+  // A plan that looks at sales: the month's sales stand at the slider and move with it.
+  const sales = month ? salesAt(month, jobs) : null;
+  const salesText =
+    month && sales !== null
+      ? t("incentiveCalculator.salesAt", {
+          amount: money(sales),
+          each: money(Number(month.avg_sale)),
+        })
+      : "";
   const fill = month ? (jobs / month.max) * 100 : 0;
 
   if (!options) {
@@ -287,6 +297,11 @@ export function CalculatorScreen({
                 {t("incentiveCalculator.jobsLabel")}
                 <strong className="ic-slider__value">{jobs}</strong>
               </label>
+              {salesText ? (
+                <p className="ic-slider__sales" data-testid="ic-sales">
+                  {salesText}
+                </p>
+              ) : null}
               <div className="ic-slider__row">
                 <button
                   type="button"
@@ -308,10 +323,15 @@ export function CalculatorScreen({
                     disabled={!month}
                     onChange={(e) => setJobs(Number(e.target.value))}
                     style={{ ["--ic-fill" as string]: `${fill}%` }}
-                    aria-valuetext={t("incentiveCalculator.sliderValue", {
-                      jobs,
-                      amount: money(Number(incentive)),
-                    })}
+                    aria-valuetext={[
+                      t("incentiveCalculator.sliderValue", {
+                        jobs,
+                        amount: money(Number(incentive)),
+                      }),
+                      salesText,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                   />
                   {month && hasLevels ? (
                     <div className="ic-ticks" aria-hidden="true">

@@ -110,8 +110,9 @@
       "staff_document_expiring": "{type} of {name} expires on {date}. Open to check or replace it.",
       "owner_handover_waiting": "{staff_name} wants to make you an Owner. Open to confirm with your own code.",
       "owner_handover_done": "{to_name} is now an Owner of the company (started by {from_name}).",
-      "owner_handover_cancelled": "{staff_name} cancelled the Owner handover.",
+      "owner_handover_cancelled": "The Owner handover with {staff_name} was cancelled.",
       "owner_handover_declined": "{staff_name} declined the Owner handover.",
+      "two_factor_required": "From {from} your organisation asks for a second check after your password. My profile shows what you need for it.",
       "two_factor_reset": "Your two-step sign-in was reset. Set up your authenticator app again at your next sign-in. If you did not ask for this, tell your Super Admin.",
       "password_change_asked": "You will be asked to choose a new password at your next sign-in."
     },
@@ -351,6 +352,7 @@
         "owner_handover_done": "Owner handover done",
         "owner_handover_cancelled": "Owner handover cancelled",
         "owner_handover_declined": "Owner handover declined",
+        "two_factor_required": "Two-step sign-in starts for me",
         "two_factor_reset": "My two-step sign-in was reset",
         "password_change_asked": "New password asked of me",
         "company_download_asked": "Someone asked for all company data",

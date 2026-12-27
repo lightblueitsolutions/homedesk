@@ -75,6 +75,8 @@ const CODE = [
   /^\/api\/auth\/code(\/resend)?$/,
   // The two-factor second step (standard 6.1 §5.7, DL-3120..3149).
   /^\/api\/auth\/two-factor\/(app|setup|backup|use-email|use-app)$/,
+  // Sign-out always works (standard 8.1 §5.7: only the two-factor screens and sign-out).
+  /^\/api\/auth\/sign-out$/,
 ];
 // A session whose manager asked for a new password (standard 5.2, DL-2880) may open only these.
 const NEW_PASSWORD = [
@@ -151,8 +153,12 @@ export async function proxy(request: NextRequest) {
   // A live answer may be remembered for up to a minute for in-app requests (DL-2834); full page
   // loads and saves always ask the database.
   const memKey = memoryKey(data?.claims as { sub?: unknown; session_id?: unknown } | undefined);
+  const isCodeStep = CODE.some((r) => r.test(path));
+  // The code page never answers from memory: "live" of a moment ago would send the person back to the
+  // page that sent them here, for as long as it is remembered (DL-5943).
   const useMemory =
     memKey !== null &&
+    !isCodeStep &&
     mayUseMemory({
       method: request.method,
       headers: request.headers,
@@ -168,12 +174,12 @@ export async function proxy(request: NextRequest) {
       else forget(memKey);
     }
   }
-  const isCodeStep = CODE.some((r) => r.test(path));
 
   if (s.status === "needs_code") {
     if (isCodeStep) return response;
+    // An open page learns that it is not signed out but owes the second step (DL-5943).
     return isApi
-      ? json(401)
+      ? json(401, "signed_out", { second_step: s.kind !== "platform" })
       : redirectTo(request, s.kind === "platform" ? "/platform/sign-in/code" : "/sign-in/code");
   }
   const isNewPasswordStep = NEW_PASSWORD.some((r) => r.test(path));
@@ -267,8 +273,12 @@ function redirectTo(request: NextRequest, target: string, from?: string) {
   return NextResponse.redirect(dest, 303);
 }
 
-function json(status: number, error = status === 401 ? "signed_out" : "forbidden") {
-  return NextResponse.json({ error }, { status });
+function json(
+  status: number,
+  error = status === 401 ? "signed_out" : "forbidden",
+  more: Record<string, unknown> = {},
+) {
+  return NextResponse.json({ error, ...more }, { status });
 }
 
 export const config = {

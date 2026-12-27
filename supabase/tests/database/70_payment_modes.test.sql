@@ -216,6 +216,10 @@ select throws_ok(format($$update public.payment_modes set name = 'Online' where 
 insert into public.payment_modes (id, tenant_id, name)
 values ('d1f00000-0000-4000-8000-000000000003', :tenant_a, 'Spare unused mode');
 
+-- The server role opens no table any more (DL-5945). The right is given back inside this test, so that
+-- the guard behind it still has to answer.
+grant all on public.payment_modes to service_role;
+
 set local role service_role;
 select throws_ok(format($$update public.payment_modes set is_locked = false, is_active = true
                           where tenant_id = %L and base_key = 'pay_later'$$, :tenant_a),
@@ -240,6 +244,7 @@ select throws_ok($$update public.payment_modes set first_used_at = now() where i
 select throws_ok($$delete from public.payment_modes where id = 'd1f00000-0000-4000-8000-000000000003'$$,
   '42501', null, 'the server key cannot delete even an unused mode without a reason');
 reset role;
+revoke all on public.payment_modes from service_role;
 select is((select count(*) from public.payment_modes
            where base_key in ('loyalty_points', 'pay_later') and (is_active or is_locked)),
           0::bigint, 'Loyalty Points and Pay Later are still unlocked and off for every tenant');

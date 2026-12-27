@@ -4,8 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Copy } from "lucide-react";
-import { ActionButton, Input, SectionSave, Select, Toggle } from "@/core/ui";
+import { CopyButton, Input, SectionSave, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
@@ -135,7 +134,6 @@ export function CompanySettingsForm({
     dateFormat: initial.dateFormat,
     numberFormat: initial.numberFormat,
   });
-  const [copied, setCopied] = useState(false);
   const countryOptions = useMemo(
     () =>
       countries
@@ -173,16 +171,6 @@ export function CompanySettingsForm({
     });
   };
 
-  const copyId = async () => {
-    if (!initial.organisationId) return;
-    try {
-      await navigator.clipboard.writeText(initial.organisationId);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
   // Registered address (standard 2.3 / 12.5): starts in the company's country and state.
   const catalogue = useMemo(() => ({ countries, states }), [countries, states]);
   const hadSavedAddress = initial.registeredAddress.line1 !== "";
@@ -324,20 +312,10 @@ export function CompanySettingsForm({
             <dd className="adm-copy">
               <span className="adm-copy__value">{initial.organisationId ?? "-"}</span>
               {initial.organisationId ? (
-                <ActionButton
-                  busyLabel={t("core.feel.working")}
-                  doneLabel={false}
-                  variant="ghost"
-                  type="button"
-                  icon={<Copy size={14} />}
-                  title={t("access.admin.company.copyId")}
-                  aria-label={
-                    copied ? t("access.admin.company.copied") : t("access.admin.company.copyId")
-                  }
-                  onAction={() => copyId()}
-                >
-                  {copied ? t("access.admin.company.copied") : t("access.admin.company.copy")}
-                </ActionButton>
+                <CopyButton
+                  value={initial.organisationId}
+                  what={t("access.admin.company.organisationId")}
+                />
               ) : null}
             </dd>
           </div>

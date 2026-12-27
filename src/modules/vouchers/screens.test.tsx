@@ -68,6 +68,7 @@ const gift = (over: Partial<VoucherGift> = {}): VoucherGift => ({
   given_at: "2026-12-01T06:00:00Z",
   job_id: id(9),
   job_number: "PD-000009",
+  no_contact: false,
   ...over,
 });
 
@@ -119,6 +120,15 @@ describe("vouchers a customer was given (DL-6419)", () => {
     card(forJob({ is_open: false, vouchers: [], has_code_vouchers: false, gifts: [gift()] }), null);
     expect(screen.queryByRole("link", { name: /WhatsApp/ })).toBeNull();
     expect(document.body.textContent).toMatch(/Flat 300/);
+  });
+
+  it("offers no message to a customer who asked not to be contacted (DL-6428)", () => {
+    const { container } = render(
+      <GiftsCard gifts={[gift({ no_contact: true })]} currency="INR" whatsApp="919876543210" />,
+    );
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).toBeNull();
+    expect(container.textContent).toMatch(/Flat 300/);
+    expect(container.textContent).toMatch(/This customer asked not to be contacted/);
   });
 
   it("shows them on the customer's page, and nothing when there are none", () => {

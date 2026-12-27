@@ -29,3 +29,7 @@ No card was pressed for the next two either. They are recorded under the same st
 
 TC-P9M613-04 · Approved · 26 Dec 2026 · standing rule: a location ID is 1 to 15 capital letters, digits, hyphens and dots; filling empty contact emails of older locations is not part of it
 TC-P22M4-20 · Approved · 26 Dec 2026 · standing rule: three tests no longer fail around midnight
+
+No card was pressed for the next one either. It is recorded under the same standing rule (message cmsg_018iPxArNKZrka8CPzWioQG1QNrCMYLnnVsjYc52XBF5H1). It changes only how the automatic checks are started: the same tests run in parts at the same time, and a count proves that none is left out. No test is changed or skipped, and no product file changes.
+
+TC-P22M4-26 · Approved · 27 Dec 2026 · standing rule: the long checks run in parts side by side, and every part must have run and passed

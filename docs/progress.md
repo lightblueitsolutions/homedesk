@@ -88,6 +88,8 @@ Decision DL-5304 (Ibrahim, 25 Dec 2026): unbuilt features are hidden; after the 
 
 Standard 4.1 steps 2, 12b, 15, 16 and 18 are not done, step 17 is partly done. Standard 6.1 was last measured on 12 Dec 2026 (726 points: 300 done, 243 partly, 166 missing, 17 not applicable); a re-run is due after the parked pull requests are cleared (audit SCOPE-03). Repairs from the 25 Dec 2026 audit are in progress; what waits for Ibrahim is listed in docs/decisions-to-confirm.md.
 
+Standard 8.1, sections built on 27 Dec 2026 (P22-M4, DL-5941 to DL-5946): 1.1 and 6.7 in part (the server key opens no table; its use while people work stays as Ibrahim's exception, DL-5946), 1.10 (one dated list of exceptions), 5.6 (a Super Admin's email), 5.7 (two-step sign-in for open sessions), 7.3 (the two IDs on My profile).
+
 ## Standard 8.1 section 25: how the app feels (in progress, 16 Dec 2026)
 
 Goal: every screen shows grey blocks shaped like the page at once, never jumps, answers every tap at

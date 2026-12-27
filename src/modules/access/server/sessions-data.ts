@@ -15,6 +15,7 @@ interface RawSession {
   signed_in_by: string | null;
   is_assistant: boolean;
   is_current: boolean;
+  owes_second_step?: boolean;
 }
 
 /**
@@ -47,6 +48,7 @@ export async function loadSessions(
     by: s.signed_in_by === "code" ? "code" : s.signed_in_by === "password" ? "password" : null,
     isCurrent: s.is_current,
     isAssistant: s.is_assistant,
+    owes: s.owes_second_step === true,
     staffName: s.staff_name ?? undefined,
   }));
 }

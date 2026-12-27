@@ -16,7 +16,7 @@ test.describe("company profile and regional settings", () => {
     const page = await owner.newPage();
     await page.goto("/settings/company");
     await expect(page.getByRole("heading", { name: "Support contact" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Copy the organisation ID" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy Organisation ID" })).toBeVisible();
 
     // Required: a save without the support contact is refused with a plain message.
     if (

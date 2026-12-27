@@ -222,6 +222,8 @@ export interface VoucherGift {
   given_at: string;
   job_id: string;
   job_number: string | null;
+  /** The customer has a flag that means "do not contact": no message (DL-6428). */
+  no_contact: boolean;
 }
 
 export interface VouchersForJob {

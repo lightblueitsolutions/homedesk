@@ -7779,6 +7779,48 @@ Decision: Such an account is followed entry by entry, and the database worked ou
 Decided by: Builder (finish plan of 26 Dec 2026: what is slow is repaired, the limits stay)
 Tier: C (database, money read only) · Card: TC-P22M3-09 · Affects: app.money_pay_later_lines, Pay Later list · Supersedes: none
 
+## DL-5744 · 27 Dec 2026
+
+Question: The Customers list on a slow phone line appears after 3.3 seconds. What is repaired?
+Decision: The browser first loaded the page's code and only then asked for the list. The server now reads the first page while it draws the screen: the same people, order counts, points, locations and flags the browser would have asked for, through the same checks and with the same hidden phone numbers. Searching, filtering and turning pages stay as they were. When the server cannot read it, the browser asks as before, and a screen that comes back from the browser's memory asks again, so an old list is never shown as new. With 2,500 customers and 100,000 orders: 3,266 to 1,092 ms on a slow line, 852 to 448 ms on a fast one, and 913 to 542 ms when coming from another page. The list's four questions came on top of the 18 trips to the database that the page may make, so four others go: the company's row is read once for its formats, its words and its screen choices, the list of waiting leads carries its own count, and each workspace carries the branches it is on in. The page stays at 18. The mobile numbers in the list stand in the product's own letter type, like everywhere else.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: Customers · Supersedes: none
+
+## DL-5745 · 27 Dec 2026
+
+Question: Settings opened by its address takes 2.7 seconds on a slow line. Why, and what is repaired?
+Decision: /settings has no screen of its own: it sends the person to the first screen they may open. Sent from inside a page, that waits until the page's code has loaded. Opened by its address, it is now answered by the server at once with the new address. A move inside HomeDesk goes the old way, which was already quick. The choice of the first screen is the same function for both, and that screen checks the person's permission itself. 2,749 to 1,249 ms.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: /settings, next.config.ts · Supersedes: none
+
+## DL-5746 · 27 Dec 2026
+
+Question: Home waits for the Today board before it reads the rest. What needs the board's answer?
+Decision: Only the day counts. The boards per workspace, the announcements, the morning briefing and the cancel reasons do not, so they now start at the same moment as the board. If the board turns out to be for another location than the address said, the boards are read again for that one, so nobody sees the figures of a location they did not ask for. About 50 ms less at 100,000 orders. The live refresh of Home does the same.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: Home · Supersedes: none
+
+## DL-5747 · 27 Dec 2026
+
+Question: A press on Quick Entry just after a page opens sometimes does nothing. Why, and what is repaired?
+Decision: The clock in the top bar knows the time only once the page's code runs. Until then it was not drawn at all, so when it came the buttons beside it moved 143 pixels to the left. A press that began before and ended after landed on the bar and was lost: 40 of 40 times on a processor six times slower than the test computer. The clock now holds its own width from the start, unseen until it knows the time, and nothing moves: 0 of 40 lost. On a phone, where the clock is not shown, nothing changes. A part of the bar that comes later must hold its place in the same way.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: top bar, src/core/shell/Clock.tsx · Supersedes: none
+
+## DL-5748 · 27 Dec 2026
+
+Question: The cash tile on Home takes 90 ms with 100,000 orders and grows with every payment. What is repaired?
+Decision: Each person stands at the location where they last took cash. To find it, the database sorted all cash payments the company ever had. It now looks up each person's newest one on a list by date that is already there. The rule of DL-5253 stays word for word: money given back and a correction are not taking cash, and decide only when the reader sees nothing else of that person. Who may see the figures and every amount are the same. 90 to 40 ms. A test counts the payments read, so it cannot come back unnoticed.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: C (database, money read only) · Card: TC-P22M3-10 · Affects: public.money_cash_overview · Supersedes: none
+
+## DL-5749 · 27 Dec 2026
+
+Question: The morning briefing on Home takes 62 ms with 100,000 orders. What is repaired?
+Decision: To count yesterday's cancelled orders, the database went through every cancelled order there ever was and looked at the day last. The day is now asked first. The rule and the counts are the same. 62 to about 25 ms. With this and DL-5746 and DL-5748 the server's time for Home went from 275 to 176 ms in the middle and from 360 to 222 ms for the slowest twentieth, measured side by side on one computer; the limits are 200 and 500 ms. A test counts the orders looked at.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: C (database, read only) · Card: TC-P22M3-11 · Affects: app.briefing_orders · Supersedes: none
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?
@@ -8879,6 +8921,41 @@ Decision: Full download: a photo or document that was removed is left out from t
 Decided by: Builder (finish plan M10)
 Tier: C (privacy) · Card: TC-P22M10-01, TC-P22M10-03 · Affects: full company download, lead list and its download · Supersedes: details of DL-6401, DL-6405 and DL-6422
 
+## DL-6426 · 27 Dec 2026
+
+Question: The incentive calculator's slider counts sales. How does a person whose plan pays on sales see the amount that stands for?
+Decision: The slider keeps the number, as Ibrahim asked on 23 Nov ("choose x number of sales as slider"). For a plan that pays a share of sales, or whose levels count sales, the month's sales amount stands beside it in the company's currency and moves with it, with the average sale it is worked out from. A plan that counts jobs shows no sales amount. It is a preview: nothing is saved.
+Decided by: Ibrahim (the slider), Builder (the amount beside it)
+Tier: B · Affects: incentive calculator · Supersedes: none
+
+## DL-6427 · 27 Dec 2026
+
+Question: May HomeDesk's own people look inside a company?
+Decision: No. Ibrahim's order for the Product Admin Console of 25 Dec says "Show nothing else about a company: no users, customers or orders." It is newer than Phase 4 section 3.2 ("open tenant as view"), so that part is dropped. The old company page no longer reads or shows the number of customers and the newest orders; it shows the locations. Its list of staff stays until that page closes, because its help with a password, a sign-in and a second sign-in step works from there.
+Decided by: Ibrahim (25 Dec 2026), Builder (the old page)
+Tier: B (shows less) · Affects: old /platform company page · Supersedes: the "open tenant as view" part of Phase 4 section 3.2
+
+## DL-6428 · 27 Dec 2026
+
+Question: Does the "Do not contact" flag also count for the points reminder and for telling a customer about a voucher?
+Decision: Yes, as for recurring orders, the win-back list and next steps. The customer is not on the list of points about to end, and their page and orders show the points and vouchers without a WhatsApp button, with the line that they asked not to be contacted. A points reminder calls a customer without a name by the company's own word, as every other message does.
+Decided by: Builder (an existing rule applied to newer parts)
+Tier: B · Affects: points about to end, customer page, order page, public.points_expiring, app.points_expiry_reminder, app.customer_gifts · Supersedes: details of DL-6418 and DL-6419
+
+## DL-6429 · 27 Dec 2026
+
+Question: What does the full company download hold of recurring orders of a customer whose details are removed, and of photos in the recycle bin?
+Decision: The calls and changes of such a recurring order stay in it with their dates and kinds, without the words that were typed, as on the page of the recurring order. A photo or document that staff removed is not in it, also while it can still be brought back; the list says when and by whom it was removed.
+Decided by: Builder (the same rules as on the pages)
+Tier: C (privacy, holds less) · Card: TC-P22M10-05 · Affects: app.company_export_columns, app.company_export_copy · Supersedes: details of DL-6425
+
+## DL-6430 · 27 Dec 2026
+
+Question: A recurring order names its approval file, and the file names its recurring order. What happens when the company is removed at the end of its removal period?
+Decision: The recurring order lets go of the file first, then both are removed with everything else. When and whether a company is removed does not change.
+Decided by: Builder
+Tier: C (removal of a company works as decided) · Card: TC-P22M10-05 · Affects: app.p4_remove_tenant_data · Supersedes: none
+
 ## DL-6010 · 26 Dec 2026
 
 Question: When does the morning briefing go out, who gets it, and how is it never sent twice?
@@ -9559,6 +9636,55 @@ Question: The final walks open every page and press every button as every role. 
 Decision: The browser checks get a third part beside the two of DL-5263, on every pull request, and "All gates" counts it like the others. Part 1 runs the gates and then the tests of the final checks, one at a time, because they look at the whole company and disturb each other. Part 2 runs the widths, the acceptance tests and every page as every role. Part 3 presses every button. No test is left out.
 Decided by: Builder, within the approved split (TC-P22M4-26)
 Tier: C · Affects: .github/workflows/ci.yml, scripts/test-parts.mjs, playwright.config.ts · Supersedes: the number of parts in DL-5263
+
+## DL-5941 · 27 Dec 2026
+
+Question: Who may change the email of a Super Admin (Owner)?
+Decision: Nobody in the company, not even the Super Admin (standard 8.1 §5.6). They add a person with the new email and hand over with a code to both. If that cannot be done, the Product Admin moves the email in the Product Admin console: Organisation ID, User ID, a fresh second step and a written reason, kept in the company's Audit Trail and in the console's log, without the address. The move ends the person's sessions, waiting codes, unused links and remembered computers. An account that has no email yet still gives its first one itself, so that nobody is shut out; the page says that it is final. Their password stays, and the form reminds the Product Admin to make a new-password link when somebody else may know it. An Owner handover that is still open ends whenever the email of one of its two people changes, because its codes go to those addresses; the other person is told. A person who is no longer a Super Admin (one Super Admin gave them another role) is an ordinary person, and their email changes as anybody's. For every other person nothing changes.
+Decided by: standard 8.1 §5.6 (Ibrahim's document), on his standing rule of 27 Dec 2026, no card pressed
+Tier: C (sign-in) · Card TC-P22M4-29 · Affects: app.admin_save_staff, app.console_support, staff page, Product Admin console · Supersedes: the 11 Dec 2026 rule that an Owner changes their own email on their page
+
+## DL-5942 · 27 Dec 2026
+
+Question: Who sees the Organisation ID, and where?
+Decision: Everybody, on their own My profile, in small letters next to their User ID, each with a copy button (standard 8.1 §7.3). Support asks for both, and until now only the Super Admin could read the first. It names the company and opens nothing: sign-in never asks for it. A new function gives it for the person's own company only; the list of IDs and the column itself stay closed as before.
+Decided by: standard 8.1 §7.3 (Ibrahim's document), on his standing rule of 27 Dec 2026, no card pressed
+Tier: C (who may read) · Card TC-P22M4-27 · Affects: public.my_organisation_id (new), My profile, staff page, shared copy button · Supersedes: the part of DL-020 that showed it to the Owner alone
+
+## DL-5943 · 27 Dec 2026
+
+Question: What happens to people who are signed in when their role starts to require two-step sign-in?
+Decision: As standard 8.1 §5.7 says. The Super Admin chooses when it starts: now, or in 1 to 14 days, 7 at first. Until then everybody works on and a person who has nothing set up sees a banner on every page with the date and "Set up now". Then every open session of the role that has not given a second step is sent to the second-step page at its next press. It is not signed out: the person sets up the app or enters a code and goes on. Setting up the first app in My profile counts as that session's second step. Replacing an app that is in use, or making backup codes, asks for a session that gave a second step, or, where no sign-in asks for one, for a sign-in of the last 15 minutes, so that nobody who finds an open screen puts in their own. An admin's reset signs the person out on every device (standard 5.7), because the lost phone may hold an open session. Ten wrong codes end a session, however often the page starts anew. A new password without the old one is only for an email-code sign-in of the last 15 minutes, never because an app was set up later. The list of signed-in devices shows a session that waits for its second check. The page of the second check has half an hour, whatever the idle limit is. The date does not move when the role is saved again. The Super Admin role becomes Mandatory with the first Mandatory role and stays so while one is, so the person who saves must have two-step sign-in of their own first: the app, which a Super Admin may always set up, or an email code if they have a password and used a code at their present address. Where a role was Mandatory before this rule, the Super Admins are covered at the next save of a role, 7 days later. A code by email is sent only when the person asks for it, and somebody who came in with an email code alone signs in with the password. Email codes alone cannot be asked of a role in which somebody has no password, because two email codes are never enough; the page says so. Nobody is locked out: when no method can work for a person (no email address, or email cannot be sent), the session goes on, and so does the session of a person who moves to a role without the rule. A role that is Mandatory today keeps its date, that is, at once; its open sessions change only when the role becomes Mandatory anew. Connected AI apps are not asked.
+Decided by: standard 8.1 §5.7 (Ibrahim's document), on his standing rule of 27 Dec 2026, no card pressed
+Tier: C (sign-in) · Card TC-P22M4-28 · Affects: app_auth.role_two_factor, app_auth.sessions, public.auth_two_factor_owe (new, server only), sign_in_action, my_session, my_access, role page, My profile, staff and field pages, second-step page · Supersedes: none
+
+## DL-5944 · 27 Dec 2026
+
+Question: Where do temporary exceptions to a security rule stand, and is the one of 12 Dec (DL-3125) still needed?
+Decision: In one dated table in docs/pre-pilot-checklist.md (standard 8.1 §1.10), each with whom it can reach, who agreed, the day it ends and how that is checked. DL-3125 is the only one. It stays for now: the email service is set up in the code, but no sign-in code has been seen to arrive yet, and without the exception a person whose only second step is an email could not sign in. It ends when one has arrived, at the latest on 31 Jan 2027 and before the first real company.
+Decided by: standard 8.1 §1.10; the date by the Builder
+Tier: A · Affects: docs/pre-pilot-checklist.md · Supersedes: none
+
+## DL-5945 · 27 Dec 2026
+
+Question: Which rights on tables does the server key keep?
+Decision: None, in every schema of HomeDesk, and none on tables that come later (standard 8.1 §1.1, §6.7). The app wrote nothing with them and read one public list. What the server needs goes through database functions, which run with their owner's rights; those that act for a person check that person's session. The file store and what Supabase itself owns stay as they are. A test of the database and one of the source fail when a direct use comes back.
+Decided by: Ibrahim, 27 Dec 2026, on decision card cmsg_018iPxArNKZrka8CPzWioQG1CeUihbAMUF3K6dXGQoKqqu, "Keep it, lock it tighter"
+Tier: C (permissions) · Card TC-P22M4-39 · Affects: rights of service_role on all tables, public.auth_provision_staff (new), new company page, scripts/provision-accounts.mjs · Supersedes: none
+
+## DL-5946 · 27 Dec 2026
+
+Question: Standard 8.1 §1.1 and §6.7 allow the server key only in background jobs. HomeDesk's server uses it while people work. Rebuild, or keep it?
+Decision: Keep it, only for HomeDesk's own database functions and with no table of its own (DL-5945). The rule is not met in full. This is Ibrahim's written exception. It stands in docs/pre-pilot-checklist.md under "Lasting exception to the standard". Two tests in every run stop new code that goes around the functions, and the outside security test looks at these functions before the first real company.
+Decided by: Ibrahim, 27 Dec 2026, on the same decision card (the other choice was a rebuild)
+Tier: C (permissions) · Card TC-P22M4-39 · Affects: docs/pre-pilot-checklist.md · Supersedes: none
+
+## DL-5947 · 27 Dec 2026
+
+Question: How are the three largest screen files split (DL-5308)?
+Decision: By moving parts out, with nothing else changed. Payment panel: the windows for the bill, the windows for a payment, the shared boxes and the list of its actions each have their own file (1,306 lines to 501). Order page: its windows, its panels and the list of its actions (1,299 to 727). New entry: its step parts (1,155 to 930); what is typed and the save stay together in one file, because one save uses all of it.
+Decided by: DL-5308 (Ibrahim: split when next changed); how, by the Builder
+Tier: B · Affects: src/modules/money/components, src/modules/jobs/components · Supersedes: none
 
 ## DL-5262 · 27 Dec 2026
 

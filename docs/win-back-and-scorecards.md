@@ -15,7 +15,8 @@ Built in finish plan milestone M9 (decisions DL-6300 to DL-6399). The tests are 
 - **It leaves by itself** when a new order is entered, a recurring order starts, or a "do not contact" flag is
   put on the customer. It is gone from the screens at once; the next daily run closes the call. The same when
   two records of one customer are joined and the other one ordered later.
-- The "do not contact" flag is about this list, recurring orders and what next steps suggest (docs/next-steps.md). A call about a complaint or a next step
+- The "do not contact" flag is about this list, recurring orders, what next steps suggest (docs/next-steps.md), the
+  reminder of points about to end and the message about a voucher that was given (DL-6428). A call about a complaint or a next step
   that a person planned stays on the Follow-up list.
 - A new number of days, or one list or several, counts for customers who lapse from then on. A call that is on
   the list already stays, and nobody is listed twice because of the change.

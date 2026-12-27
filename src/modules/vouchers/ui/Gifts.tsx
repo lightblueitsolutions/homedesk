@@ -54,7 +54,9 @@ export function GiftList({
                 .join(" · ")}
             </span>
           </span>
-          {whatsApp ? (
+          {g.no_contact ? (
+            <span className="vch-muted">{t("vouchers.gifts.noContact")}</span>
+          ) : whatsApp ? (
             <a
               className="hd-btn hd-btn--secondary hd-btn--sm hd-focusable"
               href={`https://wa.me/${whatsApp}?text=${encodeURIComponent(message(g))}`}

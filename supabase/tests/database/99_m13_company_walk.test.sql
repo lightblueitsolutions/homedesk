@@ -81,7 +81,7 @@ select is((select string_agg(distinct f || ' (' || arg || '): ' || array_to_stri
 -- are asked about differs from run to run, so these two may stand on either side.
 select is((select string_agg(f, ' ' order by f) from (select f from calls where f not in ('offers_job_panel', 'points_for_job') group by f except select f from shown where is_own) x), 'access_role_two_factor access_two_factor access_username_check activity_chain_status ai_activity ai_assistant_settings appointment_free_slots '
           || 'customer_gifts customer_list_extras dashboard_more driver_pay_mine driver_pay_preview earnings_leavers earnings_preview find_orders '
-          || 'incentive_calculator incentive_calculator_options leaderboard merge_customers_preview money_job_payment my_ai_menu my_company_plan my_landing_choices my_landing_path '
+          || 'incentive_calculator incentive_calculator_options leaderboard merge_customers_preview money_job_payment my_ai_menu my_company_plan my_landing_choices my_landing_path my_organisation_id '
           || 'my_password_recovery my_session my_sign_ins my_suspended_company my_two_factor offers_free_delivery_for own_report_preview pay_later_settings pincode_check '
           || 'platform_tenant_list platform_tenant_modules platform_users_list reconciliation_may_download report_list report_run report_run balance_due report_run busiest_hours '
           || 'report_run collections report_run collections_by_day report_run customers_new_returning report_run driver_cash report_run driver_payouts report_run '

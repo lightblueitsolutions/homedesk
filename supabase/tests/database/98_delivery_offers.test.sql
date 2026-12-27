@@ -456,5 +456,32 @@ select is(pg_temp.read_as(:a_manager, format('select public.offers_job_panel(%L)
 select is(pg_temp.as_role(:a_owner, format('update public.compensations set status = $$given$$ where job_id = %L',
             pg_temp.job('LS-980007'))), '42501', 'a signed-in Owner cannot change a compensation directly');
 
+-- ======================================================================== the paths nothing else runs (finding 36)
+\set nobody '''00000000-0000-4000-8000-0000000000ff'''
+select is(pg_temp.o(:a_owner, 'give_away', '{}'), 'value_invalid', 'an unknown offers action is refused');
+select is(pg_temp.o(:a_owner, 'save_settings', '{"workspace_id": "x"}'), 'value_invalid', 'an id that is no id is a refusal, not a fault of the server');
+select is(pg_temp.o(:a_owner, 'save_settings', pg_temp.settings(:ws_pd, '{"compensation_kind": "gift"}')), 'value_invalid', 'points, a voucher or nothing');
+select is(pg_temp.o(:a_owner, 'save_settings', pg_temp.settings(:ws_pd, '{"compensation_kind": "points", "compensation_points": "100001"}')), 'points_invalid', 'at most 100,000 points');
+select is(pg_temp.o(:a_owner, 'save_settings', pg_temp.settings(:ws_pd, '{"needs_approval": "maybe"}')), 'value_invalid', 'approval is on or off');
+create temp table fkey as select gen_random_uuid()::text as k;
+create function pg_temp.free(p_change jsonb) returns jsonb
+language sql as $$
+  select jsonb_build_object('customer_id', 'd1d00000-0000-4000-8000-000000000001', 'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000001'),
+                            'reason', 'Loyal customer', 'request_key', gen_random_uuid()) || p_change
+$$;
+select is(pg_temp.o(:a_owner, 'add_free_delivery', pg_temp.free('{"workspace_ids": "all"}')), 'workspace_required', 'workspaces are a list');
+select is(pg_temp.o(:a_owner, 'add_free_delivery', pg_temp.free(jsonb_build_object('request_key', (select k from fkey)))), 'ok', 'free delivery is given');
+select is(pg_temp.o(:a_manager, 'add_free_delivery', pg_temp.free(jsonb_build_object('request_key', (select k from fkey)))), 'request_key_used', 'someone else''s key is refused');
+create temp table ent as select id from public.free_delivery_entitlements where request_key = (select k::uuid from fkey);
+select is(pg_temp.od(:a_owner, 'remove_free_delivery', jsonb_build_object('entitlement_id', (select id from ent), 'reason', 'Ended')) ->> 'changed', 'true', 'and taken away');
+select is(pg_temp.od(:a_owner, 'remove_free_delivery', jsonb_build_object('entitlement_id', (select id from ent), 'reason', 'Ended')) ->> 'changed', 'false',
+  'a second time changes nothing');
+select is((select count(*) from public.activity_log where record_id = (select id from ent) and tenant_id = :tenant_a), 2::bigint, 'and leaves no second line in the log');
+create function pg_temp.urgent(p_change jsonb) returns text
+language sql as $$ select pg_temp.o('d1c00000-0000-4000-8000-000000000001', 'set_urgent', jsonb_build_object('request_key', gen_random_uuid(), 'is_urgent', true) || p_change) $$;
+select is(pg_temp.urgent('{"is_urgent": "very"}'), 'value_invalid', 'urgent is yes or no');
+select is(pg_temp.urgent('{"job_ids": []}'), 'value_invalid', 'one to ten orders at a time');
+select is(pg_temp.urgent('{}'), 'not_found', 'and an order is named');
+
 select * from finish();
 rollback;

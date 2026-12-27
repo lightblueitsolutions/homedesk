@@ -22,10 +22,8 @@ import { LinkSmsButton } from "@/modules/sms-options/ui/LinkSmsButton";
 import { postField } from "./client";
 import { AddDriverDialog } from "./AddDriverDialog";
 import { LiveMap } from "./LiveMap";
-import {
-  DriverLimitDialog,
-  type PaymentPanelActions,
-} from "@/modules/money/components/PaymentPanel";
+import { DriverLimitDialog } from "@/modules/money/components/BillDialogs";
+import type { PaymentPanelActions } from "@/modules/money/components/payment-actions";
 import type { DriverLimitInfo } from "@/modules/money/model";
 import { fillFirst } from "@/modules/jobs/components/CustomField";
 import { fieldBoxId, type SheetField } from "@/modules/jobs/model";

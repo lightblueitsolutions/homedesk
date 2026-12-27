@@ -135,6 +135,7 @@ const expiring = (over: Partial<PointsExpiring> = {}): PointsExpiring => ({
   text: null,
   reminded_at: null,
   reminded_by: null,
+  no_contact: false,
   ...over,
 });
 
@@ -192,6 +193,26 @@ describe("points that are about to end (DL-6418)", () => {
 });
 
 describe("points on Customer 360", () => {
+  it("offers no reminder to a customer who asked not to be contacted (DL-6428)", () => {
+    const { container } = render(
+      <PointsCard
+        customerId={id(1)}
+        whatsAppMobile="919876543210"
+        correct={null}
+        remind={null}
+        data={{
+          balance: 20,
+          available: 20,
+          batches: [],
+          expiring: expiring({ no_contact: true, number: null }),
+          entries: [],
+        }}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /Remind|WhatsApp/ })).toBeNull();
+    expect(container.textContent).toMatch(/This customer asked not to be contacted/);
+  });
+
   it("shows a balance below zero in red with the expiry reminder", () => {
     render(
       <PointsCard

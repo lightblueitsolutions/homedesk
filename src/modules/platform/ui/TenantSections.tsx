@@ -175,20 +175,13 @@ export function SmsPriceCard({ price, currency }: { price: SmsPrice; currency: s
   );
 }
 
-export function TenantDataCard({ data, timeZone }: { data: TenantData; timeZone: string }) {
+export function TenantDataCard({ data }: { data: TenantData }) {
   return (
     <section className="pc-card" aria-labelledby="data-h">
       <h2 id="data-h" className="platform-h2">
         {t("platform.tenant.dataTitle")}
       </h2>
       <p className="pc-muted">{t("platform.tenant.dataHint")}</p>
-      <dl className="pc-dl">
-        <dt>{t("platform.tenant.customers")}</dt>
-        <dd>{data.customers}</dd>
-        <dt>{t("platform.tenants.branches")}</dt>
-        <dd>{data.branches.filter((b) => b.isActive).length}</dd>
-      </dl>
-      <h3 className="platform-h2">{t("platform.tenants.branches")}</h3>
       <ul className="pc-list">
         {data.branches.map((b) => (
           <li key={b.id} className="pc-list__item">
@@ -202,23 +195,6 @@ export function TenantDataCard({ data, timeZone }: { data: TenantData; timeZone:
           </li>
         ))}
       </ul>
-      <h3 className="platform-h2">{t("platform.tenant.recentJobs")}</h3>
-      {data.recentJobs.length === 0 ? (
-        <p className="pc-muted">{t("platform.tenant.noJobs")}</p>
-      ) : (
-        <ul className="pc-list">
-          {data.recentJobs.map((j) => (
-            <li key={j.id} className="pc-list__item">
-              <span className="platform-code">{j.jobNumber}</span>
-              <span className="pc-muted">
-                {formatShortDate(new Date(`${j.requestedOn}T00:00:00Z`), "UTC")} ·{" "}
-                {j.isClosed ? t("platform.tenant.jobClosed") : t("platform.tenant.jobOpen")}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="pc-muted">{t("platform.tenant.timesIn", { zone: timeZone })}</p>
     </section>
   );
 }

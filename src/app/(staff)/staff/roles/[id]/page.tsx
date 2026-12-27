@@ -11,6 +11,7 @@ import { loadRoleGrants, loadRoles } from "@/modules/access/server/admin-data";
 import { saveRole } from "@/modules/access/server/admin-actions";
 import { RoleEditor } from "@/modules/access/ui/admin/RoleEditor";
 import { isEmailConfigured } from "@/core/auth/email";
+import { getFormats } from "@/core/regional/server";
 import { RoleTwoFactor, type RoleTwoFactorValues } from "@/modules/access/ui/TwoFactorPanels";
 import { saveRoleTwoFactor } from "@/modules/access/server/two-factor-actions";
 import "@/modules/access/ui/admin/admin.css";
@@ -97,6 +98,11 @@ export default async function RolePage({
           <RoleTwoFactor
             roleId={role.id}
             initial={twoFactor}
+            startsAt={
+              twoFactor.starts_at
+                ? (await getFormats(me.tenantId)).dateTime(twoFactor.starts_at)
+                : undefined
+            }
             emailReady={isEmailConfigured()}
             save={saveRoleTwoFactor}
           />
