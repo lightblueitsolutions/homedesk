@@ -99,6 +99,8 @@
     "payLater": "Pay Later owed",
     "owedOf": "{owed} of {limit}",
     "freeDelivery": "Free delivery",
+    "freeDeliveryUntil": "{workspaces}: until {date}",
+    "freeDeliveryNoEnd": "{workspaces}: no end date",
     "until": "until {date}",
     "expiring": "Points and when they expire",
     "memberships": "Memberships",

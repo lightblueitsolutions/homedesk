@@ -102,6 +102,10 @@ export const NOTIFICATION_EVENTS: readonly NotificationEvent[] = [
   staff("access.owner_handover_declined", BELL, ["staff_name"]),
   staff("access.two_factor_reset", BELL, []),
   staff("access.password_change_asked", BELL, []),
+  { ...staff("access.company_download_asked", BELL, ["staff_name"]), since: "2026-12-27" },
+  { ...staff("access.company_download_opened", BELL, ["staff_name"]), since: "2026-12-27" },
+  { ...staff("access.company_download_ready", BELL, []), since: "2026-12-27" },
+  { ...staff("access.company_download_failed", BELL, []), since: "2026-12-27" },
   // Orders
   staff("jobs.new_job", BELL, ["job_number"]),
   staff("jobs.booking_request", BELL, ["job_number", "workspace"]),

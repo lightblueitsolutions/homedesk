@@ -227,7 +227,7 @@ alter table public.export_jobs disable trigger user;
 update public.export_jobs set ready_at = now() - interval '25 hours', expires_at = now() - interval '1 hour' where id = (select (v ->> 'id')::uuid from a);
 alter table public.export_jobs enable trigger user;
 select is(pg_temp.open(:a_owner, v ->> 'id') ->> 'error', 'link_ended', 'after 24 hours the link does not open') from a;
-select ok((pg_temp.svc('select public.report_files_due(10)') -> 'remove') @> jsonb_build_array(jsonb_build_object('id', a.v ->> 'id', 'path', pg_temp.path(a.v ->> 'id'))), 'and the file is on the list to remove') from a;
+select ok((pg_temp.svc('select public.report_files_due(10)') -> 'remove') @> jsonb_build_array(jsonb_build_object('id', a.v ->> 'id', 'paths', jsonb_build_array(pg_temp.path(a.v ->> 'id')))), 'and the file is on the list to remove') from a;
 select is(pg_temp.svc(format('select public.report_file_removed(%L)', v ->> 'id')) ->> 'error', 'still_stored', 'it is not called removed while it is still there') from a;
 set local storage.allow_delete_query = 'true';
 delete from storage.objects where bucket_id = 'report-files' and name = (select pg_temp.path(v ->> 'id') from a);

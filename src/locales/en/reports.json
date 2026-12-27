@@ -161,6 +161,10 @@
       "title": "Campaign results",
       "about": "Offers, lead campaigns and referrals in these days. Sales are the bills on their completed orders."
     },
+    "leads_list": {
+      "title": "Every lead",
+      "about": "Each lead entered in these days, with where it stands and who looks after it."
+    },
     "recurring": {
       "title": "Recurring orders",
       "about": "How many recurring orders are running, waiting, paused, ending within 30 days or ended, as of now."
@@ -184,6 +188,7 @@
     "driver_payouts_by_order": "By order",
     "leads": "By source",
     "leads_by_person": "By person",
+    "leads_list": "Every lead",
     "jobs_by_workspace": "By workspace",
     "jobs_completed": "Every finished order",
     "job_sheet": "Every order",
@@ -341,6 +346,16 @@
     "what": "What",
     "window": "Asked time",
     "workspace": "Workspace",
+    "entered_at": "Entered",
+    "lead": "Name",
+    "lead_status": "Status",
+    "campaign": "Campaign",
+    "area": "Area",
+    "pin": "Pin code",
+    "next_call": "Next call",
+    "not_answered": "Not answered",
+    "converted_at": "Became an order",
+    "closed_reason": "Why closed",
     "plans": "Recurring orders",
     "standing": "Makes orders",
     "reminders": "Reminder calls",
@@ -506,6 +521,15 @@
       "expire": "Expired",
       "reverse": "Taken back",
       "correction_minus": "Correction, less"
+    },
+    "lead_status": {
+      "new": "New",
+      "follow_up": "Follow-up",
+      "converted": "Converted",
+      "closed_not_interested": "Closed: not interested",
+      "closed_invalid": "Closed: wrong number",
+      "closed_existing_customer": "Closed: existing customer",
+      "closed_unreachable": "Closed: unreachable"
     },
     "win_back_result": {
       "waiting": "Not called yet",

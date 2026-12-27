@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(32);
+select plan(35);
 
 create function pg_temp.sid() returns uuid language sql as $$
   select (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid $$;
@@ -122,6 +122,8 @@ select is((select count(*)::int from public.tenants where legal_name = 'Sunrise 
 insert into public.tenant_setup (tenant_id) values (:tenant_a) on conflict (tenant_id) do update set finished_at = null;
 select is(pg_temp.mark(:a_reception, 'branch', 'done'), '42501', 'only the Owner works through the wizard');
 select is(pg_temp.mark(:a_owner, 'company', 'skip'), 'cannot_skip', 'steps 1 to 3 cannot be skipped');
+-- A step is marked only after its screen was opened (99_m10_setup_steps, DL-6423).
+select is(pg_temp.mark(:a_owner, s, 'open'), 'ok', s || ': the screen was opened') from unnest(array['company', 'branch', 'workspaces']) s;
 select is(pg_temp.mark(:a_owner, 'branch', 'done') || '/' || pg_temp.mark(:a_owner, 'staff', 'skip'), 'ok/ok',
           'a step is saved as done, another as skipped');
 select is(pg_temp.mark(:a_owner, null, 'finish'), 'steps_needed', 'finishing needs steps 1 to 3');

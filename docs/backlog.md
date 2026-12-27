@@ -9,7 +9,7 @@ Built only after the 25 Dec 2026 audit repairs are finished ("fix the repair and
 3. Recurring orders (step 4).
 4. Incentive disputes and overrides, recurring incentive (step 7).
 5. The next-step panel (8), win-back list, scorecards and leaderboards (9) are built (DL-6300 to DL-6359).
-6. Owner download at any time (step 12) and the small gaps below.
+6. The small gaps below. (The company download at any time is built: DL-6400.)
 7. Phase 2 acceptance run (13).
 
 ## Small gaps in finished features (audit FEAT-04)

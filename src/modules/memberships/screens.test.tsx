@@ -207,7 +207,10 @@ describe("shared wallet page", () => {
               workspaces: [],
             },
           ],
-          free_delivery_until: null,
+          free_delivery: [
+            { workspaces: ["Pharmacy delivery"], ends_at: "2026-12-05T13:00:00Z" },
+            { workspaces: ["Lab visits", "Light service"], ends_at: null },
+          ],
         }}
         formats={formats}
       />,
@@ -218,6 +221,9 @@ describe("shared wallet page", () => {
     expect(screen.getByText("€1.500,00")).toBeTruthy();
     expect(screen.getByText(/01\.03\.2027/)).toBeTruthy();
     expect(screen.getByText(/31\.10\.2027/)).toBeTruthy();
+    // Free delivery as on the customer's page: for which work, and until when or with no end (DL-6416).
+    expect(screen.getByText(/^Pharmacy delivery: until 05\.12\.2026, /)).toBeTruthy();
+    expect(screen.getByText("Lab visits, Light service: no end date")).toBeTruthy();
   });
   it("says when a link has expired", () => {
     render(<WalletView page={{ state: "expired" }} formats={formats} />);

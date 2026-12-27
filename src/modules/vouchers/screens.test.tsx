@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { VoucherJobCard } from "./ui/VoucherJobCard";
 import { VoucherScreen } from "./ui/VoucherScreen";
 import { VipCard } from "./ui/Vip";
-import type { VoucherRow, VouchersForJob } from "./model";
+import { GiftsCard } from "./ui/Gifts";
+import type { VoucherGift, VoucherRow, VouchersForJob } from "./model";
+import { toast, Toaster } from "@/core/ui";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -18,6 +20,7 @@ const forJob = (over: Partial<VouchersForJob> = {}): VouchersForJob => ({
   delivery_fee: 0,
   points_block: false,
   use: null,
+  gifts: [],
   has_code_vouchers: true,
   vouchers: [
     {
@@ -50,6 +53,83 @@ const forJob = (over: Partial<VouchersForJob> = {}): VouchersForJob => ({
     },
   ],
   ...over,
+});
+
+const gift = (over: Partial<VoucherGift> = {}): VoucherGift => ({
+  voucher_id: id(2),
+  name: "Flat 300",
+  kind: "flat_off",
+  value: 300,
+  max_discount: null,
+  min_invoice: 0,
+  valid_to: "2026-12-31T15:30:00Z",
+  code: null,
+  reason: "late",
+  given_at: "2026-12-01T06:00:00Z",
+  job_id: id(9),
+  job_number: "PD-000009",
+  ...over,
+});
+
+describe("vouchers a customer was given (DL-6419)", () => {
+  const card = (data: VouchersForJob, whatsApp: string | null = "919876543210") =>
+    render(
+      <VoucherJobCard
+        jobId={id(1)}
+        data={data}
+        currency="INR"
+        whatsApp={whatsApp}
+        actions={{ apply: vi.fn(), remove: vi.fn() }}
+      />,
+    );
+  const picked = () => (screen.getByRole("combobox") as HTMLSelectElement).value;
+  const noAuto = forJob().vouchers.map((v) => ({ ...v, is_automatic: false }));
+
+  it("chooses the given voucher on the next order, and says why", () => {
+    const { container } = card(forJob({ vouchers: noAuto, gifts: [gift()] }));
+    expect(container.textContent).toMatch(/was given Flat 300 for the late delivery of PD-000009/);
+    expect(picked()).toBe(id(2));
+  });
+
+  it("fills in the code of a voucher that needs one", () => {
+    card(forJob({ vouchers: noAuto, gifts: [gift({ voucher_id: id(4), code: "LATE50" })] }));
+    expect((screen.getByLabelText(/customer's code/) as HTMLInputElement).value).toBe("LATE50");
+  });
+
+  it("leaves an automatic voucher chosen", () => {
+    card(forJob({ gifts: [gift({ code: "LATE50" })] }));
+    expect(picked()).toBe(id(3));
+    expect((screen.getByLabelText(/customer's code/) as HTMLInputElement).value).toBe("");
+  });
+
+  it("tells the customer on WhatsApp once the order that gave it is finished", () => {
+    const closed = { is_open: false, vouchers: [], has_code_vouchers: false };
+    const { container } = card(
+      forJob({ ...closed, gifts: [gift({ code: "LATE50", min_invoice: 500 })] }),
+    );
+    const link = screen.getByRole("link", { name: "Tell the customer on WhatsApp" });
+    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toMatch(
+      /^https:\/\/wa\.me\/919876543210\?text=Hello, you have .*300.* off on your next order.*LATE50/,
+    );
+    expect(container.textContent).toMatch(/500/);
+    noCheckbox(container);
+  });
+
+  it("offers no message without a number to send it to", () => {
+    card(forJob({ is_open: false, vouchers: [], has_code_vouchers: false, gifts: [gift()] }), null);
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).toBeNull();
+    expect(document.body.textContent).toMatch(/Flat 300/);
+  });
+
+  it("shows them on the customer's page, and nothing when there are none", () => {
+    const { container, rerender } = render(
+      <GiftsCard gifts={[gift({ reason: "referral" })]} currency="INR" whatsApp="919876543210" />,
+    );
+    expect(container.textContent).toMatch(/Welcome reward from PD-000009/);
+    expect(screen.getByRole("link", { name: /WhatsApp/ })).toBeTruthy();
+    rerender(<GiftsCard gifts={[]} currency="INR" whatsApp={null} />);
+    expect(container.textContent).toBe("");
+  });
 });
 
 describe("voucher card on the job sheet", () => {
@@ -296,6 +376,118 @@ describe("vouchers settings", () => {
       }),
       expect.any(String),
     ]);
+  });
+
+  describe("telling the staff about a flash sale (DL-6417)", () => {
+    const start = (tell: Parameters<typeof VoucherScreen>[0]["tellStaff"], a = actions()) => {
+      render(
+        <>
+          <Toaster />
+          <VoucherScreen
+            vouchers={[]}
+            {...lists}
+            named={{}}
+            timeZone="Asia/Kolkata"
+            currency="INR"
+            now="2026-11-23T10:00:00Z"
+            actions={a}
+            tellStaff={tell}
+          />
+        </>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "New voucher" }));
+      fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Friday evening" } });
+      fireEvent.change(screen.getByLabelText(/^Amount off/), { target: { value: "50" } });
+      fireEvent.change(screen.getByLabelText(/^Ends/), { target: { value: "2027-01-31T20:00" } });
+      return a;
+    };
+    const everyone = { allBranches: true, branches: [{ id: id(30), name: "Main" }], roles: [] };
+    const flash = () => {
+      fireEvent.click(screen.getByRole("switch", { name: "Flash sale" }));
+      for (const d of ["Mon", "Tue", "Wed", "Thu", "Sat", "Sun"])
+        fireEvent.click(screen.getByRole("switch", { name: d }));
+    };
+
+    it("offers it for a flash sale only, and sends the words the person sees after the save", async () => {
+      const send = vi.fn(async () => ({ ok: true as const, data: { notified: 4 } }));
+      const a = start({ audience: everyone, send });
+      expect(screen.queryByRole("switch", { name: /Tell the staff/ })).toBeNull();
+      flash();
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      const words = screen.getByLabelText(/^What the staff read/) as HTMLTextAreaElement;
+      expect(words.value).toBe(
+        "₹50.00 off. Fri, 5:00 PM to 7:00 PM. The sale ends on 31 Jan 2027, 8:00 PM.",
+      );
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save voucher" })));
+      expect(a.save).toHaveBeenCalledTimes(1);
+      expect(send.mock.calls[0]).toEqual([
+        {
+          title: "Friday evening",
+          message: words.value,
+          // Every location of the company: everybody.
+          branchIds: [],
+          roleIds: [],
+          mustAcknowledge: false,
+          showFrom: "",
+          showUntil: "2027-01-31T20:00",
+        },
+        expect.any(String),
+      ]);
+    });
+
+    it("sends nothing when the voucher is refused, or when it was not asked for", async () => {
+      const send = vi.fn(async () => ({ ok: true as const, data: { notified: 4 } }));
+      const a = start({ audience: everyone, send });
+      flash();
+      const press = () =>
+        act(async () => fireEvent.click(screen.getByRole("button", { name: "Save voucher" })));
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      a.save.mockResolvedValueOnce({ ok: false, errors: ["name_required"] } as never);
+      await press();
+      expect(a.save).toHaveBeenCalledTimes(1);
+      expect(send).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      await press();
+      expect(a.save).toHaveBeenCalledTimes(2);
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it("shows a sale of more than a year for a week, as the longest announcement is a year", async () => {
+      const send = vi.fn(async () => ({ ok: true as const, data: { notified: 4 } }));
+      start({ audience: everyone, send });
+      flash();
+      fireEvent.change(screen.getByLabelText(/^Ends/), { target: { value: "2036-01-31T20:00" } });
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save voucher" })));
+      expect(send.mock.calls[0]).toEqual([
+        expect.objectContaining({ showUntil: "" }),
+        expect.any(String),
+      ]);
+    });
+
+    it("says that the voucher is saved when only the announcement failed", async () => {
+      toast.clear();
+      const send = vi.fn(async () => ({ ok: false as const, errors: ["failed" as const] }));
+      start({ audience: { ...everyone, allBranches: false }, send });
+      flash();
+      fireEvent.click(screen.getByRole("switch", { name: /Tell the staff/ }));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save voucher" })));
+      // A person of some locations tells the staff of those.
+      expect(send.mock.calls[0]).toEqual([
+        expect.objectContaining({ branchIds: [id(30)] }),
+        expect.any(String),
+      ]);
+      expect(document.querySelector(".hd-toast")?.textContent).toMatch(
+        /voucher is saved, but the staff were not told/,
+      );
+      expect(screen.getByRole("button", { name: "New voucher" })).toBeTruthy();
+    });
+
+    it("is not offered to somebody who may not send announcements", () => {
+      start(null);
+      flash();
+      expect(screen.queryByRole("switch", { name: /Tell the staff/ })).toBeNull();
+    });
   });
 
   it("keeps a coupon a coupon when changing it", () => {

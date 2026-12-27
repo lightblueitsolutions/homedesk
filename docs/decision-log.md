@@ -7884,6 +7884,13 @@ Decision: These screens print through the shared company formats (DL-5380). A le
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none
 
+## DL-6423 · 26 Dec 2026
+
+Question: The set-up was a list: each step opened a page, and the Super Admin had to find the way back and press "Mark done"; the company step could be ticked without opening it, and the summary only counted steps. How does it guide them?
+Decision: One step at a time, in order: only the next step has a button. On the screen of a step a bar says which step it is and what to do there, with one press "This step is done" that marks it and goes back to the list. Opening the screen is written down, and the database refuses to mark any step whose screen was not opened. A step that is not needed can be skipped. The last step shows what the company really has now for each step (names of branches, workspaces and payment modes, number of people and so on), and says which steps were skipped. The reminder on Settings pages is the same bar. Steps marked before this change stay marked.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: set-up of a new company, Settings frame · Supersedes: DL-1542 (how a step is marked)
+
 ## DL-6000 · 26 Dec 2026
 
 Question: How are the bills of the billing software matched with the bills on orders (Phase 2 section 11.4)?
@@ -8081,6 +8088,90 @@ Decision: The style does, at the same width as before (below 768 px); the script
 Decided by: Builder
 Tier: B · Affects: top bar of every staff page · Supersedes: none
 
+## DL-6410 · 26 Dec 2026
+
+Question: What does a person see who opens a page of a part that is off in the company's plan?
+Decision: Home, with one line that says the part is not in the plan, and whom to ask; a Super Admin gets a link to the plan. Referral settings and Promoter pay belong to Loyalty & Offers, so they go with it. A person whose home is the dashboard stays on home when the plan has no dashboard.
+Decided by: Builder (finish plan M10)
+Tier: B · Card: none · Affects: menu, home · Supersedes: none
+
+## DL-6411 · 26 Dec 2026
+
+Question: How do the shared settings lists (custom fields, vehicles, transport, outside drivers, message templates, Quick Entry) save, switch and add?
+Decision: Save reads Saving…, the dialog closes and the green tick shows. A switch is announced by its row and what it does ("Own bike: Active"), never as "Select row". Add stands beside the list and its workspace, not in the top bar, and says when a workspace must be switched on first. One sentence says that an entry is switched off, not deleted, because older records use it; the stages page says the same about hiding.
+Decided by: Builder (finish plan M10)
+Tier: B · Card: none · Affects: settings lists · Supersedes: none
+
+## DL-6412 · 26 Dec 2026
+
+Question: The AI pages say that the assistant "can see and do what you can". What about the things it cannot do yet?
+Decision: The standard's line stays word for word (8.1, section 22). A new card, "What you can ask", gives one example for each thing it can do today and one sentence with what it cannot do. A test fails when a tool is added without its example.
+Decided by: Builder (finish plan M10)
+Tier: B · Card: none · Affects: AI assistant pages · Supersedes: none
+
+## DL-6413 · 26 Dec 2026
+
+Question: "Out now" on Today lists orders in an In progress stage only. An order in a Dispatched stage has left with the driver, but is missing. Should it be listed?
+Decision: Yes. Out now lists orders in a Dispatched or an In progress stage: both have a person outside with the order. Orders being done come first, then those on the way. The stage name on each row says which it is. The same people see the list, for the same locations.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: Today · Supersedes: the "In progress stage" part of Out now in the Today board decision
+
+## DL-6414 · 26 Dec 2026
+
+Question: A trip is dispatched from one of its orders and the choice goes to every order of the trip. Two faults: two people who dispatch the same trip at the same second, each from another order, can stop each other's save once; and a dispatch that is saved again tells everybody again. How should both work?
+Decision: The save takes the orders of the trip in one fixed order, so the second person waits a moment and is then saved. "Job assigned to you" goes only to people for whom something changed: who is new on the order, and who changes between assigned and accompanying. Somebody who left and comes back is told again. A change of the vehicle or the transport alone tells nobody, because the message says nothing about it.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: dispatch of a trip · Supersedes: none
+
+## DL-6415 · 26 Dec 2026
+
+Question: A role that may see the orders but not the customers can add a file to an order and open it, but the list of files on the order page stays empty. The own detail that holds a photo then offers no photo either. Who should see the list?
+Decision: Everybody who may see that order, the same rule as opening one of its files. The list also asked for "View customers"; that part is gone. Files of a complaint and photos of a bill keep their own rules, and outside the order the files stay closed for a role without "View customers".
+Decided by: Builder (finish plan M10)
+Tier: C (who sees what) · Card: TC-P22M10-04 · Affects: order page · Supersedes: none
+
+## DL-6416 · 26 Dec 2026
+
+Question: Free delivery could end on a day only, and an offer with no end was not on the wallet page that a customer opens from a link. What should both show?
+Decision: The form has a time beside the day; left alone it is 11:59 PM, as before. The customer page shows the day and the time. The shared wallet page lists every free delivery that counts now, with the work it is for, and "no end date" when it has none, so the customer reads what the desk reads. The old field of the page's data stays for pages that are open during the update.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: free delivery on the customer page, the shared wallet page · Supersedes: none
+
+## DL-6417 · 26 Dec 2026
+
+Question: The Owner should be able to tell the staff about a flash sale while making it. How?
+Decision: The voucher form has a switch, off by default, that shows for a flash sale and only to somebody who may send announcements. It shows the words the staff will read, made from the form (what it gives, days, hours, end), and they can be changed. The announcement goes out after the voucher is saved, through the same send as the Announcements page, to the staff of the voucher's locations, or to everybody when it is for all of them. It shows until the sale ends. When only the announcement fails, the screen says that the voucher is saved, so nobody saves it twice.
+Decided by: Builder (finish plan M10)
+Tier: B · Card: none · Affects: Settings, Vouchers · Supersedes: none
+
+## DL-6418 · 26 Dec 2026
+
+Question: Points that end within 7 days were shown only on the page of that one customer, so somebody had to open every customer to find them, and the WhatsApp words were fixed. How should the company reach these customers?
+Decision: A page "Points about to end", opened from the customer list, names everybody who loses points in the next 7 days, the first to lose them first, for people who may see every customer. One tap opens WhatsApp with the words ready; a person sends it, HomeDesk sends nothing by itself. A new message template, "Loyalty points about to end", holds the company's own words with {points} and {expiry date}; it takes no placeholder of an order. Without one the product's words are used. Opening the reminder is written in the activity log, and the page then says who reminded the customer and when.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: Customers, the points card, message templates · Supersedes: none
+
+## DL-6419 · 26 Dec 2026
+
+Question: A voucher given as a welcome reward or for a late delivery was written down, but the customer was not told and the next order did not say so. How does it reach the customer?
+Decision: The finished order that gave it shows it with one tap to tell the customer on WhatsApp: what it gives, until when, from which bill, and its code if it needs one. The customer page lists what can still be used. The next order it fits says why the customer has it and comes with it chosen, unless an automatic voucher is there; the person at the desk still decides. One gift is one use. A voucher that was switched off, has ended, or was used is not shown, nor a welcome reward whose sale was cut to nothing. No rule of who may apply a voucher changes.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: order page, customer page · Supersedes: none
+
+## DL-6420 · 26 Dec 2026
+
+Question: A customer wants to show a prescription or a fault when booking on the public page. How can a photo get in from somebody who is not signed in?
+Decision: Only on a page whose branch switched it on; it is off everywhere at first. The customer adds up to 3 photos, sees who will look at them before picking, and they are sent after the request itself, from the same 30-minute session that a code on the customer's mobile opened. A request never fails because of a photo; one that did not get through can be sent again. The phone makes the photo smaller; the server takes only a whole JPEG picture of at most 4 MB, removes the place, the phone and every other hidden note from it, and counts photos for each request, internet address and link. The photo lies in the same private store as the other files of an order, under a name made by the database, and only people who may open the order see it. When the request is cancelled while it is still a lead or new, its customer photos are deleted; files the staff added stay. A photo that never finished is cleaned up after an hour. A photo that belongs to work that was accepted is kept like every other file of the order.
+Decided by: Builder (finish plan M10)
+Tier: C (privacy, an upload open to people who are not signed in) · Card: TC-P22M10-02 · Affects: public booking page, booking settings, order files · Supersedes: DL-1451
+
+## DL-6421 · 26 Dec 2026
+
+Question: A photo could be added to a complaint only after it was saved. When does a photo picked on the new complaint form get stored?
+Decision: After the complaint is saved. The photos wait on the device, up to 6, and are checked for type and size when they are picked. Saving makes the complaint first and then sends each photo through the same checked steps as on the complaint's own page, so a form that is left never leaves a file behind, and no rule changes. If a photo does not get through, the complaint stays saved, the page says which complaint and how many photos are left, and offers to send them again.
+Decided by: Builder (finish plan M10)
+Tier: B · Affects: new complaint page · Supersedes: none
+
 ## DL-5615 · 26 Dec 2026
 
 Question: On the live site, opened as the demo company's owner, the title in the top bar was broken or missing between 900 and 1,000 px, the "New first entry" button was 21 px high instead of 32 above a long menu, and the search page without words was titled "Search:". What gives way?
@@ -8101,6 +8192,13 @@ Question: Resend took a one-time key, so a second try could never send an email 
 Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho's side; never after a refusal). If the first try did arrive after all, the person gets the same email twice, with the same code or link, which does no harm; without the second try they could not sign in. Open and click tracking are off in every request, because tracking rewrites links and HomeDesk's links carry one-time codes. The failure line in the log now also holds Zoho's error codes, and still never an address, a subject or a text. A sender address that is saved but cannot be read fails every send instead of counting as "email not set up", because that would let people whose only second step is an email code in without it (DL-3125).
 Decided by: Builder
 Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852
+
+## DL-6424 · 26 Dec 2026
+
+Question: A second person read the photo on the public booking page before it went live. What was made more exact?
+Decision: The server first asks whether one more photo may come and only then receives it, and a photo that fails gives its place back at once. A customer's photo does not count as the file that staff must add to an order, takes none of their places, and the office can remove it at any time. When only the answer about a stored photo got lost, the photo stays. One visit starts at most 12 photos. It goes with the company when the company is removed. Only the parts of a JPEG that draw the picture are kept. The page says who can see the photos and when they are deleted.
+Decided by: Builder (finish plan M10)
+Tier: C (privacy) · Card: TC-P22M10-02 · Affects: public booking page, order files · Supersedes: details of DL-6420
 
 ## DL-5254 · 26 Dec 2026
 
@@ -8710,6 +8808,76 @@ Question: Two decisions disagree on what an AI app may do: DL-1005 says it never
 Decision: DL-3904 stays, and its hard locks grow by two. An AI app never enters or changes money or what stands for money (payments, bills, fees, cash, prepaid balances, points, vouchers, incentives, driver pay, the ways to pay), and it never uses Merge or Remove on a customer, because neither can be undone. Both hold for every role, the Super Admin's included. Until now an AI app could not reach the money records, but with the right role it could merge or remove a customer and change the ways to pay; no tool of the AI connector does so, a direct call did. The locks sit in the database so that they hold whatever is added. A money record written as a consequence is refused too, so an AI app cannot send out an order that makes driver pay. Correcting a customer's name, number or address and reading are not changed.
 Decided by: Builder's recommendation in the audit of 25 December 2026 (question CON-07); Ibrahim: card TC-P22M4-19
 Tier: C (TC-P22M4-19) · Affects: AI assistant, money records, customers · Supersedes: the open point between DL-1005 and DL-3904
+
+## DL-6400 · 26 Dec 2026
+
+Question: How is everything of a company downloaded, when one long stream can stop early?
+Decision: As a file made in the background by the same mechanism as the report files (one record, one run, one private store, one link rule). All lists are copied at one moment; the file is a row of numbered zips of about 180 MB with one CSV per list, all photos and documents, and a list of the counts. The stream of DL-5350 and its four functions are removed.
+Decided by: Builder (finish plan M10)
+Tier: C (database, exports) · Card: TC-P22M10-01 · Affects: company download · Supersedes: DL-5350 (stream)
+
+## DL-6401 · 26 Dec 2026
+
+Question: What goes in the full company download?
+Decision: Every list with the company's own records, listed table by table in app.company_export_lists. Never in it: passwords, codes, device keys and open customer links; the Product ID, the console and its people; HomeDesk's own subscription records; lists that are the same for every company. A test fails for a table or private store that is on neither list.
+Decided by: Builder (finish plan M10)
+Tier: C (database, exports) · Card: TC-P22M10-01 · Affects: company download · Supersedes: none
+
+## DL-6402 · 26 Dec 2026
+
+Question: Are hidden phone numbers and staff documents in the full download?
+Decision: Yes. It is the company's own copy of its data, so phone numbers are in full and staff documents are in it. That is why only a Super Admin gets it, and why every Super Admin is told.
+Decided by: Builder (finish plan M10)
+Tier: C (database, exports) · Card: TC-P22M10-01 · Affects: company download · Supersedes: none
+
+## DL-6403 · 26 Dec 2026
+
+Question: How does a person show it is them before the full download is made?
+Decision: By the password again, or by a 6-digit code emailed to them that works for 10 minutes and only in that sign-in. Wrong tries count towards the lock of the account, as at sign-in. An open page or a borrowed phone is not enough.
+Decided by: Builder (finish plan M10)
+Tier: C (database, exports) · Card: TC-P22M10-01 · Affects: company download · Supersedes: none
+
+## DL-6404 · 26 Dec 2026
+
+Question: Who is told, and how often can it be made?
+Decision: Every Super Admin when it is asked for and when it is first opened; the asker when it is ready or has failed. Each opened zip is in the audit trail. One at a time for a company and five in 24 hours.
+Decided by: Builder (finish plan M10)
+Tier: C (database, exports) · Card: TC-P22M10-01 · Affects: company download · Supersedes: none
+
+## DL-6405 · 26 Dec 2026
+
+Question: What happens to a photo that is not in the store any more?
+Decision: If it was already missing when the copy was made, it is named in a list in the first zip and on the page. If it goes missing while the zips are made, the download is stopped and nothing incomplete is given out.
+Decided by: Builder (finish plan M10)
+Tier: C (database, exports) · Card: TC-P22M10-01 · Affects: company download · Supersedes: none
+
+## DL-6406 · 26 Dec 2026
+
+Question: Where is the full download found?
+Decision: On the Subscription page, in the Audit Trail, and it is the only page left while a company is scheduled for removal. It is no menu item of its own (standard 8.1, section 8.8).
+Decided by: Builder (finish plan M10)
+Tier: C (database, exports) · Card: TC-P22M10-01 · Affects: company download · Supersedes: none
+
+## DL-6407 · 26 Dec 2026
+
+Question: Do report file records stop a company from being removed?
+Decision: No. The records of a file go with the file when the company is removed, so a company with downloads can be removed like any other.
+Decided by: Builder (finish plan M10)
+Tier: C (database, exports) · Card: TC-P22M10-01 · Affects: company download · Supersedes: none
+
+## DL-6422 · 26 Dec 2026
+
+Question: How can leads be downloaded, by whom, and with what in the file?
+Decision: As a fourth view of the report Leads, called Every lead: one row for each lead with its number, status, person, workspace, source, area, next call, the order it became, why it was closed and the note. It opens for the people who see All leads of a branch, only for the branches where they see them, and the page All leads links to it. Downloading needs "Export data" and gives PDF, Excel or CSV with the same reader, link of 24 hours and audit record as every other report file. The number of a lead belongs to the right to see all leads, so it is there also for a person who may not open the customer list; when the company hides phone numbers, it is hidden here too. The part of the plan it belongs to is Leads, not Insights.
+Decided by: Builder (finish plan M10)
+Tier: C (a list of names and phone numbers leaves HomeDesk) · Card: TC-P22M10-03 · Affects: reports, All leads page · Supersedes: none
+
+## DL-6425 · 26 Dec 2026
+
+Question: A second person read the full company download and the lead list before they went live. What was made more exact?
+Decision: Full download: a photo or document that was removed is left out from that moment, also while the store still has it. The audit trail in it leaves out HomeDesk's own records, and every kept copy of a record leaves out the inner numbers of sign-ins and the columns that its own list leaves out. Each list has a file name of its own that every computer can store, the same in all zips. A download that failed does not count for the five of a day, one that waited two hours without starting ends, and opening a zip is not counted as an attempt to sign in. Lead list: where a company hides phone numbers, a phone number typed in a name, area, campaign, reason or note is hidden in the list and its file as well, whatever stands between its digits; dates and amounts stay. The file holds the location and person chosen on the screen.
+Decided by: Builder (finish plan M10)
+Tier: C (privacy) · Card: TC-P22M10-01, TC-P22M10-03 · Affects: full company download, lead list and its download · Supersedes: details of DL-6401, DL-6405 and DL-6422
 
 ## DL-6010 · 26 Dec 2026
 

@@ -179,6 +179,7 @@ describe("the order a complaint is about (P3-117)", () => {
         searchCustomers={vi.fn(async () => [])}
         customerOrders={customerOrders}
         submit={submit}
+        photoActions={{ prepare: vi.fn(), abandon: vi.fn() }}
         {...over}
       />,
     );

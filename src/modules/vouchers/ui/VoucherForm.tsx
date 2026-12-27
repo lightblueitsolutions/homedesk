@@ -3,23 +3,28 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Input, Toggle, ToggleList } from "@/core/ui";
+import { Button, Input, Toggle, ToggleList, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
   AUDIENCES,
   HOWS,
   KINDS,
+  branchesToTell,
+  describeVoucher,
   howOf,
   isoToLocal,
+  localToIso,
   type Audience,
   type HowApplied,
+  type TellStaff,
   type VoucherErrorKey,
   type VoucherKind,
   type VoucherResult,
   type VoucherRow,
 } from "../model";
 import { Segmented, VoucherErrors } from "./Feedback";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface Named {
   id: string;
@@ -39,8 +44,10 @@ export function VoucherForm({
   roles,
   namedMobiles,
   timeZone,
+  currency,
   save,
   onDone,
+  tellStaff,
 }: {
   initial: VoucherRow | null;
   workspaces: Named[];
@@ -49,8 +56,11 @@ export function VoucherForm({
   namedMobiles: string[];
   timeZone: string;
   save: WithKey<(input: unknown) => Promise<VoucherResult<{ id: string }>>>;
+  currency: string;
   onDone: () => void;
+  tellStaff: TellStaff | null;
 }) {
+  const formats = useFormats();
   const now = new Date();
   const inMonth = new Date(now.getTime() + 30 * 86_400_000);
   const [name, setName] = useState(initial?.name ?? "");
@@ -86,6 +96,38 @@ export function VoucherForm({
   const [active, setActive] = useState(initial?.is_active ?? true);
   const [errors, setErrors] = useState<VoucherErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
+  // Off until the person switches it on. The words follow the form until they are changed by hand.
+  const [tell, setTell] = useState(false);
+  const [ownWords, setOwnWords] = useState<string | null>(null);
+  const toldBranches = tellStaff ? branchesToTell(tellStaff.audience, br) : null;
+  const canTell = flash && active && toldBranches !== null;
+  const ends = localToIso(to, timeZone);
+  const words =
+    ownWords ??
+    [
+      t("vouchers.tell.what", {
+        what: describeVoucher(
+          { kind, value: Number(value) || 0, max_discount: Number(max) || null },
+          (n) => formats.money(n, currency),
+          t,
+        ),
+      }),
+      Number(min) > 0
+        ? t("vouchers.tell.min", { amount: formats.money(Number(min), currency) })
+        : null,
+      how === "code" && code ? t("vouchers.tell.code", { code }) : null,
+      audience === "everyone"
+        ? null
+        : t("vouchers.tell.audience", { audience: t(`vouchers.audience.${audience}`) }),
+      t("vouchers.tell.when", {
+        days: days.map((d) => t(`vouchers.days.${d}`)).join(", "),
+        from: formats.clock(timeFrom),
+        to: formats.clock(timeTo),
+      }),
+      ends ? t("vouchers.tell.ends", { date: formats.dateTime(ends) }) : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
   // A coupon stays a coupon (its codes were handed out); a used voucher keeps its kind (DL-982).
   const lockCoupon = Boolean(initial && (initial.is_coupon || initial.coupons_made > 0));
   const lockKind = Boolean(initial?.is_used);
@@ -120,9 +162,27 @@ export function VoucherForm({
       applyRoleIds: roleIds,
       isActive: active,
     });
-    setBusy(false);
-    if (!r.ok) return setErrors(r.errors);
+    if (!r.ok) {
+      setBusy(false);
+      return setErrors(r.errors);
+    }
     setErrors([]);
+    if (tell && canTell && tellStaff) {
+      // The voucher stands whatever happens here: saving it again would make a second one.
+      const sent = await keyed(tellStaff.send)({
+        title: name.trim(),
+        message: words.trim(),
+        branchIds: toldBranches,
+        roleIds: [],
+        mustAcknowledge: false,
+        showFrom: "",
+        // Until the sale ends. An announcement lasts a year at most: a longer sale shows for its usual week.
+        showUntil: ends && Date.parse(ends) - Date.now() < 365 * 86_400_000 ? to : "",
+      }).catch(() => ({ ok: false }));
+      if (sent.ok) toast.success(t("vouchers.tell.done"));
+      else toast.error(t("vouchers.tell.failed"));
+    }
+    setBusy(false);
     onDone();
   };
 
@@ -298,6 +358,26 @@ export function VoucherForm({
       </fieldset>
 
       <Toggle checked={active} onChange={setActive} label={t("vouchers.form.active")} />
+      {canTell ? (
+        <>
+          <Toggle
+            checked={tell}
+            onChange={setTell}
+            label={t("vouchers.tell.label")}
+            hint={t(toldBranches.length ? "vouchers.tell.hintSome" : "vouchers.tell.hintAll")}
+          />
+          {tell ? (
+            <Field label={t("vouchers.tell.words")} hint={t("vouchers.tell.wordsHint")}>
+              <textarea
+                className="vch-textarea hd-focusable"
+                maxLength={1000}
+                value={words}
+                onChange={(e) => setOwnWords(e.target.value)}
+              />
+            </Field>
+          ) : null}
+        </>
+      ) : null}
       <div className="vch-actions">
         <Button type="submit" variant="primary" disabled={busy}>
           {t("vouchers.form.save")}

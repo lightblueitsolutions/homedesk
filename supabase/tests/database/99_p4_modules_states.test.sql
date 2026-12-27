@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(98);
+select plan(92);
 
 create function pg_temp.sid() returns uuid language sql as $$
   select (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid $$;
@@ -273,27 +273,10 @@ select is(pg_temp.as_user(:a_owner, format($$ update public.customers set name =
           'company_read_only', 'the Owner can change nothing');
 reset role;
 select pg_temp.login_as(:a_owner);
-select ok((select 'customers' = any (t) and not ('push_subscriptions' = any (t)) and not ('sms_otps' = any (t))
-           from (select public.company_export_tables() t) x),
-          'the download lists every company table, without device push keys or sign-in codes');
-select is((select jsonb_array_length(public.company_export_page('customers', 0, 2000) -> 'rows')
-          )::bigint,
-          (select count(*) from public.customers where tenant_id = :tenant_a),
-          'the Owner downloads every customer of the company');
-select ok((select not exists (select 1 from jsonb_array_elements(public.company_export_page('customers', 0, 2000) -> 'rows') r
-                              where (r ->> 'tenant_id')::uuid <> :tenant_a)),
-          'and nothing of another company');
-select ok((select not exists (select 1 from jsonb_array_elements(public.company_export_page('location_requests', 0, 2000) -> 'rows') r
-                              where r ? 'token_hash')
-                  and jsonb_array_length(public.company_export_page('location_requests', 0, 2000) -> 'rows') > 0),
-          'link code hashes are never in the download');
-select is(public.company_export_page('pg_authid', 0, 10) ->> 'outcome',
-          'invalid', 'only company tables can be asked for');
+-- The download itself: 99_m10_company_download.test.sql.
+select is(jsonb_array_length(public.company_downloads() -> 'downloads'), 0, 'its Super Admin still reaches the page of the full download');
 select pg_temp.login_as(:b_field);
-select throws_ok('select public.company_export_tables()', '42501', null, 'a person who is not the Owner cannot download');
-select is(pg_temp.as_user(:a_owner, 'select public.company_export_started()'), 'ok', 'starting a download');
-select is((select count(*)::int from public.activity_log where tenant_id = :tenant_a and action = 'company.export.downloaded'), 1,
-          'is written to the activity log');
+select throws_ok('select public.company_downloads()', '42501', null, 'a person who is not a Super Admin does not');
 select is(pg_temp.act('set_state', :tenant_a, '{"status": "active", "reason": "Paid in cash"}') ->> 'outcome', 'paid_until_past',
           'Active is refused while paid until is in the past, so the hourly run cannot undo it');
 select is(pg_temp.act('set_state', :tenant_a, jsonb_build_object('status', 'active', 'reason', 'Paid in cash',

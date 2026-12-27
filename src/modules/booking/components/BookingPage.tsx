@@ -17,6 +17,7 @@ import type {
   VerifyState,
 } from "../model";
 import { addDays, todayIn } from "../model";
+import { BookingPhotos, PhotosSent, sendPhotos, type PickedPhoto } from "./BookingPhotos";
 import "./booking.css";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
@@ -38,6 +39,13 @@ async function post<T>(code: string, action: string, body: Record<string, unknow
 }
 
 const NEW_ADDRESS = "new";
+
+interface Done {
+  job: string;
+  day: string;
+  slot: string | null;
+  photos: { requestKey: string; sent: number; left: PickedPhoto[] };
+}
 
 /**
  * The customer's "request a job" page (Phase 3 section 9.1). A phone page: one main action per
@@ -67,7 +75,7 @@ export function BookingPage({
   const [busy, setBusy] = useState(false);
   const [honey, setHoney] = useState("");
   const [info, setInfo] = useState<SessionInfo | null>(null);
-  const [done, setDone] = useState<{ job: string; day: string; slot: string | null } | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
 
   const trade = view.trade_name ?? "";
   const phone = formatPhone(view.branch_phone ?? "");
@@ -237,6 +245,7 @@ export function BookingPage({
                 ? t("booking.public.whenSlot", { day: formats.day(done.day), slot: done.slot })
                 : t("booking.public.whenDay", { day: formats.day(done.day) })}
             </p>
+            <PhotosSent code={code} {...done.photos} />
             {info && (info.requests_left ?? 0) > 1 ? (
               <button type="button" className="bk-secondary" onClick={() => void loadInfo()}>
                 {t("booking.public.another")}
@@ -332,7 +341,7 @@ function BookingForm({
   info: SessionInfo;
   timeZone: string;
   onExpired: () => void;
-  onDone: (d: { job: string; day: string; slot: string | null }) => void;
+  onDone: (d: Done) => void;
   onLimit: () => void;
   onCall: () => void;
 }) {
@@ -353,6 +362,8 @@ function BookingForm({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [key] = useState(() => crypto.randomUUID());
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [sending, setSending] = useState(0);
   const [reload, setReload] = useState(0);
 
   const ws = workspaces.find((w) => w.id === wsId) ?? null;
@@ -456,10 +467,19 @@ function BookingForm({
           : { address_id: addressId }),
       },
     });
-    setBusy(false);
     if (r.state === "thanks" && r.job_number) {
-      onDone({ job: r.job_number, day: r.requested_on ?? day, slot: r.slot ?? null });
-    } else if (r.state === "expired") onExpired();
+      // The request is in; its photos follow. One that fails is offered again on the next screen.
+      const left = await sendPhotos(code, key, photos, setSending);
+      onDone({
+        job: r.job_number,
+        day: r.requested_on ?? day,
+        slot: r.slot ?? null,
+        photos: { requestKey: key, sent: photos.length - left.length, left },
+      });
+      return;
+    }
+    setBusy(false);
+    if (r.state === "expired") onExpired();
     else if (r.state === "limit_reached") onLimit();
     else if (r.state === "call_branch") onCall();
     else {
@@ -649,6 +669,15 @@ function BookingForm({
         />
       </div>
 
+      {info.photos ? (
+        <BookingPhotos
+          photos={photos}
+          setPhotos={setPhotos}
+          tradeName={info.trade_name ?? ""}
+          disabled={busy}
+        />
+      ) : null}
+
       <Note text={note} />
       <div className="bk-bar">
         <button
@@ -658,7 +687,11 @@ function BookingForm({
           aria-busy={busy}
           onClick={() => void submit()}
         >
-          {busy ? t("booking.public.form.sending") : t("booking.public.form.submit")}
+          {sending
+            ? t("booking.public.photos.sending", { n: sending, total: photos.length })
+            : busy
+              ? t("booking.public.form.sending")
+              : t("booking.public.form.submit")}
         </button>
       </div>
     </section>

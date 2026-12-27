@@ -207,6 +207,23 @@ export interface OfferedVoucher {
   is_automatic: boolean;
 }
 
+/** A voucher the customer was given and can still use once (DL-6419). */
+export interface VoucherGift {
+  voucher_id: string;
+  name: string;
+  kind: VoucherKind;
+  value: number | null;
+  max_discount: number | null;
+  min_invoice: number;
+  valid_to: string;
+  /** The shared code, for a voucher that needs one. */
+  code: string | null;
+  reason: "referral" | "late";
+  given_at: string;
+  job_id: string;
+  job_number: string | null;
+}
+
 export interface VouchersForJob {
   is_open: boolean;
   is_vip: boolean;
@@ -225,6 +242,8 @@ export interface VouchersForJob {
     is_coupon: boolean;
     may_remove: boolean;
   } | null;
+  /** Open order: what the customer may still use here. Finished order: what it gave them. */
+  gifts: VoucherGift[];
   has_code_vouchers: boolean;
   vouchers: OfferedVoucher[];
 }
@@ -243,6 +262,37 @@ export function describeVoucher(
       : t("vouchers.describe.percent", { pct });
   }
   return t("vouchers.describe.flat", { amount: money(Number(v.value)) });
+}
+
+/** Telling the staff about a flash sale: who the person may tell, and the announcement's own send. */
+export interface TellStaff {
+  audience: { allBranches: boolean; branches: { id: string }[] };
+  send: (
+    input: {
+      title: string;
+      message: string;
+      branchIds: string[];
+      roleIds: string[];
+      mustAcknowledge: boolean;
+      showFrom: string;
+      showUntil: string;
+    },
+    requestKey: string,
+  ) => Promise<{ ok: boolean }>;
+}
+
+/**
+ * The locations an announcement about a voucher goes to: those of the voucher that the person may
+ * tell. An empty list means everybody in the company; null means that there is nobody to tell.
+ */
+export function branchesToTell(
+  audience: TellStaff["audience"],
+  voucherBranchIds: string[],
+): string[] | null {
+  const mine = audience.branches.map((b) => b.id);
+  const told = mine.filter((id) => voucherBranchIds.includes(id));
+  if (!told.length) return null;
+  return audience.allBranches && told.length === mine.length ? [] : told;
 }
 
 /** Coupon codes as a CSV file's text (one column, a header, then one code per line). */

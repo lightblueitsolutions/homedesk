@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Badge, Card, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
@@ -103,6 +104,13 @@ export default async function SubscriptionPage() {
         </ul>
       </Card>
       <p className="sub-intro">{t("settings.subscription.changeAsk")}</p>
+      {/* Not a menu item of its own (standard 8.8): this card and the Audit Trail lead to it. */}
+      <Card title={t("companyExport.menuName")}>
+        <p className="sub-intro">{t("companyExport.menuDesc")}</p>
+        <Link href="/export" className="hd-btn hd-btn--secondary">
+          {t("companyExport.settingsLink")}
+        </Link>
+      </Card>
     </div>
   );
 }

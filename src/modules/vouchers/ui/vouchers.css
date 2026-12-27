@@ -212,3 +212,6 @@
   font-weight: 700;
   box-shadow: 0 4px 10px -4px rgba(12, 21, 18, 0.3);
 }
+.vch-block {
+  display: block;
+}

@@ -100,6 +100,10 @@
       "morning_briefing_no_orders_not_closed": "Morning briefing, {date}. Day not closed: {places}."
     },
     "access": {
+      "company_download_asked": "{staff_name} asked for a download of all company data. If this was not agreed, lock their account now.",
+      "company_download_opened": "{staff_name} downloaded all company data.",
+      "company_download_ready": "Your download of all company data is ready for 24 hours.",
+      "company_download_failed": "Your download of all company data could not be made. Open to try again.",
       "account_locked": "{staff_name}'s account was locked after too many wrong passwords. Open to unblock.",
       "contact_changed": "Your contact details were changed.",
       "role_changed": "Your role or {locs} were changed. Your role is now {role}.",
@@ -348,7 +352,11 @@
         "owner_handover_cancelled": "Owner handover cancelled",
         "owner_handover_declined": "Owner handover declined",
         "two_factor_reset": "My two-step sign-in was reset",
-        "password_change_asked": "New password asked of me"
+        "password_change_asked": "New password asked of me",
+        "company_download_asked": "Someone asked for all company data",
+        "company_download_opened": "Someone downloaded all company data",
+        "company_download_ready": "My download of all data is ready",
+        "company_download_failed": "My download of all data failed"
       },
       "jobs": {
         "new_job": "New order",

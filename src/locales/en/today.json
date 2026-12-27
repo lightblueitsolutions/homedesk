@@ -50,9 +50,9 @@
   },
   "outNow": {
     "title": "Out now",
-    "subtitle": "Jobs in progress and where the phone was last seen",
+    "subtitle": "Jobs on the way or in progress, and where the phone was last seen",
     "none": "Nobody is out on a job right now.",
-    "map": "Map of jobs in progress",
+    "map": "Map of jobs that are out now",
     "noPoint": "No location yet",
     "lastSeen": "Last seen {time}",
     "live": "Live",

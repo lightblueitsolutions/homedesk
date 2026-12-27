@@ -4,44 +4,48 @@ import { openAsBlob } from "node:fs";
 import { open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { bindFormats } from "@/core/regional/bound";
 import { resolveRegional, type CompanyRegionalRow } from "@/core/regional/formats";
+import type { CompanyStart } from "@/modules/export/server/zips";
 import { writeCsv } from "../files/csv";
 import type { FileDocument, Sink } from "../files/document";
 import type { FileFormat, Raw } from "../model";
 import { buildDocument, type FileStart } from "./document";
+import { call, FileRefused, REPORT_FILES, type Db } from "./files-db";
 
 // Makes one report file in the background (docs/reports.md section 3). It uses the server's key,
 // but every row comes from a database step that acts as the person who asked, with their sign-in and
 // their rights at that moment. The file goes from the disk of this run to the private store; it never
 // passes through a page.
 
-export const REPORT_FILES = "report-files";
+export { REPORT_FILES };
 export const FILE_TYPES: Record<FileFormat, string> = {
   pdf: "application/pdf",
   csv: "text/csv",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
-type Db = Pick<SupabaseClient, "rpc" | "storage">;
 export type MadeFile = "ready" | "failed" | "busy";
 
-/** A refusal with a word the person's "My files" page can explain. */
-class FileRefused extends Error {}
-
-async function call<T>(db: Db, name: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await db.rpc(name, args);
-  if (error) throw new FileRefused(error.hint || "failed");
-  return data as T;
-}
-
-export async function makeReportFile(db: Db, id: string): Promise<MadeFile> {
+/** `stopAt`: a full company download starts no new zip after this moment; the next run goes on. */
+export async function makeReportFile(
+  db: Db,
+  id: string,
+  stopAt: number = Date.now() + 200_000,
+): Promise<MadeFile> {
   const place = path.join(tmpdir(), `report-${randomUUID()}`);
   let at: string | null = null;
   try {
-    const start = await call<FileStart & { error?: string }>(db, "report_file_start", { p_id: id });
+    const start = await call<FileStart & { error?: string; kind?: string }>(
+      db,
+      "report_file_start",
+      { p_id: id },
+    );
     if (start.error) return start.error === "busy" ? "busy" : "failed";
+    if (start.kind === "owner_full_download") {
+      const { makeCompanyZips } = await import("@/modules/export/server/zips");
+      return await makeCompanyZips(db, start as unknown as CompanyStart, stopAt);
+    }
 
     const formats = bindFormats(
       resolveRegional(start.settings as unknown as CompanyRegionalRow, null),
@@ -125,7 +129,7 @@ export async function runReportFiles(
 ): Promise<{ made: number; removed: number }> {
   const due = await call<{
     make: string[];
-    remove: { id: string; path: string }[];
+    remove: { id: string; paths: string[] }[];
     sweep?: string[];
   }>(db, "report_files_due", { p_limit: 3 });
   let removed = 0;
@@ -135,7 +139,7 @@ export async function runReportFiles(
     if (!error) removed += due.sweep.length;
   }
   for (const old of due.remove) {
-    const { error } = await db.storage.from(REPORT_FILES).remove([old.path]);
+    const { error } = await db.storage.from(REPORT_FILES).remove(old.paths);
     if (error) continue;
     const gone = await db.rpc("report_file_removed", { p_id: old.id });
     if (!gone.error) removed += 1;
@@ -143,7 +147,7 @@ export async function runReportFiles(
   let made = 0;
   for (const id of due.make) {
     if (Date.now() > until) break;
-    if ((await makeReportFile(db, id)) === "ready") made += 1;
+    if ((await makeReportFile(db, id, until + 80_000)) === "ready") made += 1;
   }
   return { made, removed };
 }

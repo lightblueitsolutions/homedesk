@@ -20,6 +20,9 @@ import type { NewComplaintInput } from "../server/actions";
 import { ComplaintsErrors } from "./ComplaintsErrors";
 import "./complaints.css";
 import { displayPhone } from "@/core/phone";
+import { metaOf, uploadDirect } from "@/modules/jobs/direct-upload";
+import type { PhotoActions } from "./ComplaintPhotosPanel";
+import { NewComplaintPhotos, type WaitingPhoto } from "./NewComplaintPhotos";
 
 export interface CustomerPick {
   id: string;
@@ -48,6 +51,7 @@ export function NewComplaintScreen({
   searchCustomers,
   customerOrders,
   submit,
+  photoActions,
 }: {
   context: NewComplaintContext;
   branches: Option[];
@@ -59,6 +63,7 @@ export function NewComplaintScreen({
   submit: (
     i: NewComplaintInput,
   ) => Promise<ComplaintsResult<{ id: string; complaint_number: string }>>;
+  photoActions: Pick<PhotoActions, "prepare" | "abandon">;
 }) {
   const router = useRouter();
   const formats = useFormats();
@@ -74,6 +79,9 @@ export function NewComplaintScreen({
   const [staffId, setStaffId] = useState(initialOptions?.default_staff_id ?? "");
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<ComplaintErrorKey[]>([]);
+  const [photos, setPhotos] = useState<WaitingPhoto[]>([]);
+  // The complaint is saved, but some of its photos did not go through yet.
+  const [saved, setSaved] = useState<{ id: string; number: string } | null>(null);
   const fromJob = Boolean(context.job);
   // The customer's orders, and the one the complaint is about when it is about one (P3-117).
   const [orders, setOrders] = useState<{ customerId: string; rows: OrderPick[] } | null>(null);
@@ -148,12 +156,61 @@ export function NewComplaintScreen({
       description,
       assignedStaffId: staffId || null,
     });
+    if (!r.ok) {
+      setBusy(false);
+      return setErrors(r.errors);
+    }
+    await sendPhotos(r.data.id, r.data.complaint_number);
+  };
+
+  /** The photos of a complaint that is saved, one after the other; then its page opens. */
+  const sendPhotos = async (id: string, number: string) => {
+    setBusy(true);
+    const left: WaitingPhoto[] = [];
+    for (const p of photos) {
+      const sent = await uploadDirect<ComplaintErrorKey>(
+        photoActions.prepare,
+        photoActions.abandon,
+        metaOf(id, p.file),
+        p.file,
+      ).catch(() => ({ ok: false as const }));
+      if (!sent.ok) left.push(p);
+    }
     setBusy(false);
-    if (!r.ok) return setErrors(r.errors);
-    router.push(`/complaints/${r.data.id}`);
+    if (!left.length) return router.push(`/complaints/${id}`);
+    setPhotos(left);
+    setSaved({ id, number });
   };
 
   const canPickBranch = !fromJob && !order && branches.length > 1;
+
+  if (saved) {
+    return (
+      <div className="cmp">
+        <PageHeader title={t("complaints.new.title")} breadcrumbs={[t("complaints.list.title")]} />
+        <Card>
+          <p role="status">
+            {t("complaints.new.photosLeft", { number: saved.number, n: photos.length })}
+          </p>
+          <div className="cmp-actions">
+            <Button variant="ghost" onClick={() => router.push(`/complaints/${saved.id}`)}>
+              {t("complaints.new.open")}
+            </Button>
+            <ActionButton
+              doneLabel={false}
+              variant="primary"
+              disabled={busy}
+              onAction={() => sendPhotos(saved.id, saved.number)}
+            >
+              {busy
+                ? t("complaints.photos.uploading")
+                : t("complaints.new.photosAgain", { n: photos.length })}
+            </ActionButton>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="cmp">
@@ -283,6 +340,9 @@ export function NewComplaintScreen({
                 onChange={(e) => setDescription(e.target.value)}
               />
             </Field>
+          </div>
+          <div className="cmp-form__wide">
+            <NewComplaintPhotos photos={photos} setPhotos={setPhotos} disabled={busy} />
           </div>
         </div>
         <ComplaintsErrors errors={errors} />

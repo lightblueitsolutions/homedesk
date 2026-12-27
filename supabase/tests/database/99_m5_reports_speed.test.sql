@@ -88,5 +88,19 @@ select cmp_ok((v -> 'sections' -> 0 ->> 'count')::int, '>=', 100000, 'every orde
 select is((select sum(jsonb_array_length(r.rows)) from app.report_file_rows r), (v -> 'sections' -> 0 ->> 'count')::bigint, 'and every one of them is in the pieces') from s;
 select is((select count(*) from app.report_file_rows), ceil((v -> 'sections' -> 0 ->> 'count')::numeric / 1000)::bigint, 'of a thousand rows each') from s;
 
+-- The full company download: every list copied at one moment (docs/reports.md section 6).
+select pg_temp.login_as(:a_owner);
+insert into app_auth.credentials (user_id, login_email, password_hash) select p.user_id, 'speed@example.com', extensions.crypt('speed test words', extensions.gen_salt('bf', 6)) from public.staff_profiles p where p.id = :a_owner on conflict (user_id) do update set password_hash = excluded.password_hash;
+create temp table w as select public.company_download_action((current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid, null, 'ask', '{"password": "speed test words"}') as v;
+select set_config('request.jwt.claims', '', true);
+create temp table t1 as select clock_timestamp() as at;
+create temp table d as select public.report_file_start((v ->> 'id')::uuid) as v from w;
+select diag('everything of the company copied in ' || round(extract(epoch from clock_timestamp() - at) * 1000) || ' ms') from t1;
+select ok(clock_timestamp() - at < interval '90 seconds', 'the whole company is copied in a minute and a half; its limit is four') from t1;
+select is((select (l ->> 'count')::bigint from d, jsonb_array_elements(v -> 'lists') l where l ->> 'table' = 'jobs'),
+  (select count(*) from public.jobs where tenant_id = :tenant_a), 'with every order');
+select is((select sum(jsonb_array_length(r.rows))::numeric from app.report_file_rows r join w on r.export_id = (w.v ->> 'id')::uuid where r.section_no > 0),
+  (select sum((l ->> 'count')::bigint) from d, jsonb_array_elements(v -> 'lists') l)::numeric, 'and every row of every list is in the pieces');
+
 select * from finish();
 rollback;

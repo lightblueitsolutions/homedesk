@@ -1,17 +1,16 @@
 {
   "title": "Set up HomeDesk",
-  "intro": "Work through these steps once. Each step opens the screen where it is done; come back here and mark it done. Your progress is saved, and you can reopen this from Settings until you finish.",
+  "intro": "Work through these steps once, in this order. On each screen, press \"This step is done\" to come back here. Your progress is saved.",
   "open": "Open",
-  "markDone": "Mark done",
   "skip": "Skip",
   "finish": "Start using HomeDesk",
-  "summary": "{done} of {total} steps done, {skipped} skipped. Steps 1 to 3 are needed before you start.",
+  "summary": "What your company has now. Steps 1 to 3 are needed before you start. Everything can be changed later in Settings.",
   "banner": "Finish setting up HomeDesk",
   "bannerLink": "Continue setup",
   "settingsLink": "Setup wizard",
   "state": {
     "done": "Done",
-    "skipped": "Skipped (defaults kept)",
+    "skipped": "Skipped for now.",
     "required": "Needed",
     "optional": "Optional"
   },
@@ -61,6 +60,23 @@
     "invalid": "That could not be saved.",
     "not_allowed": "Only the Owner can set up the company.",
     "not_signed_in": "Your session has ended. Sign in again.",
-    "unavailable": "That could not be saved right now. Try again in a minute."
+    "unavailable": "That could not be saved right now. Try again in a minute.",
+    "open_first": "Open the screen of this step first."
+  },
+  "change": "Change",
+  "bar": {
+    "step": "Step {n} of {total}: {title}.",
+    "isDone": "This step is done.",
+    "unfinished": "Your set-up is not finished yet.",
+    "back": "Back to the set-up steps",
+    "done": "This step is done"
+  },
+  "facts": {
+    "none": "Nothing yet",
+    "more": "{names} and {n} more",
+    "company": "{name}. A customer is called {label}.",
+    "transport": "{names}. {n} {n|vehicle|vehicles}.",
+    "staff": "{n} {n|person|people}",
+    "templates": "{n} {n|message|messages}"
   }
 }

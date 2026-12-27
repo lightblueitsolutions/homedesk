@@ -32,6 +32,13 @@ describe("message placeholders", () => {
     expect(badPlaceholder("Hi {date")).toBe("{");
     expect(badPlaceholder("Hi date}")).toBe("}");
   });
+  it("knows that a points reminder is about a customer, not about an order (DL-6418)", () => {
+    const text = "Hello {customer name}, {points} points end on {expiry date}. {branch phone}";
+    expect(badPlaceholder(text, "points_expiring")).toBeNull();
+    expect(badPlaceholder("Order {job number}", "points_expiring")).toBe("{job number}");
+    expect(badPlaceholder(text, "custom")).toBe("{points}");
+    expect(badPlaceholder(text)).toBe("{points}");
+  });
   it("a recurring order message has its own placeholders, and an order message does not take them (DL-6109)", () => {
     const text = "Hi {customer name}, {how often}, next {next date}, until {end date}";
     expect(badPlaceholder(text, "plan_confirmed")).toBeNull();

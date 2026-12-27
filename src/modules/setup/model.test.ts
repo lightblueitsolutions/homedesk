@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canFinish, parseSetup, SETUP_STEPS } from "./model";
+import { canFinish, nextStep, parseSetup, SETUP_STEPS, stepOfPath } from "./model";
 
 describe("setup wizard model", () => {
   it("treats no saved row as finished", () => {
@@ -22,5 +22,24 @@ describe("setup wizard model", () => {
       "branch",
       "workspaces",
     ]);
+  });
+});
+
+describe("which step is next (DL-6423)", () => {
+  const s = (done: string[], skipped: string[] = []) => ({ done, skipped, finished: false });
+  it("is the first that is neither done nor skipped", () => {
+    expect(nextStep(s([]))?.key).toBe("company");
+    expect(nextStep(s(["company", "workspaces"]))?.key).toBe("branch");
+    expect(nextStep(s(["company", "branch", "workspaces"], ["payment_modes"]))?.key).toBe(
+      "transport",
+    );
+    expect(nextStep(s(SETUP_STEPS.map((x) => x.key)))).toBeNull();
+  });
+  it("knows the step a screen belongs to", () => {
+    expect(stepOfPath("/settings/company")?.key).toBe("company");
+    expect(stepOfPath("/branches/new")?.key).toBe("branch");
+    expect(stepOfPath("/staff/123")?.key).toBe("staff");
+    expect(stepOfPath("/settings/companyx")).toBeNull();
+    expect(stepOfPath("/me")).toBeNull();
   });
 });

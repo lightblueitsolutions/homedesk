@@ -141,6 +141,34 @@
   background: var(--surface);
   color: var(--brand-strong);
 }
+.bk-file {
+  padding: var(--space-2);
+  max-width: 100%;
+}
+.bk-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bk-photos li {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+.bk-photos .bk-chip {
+  align-items: center;
+  justify-content: center;
+}
+.bk-photos img {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+}
 .bk-link {
   align-self: center;
   min-height: 44px;

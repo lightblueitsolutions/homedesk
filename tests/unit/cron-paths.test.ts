@@ -15,3 +15,24 @@ describe("scheduled paths", () => {
     expect(res.headers.get("x-middleware-next")).toBe("1");
   });
 });
+
+// The customer on the booking page is not signed in either (DL-1441, DL-6420).
+describe("the booking page's calls", () => {
+  const code = "c".repeat(43);
+  it.each(["send", "verify", "info", "slots", "submit", "photo"])(
+    "%s reaches its route",
+    async (call) => {
+      const res = await proxy(
+        new NextRequest(`https://www.homedesk.in/api/b/${code}/${call}`, { method: "POST" }),
+      );
+      expect(res.headers.get("x-middleware-next")).toBe("1");
+    },
+  );
+
+  it("nothing else under the link is open", async () => {
+    const res = await proxy(
+      new NextRequest(`https://www.homedesk.in/api/b/${code}/photo/x`, { method: "POST" }),
+    );
+    expect(res.headers.get("x-middleware-next")).toBeNull();
+  });
+});

@@ -5,7 +5,7 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { markSetupStep } from "@/modules/setup/server/actions";
-import { loadSetup } from "@/modules/setup/server/data";
+import { loadSetup, loadSetupFacts } from "@/modules/setup/server/data";
 import { SetupWizard } from "@/modules/setup/ui/SetupWizard";
 
 export const metadata: Metadata = {
@@ -16,13 +16,17 @@ export const metadata: Metadata = {
 export default async function SetupPage() {
   const me = await requireStaff();
   if (!me.isOwner) redirect("/");
-  const state = await loadSetup(await userClient(), me.tenantId);
+  const db = await userClient();
+  const [state, facts] = await Promise.all([
+    loadSetup(db, me.tenantId),
+    loadSetupFacts(db, me.tenantId),
+  ]);
   if (state.finished) redirect("/settings");
   return (
     <div className="app-stack">
       <PageHeader title={t("setup.title")} />
       <p className="app-muted">{t("setup.intro")}</p>
-      <SetupWizard state={state} mark={markSetupStep} />
+      <SetupWizard state={state} facts={facts} mark={markSetupStep} />
     </div>
   );
 }

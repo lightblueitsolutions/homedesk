@@ -14,7 +14,7 @@ begin;
 \set folder2 '''d1000000-0000-4000-8000-000000000000/customers/d1d00000-0000-4000-8000-000000000002/'''
 \set folder3 '''d1000000-0000-4000-8000-000000000000/customers/d1d00000-0000-4000-8000-000000000003/'''
 
-select plan(70);
+select plan(71);
 
 create function pg_temp.try_as(p_user uuid, p_sql text) returns text
 language plpgsql as $$
@@ -350,7 +350,14 @@ select is(pg_temp.try_as(:a_reception, $$insert into public.customer_addresses (
   'an address with pin code 682031 is added');
 select is(pg_temp.try_as(:a_owner, $$select public.anonymise_customer('d1d00000-0000-4000-8000-000000000001', 'Asked to be forgotten', 'REMOVE')$$),
   'ok', 'and the customer is removed');
-select is((select count(*) from public.activity_log where old_values::text like '%682031%' or new_values::text like '%682031%'),
+-- Record ids and parts of a second are random: one can hold these six digits by chance, so they are taken out first.
+create function pg_temp.has_pin(p jsonb) returns boolean language sql as $$
+  select regexp_replace(p::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|(?<=:[0-9]{2})\.[0-9]+', '', 'g') like '%682031%'
+$$;
+select ok(pg_temp.has_pin('{"a": "Pin test 682031"}') and pg_temp.has_pin('{"pin_code": 682031}')
+          and not pg_temp.has_pin('{"id": "68203100-0000-4000-8000-000000000001", "at": "2026-12-26T22:14:05.682031+00:00"}'),
+  'the check below sees a pin code, and not a random id or a time');
+select is((select count(*) from public.activity_log where pg_temp.has_pin(old_values) or pg_temp.has_pin(new_values)),
   0::bigint, 'the pin code appears nowhere in the activity log (S5)');
 
 select * from finish();

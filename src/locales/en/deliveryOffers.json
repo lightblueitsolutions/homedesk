@@ -71,6 +71,7 @@
     "workspaces": "Workspaces",
     "noEnd": "No end date",
     "endsOn": "Ends on",
+    "endsTime": "Ends at",
     "reason": "Reason",
     "save": "Save",
     "cancel": "Cancel",

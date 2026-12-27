@@ -193,18 +193,6 @@
   color: var(--brand-strong);
   font-weight: 600;
 }
-.sf-notice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
-  border-radius: 12px;
-  background: var(--brand-soft);
-  font-size: 13px;
-  min-width: 0;
-}
 
 @media (max-width: 1099px) {
   .sf {

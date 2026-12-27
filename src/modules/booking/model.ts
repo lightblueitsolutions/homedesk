@@ -59,6 +59,13 @@ export function cleanMobile(v: unknown): string | null {
   return s.startsWith("+") ? `+${digits}` : digits;
 }
 
+/** Photos with a request (DL-6420); the database holds the same limits. */
+export const MAX_PHOTOS = 3;
+export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
+
+export type PhotoState =
+  "ok" | "expired" | "off" | "too_big" | "not_a_photo" | "busy" | "invalid" | "limit" | "failed";
+
 /** States the public page can be in before the code. */
 export type PageState = "open" | "off" | "not_found";
 
@@ -124,6 +131,8 @@ export interface PublicView {
   booking_ahead_days: number;
   workspaces: PublicWorkspace[];
   needs_pin: boolean;
+  /** Customers may add photos to a request (DL-6420). */
+  photos?: boolean;
   sms_ready: boolean;
   time_zone: string;
 }
@@ -298,6 +307,7 @@ export interface BranchBookingSettings {
     workspace_ids: string[];
     booking_ahead_days: number;
     daily_limit_per_mobile: number;
+    photos_on?: boolean;
   } | null;
   workspaces: Array<{
     id: string;
