@@ -8417,6 +8417,13 @@ Decision: The form lists, and saves, only the branches that offer the workspace;
 Decided by: Builder
 Tier: B · Card: none · Affects: Settings > Quick Entry, Vehicles, External drivers · Supersedes: none
 
+## DL-5940 · 27 Dec 2026
+
+Question: A Quick Entry for a mobile number nobody has yet was always refused with "Type the customer's name", and the panel had no box for it. Phase 1 section 7.3 promises an order from the number alone, with the rest filled in later. What is the customer called until then?
+Decision: "New" and the company's own word for a customer, for example "New Customer", marked as not named yet. The first real name anybody gives takes its place and ends the mark: a later Quick Entry, the name on a walk-in's order when the number is added, another record it is joined to, the booking page, or the customer page. Until then a message calls the customer by the company's word alone, and the booking page asks for the name instead of greeting by the stand-in. The panel shows the name as a box that may stay empty; a name typed there is kept. A known customer keeps the name. A number pending needs no name either. A first entry still asks for the name.
+Decided by: Builder
+Tier: C (TC-P22M4-25) · Affects: Quick Entry, customers · Supersedes: none
+
 ## DL-5505 · 26 Dec 2026
 
 Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?

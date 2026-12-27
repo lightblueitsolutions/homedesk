@@ -53,6 +53,7 @@
   "quick": {
     "title": "Quick Entry",
     "description": "Type the mobile number. The rest can be filled in on the job sheet.",
+    "nameHint": "For a new customer. The office can add it later on the customer's page.",
     "save": "Add",
     "added": "{number} added.",
     "topButton": "{label} ({workspace})",
