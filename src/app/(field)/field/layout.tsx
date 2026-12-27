@@ -6,6 +6,8 @@ import { tagServerReports } from "@/core/monitoring/tag-server";
 import { FieldShell } from "@/core/shell/FieldShell";
 import { requireStaff } from "@/core/auth/access";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
+import { TwoFactorBanner } from "@/core/shell/TwoFactorBanner";
+import { twoFactorWhen } from "@/core/shell/two-factor-when";
 import { AnnouncementBanner } from "@/modules/announcements/components/AnnouncementBanner";
 import { userClient } from "@/core/auth/supabase";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
@@ -43,6 +45,7 @@ async function FieldFrame({ children }: { children: ReactNode }) {
         >
           {/* Offline mode (Phase 3 section 15): the bar, the saved jobs and sending what waits. */}
           <OfflineBar photos={{ prepare: prepareJobFile, abandon: abandonJobFile }} />
+          <TwoFactorBanner notice={me.twoFactor} when={await twoFactorWhen(me)} />
           <AnnouncementBanner listPath="/field/announcements" />
           {children}
         </FieldShell>

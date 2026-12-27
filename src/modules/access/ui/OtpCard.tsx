@@ -32,6 +32,7 @@ export function OtpCard({
   nextPath,
   rememberDays = 0,
   extra,
+  notSentYet = false,
 }: {
   mode: "session" | "codeOnly";
   /** What was typed on the identify step (kept in memory only), used to ask for a fresh code. */
@@ -46,6 +47,8 @@ export function OtpCard({
   rememberDays?: number;
   /** Other ways to finish the second step (authenticator, backup code), shown under the links. */
   extra?: ReactNode;
+  /** An open session was sent here (DL-5943): no code went out yet, the person asks for it. */
+  notSentYet?: boolean;
 }) {
   const [remember, setRemember] = useState(false);
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
@@ -53,8 +56,8 @@ export function OtpCard({
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dead, setDead] = useState(false);
-  const [sends, setSends] = useState(1);
-  const [wait, setWait] = useState(RESEND_WAIT);
+  const [sends, setSends] = useState(notSentYet ? 0 : 1);
+  const [wait, setWait] = useState(notSentYet ? 0 : RESEND_WAIT);
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const code = digits.join("");
 
@@ -129,12 +132,18 @@ export function OtpCard({
         ? await postJson("/api/auth/code/resend", {})
         : await postJson("/api/auth/code-only/start", { username: username ?? "" });
     if (res.ok) {
-      setNote(t("access.code.resent"));
+      setNote(sends === 0 ? null : t("access.code.resent"));
       setSends((n) => n + 1);
       setWait(RESEND_WAIT);
     } else {
       setError(t(`access.code.errors.${errorKey(res.data, "not_waiting")}`));
     }
+  }
+
+  async function firstCode() {
+    setBusy(true);
+    await resend();
+    setBusy(false);
   }
 
   const backControl = onBack ? (
@@ -156,6 +165,32 @@ export function OtpCard({
       {t("access.code.startAgain")}
     </a>
   );
+
+  if (sends === 0) {
+    return (
+      <div className="auth-form">
+        <div>
+          <h2 className="auth-card__title">{t("access.twoFactor.emailTitle")}</h2>
+          <p className="auth-card__line">{t("access.twoFactor.emailLine")}</p>
+        </div>
+        {error ? (
+          <p className="auth-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          className="auth-primary"
+          aria-busy={busy}
+          disabled={busy}
+          onClick={firstCode}
+        >
+          {t("access.twoFactor.emailGo")}
+        </button>
+        {extra}
+      </div>
+    );
+  }
 
   return (
     <form className="auth-form" onSubmit={submit} noValidate>

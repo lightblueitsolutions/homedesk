@@ -175,16 +175,20 @@ export default async function MyProfilePage() {
           />
         ) : null}
       </Card>
-      {tf && (tf.mode !== "off" || tf.has_app) ? (
-        <Card title={t("access.twoFactor.title")} subtitle={t("access.twoFactor.myHint")}>
-          <MyTwoFactor
-            state={tf}
-            setOn={setMyTwoFactor}
-            start={startMyAuthenticator}
-            confirm={confirmMyAuthenticator}
-            makeCodes={makeMyBackupCodes}
-          />
-        </Card>
+      {/* A Super Admin sets it up before they ask it of a role (standard 8.1 §5.7, DL-5943). */}
+      {tf && (tf.mode !== "off" || tf.has_app || me.isOwner) ? (
+        <div id="two-step" className="auth-anchor">
+          <Card title={t("access.twoFactor.title")} subtitle={t("access.twoFactor.myHint")}>
+            <MyTwoFactor
+              state={tf}
+              startsAt={tf.starts_at ? formats.dateTime(tf.starts_at) : undefined}
+              setOn={setMyTwoFactor}
+              start={startMyAuthenticator}
+              confirm={confirmMyAuthenticator}
+              makeCodes={makeMyBackupCodes}
+            />
+          </Card>
+        </div>
       ) : null}
       <Card title={t("access.sessions.mineTitle")} subtitle={t("access.sessions.mineHint")}>
         <SessionList rows={sessions} endOne={endSession} endOthers={endMyOtherSessions} />
