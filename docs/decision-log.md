@@ -7779,6 +7779,27 @@ Decision: Such an account is followed entry by entry, and the database worked ou
 Decided by: Builder (finish plan of 26 Dec 2026: what is slow is repaired, the limits stay)
 Tier: C (database, money read only) · Card: TC-P22M3-09 · Affects: app.money_pay_later_lines, Pay Later list · Supersedes: none
 
+## DL-5744 · 27 Dec 2026
+
+Question: The Customers list on a slow phone line appears after 3.3 seconds. What is repaired?
+Decision: The browser first loaded the page's code and only then asked for the list. The server now reads the first page while it draws the screen: the same people, order counts, points, locations and flags the browser would have asked for, through the same checks and with the same hidden phone numbers. Searching, filtering and turning pages stay as they were. When the server cannot read it, the browser asks as before, and a screen that comes back from the browser's memory asks again, so an old list is never shown as new. With 2,500 customers and 100,000 orders: 3,266 to 1,092 ms on a slow line, 852 to 448 ms on a fast one, and 913 to 542 ms when coming from another page.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: Customers · Supersedes: none
+
+## DL-5745 · 27 Dec 2026
+
+Question: Settings opened by its address takes 2.7 seconds on a slow line. Why, and what is repaired?
+Decision: /settings has no screen of its own: it sends the person to the first screen they may open. Sent from inside a page, that waits until the page's code has loaded. Opened by its address, it is now answered by the server at once with the new address. A move inside HomeDesk goes the old way, which was already quick. The choice of the first screen is the same function for both, and that screen checks the person's permission itself. 2,749 to 1,249 ms.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: /settings, next.config.ts · Supersedes: none
+
+## DL-5746 · 27 Dec 2026
+
+Question: Home waits for the Today board before it reads the rest. What needs the board's answer?
+Decision: Only the day counts. The boards per workspace, the announcements, the morning briefing and the cancel reasons do not, so they now start at the same moment as the board. If the board turns out to be for another location than the address said, the boards are read again for that one, so nobody sees the figures of a location they did not ask for. About 50 ms less at 100,000 orders. The live refresh of Home does the same.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: Home · Supersedes: none
+
 ## DL-5747 · 27 Dec 2026
 
 Question: A press on Quick Entry just after a page opens sometimes does nothing. Why, and what is repaired?

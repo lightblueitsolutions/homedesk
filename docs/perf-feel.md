@@ -94,7 +94,7 @@ figure is the median of 3 runs. "4G" is throttled in Chrome (150 ms delay, 1.6 M
 4. **Customers' full load on 4G reads 898 → 3,354 ms, but the old figure was wrong**: the old list
    showed the word "Loading" as text, which the measure counted as content. The list is read in
    the browser after the page's code arrives; reading the first page on the server would cut it.
-   Open item.
+   Done on 27 Dec 2026 (DL-5744).
 5. **Layout shift is unchanged**: Home 0.101 (just over the 0.1 goal) and Orders board 0.082 on a
    first visit, from panels arriving after the first paint. Open item.
 6. **Tap to response stays under 100 ms everywhere** (16 to 64 ms), as section 25.4 asks; the busy

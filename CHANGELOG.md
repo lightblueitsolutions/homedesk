@@ -1,5 +1,11 @@
 # Change log
 
+## Customers, Settings and Home open faster (27 Dec 2026)
+
+- Customers: the first page of the list comes with the page instead of being asked for afterwards. On a slow phone line it is there after about 1.1 seconds instead of 3.3 (DL-5744).
+- Settings: opened by its address it goes straight to the first screen, after about 1.2 seconds instead of 2.7 on a slow line (DL-5745).
+- Home: the boards, the announcements and the morning briefing are read beside the Today figures, not after them (DL-5746).
+
 ## The top bar stands still while the page starts (27 Dec 2026)
 
 - A press on a button in the top bar, such as Quick Entry, right after a page opens is no longer lost: the clock keeps its place from the first moment (DL-5747).
