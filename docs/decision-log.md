@@ -9783,3 +9783,10 @@ Question: A report over several locations counts days and times in the company's
 Decision: Next to the moment it was made: "As of 24 Dec 2026, 11:30 AM (Asia/Kolkata)" on the page, "Made on ..." in every PDF, Excel and CSV file, and at the end of the line "Showing ..." of the points, offers and campaign reports. The zone is written by the name it has in the company profile, as in every file. The line "Showing ..." always names the company's zone, because the days are the company's. A page about one location that writes its times in a zone of its own shows the moment it was made in that zone and names it. The file of a bill match says it too.
 Decided by: Builder (standard 3.5)
 Tier: B · Affects: reports and their files · Supersedes: none
+
+## DL-5863 · 27 Dec 2026
+
+Question: The settings lists and the customer page read whole rows, also the columns no screen shows (standard 13.3). What do they read now?
+Decision: The columns their screens use, named in the code. A column added to a table later does not reach the browser by itself any more, and a test refuses a read of a whole row anywhere in the product. An older settings reader that nothing used is taken out. No screen changes.
+Decided by: Builder (standard 13.3)
+Tier: B · Affects: settings lists, customer page · Supersedes: none
