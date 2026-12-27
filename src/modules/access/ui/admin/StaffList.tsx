@@ -9,6 +9,8 @@ import {
   sortStaff,
   statusKey,
   statusTone,
+  twoFactorTone,
+  TWO_FACTOR_STATUSES,
   type StaffFilter,
   type StaffRow,
 } from "../../admin-model";
@@ -23,6 +25,8 @@ export function StaffList({
   canAdd,
   isOwner,
   initialStatus = "",
+  initialRoleId = "",
+  initialTwoFactor = "",
 }: {
   rows: StaffRow[];
   branches: Array<{ id: string; name: string }>;
@@ -30,12 +34,16 @@ export function StaffList({
   canAdd: boolean;
   isOwner: boolean;
   initialStatus?: StaffFilter["status"];
+  /** From the set-up counter of a role page. */
+  initialRoleId?: string;
+  initialTwoFactor?: StaffFilter["twoFactor"];
 }) {
   const [f, setF] = useState<StaffFilter>({
     q: "",
     branchId: "",
-    roleId: "",
+    roleId: roles.some((r) => r.id === initialRoleId) ? initialRoleId : "",
     status: initialStatus,
+    twoFactor: initialTwoFactor,
   });
   const shown = useMemo(() => sortStaff(filterStaff(rows, f)), [rows, f]);
   const branchName = new Map(branches.map((b) => [b.id, b.name]));
@@ -110,6 +118,20 @@ export function StaffList({
             ]}
           />
         </Field>
+        <Field label={t("access.twoFactor.title")}>
+          <Select
+            value={f.twoFactor}
+            onChange={(e) => setF({ ...f, twoFactor: e.target.value as StaffFilter["twoFactor"] })}
+            options={[
+              { value: "", label: t("access.twoFactor.state.any") },
+              ...TWO_FACTOR_STATUSES.map((s) => ({
+                value: s,
+                label: t(`access.twoFactor.state.${s}`),
+              })),
+              { value: "missing", label: t("access.twoFactor.state.missing") },
+            ]}
+          />
+        </Field>
       </div>
       <p className="adm-muted" aria-live="polite">
         {t("access.admin.staff.count", { shown: shown.length, total: rows.length })}
@@ -139,6 +161,16 @@ export function StaffList({
               </div>
               <div>
                 <Badge tone={statusTone[statusKey(r)]}>{t(`access.status.${statusKey(r)}`)}</Badge>
+              </div>
+              <div>
+                <span className="adm-label">{t("access.twoFactor.title")}</span>
+                {r.twoFactor ? (
+                  <Badge tone={twoFactorTone[r.twoFactor]}>
+                    {t(`access.twoFactor.state.${r.twoFactor}`)}
+                  </Badge>
+                ) : (
+                  "-"
+                )}
               </div>
             </li>
           ))}

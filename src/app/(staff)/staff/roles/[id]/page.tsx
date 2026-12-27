@@ -52,8 +52,12 @@ export default async function RolePage({
   ]);
   const role = roles.find((r) => r.id === id);
   if (!role) notFound();
-  const twoFactor = (await db.rpc("access_role_two_factor", { p_role_id: role.id }))
-    .data as RoleTwoFactorValues | null;
+  const twoFactor = (
+    await db.rpc("access_role_two_factor", {
+      p_role_id: role.id,
+      p_email_ready: isEmailConfigured(),
+    })
+  ).data as RoleTwoFactorValues | null;
   return (
     <div className="app-stack">
       <PageHeader
