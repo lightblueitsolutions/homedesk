@@ -1,0 +1,36 @@
+/* The full company download: the state of the latest one, its zips, and the way to ask. */
+.ex-state,
+.ex-ask {
+  display: grid;
+  gap: var(--space-3);
+}
+.ex-state {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.ex-title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.ex-state p {
+  margin: 0;
+}
+.ex-zips {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ex-zip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ex-size {
+  margin-inline-start: var(--space-2);
+  color: var(--ink-secondary);
+}

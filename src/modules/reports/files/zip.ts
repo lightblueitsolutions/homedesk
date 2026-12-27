@@ -15,12 +15,22 @@ interface Entry {
   packed: number;
   plain: number;
   at: number;
+  /** 8: packed. 0: as it is, for a photo that is packed already. */
+  method: 0 | 8;
 }
 
 export class ZipWriter {
   private readonly entries: Entry[] = [];
   private at = 0;
   constructor(private readonly sink: Sink) {}
+
+  /** Bytes written so far. */
+  get size() {
+    return this.at;
+  }
+  get parts() {
+    return this.entries.length;
+  }
 
   private async send(bytes: Uint8Array) {
     this.at += bytes.length;
@@ -35,6 +45,7 @@ export class ZipWriter {
       packed: 0,
       plain: 0,
       at: this.at,
+      method: 8,
     };
     // Bit 3: the sizes come after the part. Bit 11: the name is UTF-8.
     await this.send(
@@ -93,6 +104,38 @@ export class ZipWriter {
     this.entries.push(entry);
   }
 
+  /** Adds one file as it is. */
+  async addBytes(name: string, bytes: Uint8Array) {
+    const entry: Entry = {
+      name: new TextEncoder().encode(name),
+      crc: crc32(bytes),
+      packed: bytes.length,
+      plain: bytes.length,
+      at: this.at,
+      method: 0,
+    };
+    await this.send(
+      Uint8Array.from([
+        0x50,
+        0x4b,
+        3,
+        4,
+        ...u16(20),
+        ...u16(0x0800),
+        ...u16(0),
+        ...STAMP,
+        ...u32(entry.crc),
+        ...u32(entry.packed),
+        ...u32(entry.plain),
+        ...u16(entry.name.length),
+        ...u16(0),
+        ...entry.name,
+      ]),
+    );
+    await this.send(bytes);
+    this.entries.push(entry);
+  }
+
   async end() {
     const from = this.at;
     for (const e of this.entries)
@@ -104,8 +147,8 @@ export class ZipWriter {
           2,
           ...u16(20),
           ...u16(20),
-          ...u16(0x0808),
-          ...u16(8),
+          ...u16(e.method === 8 ? 0x0808 : 0x0800),
+          ...u16(e.method),
           ...STAMP,
           ...u32(e.crc),
           ...u32(e.packed),

@@ -60,6 +60,18 @@
     "onJob": " · {job}",
     "because": " · {reason}"
   },
+  "ending": {
+    "open": "Points about to end",
+    "title": "Points about to end",
+    "intro": "Everybody who loses loyalty points in the next 7 days. Tap to open WhatsApp with the message ready, then send it yourself.",
+    "none": "Nobody loses points in the next 7 days.",
+    "notYours": "This list is for people who may see every customer and their points.",
+    "noMobile": "No mobile number",
+    "remindName": "Remind {name} on WhatsApp",
+    "reminded": "Reminded {time}",
+    "remindedBy": "Reminded {time} by {name}",
+    "more": "This is the first {shown} of {total}. The rest follow as these days pass."
+  },
   "correct": {
     "open": "Add or take away points",
     "title": "Correct points",

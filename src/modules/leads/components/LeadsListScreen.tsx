@@ -37,6 +37,14 @@ export interface ListFilters {
   offset?: number;
 }
 
+/** The list that can be downloaded, for the location and the person chosen here (DL-6422, DL-6424). */
+function downloadHref(f: ListFilters): string {
+  const q = new URLSearchParams({ period: "all" });
+  if (f.branchId) q.set("b", f.branchId);
+  if (f.ownerId) q.set("p", f.ownerId);
+  return `/reports/leads_list?${q}`;
+}
+
 /** A lead's status as a short badge. */
 export function StatusBadge({ lead }: { lead: Pick<Lead, "status"> }) {
   const tone =
@@ -73,6 +81,7 @@ export function LeadsListScreen({
   filters: start,
   canAdd,
   canImport,
+  canDownload = false,
   branches,
   owners,
   refresh,
@@ -82,6 +91,8 @@ export function LeadsListScreen({
   filters: ListFilters;
   canAdd: boolean;
   canImport: boolean;
+  /** May take the list of leads out of HomeDesk (DL-6422). */
+  canDownload?: boolean;
   branches: Option[];
   /** All leads: people the leads can be given to (in the chosen branch). */
   owners: Option[];
@@ -156,6 +167,11 @@ export function LeadsListScreen({
             {canImport ? (
               <Link className="leads-button-link hd-focusable" href="/leads/import">
                 {t("leads.list.import")}
+              </Link>
+            ) : null}
+            {canDownload ? (
+              <Link className="leads-button-link hd-focusable" href={downloadHref(filters)}>
+                {t("leads.list.download")}
               </Link>
             ) : null}
             <Link className="leads-link" href="/follow-ups">

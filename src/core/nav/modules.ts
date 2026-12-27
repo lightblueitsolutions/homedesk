@@ -25,6 +25,9 @@ export const NAV_ITEM_MODULES: Readonly<Record<string, SwitchableModule>> = {
   "settings-delivery-offers": "loyalty",
   // Membership packages and the prepaid balance are Loyalty & Offers too (Phase 3 module 2).
   "settings-memberships": "loyalty",
+  // Referrals and what promoters are paid for them, too (Phase 3 section 7).
+  "settings-referrals": "loyalty",
+  "earnings-promoter-pay": "loyalty",
   appointments: "appointments",
 };
 
@@ -43,6 +46,8 @@ export const ROUTE_MODULES: ReadonlyArray<readonly [string, SwitchableModule]> =
   ["/settings/vouchers", "loyalty"],
   ["/settings/delivery-offers", "loyalty"],
   ["/settings/memberships", "loyalty"],
+  ["/settings/referrals", "loyalty"],
+  ["/earnings/promoter-pay", "loyalty"],
   ["/appointments", "appointments"],
   // The Reports page itself is in every plan: the database lists what the plan has (DL-5845).
   ["/reports/points", "loyalty"],

@@ -34,6 +34,8 @@ export interface OrderUploadFile {
   by: string | null;
   is_stored: boolean;
   can_remove: boolean;
+  /** Sent by the customer with the booking: not the file the work asks for (DL-6424). */
+  from_customer?: boolean;
 }
 
 /** What public.order_uploads returns for one order. */
@@ -73,7 +75,12 @@ export function isAcceptedFile(
   return mime in ORDER_UPLOAD_EXTENSIONS;
 }
 
+/** All places are taken. A photo from the customer takes none. */
+export function isFull(u: Extract<OrderUploads, { is_on: true }>): boolean {
+  return u.files.filter((f) => !f.from_customer).length >= u.max_files;
+}
+
 /** Room left for more files (only files in use count). */
 export function canAddMore(u: Extract<OrderUploads, { is_on: true }>): boolean {
-  return u.can_add && u.files.length < u.max_files;
+  return u.can_add && !isFull(u);
 }

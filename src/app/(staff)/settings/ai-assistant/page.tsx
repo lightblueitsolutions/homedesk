@@ -4,6 +4,7 @@ import { requireSetting } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
+import { AiCanDo } from "@/modules/ai-assistant/components/AiCanDo";
 import { AiActivityTable } from "@/modules/ai-assistant/components/AiActivityTable";
 import { AiSwitch, DisconnectButton } from "@/modules/ai-assistant/components/AiForms";
 import { ConnectionsTable } from "@/modules/ai-assistant/components/ConnectionsTable";
@@ -65,6 +66,8 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
           <p className="aia-note">{t("aiAssistant.settings.rolesNote")}</p>
         </div>
       </Card>
+
+      <AiCanDo />
 
       <Card
         title={t("aiAssistant.settings.connectionsTitle")}

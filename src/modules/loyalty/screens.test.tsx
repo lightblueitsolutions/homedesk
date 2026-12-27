@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { PointsJobCard } from "./ui/PointsJobCard";
 import { PointsCard } from "./ui/PointsCard";
+import { PointsEnding } from "./ui/PointsEnding";
 import { LoyaltySettingsForm } from "./ui/LoyaltySettingsForm";
-import type { PointsForJob } from "./model";
+import type { PointsExpiring, PointsForJob } from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -127,6 +128,69 @@ describe("points on the job sheet", () => {
   });
 });
 
+const expiring = (over: Partial<PointsExpiring> = {}): PointsExpiring => ({
+  points: 8,
+  on: "2026-11-28",
+  number: "919876543210",
+  text: null,
+  reminded_at: null,
+  reminded_by: null,
+  ...over,
+});
+
+describe("points that are about to end (DL-6418)", () => {
+  const linkOf = (name: RegExp) =>
+    decodeURIComponent(screen.getByRole("link", { name }).getAttribute("href") ?? "");
+
+  it("lists who loses points, with one tap to remind each in the company's own words", async () => {
+    const remind = vi.fn(async () => ({ ok: true as const, data: {} }));
+    const { container } = render(
+      <PointsEnding
+        data={{
+          total: 3,
+          customers: [
+            { id: id(1), name: "Asha", ...expiring({ text: "Own words for Asha" }) },
+            { id: id(2), name: "Binu", ...expiring({ number: null }) },
+            {
+              id: id(3),
+              name: "Chitra",
+              ...expiring({ reminded_at: "2026-11-23T06:00:00Z", reminded_by: "Reception One" }),
+            },
+          ],
+        }}
+        remind={remind}
+      />,
+    );
+    noCheckbox(container);
+    expect(screen.getByRole("link", { name: "Asha" }).getAttribute("href")).toBe(
+      `/customers/${id(1)}`,
+    );
+    expect(linkOf(/Remind Asha/)).toBe("https://wa.me/919876543210?text=Own words for Asha");
+    expect(linkOf(/Remind Chitra/)).toMatch(/text=Hello, 8 of your loyalty points expire on/);
+    expect(screen.queryByRole("link", { name: /Remind Binu/ })).toBeNull();
+    expect(container.textContent).toMatch(/No mobile number/);
+    expect(container.textContent).toMatch(/Reminded .*Reception One/);
+    const link = screen.getByRole("link", { name: /Remind Asha/ });
+    link.addEventListener("click", (e) => e.preventDefault());
+    await act(async () => fireEvent.click(link));
+    expect(remind).toHaveBeenCalledWith(expect.objectContaining({ customerId: id(1) }));
+  });
+
+  it("says when the list is longer than shown, and when nobody loses points", () => {
+    const { container, rerender } = render(
+      <PointsEnding
+        data={{ total: 240, customers: [{ id: id(1), name: "Asha", ...expiring() }] }}
+        remind={vi.fn()}
+      />,
+    );
+    expect(container.textContent).toMatch(/first 1 of 240/);
+    rerender(<PointsEnding data={{ total: 0, customers: [] }} remind={vi.fn()} />);
+    expect(container.textContent).toMatch(/Nobody loses points in the next 7 days/);
+    rerender(<PointsEnding data={null} remind={vi.fn()} />);
+    expect(container.textContent).toMatch(/may see every customer/);
+  });
+});
+
 describe("points on Customer 360", () => {
   it("shows a balance below zero in red with the expiry reminder", () => {
     render(
@@ -134,11 +198,12 @@ describe("points on Customer 360", () => {
         customerId={id(1)}
         whatsAppMobile="919876543210"
         correct={null}
+        remind={null}
         data={{
           balance: -15,
           available: 0,
           batches: [],
-          expiring: { points: 8, on: "2026-11-28" },
+          expiring: expiring(),
           entries: [
             {
               id: id(2),

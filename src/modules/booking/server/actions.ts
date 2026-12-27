@@ -73,12 +73,14 @@ export async function saveBranchLink(
     workspaceIds: string[];
     aheadDays: number;
     dailyLimit: number;
+    photosOn: boolean;
   },
   requestKey: string,
 ): Promise<BookingResult<{ link_code: string | null; code_made_at: string | null }>> {
   if (
     !isUuid(input?.branchId) ||
     typeof input.isOn !== "boolean" ||
+    typeof input.photosOn !== "boolean" ||
     !Array.isArray(input.workspaceIds) ||
     !input.workspaceIds.every(isUuid) ||
     !int(input.aheadDays, 0, 90) ||
@@ -93,6 +95,7 @@ export async function saveBranchLink(
       workspace_ids: input.workspaceIds,
       booking_ahead_days: input.aheadDays,
       daily_limit_per_mobile: input.dailyLimit,
+      photos_on: input.photosOn,
     },
     requestKey,
   );

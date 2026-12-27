@@ -35,3 +35,26 @@ export function parseSetup(row: unknown): SetupState {
 export function canFinish(s: SetupState): boolean {
   return SETUP_STEPS.filter((x) => x.required).every((x) => s.done.includes(x.key));
 }
+
+/** What the Super Admin does with a step; "open" is written down when its screen is opened. */
+export type Mark = (
+  step: string | null,
+  action: "open" | "done" | "skip" | "finish",
+) => Promise<{ ok: boolean; error?: string }>;
+
+/** What is really set for a step, read when the list is shown. */
+export interface SetupFact {
+  step: SetupStepKey;
+  text: string;
+}
+
+export type SetupStep = (typeof SETUP_STEPS)[number];
+
+/** The first step that is neither done nor skipped; null when only the summary is left. */
+export const nextStep = (s: SetupState): SetupStep | null =>
+  SETUP_STEPS.find((x) => !s.done.includes(x.key) && !s.skipped.includes(x.key)) ?? null;
+
+/** The screens of a step: its own page and everything under the list it belongs to. */
+export const stepRoot = (s: SetupStep): string => s.path.replace(/\/new$/, "");
+export const stepOfPath = (path: string): SetupStep | null =>
+  SETUP_STEPS.find((s) => path === stepRoot(s) || path.startsWith(`${stepRoot(s)}/`)) ?? null;

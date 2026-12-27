@@ -76,6 +76,7 @@ export const routes: RouteEntry[] = [
   { path: "/customers", kind: "staff", as: "owner" },
   { path: "/customers/d1d00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
   { path: "/customers/import", kind: "staff", as: "owner" },
+  { path: "/customers/points-ending", kind: "staff", as: "owner" },
   { path: "/customers/flags", kind: "staff", as: "owner" },
   { path: "/search?q=98111", kind: "staff", as: "owner" },
   { path: "/settings/payment-modes", kind: "staff", as: "staff" },

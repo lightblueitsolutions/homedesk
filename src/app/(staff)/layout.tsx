@@ -20,6 +20,9 @@ import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import { getRegionalSettings, getSupportContact } from "@/core/regional/server";
+import { markSetupStep } from "@/modules/setup/server/actions";
+import { loadSetup } from "@/modules/setup/server/data";
+import { SetupBar } from "@/modules/setup/ui/SetupBar";
 import { SetupGate } from "@/modules/setup/ui/SetupGate";
 import { loadTopQuickButtons } from "@/modules/jobs/server/data";
 import { TopQuickEntry } from "@/modules/jobs/components/TopQuickEntry";
@@ -91,6 +94,8 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     // The clock follows the picked location's own time zone and formats (standard 9.4).
     remembered ? getRegionalSettings(me.tenantId, remembered) : Promise.resolve(null),
   ]);
+  // Only a company that is still being set up reads this.
+  const setup = landing.data === "/setup" ? await loadSetup(supabase, me.tenantId) : null;
   const branches = pickerBranches(profile.data, me.branchIds);
   // A location closed since it was picked is no longer in the list, and counts as "All".
   const picked = branches.some((b) => b.id === remembered) ? remembered : null;
@@ -155,6 +160,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
           >
             {/* Standard 6.1 §2.5: the landing page is the wizard while it is unfinished (DL-3343). */}
             <SetupGate open={landing.data === "/setup"} />
+            {setup ? <SetupBar state={setup} mark={markSetupStep} /> : null}
             <CompanyStatusBanner plan={plan} />
             <AnnouncementBanner listPath="/announcements" />
             {children}

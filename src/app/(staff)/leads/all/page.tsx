@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { LeadsListScreen, type ListFilters } from "@/modules/leads/components/LeadsListScreen";
 import { loadLeads, loadLeadsContext, loadOwnerOptions } from "@/modules/leads/server/data";
@@ -40,6 +40,7 @@ export default async function AllLeadsPage() {
       filters={filters}
       canAdd
       canImport
+      canDownload={can(me, "insights.export_data")}
       branches={ctx.branches}
       owners={owners}
       refresh={refreshLeads}

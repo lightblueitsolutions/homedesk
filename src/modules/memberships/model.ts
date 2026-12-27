@@ -165,7 +165,8 @@ export type WalletPage =
         prepaid_left: number | null;
         workspaces: string[];
       }[];
-      free_delivery_until: string | null;
+      /** For which work, and until when; null has no end (DL-6416). */
+      free_delivery: { workspaces: string[]; ends_at: string | null }[];
     };
 
 /** Sale lines as typed: each a mode and an amount; they must add up to the price. */

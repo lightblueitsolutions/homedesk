@@ -64,7 +64,9 @@ on Monday and sold on Tuesday.
 - Each report can have its own View and Download permission beside "View reports" and "Export data".
 - Money columns need "View money reports". Customer names and phone numbers need the customer list, or the
   order board at every location in the answer. A column the person may not see is not sent at all.
-- When the company hides phone numbers, reports and files show the last four digits.
+- "Every lead" opens for people who see All leads, at the locations where they see them. The number of a lead goes
+  with that right (`99_m10_leads_download.test.sql`).
+- When the company hides phone numbers, reports and files show the last four digits. In words typed by a person a phone number is hidden whole (`app.report_typed`).
 - A staff name is shown only when the person may see that colleague; otherwise the row says so.
 - Every report has a total row and the true number of rows, whatever page is open.
 
@@ -105,7 +107,32 @@ on Monday and sold on Tuesday.
   not sent.
 - Incentives, driver pay and what is owed are shown as they stand today.
 
-## 6. Measured with 100,000 orders
+## 6. The full company download (`99_m10_company_download.test.sql`)
+
+- Only a Super Admin asks for it, on the page Subscription or from the Audit Trail, after giving the password
+  again or a 6-digit code from an email. The same page is the only one left while a company is scheduled for
+  removal.
+- It holds every list of the company as its own CSV file, all photos and documents, a list of the counts, and a
+  list of photos that were already missing. All lists are copied at one moment.
+- `app.company_export_lists` says for every table of the database whether it goes in. **A new table needs a row
+  there, and a new private file store a row in `app.company_export_stores`; a test fails without it.** Passwords,
+  codes, device keys, open customer links, HomeDesk's own console, the Product ID and HomeDesk's subscription
+  records never go in, also not as lines of the audit trail (`is_ours`). A kept copy of a whole record loses the
+  columns that its own list leaves out.
+- A photo or document that was removed is not in it, also while the store still has the file.
+- Phone numbers are in it in full, also when the company hides them on the screens. Staff documents are in it.
+- It is made by the same background run as every other file, and comes as numbered zips of about 180 MB. A run
+  that is stopped goes on with the next zip. A zip with too few rows or photos is never given out.
+- One at a time for a company, five in a day; one that failed does not count. Every Super Admin is told when it is asked for and when it is first
+  opened. Each opened zip stands in the audit trail.
+- The links follow the rules of section 3: that person only, 24 hours at most, and earlier when the person is no
+  longer Super Admin or a customer is removed.
+
+Measured on 26 Dec 2026 on a computer with a few processor cores (not the live site): 100,000 orders with their
+history (1.9 million rows) and 4,000 photos (2.9 GB) became 17 zips in 115 seconds, with 386 MB of memory. The
+copy in the database took 27 of them; it may take 240.
+
+## 7. Measured with 100,000 orders
 
 One company with 100,000 orders, bills and payments, asked for in a browser as the Owner on 26 Dec 2026, on
 a computer with a few processor cores (not the live site). An own report with all 17 columns of the orders:

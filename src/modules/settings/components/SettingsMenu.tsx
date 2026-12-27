@@ -65,11 +65,9 @@ function activeId(pathname: string, tree: SettingsTreeHead[]): string | null {
  */
 export function SettingsFrame({
   tree,
-  notice,
   children,
 }: {
   tree: SettingsTreeHead[];
-  notice?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname() ?? "";
@@ -213,10 +211,7 @@ export function SettingsFrame({
           ))}
         </nav>
       </div>
-      <div className="sf-screen">
-        {notice}
-        {children}
-      </div>
+      <div className="sf-screen">{children}</div>
     </div>
   );
 }

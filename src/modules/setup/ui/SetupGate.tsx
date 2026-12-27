@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { SETUP_STEPS } from "../model";
+import { SETUP_STEPS, stepRoot } from "../model";
 
 /**
  * Standard 6.1 §2.5 (DL-3343): until the setup wizard's required steps are done and "Start using
@@ -10,12 +10,7 @@ import { SETUP_STEPS } from "../model";
  * steps open (and their own profile). Any other screen sends them back to the wizard. What anyone
  * may see is still decided on the server and in the database; this only keeps the order.
  */
-const OPEN = [
-  "/setup",
-  "/me",
-  "/settings",
-  ...SETUP_STEPS.map((s) => s.path.replace(/\/new$/, "")),
-];
+const OPEN = ["/setup", "/me", "/settings", ...SETUP_STEPS.map(stepRoot)];
 
 export function setupAllows(path: string): boolean {
   return OPEN.some((p) => path === p || path.startsWith(`${p}/`));

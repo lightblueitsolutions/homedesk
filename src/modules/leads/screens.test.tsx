@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Toaster } from "@/core/ui/toast";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { LeadsListScreen, type ListFilters } from "./components/LeadsListScreen";
 import { LeadCallScreen } from "./components/LeadCallScreen";
 import { OutcomePanel } from "./components/OutcomePanel";
@@ -101,6 +101,47 @@ describe("My leads and All leads", () => {
       expect(reload).toHaveBeenCalledWith(expect.objectContaining({ status: "closed", offset: 0 })),
     );
     expect(await screen.findByText(/No leads here|You have no leads/)).toBeTruthy();
+  });
+
+  it("All leads: the way to the list that can be downloaded, only with that right (DL-6422)", () => {
+    const show = (canDownload: boolean) =>
+      render(
+        <LeadsListScreen
+          initial={{ rows: [], total: 0 }}
+          filters={filters("all")}
+          canAdd
+          canImport
+          canDownload={canDownload}
+          branches={[]}
+          owners={[]}
+          refresh={vi.fn()}
+        />,
+      );
+    show(false);
+    expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
+    cleanup();
+    show(true);
+    expect(screen.getByRole("link", { name: "Download" }).getAttribute("href")).toBe(
+      "/reports/leads_list?period=all",
+    );
+  });
+
+  it("the download opens with the location and the person chosen on the page (DL-6424)", () => {
+    render(
+      <LeadsListScreen
+        initial={{ rows: [], total: 0 }}
+        filters={{ ...filters("all"), branchId: "b1", ownerId: "o1" }}
+        canAdd
+        canImport
+        canDownload
+        branches={[]}
+        owners={[]}
+        refresh={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Download" }).getAttribute("href")).toBe(
+      "/reports/leads_list?period=all&b=b1&p=o1",
+    );
   });
 
   it("All leads: choose leads with row toggles and give them to someone", async () => {

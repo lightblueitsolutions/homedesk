@@ -82,7 +82,9 @@
   "company": {
     "readOnlyTitle": "Subscription overdue.",
     "readOnlyBody": "HomeDesk is read-only for your company until the subscription is paid. You can look at everything but cannot add or change anything. Contact HomeDesk.",
-    "moduleOff": "This part of HomeDesk is not in your company's plan."
+    "moduleOff": "This part of HomeDesk is not in your company's plan.",
+    "moduleOffAsk": "Ask your Super Admin if you need it.",
+    "moduleOffPlan": "See your plan"
   },
   "landing": {
     "title": "Landing page",

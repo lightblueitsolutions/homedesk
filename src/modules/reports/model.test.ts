@@ -22,7 +22,7 @@ import {
 const w = customerWords("Client", "Clients");
 const id = "d1a00000-0000-4000-8000-000000000001";
 const sql = readdirSync("supabase/migrations")
-  .filter((x) => /^\d+_m5_report/.test(x))
+  .filter((x) => /^\d+_(m5_report|m10_leads_list)/.test(x))
   .map((x) => readFileSync(`supabase/migrations/${x}`, "utf8"))
   .join("\n");
 
@@ -56,6 +56,10 @@ describe("the words of the reports", () => {
       const choice = m[3]!.replace(/'/g, "");
       if (/^choices?$/.test(m[2]!)) expect(Object.keys(en.reports.choices)).toContain(choice);
     }
+  });
+
+  it("says where a lead stands in the words of the page All leads (DL-6422)", () => {
+    expect(en.reports.choices.lead_status).toEqual(en.leads.status);
   });
 
   it("uses the company's own word for a customer", () => {

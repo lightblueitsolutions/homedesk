@@ -1,5 +1,21 @@
 # Change log
 
+## Small gaps closed (26 Dec 2026)
+
+- Set-up of a new company: one step at a time, a bar on each screen that leads back to the list, no step done without opening it, and a summary of what was really set (DL-6423).
+- A page of a part that is not in the plan says so on Home. Referral settings and Promoter pay leave the menu with Loyalty & Offers (DL-6410).
+- Settings lists show Saving and the green tick, keep Add beside the list, and say what each switch does and that entries are switched off, not deleted (DL-6411).
+- The AI assistant pages give an example of each thing it can do today, and say what stays on the HomeDesk screens (DL-6412).
+- Today: "Out now" also lists orders that have been dispatched and are on their way (DL-6413).
+- Orders: dispatching a trip again tells only the people for whom something changed, and two people can dispatch the same trip at the same moment (DL-6414).
+- Order page: the files of an order show for every role that may see the order, also without "View customers" (DL-6415).
+- Free delivery can end at a time of the day, and the wallet page a customer opens shows for which work it is and when it has no end date (DL-6416).
+- Vouchers: when you save a flash sale you can tell the staff about it in the same step (DL-6417).
+- Loyalty: a page of everybody whose points end in the next 7 days, with a WhatsApp reminder in the company's own words; vouchers given as a welcome reward or for a late delivery now show on the order, on the customer page and on the next order, with one tap to tell the customer (DL-6418, DL-6419).
+- Booking page: a branch can let customers add up to 3 photos to a request. Off at first; the page says who sees them, and they are deleted when the request is cancelled before any work on it (DL-6420, DL-6424).
+- New complaint: photos can be added on the form, before it is saved (DL-6421).
+- Leads: a list of every lead with its status, person and next call, and its download as PDF, Excel or CSV for people with "Export data" (DL-6422).
+
 ## Next steps (26 Dec 2026)
 
 - The Owner writes what staff should suggest after an order, for each workspace: a recurring order, an order in another workspace, a message or a follow-up call. It comes up on the order and is answered with done, not now, or the customer said no (DL-6340 to DL-6349).
@@ -191,6 +207,12 @@
 - New page Money, Match bills: a Super Admin, Branch Manager or Cashier chooses a location, up to a year of dates and the bill list of the billing software (Excel .xlsx or CSV). It shows which bills match, where the amount differs, what is only on one side, what is repeated in the file and what could not be read. No bill and no order is changed (DL-6000).
 - The file stays on the person's own device. HomeDesk keeps the file's name and the bill number, amount and date of each line, for those who may match bills in that location (DL-6001).
 - What is unclear in a file is left unread and named, never guessed (DL-6002).
+
+## The full company download (26 Dec 2026)
+
+- A Super Admin downloads everything the company has at any time: one CSV file for each list, all photos and documents, as numbered zips made in the background from one moment. It replaces the one long stream (DL-6400, DL-6401).
+- It asks for the password again or an emailed code. Every Super Admin is told, and each opened zip is in the audit trail (DL-6402 to DL-6404).
+- It is found on the Subscription page and in the Audit Trail (DL-6406).
 
 ## Bills, balance due and the day-end close (26 Dec 2026)
 

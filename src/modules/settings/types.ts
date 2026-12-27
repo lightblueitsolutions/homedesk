@@ -67,6 +67,7 @@ export const templateEvents = [
   "verification_needed",
   "cancelled",
   "pay_later_reminder",
+  "points_expiring",
   "plan_confirmed",
   "plan_ended",
   "custom",

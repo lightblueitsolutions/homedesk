@@ -29,6 +29,16 @@ export const placeholders = [
   "date",
   "time",
 ] as const;
+/** A points reminder is about a customer, not about an order: it has its own list (DL-6418). */
+export const pointsPlaceholders = [
+  "customer name",
+  "customer label",
+  "workspace",
+  "branch trade name",
+  "branch phone",
+  "points",
+  "expiry date",
+] as const;
 
 /** Placeholders of a message about a recurring order, which has no order number (DL-6109). */
 export const recurringPlaceholders = [
@@ -47,7 +57,9 @@ export const recurringPlaceholders = [
 export function badPlaceholder(text: string, whenUsed = ""): string | null {
   const known: readonly string[] = recurringEvents.includes(whenUsed)
     ? recurringPlaceholders
-    : placeholders;
+    : whenUsed === "points_expiring"
+      ? pointsPlaceholders
+      : placeholders;
   for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
     const name = (m[1] ?? "").trim().toLowerCase();
     if (!known.includes(name)) return `{${m[1] ?? ""}}`;

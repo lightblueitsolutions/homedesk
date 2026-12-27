@@ -57,5 +57,7 @@ describe("order uploads", () => {
     };
     expect(canAddMore({ ...u, files: [file] })).toBe(false);
     expect(canAddMore({ ...u, can_add: false })).toBe(false);
+    // A photo that the customer sent with the booking takes no place of the staff (DL-6424).
+    expect(canAddMore({ ...u, files: [{ ...file, from_customer: true }] })).toBe(true);
   });
 });

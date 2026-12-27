@@ -142,7 +142,7 @@ describe("making a file", () => {
 describe("the scheduled run", () => {
   it("makes what waits and removes what has ended", async () => {
     const x = fake({
-      report_files_due: { make: ["f1"], remove: [{ id: "old", path: "t1/old.pdf" }] },
+      report_files_due: { make: ["f1"], remove: [{ id: "old", paths: ["t1/old.pdf"] }] },
       report_file_removed: { ok: true },
     });
     expect(await runReportFiles(x.db)).toEqual({ made: 1, removed: 1 });
@@ -150,7 +150,7 @@ describe("the scheduled run", () => {
   });
   it("keeps an ended file listed when it could not be removed", async () => {
     const x = fake({
-      report_files_due: { make: [], remove: [{ id: "old", path: "t1/old.pdf" }] },
+      report_files_due: { make: [], remove: [{ id: "old", paths: ["t1/old.pdf"] }] },
       remove: true,
     });
     expect(await runReportFiles(x.db)).toEqual({ made: 0, removed: 0 });

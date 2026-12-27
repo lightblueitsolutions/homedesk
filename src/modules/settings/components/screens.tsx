@@ -362,7 +362,17 @@ const templates: ListConfig = {
       required: true,
       maxLength: 1000,
       hintKey: "settings.templates.placeholders",
-      showIf: (v) => !recurringEvents.includes(String(v.when_used)),
+      showIf: (v) =>
+        v.when_used !== "points_expiring" && !recurringEvents.includes(String(v.when_used)),
+    },
+    {
+      key: "message_text",
+      labelKey: "settings.templates.text",
+      kind: "longtext",
+      required: true,
+      maxLength: 1000,
+      hintKey: "settings.templates.pointsPlaceholders",
+      showIf: (v) => v.when_used === "points_expiring",
     },
     {
       key: "message_text",

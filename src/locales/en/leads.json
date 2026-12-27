@@ -27,6 +27,7 @@
   "list": {
     "add": "Add lead",
     "import": "Import leads",
+    "download": "Download",
     "followUps": "Follow-up list",
     "filters": "Filters",
     "statusFilter": "Show",
