@@ -1,5 +1,10 @@
 # Change log
 
+## A job done without a connection stays done (27 Dec 2026)
+
+- An order started and completed on a phone without a connection is completed once the phone is back, also when both happened before anything was sent. Before, the completion waited in the review list and the order stayed open (DL-5262).
+- When the desk and the phone both wrote a proof note, the later one stays and the other one is on the review list, also when the note came with the completion (DL-5262).
+
 ## The long checks run side by side (27 Dec 2026)
 
 - The database tests run in three parts and the browser tests in two, at the same time. "All gates" counts afterwards that every test file ran, each once (DL-5263).

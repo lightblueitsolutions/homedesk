@@ -9559,3 +9559,11 @@ Question: The final walks open every page and press every button as every role. 
 Decision: In a third part of the browser checks, beside the two of DL-5263, on every pull request. "All gates" counts it like the others. Nothing is taken out of the other two.
 Decided by: Builder, within the approved split (TC-P22M4-26)
 Tier: C · Affects: .github/workflows/ci.yml, scripts/test-parts.mjs, playwright.config.ts · Supersedes: the number of parts in DL-5263
+
+## DL-5262 · 27 Dec 2026
+
+Question: When a phone without a connection starts and completes one job, is its own start "somebody's later change" for the completion?
+Options considered: (a) send start and completion as one change; (b) judge the change made next from what the phone's own earlier change left behind.
+Decision: (b). "The latest change wins" (TC-P3M15-03) is about changes of other people and stays exactly as approved. A change the same person made before, and that arrived first, counts as known to the phone: it won over everything before it, so what was made after it does too. The same for a second proof note. A completion can carry a note: when somebody else wrote theirs later, the job is completed, their note stays and the phone's note goes to the review list; when theirs is older, or they only cleared the note, the phone's note stays and theirs goes to that list. Before, it replaced theirs without a trace there. One completion can now leave two lines, one for the stage and one for the note: the list allowed one per change, and a second line would have stopped everything the phone still had to send. When somebody else completed the job first, the words that came with the phone's completion go to the list too. Kept as it was (DL-1574): another person's change counts from the moment it arrives, also when it was made without a connection; and a single note is compared with the last change of the whole job, so an older note of the desk can win over it; the phone's note is then in the list. A completion that a rule refuses (money still due, a cancellation asked for) is shown on the phone, as for every single completion. Nothing stored changes: a completion already put aside stays in the review list.
+Decided by: Builder, inside the approved card TC-P3M15-03
+Tier: C (database) · Affects: app.offline_apply, public.offline_conflicts · Supersedes: none
