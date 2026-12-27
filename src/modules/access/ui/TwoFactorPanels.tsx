@@ -8,6 +8,7 @@ import { Badge, Button, Dialog, Field, Input, SavedSignal, Select, Toggle } from
 import { t } from "@/core/i18n";
 import type { AdminResult } from "../admin-model";
 import type { AuthenticatorSetup } from "@/core/auth/two-factor";
+import { BackupCodes } from "./BackupCodes";
 import "./auth.css";
 
 /** What the database says about one person's two-factor (app.two_factor_state). */
@@ -194,18 +195,12 @@ export function MyTwoFactor({
         <div>
           <p className="adm-note">{t("access.twoFactor.backupLeft", { n: s.backup_codes_left })}</p>
           {codes ? (
-            <>
-              <p className="auth-card__line">{t("access.twoFactor.backupShownOnce")}</p>
-              <ul className="tf-codes">
-                {codes.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          <Button variant="secondary" onClick={() => setAskCodes(true)}>
-            {t("access.twoFactor.backupMake")}
-          </Button>
+            <BackupCodes codes={codes} onSaved={() => setCodes(null)} />
+          ) : (
+            <Button variant="secondary" onClick={() => setAskCodes(true)}>
+              {t("access.twoFactor.backupMake")}
+            </Button>
+          )}
         </div>
       ) : null}
       <Dialog
