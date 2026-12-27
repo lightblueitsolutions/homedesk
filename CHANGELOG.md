@@ -1,5 +1,18 @@
 # Change log
 
+## The open rules of standard 8.1 (27 Dec 2026)
+
+- Settings has the page Holidays: the days on which the whole company is closed, once or every year, typed, copied from last year or read from a file (DL-5868).
+- A location has a short name for tight places such as the top bar (DL-5864).
+- The company profile has the start month of the financial year, and the reports have the period "This financial year" (DL-5865). It also shows who the Super Admins are (DL-5866), and has a switch for the set-up steps (DL-5867).
+- Reports and their files name the time zone (DL-5862).
+- Backup codes for two-step sign-in can be copied and downloaded, and stay on the page until you say that you saved them (DL-5869).
+- A Super Admin can give a role the right to reset a person's two-step sign-in. Before a reset HomeDesk asks whether you recognised the person, and the reset disconnects their AI apps too (DL-5870).
+- Three notices about the safety of a person's own account always go by email too; a used backup code tells its owner, and failed second steps are in the Audit Trail (DL-5871).
+- Making two-step sign-in of a role weaker asks for your own second step once more (DL-5872).
+- The staff list shows who has set up two-step sign-in, with a filter, and the role page counts them (DL-5873).
+- Lists read only the columns that they show (DL-5863), four indexes were added and two double ones taken out (DL-5861), and the old form of three report functions is gone (DL-5860).
+
 ## Every night's backup is loaded once (2 Jan 2027)
 
 - After each good nightly backup the copy is opened and really loaded into a temporary place, every table is counted and every link followed. A copy that cannot be loaded is reported the same night (DL-5269). Nothing changes on the screens.
