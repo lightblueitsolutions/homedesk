@@ -9571,6 +9571,6 @@ Tier: C (database) · Affects: app.offline_apply, public.offline_conflicts · Su
 ## DL-5264 · 27 Dec 2026
 
 Question: A phone comes back online while its company is read-only (overdue). What happens to the starts and payments it holds?
-Decision: They stay on the phone, in order, and are sent as they were made as soon as the company can save again. The person sees how many wait and why. The same for every answer that is about the sign-in or the company and not about the change itself, also one with a reason the phone does not know yet. Before, the phone took such an answer for a refusal and let go of the change. On the field screens a read-only company now reads as read-only, not as a bad connection.
+Decision: They stay on the phone, in order, and are sent as they were made as soon as the company can save again. The person sees how many wait and why. The same for every answer that is about the sign-in or the company and not about the change itself, also one with a reason the phone does not know yet. Before, the phone took such an answer for a refusal and let go of the change. On the field screens a read-only company now reads as read-only, not as a bad connection. After a sign-out, and on the page of a suspended company, the phone says how many changes it still holds, never what they are or whose.
 Decided by: Builder, inside the approved card TC-P3M15-03
 Tier: B (no database change) · Affects: src/modules/offline, the refusal words of field, orders, money, photo checklist and customer location · Supersedes: none

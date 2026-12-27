@@ -268,7 +268,9 @@ export function FieldJobView({
     // A photo taken without a connection goes first, the finish step after it (DL-6217).
     if (isPhotoWaiting) {
       setBusy(true);
-      await sendWaiting({ prepare: prepareProof, abandon: abandonProof }).catch(() => undefined);
+      const sent = await sendWaiting({ prepare: prepareProof, abandon: abandonProof }).catch(
+        () => null,
+      );
       const stays = await photoWaits(job.id);
       setPhotoWaiting(stays);
       await refreshAndWait();
@@ -276,7 +278,10 @@ export function FieldJobView({
       // Only a photo the order cannot do without keeps the finish step closed.
       const isNeeded =
         blockers.includes("proof_needed") && job.workspace.proof_of_delivery !== "photo_or_note";
-      if (stays && isNeeded) return setError("photo_waiting");
+      if (stays && isNeeded)
+        return setError(
+          sent?.stoppedBy === "company_read_only" ? "company_read_only" : "photo_waiting",
+        );
       setError(null);
     }
     if (!blockers.includes("fields_missing"))

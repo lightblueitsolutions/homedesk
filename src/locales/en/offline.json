@@ -3,6 +3,10 @@
   "loading": "Opening what this phone saved…",
   "nothingSaved": "Nothing is saved on this phone for offline use. Open your jobs once with a connection, and your company must have offline mode on.",
   "backToField": "Back to my jobs",
+  "kept": {
+    "signIn": "{count} {count|change|changes} not sent yet {count|is|are} kept on this phone. {count|It goes|They go} out when the person who made {count|it|them} signs in here.",
+    "suspended": "{count} {count|change|changes} not sent yet {count|is|are} kept on this phone. {count|It goes|They go} out when HomeDesk is on again for your company and you sign in here."
+  },
   "banner": {
     "offline": "You are offline",
     "offlineHint": "What you do here is kept on this phone and sent, in order, when you are back online.",
@@ -94,7 +98,7 @@
     "forbidden": "Open HomeDesk again to send this.",
     "company_read_only": "HomeDesk is read-only for your company now. This stays on this phone and is sent when your company can save again. Tell your desk.",
     "company_suspended": "HomeDesk is switched off for your company now. This stays on this phone and is sent when it is on again. Tell your desk.",
-    "module_off": "This part of HomeDesk is off for your company now. This stays on this phone and is sent when it is on again. Tell your desk.",
+    "module_off": "This part of HomeDesk is off for your company now. Tell your desk.",
     "not_yours": "Made by someone else on this phone.",
     "photo_failed": "The photo could not be added. Open the job and take a new one.",
     "proof_needed": "The proof photo has not arrived. Open the job with a connection, add it again, then complete.",

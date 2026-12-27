@@ -106,6 +106,7 @@ export async function countTry(item: QueueItem): Promise<void> {
       ...item,
       tries: (item.tries ?? 0) + 1,
       firstTryAt: item.firstTryAt ?? new Date().toISOString(),
+      status: "waiting",
     }),
   );
 }
@@ -113,6 +114,13 @@ export async function countTry(item: QueueItem): Promise<void> {
 export async function markStopped(item: QueueItem, key: string): Promise<void> {
   await run(["queue"], "readwrite", (tx) =>
     tx.objectStore("queue").put({ ...item, status: "stopped", stopKey: key }),
+  );
+}
+
+/** What held this change back is over (another reason, or none): the old reason no longer shows. */
+export async function markWaiting(item: QueueItem): Promise<void> {
+  await run(["queue"], "readwrite", (tx) =>
+    tx.objectStore("queue").put({ ...item, status: "waiting", stopKey: undefined }),
   );
 }
 

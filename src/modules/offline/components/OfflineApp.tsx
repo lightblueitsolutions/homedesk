@@ -21,7 +21,7 @@ import {
   type QueueItem,
   type SyncResult,
 } from "../model";
-import { clearResults, enqueue, listResults, loadPack } from "../store";
+import { clearResults, enqueue, listQueue, listResults, loadPack } from "../store";
 import { flush, queueOf, refreshPack, warmShell, type PhotoSender } from "../sync";
 import { OutcomeList, PendingList } from "./OfflineLists";
 import { useOnline } from "./useOnline";
@@ -40,6 +40,7 @@ export function OfflineApp({ photos }: { photos?: PhotoSender }) {
   const [pack, setPack] = useState<OfflinePack | null | undefined>(undefined);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [results, setResults] = useState<SyncResult[]>([]);
+  const [left, setLeft] = useState(0);
   const online = useOnline();
   const [sending, setSending] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -54,6 +55,8 @@ export function OfflineApp({ photos }: { photos?: PhotoSender }) {
     } else {
       setQueue([]);
       setResults([]);
+      // No jobs saved (signed out, or the company is suspended), but changes still wait here.
+      setLeft((await listQueue()).length);
     }
   }, []);
 
@@ -112,6 +115,9 @@ export function OfflineApp({ photos }: { photos?: PhotoSender }) {
     return (
       <div className="offline">
         <h1 className="field-title">{t("offline.title")}</h1>
+        {left ? (
+          <p className="field-note field-note--warn">{t("offline.kept.signIn", { count: left })}</p>
+        ) : null}
         <p className="field-note field-note--warn">{t("offline.nothingSaved")}</p>
         <a className="field-button" href="/field">
           {t("offline.backToField")}
