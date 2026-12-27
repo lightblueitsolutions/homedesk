@@ -493,7 +493,9 @@ test("P4-020, P4-021, P4-026, P4-069, P3-003: a new company is made, its Owner p
   await op.goto("/settings/subscription");
   await expect(op.locator("main")).toContainText(/Paid until/i);
   await expect(op.locator(".sub-facts")).toContainText(/of/);
-  await op.locator(".sf-notice a").click();
+  // Until the set-up is finished, every page says so and leads back to its steps.
+  await expect(op.getByText("Your set-up is not finished yet.")).toBeVisible();
+  await op.getByRole("link", { name: "Back to the set-up steps" }).click();
   await expect(op).toHaveURL(/\/setup$/);
   await own.close();
 });

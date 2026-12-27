@@ -109,6 +109,13 @@ describe("admin model", () => {
       { field: "full_name", from: null, to: "X" },
     ]);
   });
+
+  it("names a permission in words, as the role page does", () => {
+    const of = (key: string) => changedFields(null, { permission_key: key })[0]!.to;
+    expect(of("access.view_activity_log")).toBe("View activity log");
+    expect(of("settings.delivery_offers.manage")).not.toMatch(/delivery_offers|settings\./);
+    expect(of("a_key_of_yesterday")).toBe("a_key_of_yesterday");
+  });
 });
 
 describe("Owner role only by handover (DL-2884)", () => {
