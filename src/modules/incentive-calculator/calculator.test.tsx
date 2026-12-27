@@ -6,6 +6,7 @@ import {
   cleanAmount,
   levelAt,
   nextLevel,
+  salesAt,
   startingJobs,
   totalPay,
   type CalcOptions,
@@ -108,6 +109,13 @@ describe("calculator helpers", () => {
       startingJobs(plan({ jobs_this_month: 0, recent_jobs: 0 }), 40, month.levels, 1, 30),
     ).toBe(11);
   });
+  it("works out the month's sales in whole paise, and only for a plan that looks at sales", () => {
+    const sales = { needs_sale: true, avg_sale: 1200.35, max: 40 };
+    expect(salesAt(sales, 3)).toBe(3601.05);
+    expect(salesAt(sales, 0)).toBe(0);
+    expect(salesAt({ ...sales, avg_sale: 0 }, 3)).toBeNull();
+    expect(salesAt({ ...sales, needs_sale: false }, 3)).toBeNull();
+  });
   it("turns database refusals into language keys", () => {
     expect(calcErrorKeys({ hint: "plan_not_found", code: "42501" })).toEqual(["plan_not_found"]);
     expect(calcErrorKeys({ hint: null, code: "42501" })).toEqual(["not_allowed"]);
@@ -187,6 +195,31 @@ describe("CalculatorScreen", () => {
       expect((screen.getByLabelText(/Average sale per job/) as HTMLInputElement).value).toBe(
         "1200",
       ),
+    );
+  });
+
+  it("a plan paid on sales: the month's sales amount stands at the slider and moves with it", async () => {
+    const sales = { ...month, needs_sale: true, avg_sale: 1200 };
+    const share = plan({ basis: "percent_of_sales", needs_sale: true });
+    renderIt({
+      initialMonth: sales,
+      options: { ...options, departments: [{ id: id(10), name: "Lab", plans: [share] }] },
+    });
+    const slider = screen.getByLabelText(/Jobs this month/);
+    fireEvent.change(slider, { target: { value: "25" } });
+    expect(screen.getByTestId("ic-sales").textContent).toBe(
+      "₹30,000 in sales, at ₹1,200 for each job",
+    );
+    expect(slider.getAttribute("aria-valuetext")).toContain("₹30,000 in sales");
+    fireEvent.change(slider, { target: { value: "26" } });
+    expect(screen.getByTestId("ic-sales").textContent).toContain("₹31,200 in sales");
+  });
+
+  it("a plan that counts jobs shows no sales amount", () => {
+    renderIt();
+    expect(screen.queryByTestId("ic-sales")).toBeNull();
+    expect(screen.getByLabelText(/Jobs this month/).getAttribute("aria-valuetext")).not.toContain(
+      "sales",
     );
   });
 

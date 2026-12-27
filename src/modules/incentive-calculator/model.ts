@@ -111,6 +111,18 @@ export function totalPay(curve: number[], jobs: number, basePay: string): number
   return (toPaise(curve[i]) + toPaise(basePay === "" ? 0 : basePay)) / 100;
 }
 
+/**
+ * The month's sales at n jobs, for a plan that looks at sales; null where it does not or no
+ * average sale is known (DL-6426). Whole paise, like every other amount here.
+ */
+export function salesAt(
+  month: Pick<Month, "needs_sale" | "avg_sale">,
+  jobs: number,
+): number | null {
+  if (!month.needs_sale || !(Number(month.avg_sale) > 0)) return null;
+  return (toPaise(month.avg_sale) * jobs) / 100;
+}
+
 /** The level a number of jobs is in (null at 0 jobs). */
 export function levelAt(levels: Level[], jobs: number): Level | null {
   let cur: Level | null = null;
