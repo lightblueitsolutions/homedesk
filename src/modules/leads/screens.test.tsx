@@ -223,6 +223,23 @@ describe("Call screen", () => {
     noCheckbox();
   });
 
+  it("a lead of a removed person says so instead of a number (DL-6046)", () => {
+    render(
+      <LeadCallScreen
+        lead={detail({ status: "closed_not_interested", mobile: null, name: null })}
+        timeZone="Asia/Kolkata"
+        countryCode="+91"
+        workspaces={[]}
+        branches={[]}
+        owners={[]}
+        saveCall={vi.fn()}
+        saveLead={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Personal details removed")).toBeTruthy();
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
+  });
+
   it("a closed lead shows no outcomes", () => {
     render(
       <LeadCallScreen

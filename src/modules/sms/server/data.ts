@@ -67,7 +67,7 @@ export async function loadMessages(db: SupabaseClient, tenantId: string): Promis
   return rows(r).map((x) => ({
     id: String(x.id),
     event: String(x.event_key),
-    toMobile: String(x.to_mobile),
+    toMobile: x.to_mobile === null ? null : String(x.to_mobile),
     bodyShown: String(x.body_shown),
     credits: Number(x.credits),
     status: x.status as SmsMessage["status"],

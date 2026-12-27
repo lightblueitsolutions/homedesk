@@ -53,7 +53,7 @@ export default async function ConvertLeadPage({ params }: { params: Promise<{ id
         initialWorkspaceId={
           props.workspaces.some((w) => w.id === lead.workspace_id) ? lead.workspace_id : null
         }
-        initialMobile={lead.mobile}
+        initialMobile={lead.mobile ?? ""}
         initialName={lead.name ?? ""}
         submit={convertLead.bind(null, lead.id)}
         listPeople={listPeople}

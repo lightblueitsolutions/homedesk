@@ -39,6 +39,7 @@
     "anySource": "Any source",
     "count": "{n} {n|lead|leads}",
     "noName": "No name given",
+    "numberRemoved": "Personal details removed",
     "nextCall": "Next call {when}",
     "attempts": "{n} of {max} unanswered",
     "owner": "With {name}",

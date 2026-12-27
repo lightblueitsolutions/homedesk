@@ -124,7 +124,11 @@ export function LeadCallScreen({
         meta={<StatusBadge lead={lead} />}
       />
       <section className="leads-callhead" aria-label={t("leads.call.contact")}>
-        <DialNumber mobile={lead.mobile} countryCode={countryCode} />
+        {lead.mobile ? (
+          <DialNumber mobile={lead.mobile} countryCode={countryCode} />
+        ) : (
+          <p className="leads-notice">{t("leads.list.numberRemoved")}</p>
+        )}
         <CustomerNote lead={lead} />
         <dl className="leads-facts">
           {open ? (
@@ -239,7 +243,7 @@ function EditLead({
   onDone: (changed: boolean) => void;
 }) {
   const [f, setF] = useState({
-    mobile: lead.mobile,
+    mobile: lead.mobile ?? "",
     name: lead.name ?? "",
     areaText: lead.area_text ?? "",
     pinCode: lead.pin_code ?? "",

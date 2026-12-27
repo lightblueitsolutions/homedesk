@@ -295,7 +295,7 @@ export function LeadsListScreen({
                       checked={chosen.includes(lead.id)}
                       onChange={(on) => toggle(lead.id, on)}
                       rowLabel={t("leads.list.pick", {
-                        name: lead.name ?? formatDialNumber(lead.mobile),
+                        name: lead.name ?? formatDialNumber(lead.mobile ?? ""),
                       })}
                     />
                   </div>
@@ -309,7 +309,9 @@ export function LeadsListScreen({
                     <span className="leads-card__name">{lead.name ?? t("leads.list.noName")}</span>
                     <StatusBadge lead={lead} />
                   </span>
-                  <span className="leads-card__mobile">{formatDialNumber(lead.mobile)}</span>
+                  <span className="leads-card__mobile">
+                    {lead.mobile ? formatDialNumber(lead.mobile) : t("leads.list.numberRemoved")}
+                  </span>
                   <span className="leads-card__meta">
                     {isOpen(lead.status) ? (
                       <span className={overdue ? "leads-overdue" : undefined}>
