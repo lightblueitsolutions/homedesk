@@ -253,7 +253,10 @@ describe("notification settings views (§11.5)", () => {
     vi.doMock("@/modules/sms/server/gateway", () => ({ isSmsConfigured: () => false }));
     const { buildNotificationSettings } = await import("./server/notification-settings");
     const v = buildNotificationSettings(
-      [{ event_key: "jobs.new_job", channel: "email", is_on: true }],
+      [
+        { event_key: "jobs.new_job", channel: "email", is_on: true },
+        { event_key: "access.two_factor_reset", channel: "email", is_on: false },
+      ],
       [{ event_key: "jobs.new_job", channel: "in_app", subject: null, body: "New {job_number}" }],
       { push: true, email: false },
       { push: false, email: false, sms: false },
@@ -264,11 +267,23 @@ describe("notification settings views (§11.5)", () => {
       ["push", false, true],
       ["email", true, true],
     ]);
+    // A security notice: its email has no switch, and an old "off" does not count (DL-5871).
+    const reset = v.events.find((e) => e.event.key === "access.two_factor_reset")!;
+    expect(reset.channels.map((c) => [c.channel, c.isOn, c.switchable, c.isAlways])).toEqual([
+      ["in_app", true, false, true],
+      ["push", false, true, false],
+      ["email", true, false, true],
+    ]);
     expect(newJob.channels[0]!.text?.body).toBe("New {job_number}");
     expect(newJob.isNew).toBe(false);
     const email = v.channels.find((c) => c.channel === "email")!;
     expect(email.isOn).toBe(false);
-    expect(email.events).toEqual(["jobs.new_job"]);
+    expect(email.events).toEqual([
+      "access.two_factor_required",
+      "access.two_factor_reset",
+      "access.backup_code_used",
+      "jobs.new_job",
+    ]);
     const push = v.channels.find((c) => c.channel === "push")!;
     expect(push.events).toContain("jobs.pending_lead_waiting");
     expect(v.channels.find((c) => c.channel === "sms")!.events).toContain("customers.cancel_code");

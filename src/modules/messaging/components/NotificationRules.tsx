@@ -268,7 +268,7 @@ function EventPanel({
             state={c}
             mode={mode}
             mayManage={mayManage}
-            isCompanyOff={ev.audience === "staff" && companyOff.includes(c.channel)}
+            isCompanyOff={ev.audience === "staff" && !c.isAlways && companyOff.includes(c.channel)}
             elsewhere={
               ev.audience === "customer"
                 ? screens.find(
@@ -336,7 +336,7 @@ function ChannelRow({
       <div className="nr-channel__head">
         <strong>{channelName(ch)}</strong>
         {mode === "rules" ? (
-          ch === "in_app" ? (
+          state.isAlways ? (
             <span className="nr-muted">{t("messaging.rules.alwaysOn")}</span>
           ) : state.switchable ? (
             <Toggle

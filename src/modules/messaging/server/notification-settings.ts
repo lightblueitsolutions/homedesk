@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isEmailConfigured } from "@/core/auth/email";
 import {
   NOTIFICATION_EVENTS,
+  isAlwaysOn,
   isNewEvent,
   type Channel,
   type NotificationEvent,
@@ -22,6 +23,8 @@ export interface ChannelState {
   isOn: boolean;
   /** Can be switched here (push, email of staff events). */
   switchable: boolean;
+  /** Nobody can switch it off. */
+  isAlways: boolean;
   /** The company's own text, or null when the default is used (in-app, email). */
   text: { subject: string | null; body: string } | null;
 }
@@ -102,14 +105,14 @@ export function buildNotificationSettings(
     isNew: isNewEvent(event, saved),
     channels: event.channels.map((channel) => {
       const staff = event.audience === "staff";
-      const switchable = staff && (channel === "push" || channel === "email");
+      const isAlways = isAlwaysOn(event.key, channel);
+      const switchable = staff && !isAlways && (channel === "push" || channel === "email");
       const own = text.get(`${event.key}|${channel}`);
       return {
         channel,
         isOn:
-          channel === "in_app"
-            ? true
-            : (rule.get(`${event.key}|${channel}`) ?? (staff && defaultOn(event, channel))),
+          isAlways || (rule.get(`${event.key}|${channel}`) ?? (staff && defaultOn(event, channel))),
+        isAlways,
         switchable,
         text: own?.body ? { subject: own.subject, body: own.body } : null,
       };

@@ -26,6 +26,7 @@ export const ERROR_KEYS = [
   "link_not_ready",
   "external_driver",
   "in_app_always_on",
+  "email_always_on",
   "unknown_placeholder",
   "text_required",
   "text_too_long",
