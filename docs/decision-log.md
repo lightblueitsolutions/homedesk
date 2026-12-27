@@ -9714,3 +9714,10 @@ Question: Which figure is right when two pages answer the same question differen
 Decision: The one that follows the rule written down first. An unpaid order is counted at its own location only; Pay Later that is paid off at another location, and a correction of that, belong to the customer's account and not to the order's bill (DL-703). The dashboard and the Pay Later report name the oldest unpaid day as the Pay Later list does (DL-5709). A customer's Pay Later page lists Pay Later only: the prepaid balance has its own page and is not offered to pay off a debt, because it is refused. Points are earned on what was not paid with points; an advance that was turned into points was given back. Only reading changes; points that were earned before stay as they are.
 Decided by: Builder, from DL-703, DL-5709 and Phase 3 (points), on Ibrahim's standing rule of 27 Dec 2026, no card pressed
 Tier: C (money) · Card: TC-P22M13-12 · Affects: app.money_open_balances, app.fig_pay_later, public.pay_later_customer, app.points_earn_base · Supersedes: none
+
+## DL-6045 · 27 Dec 2026
+
+Question: What happens with the dates of a recurring order that stood still, after its last date was made?
+Decision: Nothing. A date in the time it was paused is not made later, not when the order is resumed and not after its last date (DL-6100 to DL-6114: a paused order makes nothing, and goes on from the day it is resumed). "No next date" was read as "from the first day", so those dates came back as orders for today or as missed ones; now it means that there is none.
+Decided by: Builder, from the approved card TC-P22M7-01, on Ibrahim's standing rule of 27 Dec 2026, no card pressed
+Tier: C (orders are made by the system) · Card: TC-P22M13-13 · Affects: app.recurring_point · Supersedes: none
