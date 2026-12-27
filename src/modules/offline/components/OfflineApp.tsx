@@ -355,7 +355,10 @@ function OfflineJobView({
   };
   const addPhoto = async (taken: File | undefined) => {
     if (!taken) return;
+    // Nothing else is pressed meanwhile: the photo goes before the step that follows it.
+    setBusy(true);
     const file = await fitPhoto(taken);
+    setBusy(false);
     if (file.size > PHOTO_LIMIT) {
       setError(t("offline.reasons.photo_too_big"));
       return;

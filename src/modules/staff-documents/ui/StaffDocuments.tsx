@@ -1,4 +1,5 @@
 "use client";
+import { fitPhoto } from "@/core/files/fit-photo";
 import { answered, keyed, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -61,7 +62,7 @@ export function AddDocumentForm({
   const [typeId, setTypeId] = useState(active[0]?.id ?? "");
   const [number, setNumber] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  const [picked, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<StaffDocErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -69,10 +70,14 @@ export function AddDocumentForm({
 
   const submit = async () => {
     setSaved(false);
-    if (!file) return setErrors(["file_type_invalid"]);
-    const problem = fileProblem(file.type, file.size);
-    if (problem) return setErrors([problem]);
+    if (!picked) return setErrors(["file_type_invalid"]);
     setBusy(true);
+    const file = await fitPhoto(picked);
+    const problem = fileProblem(file.type, file.size);
+    if (problem) {
+      setBusy(false);
+      return setErrors([problem]);
+    }
     const ticket = await keyedAnswer(
       actions.prepare,
       "AddDocumentForm.prepare",

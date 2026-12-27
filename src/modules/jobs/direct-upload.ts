@@ -78,7 +78,7 @@ export async function uploadDirect<E extends string>(
 }
 
 /** Same as uploadDirect, reading the job, purpose and file from a form. */
-export function uploadForm<E extends string>(
+export async function uploadForm<E extends string>(
   prepare: WithKey<(meta: FileMeta) => Promise<TicketResult<E>>>,
   abandon: WithKey<(attachmentId: string) => Promise<unknown>>,
   form: FormData,
@@ -87,12 +87,13 @@ export function uploadForm<E extends string>(
   const jobId = form.get("jobId");
   const purpose = form.get("purpose");
   if (!(file instanceof File) || typeof jobId !== "string")
-    return Promise.resolve({ ok: false as const, errors: ["failed" as const] });
+    return { ok: false as const, errors: ["failed" as const] };
+  const sent = await fitPhoto(file);
   return uploadDirect(
     prepare,
     abandon,
-    metaOf(jobId, file, typeof purpose === "string" ? purpose : undefined),
-    file,
+    metaOf(jobId, sent, typeof purpose === "string" ? purpose : undefined),
+    sent,
   );
 }
 

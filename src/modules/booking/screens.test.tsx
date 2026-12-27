@@ -390,6 +390,58 @@ describe("the customer's booking page", () => {
       expect(asked.filter((a) => a.what === "slots")).toHaveLength(before + 1);
     });
 
+    it("never calls a day full when the page was asked too often", async () => {
+      await open(true);
+      queue.slots = [{ state: "busy" }];
+      queue.info = [{ state: "busy" }];
+      await prove();
+      await screen.findByText(/The form could not be loaded/);
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+      await screen.findByText("The free times could not be loaded. Check your connection.");
+      expect(screen.queryByText(/No free times/)).toBeNull();
+    });
+
+    it("shows a lost first booking of a new customer, also when it was the last one allowed", async () => {
+      const usual = await open();
+      const info = usual.info as Record<string, unknown>;
+      queue.info = [
+        { ...info, name: null },
+        { ...info, name: "Ravi", requests_left: 0 },
+      ];
+      queue.submit = [
+        "lost",
+        { state: "expired" },
+        { state: "thanks", repeat: true, job_number: "PD-1", requested_on: "2026-12-28" },
+      ];
+      await prove();
+      fireEvent.change(await screen.findByLabelText("Your name"), { target: { value: "Ravi" } });
+      send();
+      await screen.findByText("We could not send your request. Try again.");
+      send();
+      await screen.findByText(/What you filled in is kept/);
+      await prove();
+      await screen.findByText("Hello Ravi");
+      send();
+      await screen.findByText("Thank you");
+      // Nothing was changed: only the name is known by now.
+      expect(screen.queryByText(/before your last changes/)).toBeNull();
+    });
+
+    it("keeps no form after a booking, so a new request that finds no session says just that", async () => {
+      await open(true);
+      await prove();
+      fireEvent.click(await screen.findByRole("button", { name: "10:30" }));
+      send();
+      await screen.findByText("Thank you");
+      queue.info = [{ state: "expired" }];
+      queue.slots = [{ state: "expired" }];
+      const before = asked.filter((a) => a.what === "slots").length;
+      fireEvent.click(screen.getByRole("button", { name: "Request something else" }));
+      await screen.findByLabelText("Mobile number");
+      expect(screen.queryByText(/What you filled in is kept/)).toBeNull();
+      expect(asked.filter((a) => a.what === "slots")).toHaveLength(before);
+    });
+
     it("asks for the form again without a new code when only the form did not load", async () => {
       await open();
       queue.info = ["lost"];

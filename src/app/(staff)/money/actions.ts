@@ -146,7 +146,9 @@ export async function loadCashOverview(branchId: unknown): Promise<CashOverview 
 /** Photos of one location that read as another amount than their bill (DL-5734); empty while the check is off. */
 export async function loadBillsToCheck(branchId: unknown): Promise<BillToCheck[]> {
   if (!isUuid(branchId)) return [];
-  return (await read<BillToCheck[]>("money_bills_to_check", { p_branch_id: branchId })) ?? [];
+  // A second list on its page: when it cannot be read, the balances are shown without it.
+  const bills = read<BillToCheck[]>("money_bills_to_check", { p_branch_id: branchId });
+  return (await bills.catch(() => null)) ?? [];
 }
 
 /** Who still owes at one location, and what the company owes back (DL-5706). */

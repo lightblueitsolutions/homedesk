@@ -49,6 +49,9 @@ interface Done {
   photos: { requestKey: string; sent: number; left: PickedPhoto[] };
 }
 
+/** What is sent for one booking. */
+type BookingRequest = Record<string, unknown> & { name: string | null };
+
 /**
  * The customer's "request a job" page (Phase 3 section 9.1). A phone page: one main action per
  * screen, big buttons at thumb height. 1. the branch's trade name and workspaces, mobile number;
@@ -85,6 +88,7 @@ export function BookingPage({
   const [round, setRound] = useState(0);
   const [session, setSession] = useState(0);
   const [formFor, setFormFor] = useState("");
+  const lost = useRef(false);
 
   const trade = view.trade_name ?? "";
   const phone = formatPhone(view.branch_phone ?? "");
@@ -116,14 +120,16 @@ export function BookingPage({
       setInfo(r);
       setFormFor(mobile);
       setSession((n) => n + 1);
-      setStep(r.requests_left === 0 ? "limit" : "form");
+      // A booking that was sent without an answer may be the one that used up the day: sent again, it
+      // is found and shown.
+      const isLost = lost.current && formFor === mobile;
+      setStep(r.requests_left === 0 && !isLost ? "limit" : "form");
     } else if (r.state === "call_branch") setStep("call");
-    else if (r.state === "failed") setNote(t("booking.public.notLoaded"));
-    else {
+    else if (r.state === "expired") {
       setStep("mobile");
       setNote(t("booking.public.expired"));
-    }
-  }, [code, mobile]);
+    } else setNote(t("booking.public.notLoaded"));
+  }, [code, mobile, formFor]);
 
   // One function for the form's life, so that the times are not asked for again at every key press.
   const onExpired = useCallback(() => {
@@ -253,9 +259,13 @@ export function BookingPage({
               onExpired={onExpired}
               onDone={(d) => {
                 setDone(d);
+                // Only a form that was really open is kept.
+                setFormFor("");
+                lost.current = false;
                 setRound((n) => n + 1);
                 setStep("thanks");
               }}
+              onLost={() => (lost.current = true)}
               onLimit={() => setStep("limit")}
               onCall={() => setStep("call")}
             />
@@ -374,6 +384,7 @@ function BookingForm({
   timeZone,
   onExpired,
   onDone,
+  onLost,
   onLimit,
   onCall,
 }: {
@@ -384,6 +395,8 @@ function BookingForm({
   timeZone: string;
   onExpired: () => void;
   onDone: (d: Done) => void;
+  /** Sent without an answer: it may have arrived all the same. */
+  onLost: () => void;
   onLimit: () => void;
   onCall: () => void;
 }) {
@@ -408,7 +421,7 @@ function BookingForm({
   const [sending, setSending] = useState(0);
   const [reload, setReload] = useState(0);
   // What was sent without an answer: it may have arrived all the same.
-  const unanswered = useRef<string[]>([]);
+  const unanswered = useRef<BookingRequest[]>([]);
 
   const ws = workspaces.find((w) => w.id === wsId) ?? null;
   const maxDay = addDays(today, ws?.ahead_days ?? info.booking_ahead_days ?? 14);
@@ -434,7 +447,8 @@ function BookingForm({
       if (!live) return;
       if (r.state === "expired") onExpired();
       else
-        setSlotAnswer({ q: slotQuery, slots: r.state === "failed" ? "failed" : (r.slots ?? []) });
+        // Only an answer of the calendar is an answer: anything else is times that are not known.
+        setSlotAnswer({ q: slotQuery, slots: r.state === "open" ? (r.slots ?? []) : "failed" });
     });
     return () => {
       live = false;
@@ -507,7 +521,6 @@ function BookingForm({
           }
         : { address_id: addressId }),
     };
-    const asked = JSON.stringify(request);
     const r = await post<{
       state: SubmitState;
       repeat?: boolean;
@@ -515,7 +528,12 @@ function BookingForm({
       requested_on?: string;
       slot?: string | null;
     }>(code, "submit", { request });
-    if (r.state === "failed") unanswered.current.push(asked);
+    if (r.state === "failed") {
+      unanswered.current.push(request);
+      onLost();
+    }
+    // The booking that arrived may have made this person a customer, whose name is not asked again.
+    const words = (b: BookingRequest) => JSON.stringify(info.name ? { ...b, name: null } : b);
     if (r.state === "thanks" && r.job_number) {
       // The request is in; its photos follow. One that fails is offered again on the next screen.
       const left = await sendPhotos(code, key, photos, setSending);
@@ -523,7 +541,8 @@ function BookingForm({
         job: r.job_number,
         day: r.requested_on ?? day,
         slot: r.slot ?? null,
-        isWithoutChanges: r.repeat === true && unanswered.current.some((b) => b !== asked),
+        isWithoutChanges:
+          r.repeat === true && unanswered.current.some((b) => words(b) !== words(request)),
         photos: { requestKey: key, sent: photos.length - left.length, left },
       });
       return;
