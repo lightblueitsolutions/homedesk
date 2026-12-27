@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import { fitPhoto, PHOTO_LIMIT } from "@/core/files/fit-photo";
 import { t } from "@/core/i18n";
 import { Button, Dialog, Field, Input, Select } from "@/core/ui";
 import { jobMapsUrl, telUrl } from "@/modules/field/model";
@@ -352,9 +353,10 @@ function OfflineJobView({
       setNote("");
     }, "offline.saved.note");
   };
-  const addPhoto = (file: File | undefined) => {
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
+  const addPhoto = async (taken: File | undefined) => {
+    if (!taken) return;
+    const file = await fitPhoto(taken);
+    if (file.size > PHOTO_LIMIT) {
       setError(t("offline.reasons.photo_too_big"));
       return;
     }
@@ -526,7 +528,7 @@ function OfflineJobView({
                   accept="image/jpeg,image/png,image/webp,image/heic"
                   capture="environment"
                   hidden
-                  onChange={(e) => addPhoto(e.target.files?.[0])}
+                  onChange={(e) => void addPhoto(e.target.files?.[0])}
                 />
               </>
             ) : null}

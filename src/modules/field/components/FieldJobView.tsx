@@ -36,6 +36,7 @@ import {
   type FieldJobData,
 } from "../model";
 import { photoWaits, sendWaiting } from "@/modules/offline/sync";
+import { fitPhoto } from "@/core/files/fit-photo";
 import { postField } from "./client";
 import {
   metaOf,
@@ -230,20 +231,23 @@ export function FieldJobView({
     setNotice(t("field.job.linkSent"));
     if (wa) window.location.href = wa;
   };
-  const addProof = async (file: File | undefined) => {
-    if (!file) return;
+  const addProof = async (taken: File | undefined) => {
+    if (!taken) return;
     setBusy(true);
     setError(null);
+    const file = await fitPhoto(taken);
     const r = await uploadDirect(
       prepareProof,
       abandonProof,
       metaOf(job.id, file, "proof_of_delivery"),
       file,
-    ).catch(() => ({ ok: false, errors: ["failed"] }));
+    ).catch(() => ({ ok: false as const, errors: ["failed" as const] }));
     if (fileInput.current) fileInput.current.value = "";
     if (!r.ok) {
       setBusy(false);
-      setError("failed");
+      // Only an answer that did not come is about the connection; any other one says why (DL-6230).
+      if (r.errors.every((e) => e === "failed")) setError("failed");
+      else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
       return;
     }
     await refreshAndWait();

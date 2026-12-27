@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { fitPhoto } from "@/core/files/fit-photo";
 import { ActionButton, Button, Card } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
@@ -51,8 +52,9 @@ export function ApprovalCard({
   const [closed, setClosed] = useState(false);
   const [asking, setAsking] = useState(false);
 
-  const send = async (f: File | undefined) => {
-    if (!f) return;
+  const send = async (picked: File | undefined) => {
+    if (!picked) return;
+    const f = await fitPhoto(picked);
     if (!FILE_EXTENSIONS[f.type]) return setErrors(["file_type_invalid"]);
     if (f.size > FILE_MAX_BYTES) return setErrors(["file_too_big"]);
     setBusy(true);

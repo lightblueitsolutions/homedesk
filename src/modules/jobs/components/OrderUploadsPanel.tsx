@@ -1,4 +1,5 @@
 "use client";
+import { fitPhoto } from "@/core/files/fit-photo";
 import { sayNoConnection } from "@/core/ui/no-connection";
 import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
@@ -67,10 +68,11 @@ export function OrderUploadsPanel({
     return true;
   };
 
-  const add = (file: File | undefined) => {
+  const add = async (picked: File | undefined) => {
     if (input.current) input.current.value = "";
-    if (!file) return;
+    if (!picked) return;
     setTooBig(null);
+    const file = await fitPhoto(picked);
     if (file.size > maxBytesFor(data.max_file_mb)) {
       // Said before anything is sent, with both sizes, so the person knows what to do (DL-409).
       setErrors([]);
@@ -190,7 +192,7 @@ export function OrderUploadsPanel({
             capture={phone && data.file_kind === "photo" ? "environment" : undefined}
             hidden
             aria-label={t(`jobs.uploads.add.${data.file_kind}`)}
-            onChange={(e) => add(e.target.files?.[0])}
+            onChange={(e) => void add(e.target.files?.[0])}
           />
           <p className="jobs-muted">
             {t(`jobs.uploads.hint.${data.file_kind}`, { n: data.max_files, mb: data.max_file_mb })}

@@ -270,6 +270,137 @@ describe("the customer's booking page", () => {
     });
   });
 
+  describe("when the line drops on the way (DL-6233)", () => {
+    type Answer = Record<string, unknown> | "lost";
+    const queue: Record<string, Answer[]> = {};
+    const asked: { what: string; body: Record<string, unknown> }[] = [];
+    const open = async (slots = false) => {
+      for (const k of Object.keys(queue)) delete queue[k];
+      asked.length = 0;
+      const ws = [{ ...view.workspaces[0], slots }];
+      const usual: Record<string, Answer> = {
+        send: { state: "sent", otpId: "o1" },
+        verify: { state: "ok" },
+        info: {
+          ...view,
+          workspaces: ws,
+          state: "open",
+          mobile_end: "1111",
+          requests_left: 3,
+          name: "Asha",
+          addresses: [{ id: "a1", label_text: null, address_text: "House 5", pin_code: "682001" }],
+        },
+        slots: { state: "open", slots: [{ starts_at: "2026-12-28T05:00:00Z", label: "10:30" }] },
+        submit: { state: "thanks", repeat: false, job_number: "PD-1", requested_on: "2026-12-28" },
+      };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string, init: RequestInit) => {
+          const what = url.split("/").pop()!;
+          asked.push({ what, body: JSON.parse(String(init.body)) as Record<string, unknown> });
+          const answer = queue[what]?.shift() ?? usual[what];
+          if (answer === "lost") throw new TypeError("no connection");
+          return new Response(JSON.stringify(answer));
+        }),
+      );
+      render(<BookingPage code={CODE} state="open" view={view} timeZone="Asia/Kolkata" />);
+      return usual;
+    };
+    const prove = async () => {
+      fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9811111111" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+      fireEvent.change(await screen.findByLabelText("6-digit code"), {
+        target: { value: "123456" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    };
+    const note = (text: string) =>
+      fireEvent.change(screen.getByLabelText("Notes (optional)"), { target: { value: text } });
+    const send = () => fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+    it("says that the last changes are not in a request that had arrived already", async () => {
+      await open();
+      await prove();
+      await screen.findByText("Hello Asha");
+      note("first");
+      queue.submit = [
+        "lost",
+        { state: "thanks", repeat: true, job_number: "PD-1", requested_on: "2026-12-28" },
+      ];
+      send();
+      await screen.findByText("We could not send your request. Try again.");
+      note("second");
+      send();
+      await screen.findByText(/had already reached us before your last changes/);
+      expect(screen.getByRole("link", { name: "Call +91 484 000 0001" })).toBeTruthy();
+    });
+
+    it("says nothing of the kind when nothing was changed, or when it had not arrived", async () => {
+      await open();
+      await prove();
+      await screen.findByText("Hello Asha");
+      queue.submit = [
+        "lost",
+        { state: "thanks", repeat: true, job_number: "PD-1", requested_on: "2026-12-28" },
+      ];
+      send();
+      await screen.findByText("We could not send your request. Try again.");
+      send();
+      await screen.findByText("Thank you");
+      expect(screen.queryByText(/before your last changes/)).toBeNull();
+      cleanup();
+      await open();
+      await prove();
+      await screen.findByText("Hello Asha");
+      queue.submit = ["lost"];
+      send();
+      await screen.findByText("We could not send your request. Try again.");
+      note("second");
+      send();
+      await screen.findByText("Thank you");
+      expect(screen.queryByText(/before your last changes/)).toBeNull();
+    });
+
+    it("never calls a day full when the times could not be loaded", async () => {
+      await open(true);
+      queue.slots = [{ state: "failed" }];
+      await prove();
+      await screen.findByText("The free times could not be loaded. Check your connection.");
+      expect(screen.queryByText(/No free times/)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Load the times again" }));
+      await screen.findByRole("button", { name: "10:30" });
+    });
+
+    it("keeps what was filled in when the session ends, for the same number only", async () => {
+      await open(true);
+      await prove();
+      fireEvent.click(await screen.findByRole("button", { name: "10:30" }));
+      note("the blue door");
+      queue.submit = [{ state: "expired" }];
+      send();
+      await screen.findByText(/What you filled in is kept/);
+      const before = asked.filter((a) => a.what === "slots").length;
+      await prove();
+      await screen.findByText("Hello Asha");
+      expect(screen.getByLabelText<HTMLTextAreaElement>("Notes (optional)").value).toBe(
+        "the blue door",
+      );
+      await screen.findByRole("button", { name: "10:30" });
+      // Typing the number and the code asks for no times.
+      expect(asked.filter((a) => a.what === "slots")).toHaveLength(before + 1);
+    });
+
+    it("asks for the form again without a new code when only the form did not load", async () => {
+      await open();
+      queue.info = ["lost"];
+      await prove();
+      await screen.findByText(/The form could not be loaded/);
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+      await screen.findByText("Hello Asha");
+      expect(asked.filter((a) => a.what === "verify")).toHaveLength(1);
+    });
+  });
+
   it("shows closed and not-found states plainly", () => {
     render(<BookingPage code={CODE} state="off" view={{}} timeZone="UTC" />);
     expect(screen.getByText("Booking is closed")).toBeTruthy();

@@ -15,6 +15,9 @@ vi.mock("@/modules/offline/sync", () => ({
   sendWaiting: (photos: unknown) => sendWaiting(photos),
 }));
 
+const fitPhoto = vi.fn(async (f: File) => f);
+vi.mock("@/core/files/fit-photo", () => ({ fitPhoto: (f: File) => fitPhoto(f) }));
+
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const job = {
   id: id(1),
@@ -256,6 +259,56 @@ describe("a detail the office fills while the phone is open", () => {
       fireEvent.click(screen.getByRole("button", { name: "Complete" }));
     });
     expect(refresh).toHaveBeenCalled();
+  });
+});
+
+describe("a proof photo of a phone's own size (DL-6230)", () => {
+  const MB = 1024 * 1024;
+  const taken = (mb: number) => {
+    const f = new File(["x"], "IMG_1.jpg", { type: "image/jpeg" });
+    Object.defineProperty(f, "size", { value: mb * MB });
+    return f;
+  };
+  const add = async (answer: unknown, mb: number) => {
+    const prepare = vi.fn(async () => answer);
+    render(<Toaster />);
+    const { container } = render(
+      <FieldJobView
+        job={
+          {
+            ...job,
+            workspace: { ...job.workspace, proof_of_delivery: "photo" },
+            can: { ...job.can, add_proof: true },
+          } as never
+        }
+        serverTime="2026-11-22T11:00:00Z"
+        countryCode="+91"
+        fileUrls={{}}
+        prepareProof={prepare as never}
+        abandonProof={vi.fn()}
+      />,
+    );
+    await act(async () => {
+      fireEvent.change(container.querySelector("input[type=file]")!, {
+        target: { files: [taken(mb)] },
+      });
+    });
+    return prepare;
+  };
+
+  it("is made smaller before it is sent", async () => {
+    fitPhoto.mockResolvedValueOnce(taken(0.8));
+    const prepare = await add({ ok: false, errors: ["failed"] }, 9);
+    expect(prepare).toHaveBeenCalledWith(
+      expect.objectContaining({ size: 0.8 * MB, purpose: "proof_of_delivery" }),
+      expect.any(String),
+    );
+  });
+
+  it("is refused with the reason, not with the connection", async () => {
+    await add({ ok: false, errors: ["file_too_big"] }, 9);
+    expect(screen.getByText(/larger than allowed/)).toBeTruthy();
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
   });
 });
 

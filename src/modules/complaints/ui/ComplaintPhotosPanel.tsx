@@ -1,4 +1,5 @@
 "use client";
+import { fitPhoto } from "@/core/files/fit-photo";
 import { sayNoConnection } from "@/core/ui/no-connection";
 import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
@@ -70,9 +71,10 @@ export function ComplaintPhotosPanel({
     return true;
   };
 
-  const add = (file: File | undefined) => {
+  const add = async (picked: File | undefined) => {
     if (input.current) input.current.value = "";
-    if (!file) return;
+    if (!picked) return;
+    const file = await fitPhoto(picked);
     if (photoRefusal(file)) {
       setErrors([]);
       setRefused(photoRefusalText(file));
@@ -153,7 +155,7 @@ export function ComplaintPhotosPanel({
               accept={COMPLAINT_PHOTO_ACCEPT}
               hidden
               aria-label={t("complaints.photos.add")}
-              onChange={(e) => add(e.target.files?.[0])}
+              onChange={(e) => void add(e.target.files?.[0])}
             />
             <p className="cmp-muted">
               {t("complaints.photos.hint", { n: data.max_photos, mb: data.max_file_mb })}

@@ -1,5 +1,6 @@
 "use client";
 
+import { fitPhoto } from "@/core/files/fit-photo";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Dialog, Input } from "@/core/ui";
@@ -96,10 +97,11 @@ export function BillPhotosPanel({
       .catch(() => undefined);
   };
 
-  const add = async (file: File | undefined) => {
+  const add = async (taken: File | undefined) => {
     if (input.current) input.current.value = "";
-    if (!file) return;
+    if (!taken) return;
     setRead(null);
+    const file = await fitPhoto(taken);
     if (!(file.type in BILL_PHOTO_EXTENSIONS)) return setErrors(["file_type_invalid"]);
     if (file.size > BILL_PHOTO_MAX_BYTES) return setErrors(["file_too_big"]);
     let id: string | null = null;
@@ -115,7 +117,7 @@ export function BillPhotosPanel({
         file,
       ).then((r) => (r.ok ? { ok: true as const, data: true } : r)),
     );
-    if (done && id) await compare(id, file);
+    if (done && id) await compare(id, taken);
   };
 
   const view = (path: string) =>

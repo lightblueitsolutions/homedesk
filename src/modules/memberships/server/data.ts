@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { linkAnswer } from "@/core/auth/link-read";
 import { serverKeyClient } from "@/core/auth/supabase";
 import {
   isWalletCode,
@@ -35,6 +36,6 @@ export async function loadMembershipsForJob(
 /** The shared wallet page: nobody is signed in, so the server reads it with the link's code only. */
 export async function loadWalletPage(code: string): Promise<WalletPage> {
   if (!isWalletCode(code)) return { state: "not_found" };
-  const r = await serverKeyClient().rpc("wallet_shared", { p_token: code });
-  return r.error || !r.data ? { state: "not_found" } : (r.data as WalletPage);
+  const answer = await serverKeyClient().rpc("wallet_shared", { p_token: code });
+  return linkAnswer<WalletPage>("wallet_shared", answer);
 }

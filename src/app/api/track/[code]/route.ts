@@ -6,7 +6,10 @@ import { loadTracking } from "@/modules/field/server/tracking";
 // only what the page may show, never cached, never indexed.
 export async function GET(request: Request, ctx: { params: Promise<{ code: string }> }) {
   const { code } = await ctx.params;
-  const data = await loadTracking(code, visitorIp(request.headers), false);
+  // Without an answer the page keeps what it shows and asks again (DL-6231).
+  const data = await loadTracking(code, visitorIp(request.headers), false).catch(() => null);
+  if (!data)
+    return new NextResponse(null, { status: 503, headers: { "Cache-Control": "no-store" } });
   return NextResponse.json(data, {
     headers: {
       "Cache-Control": "no-store",

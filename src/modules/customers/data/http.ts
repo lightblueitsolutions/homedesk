@@ -1,3 +1,4 @@
+import { fitPhoto } from "@/core/files/fit-photo";
 import { t } from "@/core/i18n";
 import type { CustomersRepository } from "./repository";
 import { CustomersError, NOT_FOUND } from "../types";
@@ -99,7 +100,8 @@ export function createHttpCustomersRepository(): CustomersRepository {
     async removeFlag(id, reason) {
       await call({ op: "removeFlag", id, reason });
     },
-    async addPhoto(customerId, file) {
+    async addPhoto(customerId, picked) {
+      const file = await fitPhoto(picked);
       const { attachment, uploadUrl } = await call<{
         attachment: never;
         uploadUrl: string;

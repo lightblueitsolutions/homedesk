@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { fitPhoto } from "@/core/files/fit-photo";
 import { Button, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -51,10 +52,11 @@ export function EntryFieldBox({
               type="file"
               accept={ORDER_PHOTO_TYPES.join(",")}
               className="cust-file"
-              onChange={(e) => {
-                const next = e.target.files?.[0];
+              onChange={async (e) => {
+                const picked = e.target.files?.[0];
                 e.target.value = "";
-                if (!next) return;
+                if (!picked) return;
+                const next = await fitPhoto(picked);
                 const why = photoProblem(next);
                 setRefused(why ? photoWords(why, next) : null);
                 if (!why) onFile(next);
@@ -153,7 +155,8 @@ export function EntryPhotos({
   onChange: (photos: File[]) => void;
 }) {
   const [refused, setRefused] = useState<string | null>(null);
-  const add = (files: File[]) => {
+  const add = async (picked: File[]) => {
+    const files = await Promise.all(picked.map(fitPhoto));
     const wrong = files.map((f) => [photoProblem(f), f] as const).find(([why]) => why);
     const good = files.filter((f) => !photoProblem(f));
     setRefused(
@@ -186,7 +189,7 @@ export function EntryPhotos({
           onChange={(e) => {
             const files = [...(e.target.files ?? [])];
             e.target.value = "";
-            add(files);
+            void add(files);
           }}
         />
       </Field>

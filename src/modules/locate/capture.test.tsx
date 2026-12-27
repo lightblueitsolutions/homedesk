@@ -37,7 +37,7 @@ describe("customer location page", () => {
   it("asks for the location on opening and saves it once allowed", async () => {
     const geo = mockGeo("allow");
     await act(async () => {
-      render(<CapturePage code={CODE} state="ready" branch="Al Shifa Pharmacy" />);
+      render(<CapturePage code={CODE} state="ready" branch="Main Street Shop" />);
     });
     expect(geo).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
@@ -48,8 +48,25 @@ describe("customer location page", () => {
     expect(body).toEqual({ latitude: 9.98, longitude: 76.28, accuracy: 12 });
     expect(screen.getByText("Thank you. Your location is saved.")).toBeTruthy();
     // Only the trade name and HomeDesk are shown.
-    expect(screen.getByText("Al Shifa Pharmacy")).toBeTruthy();
+    expect(screen.getByText("Main Street Shop")).toBeTruthy();
     expect(screen.getByText("Powered by HomeDesk")).toBeTruthy();
+  });
+
+  it("shows that a pasted link is being sent, and takes one press (DL-6235)", async () => {
+    mockGeo("deny");
+    let answer!: (r: Response) => void;
+    fetchMock.mockImplementation(() => new Promise<Response>((done) => (answer = done)));
+    await act(async () => {
+      render(<CapturePage code={CODE} state="ready" branch="Branch" />);
+    });
+    fireEvent.change(screen.getByLabelText("Google Maps link"), {
+      target: { value: "https://maps.app.goo.gl/x" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send this location" }));
+    const busy = screen.getByRole<HTMLButtonElement>("button", { name: "Saving your location…" });
+    expect(busy.disabled).toBe(true);
+    await act(async () => answer(new Response(JSON.stringify({ state: "saved" }))));
+    expect(screen.getByText("Thank you. Your location is saved.")).toBeTruthy();
   });
 
   it("explains a blocked location and offers a Google Maps link instead", async () => {

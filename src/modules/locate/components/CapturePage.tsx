@@ -35,6 +35,7 @@ export function CapturePage({
 }) {
   const [step, setStep] = useState<Step>(state === "ready" ? "intro" : state);
   const [link, setLink] = useState("");
+  const [sendingLink, setSendingLink] = useState(false);
   const [linkNote, setLinkNote] = useState<string | null>(null);
   const asked = useRef(false);
 
@@ -96,7 +97,9 @@ export function CapturePage({
 
   const sendLink = async () => {
     setLinkNote(null);
+    setSendingLink(true);
     const s = await send({ link: link.trim() });
+    setSendingLink(false);
     if (s === "invalid") setLinkNote(t("locate.page.linkInvalid"));
     else if (s === "no_point") setLinkNote(t("locate.page.linkNoPoint"));
     else finish(s);
@@ -180,10 +183,11 @@ export function CapturePage({
             <button
               type="button"
               className="locate-page__share locate-page__share--secondary"
-              disabled={!link.trim()}
+              disabled={sendingLink || !link.trim()}
+              aria-busy={sendingLink}
               onClick={() => void sendLink()}
             >
-              {t("locate.page.sendLink")}
+              {t(sendingLink ? "locate.page.sending" : "locate.page.sendLink")}
             </button>
             {linkNote ? (
               <p className="locate-error" role="alert">

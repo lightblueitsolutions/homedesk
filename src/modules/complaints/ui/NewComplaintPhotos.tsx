@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { fitPhoto } from "@/core/files/fit-photo";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
@@ -34,7 +35,8 @@ export function NewComplaintPhotos({
   const [problem, setProblem] = useState<string | null>(null);
   const isFull = photos.length >= COMPLAINT_PHOTO_MAX_COUNT;
 
-  const add = (files: File[]) => {
+  const add = async (picked: File[]) => {
+    const files = await Promise.all(picked.map(fitPhoto));
     const refused = files.find((f) => photoRefusal(f));
     setProblem(refused ? photoRefusalText(refused) : null);
     const good = files
@@ -86,7 +88,7 @@ export function NewComplaintPhotos({
             onChange={(e) => {
               const files = [...(e.target.files ?? [])];
               if (input.current) input.current.value = "";
-              if (files.length) add(files);
+              if (files.length) void add(files);
             }}
           />
           <p className="cmp-muted">

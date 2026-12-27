@@ -1,4 +1,5 @@
 import "server-only";
+import { linkAnswer } from "@/core/auth/link-read";
 import { serverKeyClient } from "@/core/auth/supabase";
 import { deliverAndStrip, type QueuedSms } from "@/modules/sms/server/deliver";
 import { isSmsConfigured } from "@/modules/sms/server/gateway";
@@ -41,9 +42,8 @@ type PageData = { state: PageState } & Partial<PublicView>;
  */
 export async function loadBookingPage(code: string, ip: string | null): Promise<PageData> {
   if (!isBookingCode(code)) return { state: "not_found" };
-  const { data, error } = await serverKeyClient().rpc("booking_page", { p_code: code, p_ip: ip });
-  if (error || !data) return { state: "not_found" };
-  const d = data as PageData;
+  const answer = await serverKeyClient().rpc("booking_page", { p_code: code, p_ip: ip });
+  const d = linkAnswer<PageData>("booking_page", answer);
   return { ...d, sms_ready: Boolean(d.sms_ready) && isSmsConfigured() };
 }
 
@@ -108,13 +108,13 @@ export async function verifyCode(
 export async function sessionInfo(
   token: string | undefined,
   ip: string | null,
-): Promise<SessionInfo> {
+): Promise<SessionInfo | { state: "failed" }> {
   if (!isSessionToken(token)) return { state: "expired" } as SessionInfo;
   const { data, error } = await serverKeyClient().rpc("booking_session_info", {
     p_token: token,
     p_ip: ip,
   });
-  if (error || !data) return { state: "expired" } as SessionInfo;
+  if (error || !data) return { state: "failed" };
   return data as SessionInfo;
 }
 
@@ -122,7 +122,7 @@ export async function freeSlots(
   token: string | undefined,
   workspaceId: unknown,
   day: unknown,
-): Promise<{ state: "open" | "expired" | "invalid"; slots?: FreeSlot[] }> {
+): Promise<{ state: "open" | "expired" | "invalid" | "failed"; slots?: FreeSlot[] }> {
   if (!isSessionToken(token)) return { state: "expired" };
   if (!isUuid(workspaceId) || !isIsoDay(day)) return { state: "invalid" };
   const { data, error } = await serverKeyClient().rpc("booking_slots", {
@@ -130,7 +130,7 @@ export async function freeSlots(
     p_workspace_id: workspaceId,
     p_day: day,
   });
-  if (error || !data) return { state: "expired" };
+  if (error || !data) return { state: "failed" };
   return data as { state: "open" | "expired"; slots?: FreeSlot[] };
 }
 
