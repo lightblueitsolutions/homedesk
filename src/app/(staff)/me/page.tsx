@@ -30,6 +30,8 @@ import {
   confirmMyAuthenticator,
   makeMyBackupCodes,
   setMyTwoFactor,
+  giveFreshStep,
+  startFreshStep,
   startMyAuthenticator,
 } from "@/modules/access/server/two-factor-actions";
 import "@/modules/access/ui/auth.css";
@@ -186,6 +188,7 @@ export default async function MyProfilePage() {
               start={startMyAuthenticator}
               confirm={confirmMyAuthenticator}
               makeCodes={makeMyBackupCodes}
+              freshStep={{ start: startFreshStep, give: giveFreshStep }}
             />
           </Card>
         </div>

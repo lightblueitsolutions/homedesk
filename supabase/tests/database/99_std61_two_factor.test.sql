@@ -16,6 +16,10 @@ language plpgsql as $$
 declare v_hint text; v_state text;
 begin
   perform pg_temp.login_as(p_user);
+  -- Making a role weaker asks for a fresh second step (DL-5872); 99_two_factor_weaken tests that rule. Here it was given.
+  if p_action = 'role_two_factor' then
+    update app_auth.sessions set fresh_step_at = now() where session_id = pg_temp.sid();
+  end if;
   return public.sign_in_action(pg_temp.sid(), '198.51.100.81'::inet, p_action, p_args);
 exception when others then
   get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;

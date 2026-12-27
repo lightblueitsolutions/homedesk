@@ -98,6 +98,13 @@ export const ADMIN_ERRORS = [
   // Standard 8.1 §5.7 (DL-5943): the Super Admin's own two-factor first, and always covered.
   "two_factor_first",
   "identity_first",
+  // Standard 8.1 §5.7 (DL-5872): a second step once more before it is made weaker.
+  "fresh_step_needed",
+  "code_expired",
+  "code_not_sent",
+  "too_many",
+  "too_many_codes",
+  "address_blocked",
   "app_in_use",
   "password_missing",
   "super_admin_covered",

@@ -44,7 +44,14 @@ const mine: TwoFactorState = {
 const role = (more: Partial<RoleTwoFactorValues> = {}, startsAt?: string) => {
   const save = vi.fn(() => Promise.resolve({ ok: true as const, data: null }));
   render(
-    <RoleTwoFactor roleId="r1" initial={values(more)} startsAt={startsAt} emailReady save={save} />,
+    <RoleTwoFactor
+      roleId="r1"
+      initial={values(more)}
+      startsAt={startsAt}
+      emailReady
+      save={save}
+      freshStep={{ start: vi.fn(), give: vi.fn() }}
+    />,
   );
   return save;
 };
@@ -117,11 +124,21 @@ describe("a role becomes Mandatory", () => {
         start={none}
         confirm={none}
         makeCodes={none}
+        freshStep={{ start: vi.fn(), give: vi.fn() }}
       />,
     );
     expect(screen.getByRole("button", { name: "Set up authenticator app" })).toBeTruthy();
     cleanup();
-    render(<MyTwoFactor state={mine} setOn={none} start={none} confirm={none} makeCodes={none} />);
+    render(
+      <MyTwoFactor
+        state={mine}
+        setOn={none}
+        start={none}
+        confirm={none}
+        makeCodes={none}
+        freshStep={{ start: vi.fn(), give: vi.fn() }}
+      />,
+    );
     expect(screen.queryByRole("button", { name: "Set up authenticator app" })).toBeNull();
   });
 });

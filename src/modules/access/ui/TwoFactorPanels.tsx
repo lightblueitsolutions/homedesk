@@ -9,6 +9,7 @@ import { t } from "@/core/i18n";
 import type { AdminResult } from "../admin-model";
 import type { AuthenticatorSetup } from "@/core/auth/two-factor";
 import { BackupCodes } from "./BackupCodes";
+import { FreshStepDialog, type FreshStep, type FreshStepStart } from "./FreshStepDialog";
 import "./auth.css";
 
 /** What the database says about one person's two-factor (app.two_factor_state). */
@@ -54,10 +55,13 @@ function AuthenticatorSetupBox({
   start,
   confirm,
   onDone,
+  onFresh,
 }: {
   start: () => Promise<AdminResult<AuthenticatorSetup>>;
   confirm: (sealed: string, code: string) => Promise<AdminResult<unknown>>;
   onDone: () => void;
+  /** The second step there is must be given first; `again` goes on where it stopped. */
+  onFresh: (again: () => void) => void;
 }) {
   const [setup, setSetup] = useState<AuthenticatorSetup | null>(null);
   const [code, setCode] = useState("");
@@ -70,6 +74,7 @@ function AuthenticatorSetupBox({
     const res = await answered(start);
     setBusy(false);
     if (res.ok) setSetup(res.data);
+    else if (res.errors[0] === "fresh_step_needed") onFresh(begin);
     else setError(errorText(res));
   }
   async function finish() {
@@ -82,7 +87,8 @@ function AuthenticatorSetupBox({
       setSetup(null);
       setCode("");
       onDone();
-    } else setError(errorText(res));
+    } else if (res.errors[0] === "fresh_step_needed") onFresh(finish);
+    else setError(errorText(res));
   }
 
   if (!setup) {
@@ -140,6 +146,7 @@ export function MyTwoFactor({
   start,
   confirm,
   makeCodes,
+  freshStep,
 }: {
   state: TwoFactorState;
   startsAt?: string;
@@ -147,23 +154,34 @@ export function MyTwoFactor({
   start: () => Promise<AdminResult<AuthenticatorSetup>>;
   confirm: (sealed: string, code: string) => Promise<AdminResult<unknown>>;
   makeCodes: () => Promise<AdminResult<{ codes: string[] }>>;
+  /** A Super Admin gives the second step they have before it changes (DL-5872). */
+  freshStep: FreshStep;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
   const [askCodes, setAskCodes] = useState(false);
+  const [fresh, setFresh] = useState<{ asked: FreshStepStart; again: () => void } | null>(null);
   const s = state;
   const mayToggle = s.mode === "optional" && (s.user_on ? s.may_turn_off : s.may_turn_on);
 
   async function toggle(next: boolean) {
     setError(null);
     const res = await answered(() => setOn(next));
+    if (!res.ok && res.errors[0] === "fresh_step_needed") return askFresh(() => toggle(next));
     if (!res.ok) setError(errorText(res));
     router.refresh();
+  }
+  async function askFresh(again: () => void) {
+    setError(null);
+    const res = await answered(() => freshStep.start());
+    if (res.ok) setFresh({ asked: res.data, again });
+    else setError(errorText(res));
   }
   async function newCodes() {
     setAskCodes(false);
     const res = await answered(makeCodes);
+    if (!res.ok && res.errors[0] === "fresh_step_needed") return askFresh(newCodes);
     if (res.ok) setCodes(res.data.codes);
     else setError(errorText(res));
     router.refresh();
@@ -188,7 +206,12 @@ export function MyTwoFactor({
           <p className="adm-note">
             {s.has_app ? t("access.twoFactor.appReady") : t("access.twoFactor.appMissing")}
           </p>
-          <AuthenticatorSetupBox start={start} confirm={confirm} onDone={() => router.refresh()} />
+          <AuthenticatorSetupBox
+            start={start}
+            confirm={confirm}
+            onDone={() => router.refresh()}
+            onFresh={askFresh}
+          />
         </div>
       ) : null}
       {s.backup_codes ? (
@@ -220,6 +243,17 @@ export function MyTwoFactor({
       >
         <p>{t("access.twoFactor.backupConfirm")}</p>
       </Dialog>
+      <FreshStepDialog
+        asked={fresh?.asked ?? null}
+        step={freshStep}
+        why={t("access.twoFactor.freshWhyMine")}
+        onCancel={() => setFresh(null)}
+        onGiven={() => {
+          const again = fresh?.again;
+          setFresh(null);
+          again?.();
+        }}
+      />
     </div>
   );
 }
@@ -354,6 +388,7 @@ export function RoleTwoFactor({
   startsAt,
   emailReady,
   save,
+  freshStep,
 }: {
   roleId: string;
   initial: RoleTwoFactorValues;
@@ -368,6 +403,8 @@ export function RoleTwoFactor({
     backupCodes: boolean;
     graceDays?: number;
   }) => Promise<AdminResult<unknown>>;
+  /** The second step that a weaker setting asks for once more. */
+  freshStep: FreshStep;
 }) {
   const router = useRouter();
   const [v, setV] = useState(initial);
@@ -378,6 +415,7 @@ export function RoleTwoFactor({
   const setUpFirst = v.mode === "mandatory" && !mine.some((m) => initial.my_ways.includes(m));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<FreshStepStart | null>(null);
   const has = (m: "app" | "email") => v.methods.includes(m);
   const setMethod = (m: "app" | "email", on: boolean) =>
     setV({
@@ -399,6 +437,14 @@ export function RoleTwoFactor({
         ...(starts ? { graceDays: grace } : {}),
       }),
     );
+    // A weaker setting: the database wants a second step of the last 5 minutes first.
+    if (!res.ok && res.errors[0] === "fresh_step_needed") {
+      const step = await answered(() => freshStep.start());
+      setBusy(false);
+      if (step.ok) setFresh(step.data);
+      else setMessage(errorText(step));
+      return;
+    }
     setBusy(false);
     setMessage(res.ok ? t("access.admin.saved") : errorText(res));
     if (res.ok) router.refresh();
@@ -511,6 +557,15 @@ export function RoleTwoFactor({
       {message && message !== t("access.admin.saved") ? (
         <p className="adm-note">{message}</p>
       ) : null}
+      <FreshStepDialog
+        asked={fresh}
+        step={freshStep}
+        onCancel={() => setFresh(null)}
+        onGiven={() => {
+          setFresh(null);
+          void submit();
+        }}
+      />
       <div>
         <Button
           variant="primary"

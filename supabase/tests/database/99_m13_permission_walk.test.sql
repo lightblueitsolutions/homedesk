@@ -42,7 +42,7 @@ insert into tried select 'a stranger', door, action, pg_temp.try_it(:a_verifier,
 select is((select string_agg(door || ' ' || action, ', ' order by door, action) from tried where who = 'a stranger' and a like 'did %'),
           'admin_action save_my_details, admin_action save_my_new_order_alert, announcements_action acknowledge, announcements_action read, direct my_session_end, direct push_register, '
           || 'direct set_my_ai_access, direct set_my_landing_page, direct set_my_rail_tone, field_action consent, field_action location, field_extras_action log_outside_area, '
-          || 'sign_in_action end_my_others, sign_in_action my_authenticator, sign_in_action my_two_factor, sign_in_action my_username',
+          || 'sign_in_action end_my_others, sign_in_action fresh_step, sign_in_action fresh_step_give, sign_in_action my_authenticator, sign_in_action my_two_factor, sign_in_action my_username',
           'with no right a person changes only their own details, sign-in and screens');
 select is((select string_agg(distinct door || ' ' || action || ': ' || a, e'\n') from tried where who <> 'every right' and a like 'refused%' and a !~ '^refused (42501|P0002|22023|23514|55000) '), null,
           'every refusal is a plain "not allowed", "not found" or a rule of the order, never a fault');
@@ -57,7 +57,7 @@ select is((select string_agg(door || ' ' || action, ', ' order by door, action) 
           || 'locate_action revoke, locate_action set_point, messaging_action open_google_review, messaging_action open_template, '
           || 'messaging_action send_rating_link, money_action cancel_handover, money_action confirm_handover, next_step_action answer, offline_action sync, order_action add_note, '
           || 'order_action remove_file, order_uploads_action add, order_uploads_action remove, owner_handover_action cancel, owner_handover_action resend_from, '
-          || 'referrals_action record, reports_action remove_own, sign_in_action end_my_others, sign_in_action my_authenticator, sign_in_action my_two_factor, '
+          || 'referrals_action record, reports_action remove_own, sign_in_action end_my_others, sign_in_action fresh_step, sign_in_action fresh_step_give, sign_in_action my_authenticator, sign_in_action my_two_factor, '
           || 'sign_in_action my_username, sms_options_action rating_sms, sms_options_action tracking_sms',
           'and with their own orders, calls and cash, what those need');
 

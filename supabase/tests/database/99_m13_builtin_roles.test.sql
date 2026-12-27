@@ -65,7 +65,7 @@ create temp table own_things as select what from did where role = 'verifier' and
   and what not in ('messaging_action open_google_review', 'messaging_action open_template', 'messaging_action send_rating_link', 'next_step_action answer', 'order_action add_note', 'sms_options_action rating_sms');
 select is((select string_agg(what, ', ' order by what) from own_things),
           'admin_action save_my_details, admin_action save_my_new_order_alert, announcements_action acknowledge, announcements_action read, direct my_session_end, direct push_register, direct set_my_ai_access, '
-          || 'direct set_my_landing_page, direct set_my_rail_tone, field_action consent, field_action location, field_extras_action log_outside_area, sign_in_action end_my_others, '
+          || 'direct set_my_landing_page, direct set_my_rail_tone, field_action consent, field_action location, field_extras_action log_outside_area, sign_in_action end_my_others, sign_in_action fresh_step, sign_in_action fresh_step_give, '
           || 'sign_in_action my_authenticator, sign_in_action my_two_factor, sign_in_action my_username', 'everybody may do these for themselves');
 select is((select string_agg(role || ' > ' || ws, e'\n' order by role) from (
             select role, string_agg(what, ', ' order by what) as ws from did where a like 'did %' and role <> 'owner' and what not in (select what from may) and what not in (select what from own_things) group by role) x),
