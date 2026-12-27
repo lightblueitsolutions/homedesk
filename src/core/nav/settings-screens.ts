@@ -117,6 +117,7 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
   { navId: "settings-ai-assistant", group: "generalRules", prefix: "ai_assistant", actions: VE },
   { navId: "settings-dashboard", group: "generalRules", prefix: "dashboard_access", actions: VE },
   { navId: "settings-retention", group: "generalRules", prefix: "retention", actions: VE },
+  { navId: "settings-scorecards", group: "generalRules", prefix: "scorecards", actions: VE },
   { navId: "settings-sign-in", group: "generalRules", prefix: "sign_in_rules", actions: VE },
   { navId: "messaging-channels", group: "generalRules", prefix: "notifications", actions: VE },
   { navId: "booking-settings", group: "ordersRules", prefix: "booking_rules", actions: VE },
@@ -153,6 +154,7 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
   { navId: "messaging-settings", group: "customersRules", prefix: "messages", actions: VE },
   { navId: "settings-referrals", group: "customersRules", prefix: "referrals", actions: VE },
   { navId: "settings-sms", group: "customersRules", prefix: "sms", actions: VE },
+  { navId: "settings-win-back", group: "customersRules", prefix: "win_back", actions: VE },
 
   // Audit Trail (§8.1, §8.8: the company export is a tab on it, not a menu item).
   {

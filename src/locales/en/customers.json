@@ -412,7 +412,7 @@
     "none": "No flags yet.",
     "inUse": "In use",
     "stopsContact": "Do not contact",
-    "stopsContactHint": "\"Do not contact\" pauses the recurring orders of everyone with that flag at once, and takes every call and message about one off the lists."
+    "stopsContactHint": "\"Do not contact\" pauses the recurring orders of everyone with that flag at once, and takes every call and message about one off the lists. The customer is not on the win-back list."
   },
   "search": {
     "title": "Search: {query}",

@@ -30,6 +30,7 @@ import recurringRegistry from "./recurring/registry";
 import referralsRegistry from "./referrals/registry";
 import reportsRegistry from "./reports/registry";
 import retentionRegistry from "./retention/registry";
+import scorecardsRegistry from "./scorecards/registry";
 import settingsRegistry from "./settings/registry";
 import shellRegistry from "./shell/registry";
 import smsRegistry from "./sms/registry";
@@ -38,4 +39,4 @@ import todayRegistry from "./today/registry";
 import vouchersRegistry from "./vouchers/registry";
 import type { ModuleRegistry } from "@/core/nav/types";
 
-export const moduleRegistries: ModuleRegistry[] = [accessRegistry, aiAssistantRegistry, announcementsRegistry, bookingRegistry, briefingRegistry, campaignReportsRegistry, complaintsRegistry, customersRegistry, delayAlertsRegistry, deliveryOffersRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, fieldExtrasRegistry, incentiveCalculatorRegistry, insightsRegistry, jobsRegistry, leadsRegistry, locateRegistry, loyaltyRegistry, matchingRegistry, membershipsRegistry, messagingRegistry, moneyRegistry, monthStatementRegistry, offlineRegistry, paymentModesRegistry, recurringRegistry, referralsRegistry, reportsRegistry, retentionRegistry, settingsRegistry, shellRegistry, smsRegistry, staffDocumentsRegistry, todayRegistry, vouchersRegistry];
+export const moduleRegistries: ModuleRegistry[] = [accessRegistry, aiAssistantRegistry, announcementsRegistry, bookingRegistry, briefingRegistry, campaignReportsRegistry, complaintsRegistry, customersRegistry, delayAlertsRegistry, deliveryOffersRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, fieldExtrasRegistry, incentiveCalculatorRegistry, insightsRegistry, jobsRegistry, leadsRegistry, locateRegistry, loyaltyRegistry, matchingRegistry, membershipsRegistry, messagingRegistry, moneyRegistry, monthStatementRegistry, offlineRegistry, paymentModesRegistry, recurringRegistry, referralsRegistry, reportsRegistry, retentionRegistry, scorecardsRegistry, settingsRegistry, shellRegistry, smsRegistry, staffDocumentsRegistry, todayRegistry, vouchersRegistry];

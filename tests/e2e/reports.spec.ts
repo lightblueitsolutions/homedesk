@@ -27,7 +27,8 @@ test.describe("Reports as the Owner", () => {
       await expect(page.getByRole("heading", { name: group, exact: true })).toBeVisible();
     // Reports that are not built yet are not shown.
     await expect(page.getByRole("main").getByText(/Appointment|Vehicle/)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /Recurring orders/ })).toBeVisible();
+    // The one on recurring orders came with that part of HomeDesk.
+    await expect(page.getByRole("link", { name: /^Recurring orders/ })).toBeVisible();
     const search = page.getByLabel("Find a report");
     await untilLive(search);
     await search.fill("late");

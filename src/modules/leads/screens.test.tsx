@@ -240,6 +240,19 @@ describe("Call screen", () => {
 });
 
 describe("Follow-up list", () => {
+  it("says how many lapsed customers wait on the win-back list, and nothing when there are none", () => {
+    const empty = { rows: [] };
+    const screenOf = (winBack: number) => (
+      <FollowUpScreen initial={empty} countryCode="+91" winBack={winBack} refresh={vi.fn()} />
+    );
+    const { rerender } = render(screenOf(3));
+    expect(screen.getByText(/3 customers have not ordered for a while/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Win-back list" }).getAttribute("href")).toBe(
+      "/follow-ups/win-back?state=new",
+    );
+    rerender(screenOf(0));
+    expect(screen.queryByRole("link", { name: "Win-back list" })).toBeNull();
+  });
   it("shows lead calls, deferred first entries and follow-up items in one list", () => {
     render(
       <FollowUpScreen

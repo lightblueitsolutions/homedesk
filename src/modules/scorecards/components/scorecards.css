@@ -1,0 +1,253 @@
+/* Scorecards and the leaderboard. Phone first: one column that may shrink, more columns when there
+   is room, nothing scrolls sideways. Tokens only. */
+.sc {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.sc > * {
+  min-width: 0;
+}
+.sc-place {
+  max-width: 20rem;
+  min-width: 0;
+}
+.sc-period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+  min-width: 0;
+}
+.sc-period__kinds {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.sc-period__kind {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: 8px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sc-period__kind[aria-current="true"] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.sc-period__kind:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.sc-period__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+.sc-period__steps a {
+  min-height: 44px;
+}
+.sc-period__name {
+  overflow-wrap: anywhere;
+}
+.sc-card {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.sc-card__place {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.sc-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.sc-group__title {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.sc-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  min-width: 0;
+}
+.sc-number {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.sc-number dt {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sc-number dd {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  margin: 0;
+  min-width: 0;
+}
+.sc-number__value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.sc-number__missing {
+  font-weight: 600;
+}
+.sc-number__note {
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.sc-number__how {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+.sc-number__see {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.sc-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+.sc-board {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.sc-board__row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+}
+.sc-board__row[data-me="true"] {
+  background: var(--brand-soft);
+}
+.sc-board__place {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sc-board__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sc-board__value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Settings. */
+.sc-settings {
+  max-width: 44rem;
+}
+.sc-errors {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+}
+.sc-errors p {
+  margin: 0;
+}
+.sc-weight {
+  max-width: 16rem;
+}
+
+/* Everybody at one location: one row a person, only the numbers this person has. */
+.sc-people {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.sc-people__row {
+  display: grid;
+  gap: var(--space-1) var(--space-5);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+.sc-people__row + .sc-people__row {
+  border-top: 1px solid var(--line);
+}
+.sc-people__name {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sc-people__numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  min-width: 0;
+}
+.sc-people__numbers dt {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+.sc-people__numbers dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .sc-people__row {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}
+.sc-failed {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}

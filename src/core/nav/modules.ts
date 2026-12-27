@@ -13,6 +13,10 @@ export type SwitchableModule =
 export const NAV_ITEM_MODULES: Readonly<Record<string, SwitchableModule>> = {
   "leads-mine": "leads",
   "leads-all": "leads",
+  "leads-win-back": "leads",
+  "settings-win-back": "leads",
+  scorecards: "insights",
+  "settings-scorecards": "insights",
   "recurring-list": "recurring_orders",
   dashboard: "insights",
   "settings-dashboard": "insights",
@@ -27,6 +31,11 @@ export const NAV_ITEM_MODULES: Readonly<Record<string, SwitchableModule>> = {
 /** Pages and routes that belong to a switchable module (their server actions post to the same address). */
 export const ROUTE_MODULES: ReadonlyArray<readonly [string, SwitchableModule]> = [
   ["/leads", "leads"],
+  ["/follow-ups/win-back", "leads"],
+  ["/settings/win-back", "leads"],
+  ["/scorecards", "insights"],
+  ["/field/scorecard", "insights"],
+  ["/settings/scorecards", "insights"],
   ["/recurring", "recurring_orders"],
   ["/dashboard", "insights"],
   ["/settings/dashboard", "insights"],

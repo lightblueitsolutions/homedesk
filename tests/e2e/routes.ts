@@ -197,6 +197,17 @@ export const routes: RouteEntry[] = [
   { path: "/leads/import", kind: "staff", as: "owner" },
   { path: "/follow-ups", kind: "staff", as: "staff" },
   { path: "/follow-ups", kind: "staff", as: "owner" },
+  // The win-back list, scorecards and leaderboard (M9; docs/win-back-and-scorecards.md).
+  { path: "/follow-ups/win-back", kind: "staff", as: "staff" },
+  { path: "/follow-ups/win-back?state=done", kind: "staff", as: "owner" },
+  { path: "/settings/win-back", kind: "staff", as: "owner" },
+  { path: "/scorecards", kind: "staff", as: "staff" },
+  { path: "/scorecards?period=week", kind: "staff", as: "owner" },
+  { path: "/scorecards/team", kind: "staff", as: "owner" },
+  { path: "/settings/scorecards", kind: "staff", as: "owner" },
+  { path: "/field/scorecard", kind: "field", as: "field" },
+  { path: "/reports/win_back", kind: "staff", as: "owner" },
+  { path: "/reports/scorecard", kind: "staff", as: "owner" },
   // Customer location by link (DL-1200 to DL-1214).
   { path: "/settings/location-link", kind: "staff", as: "owner" },
   {

@@ -31,7 +31,7 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
   {
     id: "leads",
     labelKey: "shell.nav.groups.leads",
-    items: ["leads-mine", "leads-follow-ups", "leads-all"],
+    items: ["leads-mine", "leads-follow-ups", "leads-win-back", "leads-all"],
   },
   {
     id: "customers",
@@ -67,7 +67,14 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
   {
     id: "reports",
     labelKey: "shell.nav.groups.reports",
-    items: ["dashboard", "reports", "staff-documents", "offline-changes", "jobs-recycle-bin"],
+    items: [
+      "dashboard",
+      "reports",
+      "scorecards",
+      "staff-documents",
+      "offline-changes",
+      "jobs-recycle-bin",
+    ],
   },
 ];
 
@@ -90,6 +97,7 @@ export const RAIL_ICON: Record<string, string> = {
   announcements: "Megaphone",
   "leads-mine": "Contact",
   "leads-follow-ups": "CalendarClock",
+  "leads-win-back": "UserRoundSearch",
   "leads-all": "Users",
   "customers-directory": "BookUser",
   "messaging-ratings": "Star",
@@ -111,6 +119,7 @@ export const RAIL_ICON: Record<string, string> = {
   "driver-pay-profiles": "IdCard",
   dashboard: "ChartColumn",
   reports: "FileChartColumn",
+  scorecards: "Medal",
   "staff-documents": "FileBadge",
   "company-activity": "History",
   "offline-changes": "CloudOff",

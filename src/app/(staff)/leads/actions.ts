@@ -13,6 +13,7 @@ import {
   MAX_IMPORT_ROWS,
   STATUS_FILTERS,
   errorKeysFrom,
+  isLapseDays,
   isUuid,
   type FollowUpList,
   type ImportOutcome,
@@ -331,6 +332,34 @@ export async function itemCall(
   const args = a && isUuid(a.itemId) ? callArgs(a) : null;
   if (!a || !args) return invalid();
   return door(c, "item_call", { item_id: a.itemId, ...args }, requestKey);
+}
+
+/** Who should call a customer on the win-back list; nobody named means anyone who works the list. */
+export async function assignWinBack(
+  input: unknown,
+  requestKey: string,
+): Promise<LeadsResult<{ staff_id: string | null }>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.itemId) || (a.staffId !== null && !isUuid(a.staffId))) return invalid();
+  return door(c, "assign_item", { item_id: a.itemId, staff_id: a.staffId }, requestKey);
+}
+
+/** The Owner's rule of the win-back list: after how many days, and one list or one per workspace. */
+export async function saveWinBack(input: unknown, requestKey: string): Promise<LeadsResult> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
+  const a = asRecord(input);
+  if (!a || typeof a.perWorkspace !== "boolean") return invalid();
+  if (!isLapseDays(a.lapseDays)) return { ok: false, errors: ["lapse_days_invalid"] };
+  return door(
+    c,
+    "save_win_back",
+    { lapse_days: a.lapseDays, per_workspace: a.perWorkspace },
+    requestKey,
+  );
 }
 
 /**

@@ -1,6 +1,7 @@
 {
   "nav": {
     "followUps": "Follow-up list",
+    "winBack": "Win-back list",
     "mine": "My leads",
     "all": "All leads"
   },
@@ -206,6 +207,7 @@
     "summary": "{n} {n|call|calls} due today, {overdue} overdue",
     "onlyMine": "Only mine",
     "empty": "Nothing is due a call today.",
+    "winBack": "{n} {n|customer has|customers have} not ordered for a while and nobody has called yet.",
     "dueAt": "Due {when}",
     "overdueSince": "Overdue since {when}",
     "due": "Due",
@@ -265,6 +267,76 @@
     "item_not_found": "This call is not on your list.",
     "item_closed": "This call is already done.",
     "item_kind_invalid": "This call is handled on its own screen.",
-    "link_failed": "The job was saved, but the lead could not be linked to it."
+    "link_failed": "The job was saved, but the lead could not be linked to it.",
+    "no_contact": "This customer asked not to be contacted, or the record is gone. No call can be saved.",
+    "lapse_days_invalid": "Choose a whole number of days from 7 to 730."
+  },
+  "winBack": {
+    "title": "Win-back list",
+    "intro": "Customers with no finished order for {days} {days|day|days}. The list is made once a day.",
+    "introEach": "Customers with no finished order in a workspace for {days} {days|day|days}. The list is made once a day.",
+    "total": "{n} {n|customer|customers}",
+    "filters": "Filters",
+    "state": "Show",
+    "states": {
+      "open": "To call",
+      "new": "Not called yet",
+      "again": "Call again",
+      "done": "Finished"
+    },
+    "workspace": "Workspace",
+    "allWorkspaces": "All workspaces",
+    "onlyMine": "Only mine",
+    "empty": "Nobody to call here.",
+    "failed": "The list could not be loaded. Refresh to try again.",
+    "emptyDone": "No finished calls in the last 30 days.",
+    "lastOrder": "Last order {number} on {date}, {days} {days|day|days} ago",
+    "lastOrderShort": "Last order",
+    "lastOrderFact": "on {date}, {days} {days|day|days} ago",
+    "orders": "{n} finished {n|order|orders}",
+    "ordersFact": "Finished orders",
+    "spent": "Spent {amount}",
+    "spentFact": "Spent",
+    "caller": "Who should call",
+    "callerNone": "Anyone",
+    "callerSaved": "{name} should call {who}.",
+    "callerCleared": "Anyone may call {who}.",
+    "calls": "{n} {n|call|calls}",
+    "lastOutcome": "Last call: {outcome}",
+    "callAt": "Call again: {when}",
+    "doneAt": "Finished {when}: {outcome}",
+    "call": "Call",
+    "open": "Open",
+    "showing": "{from} to {to} of {total}",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "back": "Back to the win-back list",
+    "report": "Who came back",
+    "gone": {
+      "no_contact": "This customer asked not to be contacted. Do not call.",
+      "customer_gone": "This customer record was joined into another one or removed.",
+      "new_order": "This customer has a new order. No call is needed.",
+      "has_plan": "This customer now has a recurring order. No call is needed.",
+      "replaced": "This customer was listed again with a later order.",
+      "closed": "This call is closed. Nobody needs to call."
+    },
+    "settings": {
+      "nav": "Win-back List",
+      "navDesc": "After how many days without an order a customer is listed for a call",
+      "title": "Win-back list",
+      "hint": "A customer with no finished order for this many days is listed once for a call. A new order takes them off the list.",
+      "days": "Days since the last finished order",
+      "daysHint": "From {min} to {max} days.",
+      "each": "One list for each workspace",
+      "eachHint": "On: a customer is listed for every workspace they stopped ordering from. Off: only when they stopped ordering altogether.",
+      "from": "A change counts for customers who are listed from now on. Calls already on the list stay.",
+      "save": "Save win-back list"
+    },
+    "ordered": "Ordered",
+    "callFor": "Call {who}",
+    "openFor": "Open {who}",
+    "callerFor": "Who should call {who}",
+    "callerIs": "To call: {name}"
   }
 }

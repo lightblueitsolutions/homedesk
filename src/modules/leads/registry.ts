@@ -21,6 +21,14 @@ const registry: ModuleRegistry = {
           alsoPermissions: ["jobs.view_queue"],
         },
         {
+          id: "leads-win-back",
+          labelKey: "leads.nav.winBack",
+          href: "/follow-ups/win-back",
+          icon: "users",
+          permission: "leads.work_own",
+          alsoPermissions: ["leads.import_assign"],
+        },
+        {
           id: "leads-mine",
           labelKey: "leads.nav.mine",
           href: "/leads",
@@ -33,6 +41,22 @@ const registry: ModuleRegistry = {
           href: "/leads/all",
           icon: "filter",
           permission: "leads.import_assign",
+        },
+      ],
+    },
+    {
+      id: "settings",
+      labelKey: "settings.nav.group",
+      items: [
+        {
+          id: "settings-win-back",
+          labelKey: "leads.winBack.settings.nav",
+          href: "/settings/win-back",
+          icon: "users",
+          section: "customers",
+          descriptionKey: "leads.winBack.settings.navDesc",
+          // Owner only: who is called again is the company's own rule.
+          ownerOnly: true,
         },
       ],
     },

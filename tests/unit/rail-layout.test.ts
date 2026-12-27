@@ -41,7 +41,8 @@ describe("the left menu", () => {
   });
 
   it("gives a field person a short menu", () => {
-    expect(railIds([])).toEqual(["home", "field", "announcements"]);
+    // Everyone has a scorecard of their own (DL-6330).
+    expect(railIds([])).toEqual(["home", "field", "announcements", "scorecards"]);
   });
 });
 
