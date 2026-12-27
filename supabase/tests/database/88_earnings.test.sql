@@ -716,6 +716,9 @@ select is((select string_agg(x ->> 'amount', ' ' order by o) || ' ' || max(x ->>
 select is((select string_agg((x ->> 'amount') || ' ' || (x ->> 'split'), ', ' order by o)
     from jsonb_array_elements(app.incentive_math('{"basis": "flat_per_job", "flat_amount": 100}', 0, '[{}, {}, {}]', 'lead', 50)) with ordinality t(x, o)),
   '33.34 equal, 33.33 equal, 33.33 equal', 'a team without a lead person shares equally, to the last paisa');
+-- The table keeps the scope of a rule clean by itself, whoever writes it.
+select throws_ok(format('insert into public.incentive_rules (tenant_id, rule_name, workspace_ids, flat_amount, active_from) values (%L, ''Twice'', array[%L, %L]::uuid[], 10, current_date)',
+    :tenant_a, :ws_pd, :ws_pd), '23503', 'A rule can only name workspaces, branches and roles of its own company, once each.', 'a workspace is named once');
 select is(app.incentive_job_calc_core('{"tenant_id": "d1000000-0000-4000-8000-000000000000"}', :nobody) ->> 'reason', 'not_found', 'an order that is not there earns nothing');
 select is(app.incentive_recalc_job(:nobody, 'test'), 0, 'and makes no line');
 
