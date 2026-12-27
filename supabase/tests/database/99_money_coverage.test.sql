@@ -147,6 +147,16 @@ select is(pg_temp.act('money_action', :a_reception, 'set_delivery_fee',
   (select id::text from public.delivery_fees where job_id = pg_temp.job('LS-997001')), 'the same fee typed again changes nothing');
 select is(pg_temp.m(:a_reception, 'set_delivery_fee', jsonb_build_object('job_id', pg_temp.job('LS-997001'), 'is_customer_paying', true, 'amount', '70')),
   'reason_required', 'another fee needs a reason');
+-- A save that arrives a second time late, after somebody changed the fee: it is answered as before and changes nothing back.
+create temp table late as select gen_random_uuid() as k, null::text as first_id;
+update late set first_id = pg_temp.act('money_action', :a_reception, 'set_delivery_fee', jsonb_build_object(
+  'job_id', pg_temp.job('LS-997001'), 'is_customer_paying', true, 'amount', '65', 'reason', 'Far away', 'request_key', k)) ->> 'id';
+select is(pg_temp.m(:a_reception, 'set_delivery_fee', jsonb_build_object('job_id', pg_temp.job('LS-997001'), 'is_customer_paying', true,
+  'amount', '60', 'reason', 'As agreed')), 'ok', 'the fee is changed again');
+select is(pg_temp.act('money_action', :a_reception, 'set_delivery_fee', jsonb_build_object('job_id', pg_temp.job('LS-997001'),
+  'is_customer_paying', true, 'amount', '65', 'reason', 'Far away', 'request_key', (select k from late))) ->> 'id', (select first_id from late),
+  'the older save sent again late gets its own answer');
+select is(pg_temp.due('LS-997001'), 960::numeric, 'and the newer fee stays');
 
 -- After Completed a bill changes only by the people who may correct money, and with a reason.
 select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-997001', 'final', '960')), 'ok', 'the bill is paid');
@@ -387,6 +397,10 @@ select pg_temp.ended('LS-997012', 'cancelled');
 select ok(exists (select 1 from public.notifications n where n.recipient_staff_id = (select owner from told) and n.event_key = 'money.give_back'
     and n.record_id = pg_temp.job('LS-997012')), 'the Super Admin hears of the 40 to give back');
 update public.staff_profiles s set status = 'active', suspended_at = null where s.tenant_id = :tenant_a and s.status = 'suspended';
+
+-- An account never moves to somebody else, not even by the functions that may change its balance.
+select throws_ok(format('update public.wallets set customer_id = %L where customer_id = %L', :cust1, :cust9), '42501',
+  'A wallet belongs to one customer for good.', 'a wallet stays with its customer');
 
 update public.customers set mobile = null where id = :cust9;
 select is(pg_temp.pl(:a_owner, 'open_reminder', jsonb_build_object('customer_id', :cust9)), 'no_mobile', 'no reminder without a mobile number');
