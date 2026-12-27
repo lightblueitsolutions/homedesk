@@ -20,6 +20,7 @@ import {
 import { keyedDoor } from "@/core/idempotency/server";
 import { userClient } from "@/core/auth/supabase";
 import type { AddressParts } from "@/core/address/model";
+import { SHORT_NAME_MAX } from "@/core/branch/names";
 
 // Server actions for the company admin screens. Same design as the login module's account actions
 // and the jobs, money and earnings doors: each checks who is signed in and the shape of what the
@@ -199,6 +200,8 @@ export interface BranchInput {
   contactEmail: string;
   /** Empty keeps the ID filled in automatically. Owner only. */
   branchCode?: string;
+  /** Empty keeps the one it goes by. Owner only. */
+  shortName?: string;
   /** Owner only; null = nobody yet. */
   headStaffId?: string | null;
 }
@@ -231,7 +234,8 @@ export async function saveBranch(
     contact_email: text(a.contactEmail, 254),
   };
   const code = a.branchCode === undefined ? undefined : text(a.branchCode, BRANCH_CODE_MAX);
-  if (code === null) return invalid();
+  const short = a.shortName === undefined ? undefined : text(a.shortName, SHORT_NAME_MAX);
+  if (code === null || short === null) return invalid();
   const head = optionalId(a.headStaffId);
   if (
     branchId === undefined ||
@@ -262,6 +266,7 @@ export async function saveBranch(
       // Only the Owner sends the head (the database refuses a change from anyone else).
       ...(a.headStaffId !== undefined ? { head_staff_id: head } : {}),
       ...(code !== undefined ? { branch_code: code } : {}),
+      ...(short !== undefined ? { short_name: short } : {}),
     },
     requestKey,
   );

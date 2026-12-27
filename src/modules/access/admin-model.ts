@@ -74,6 +74,8 @@ export const ADMIN_ERRORS = [
   "code_taken",
   "code_format",
   "head_invalid",
+  "short_name_invalid",
+  "short_name_taken",
   "branch_label_invalid",
   "branch_label_brand",
   "head_label_invalid",

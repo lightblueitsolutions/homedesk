@@ -101,6 +101,25 @@ describe("company settings: the retired sign-in method (DL-3120)", () => {
   });
 });
 
+describe("the short name of a location (DL-5864)", () => {
+  const save = async (extra: Record<string, unknown>) => {
+    rpc.mockClear();
+    const r = await saveBranch(
+      { branchId: null, contactEmail: "a@example.com", address: {}, ...extra },
+      "00000000-0000-4000-8000-0000000000ab",
+    );
+    return { r, sent: JSON.stringify(rpc.mock.calls) };
+  };
+  it("is sent as typed, and left out when the form does not know it", async () => {
+    expect((await save({ shortName: "North" })).sent).toContain('"short_name":"North"');
+    expect((await save({})).sent).not.toContain("short_name");
+  });
+  it("is refused before the database when it is far too long", async () => {
+    expect((await save({ shortName: "x".repeat(16) })).r.ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("the map link of a location (DL-5925)", () => {
   const branch = (mapLink: string) => ({
     branchId: "00000000-0000-4000-8000-000000000001",
