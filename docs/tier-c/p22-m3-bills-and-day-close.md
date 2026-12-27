@@ -322,3 +322,33 @@ Yes. One number.
 Recommendation
 Approve.
 ```
+
+```
+TC-P22M3-14  ·  Home and the frame of every page are read in two trips
+Area: reading only: the left menu, the top bar, Home (DL-5752)
+
+What changes
+Every page asked the database about 13 small questions for its menu and top bar,
+and Home about 20 more. Two new functions answer them together. Home makes 7
+trips to the database instead of 37.
+
+What could go wrong
+- Someone sees a number, an order or a location that they did not see before.
+- A number on Home or in the menu is different.
+How we guard against it
+- The functions run as the person who is signed in, so every table keeps its own
+  rules about who may read which row. No table and no right changes.
+- A test asks every old question and compares it with the new answer, part by
+  part: 10 people of two companies, every role, every location, and one person
+  after every right was taken away. All are the same.
+- No id of the other company is in anyone's answer.
+- The cards of the boards come from one text for one and for several workspaces.
+  Old and new gave the same cards for every person, location and workspace of a
+  company with 100,000 orders.
+
+Can it be undone?
+Yes. The pages can go back to the single questions; no stored row changes.
+
+Recommendation
+Approve.
+```

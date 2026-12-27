@@ -121,7 +121,19 @@ is up to half as fast again at another moment.
 | Layout shift, all three                  | 0.1      | 0.02     | 0.02     |
 | Tap to response, slowest, fast line      | 100 ms   | 72 ms    | 80 ms    |
 
-Home asks the database about 37 times for a full load (limit 20).
+Trips to the database for a full load (limit 20), DL-5752:
+
+| Page                                        | Before | After |
+| ------------------------------------------- | ------ | ----- |
+| Home                                        | 37     | 7     |
+| Order list                                  | 24     | 13    |
+| Customers                                   | 22     | 12    |
+| Reports                                     | 19     | 8     |
+| One order (20 parts, each with its own ask) | 45     | 35    |
+| A new order                                 | 32     | 22    |
+| Office pages within the limit, of 108       | -      | 104   |
+
+Still over it: one order, delivery batches (26: one ask for each order), a new order, one customer (21).
 
 Code per page (limit 200 KB, `npm run build`, then `node scripts/check-bundle-size.mjs`), DL-5750 and DL-5751:
 

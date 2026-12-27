@@ -55,6 +55,10 @@
 
 - Nobody in the company changes a Super Admin's email in the app. A new email is a new person and "Make Owner", confirmed by both. When the old email is gone, the Product Admin moves it in the console on a support request, with a reason that the company can read (DL-5941).
 
+## Pages ask the database less often (27 Dec 2026)
+
+- Home needs 7 trips to the database instead of 37, and every other office page about 10 fewer than before: the menu, the top bar and Home's panels each come in one answer (DL-5752). Everyone sees the same numbers and rows as before.
+
 ## Pages load less code (27 Dec 2026)
 
 - A page loads only the words it uses instead of the whole language file (DL-5750), and what is needed later comes later: the rules for phone numbers of all countries, the wording of notifications, the Quick Entry window (DL-5751). Home loads 212 KB of code instead of 351, the new order page 275 instead of 371.

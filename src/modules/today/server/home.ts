@@ -1,55 +1,67 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { can, type StaffAccess } from "@/core/auth/access";
-import { loadContext } from "@/modules/jobs/server/data";
-import { loadMine } from "@/modules/announcements/server/data";
-import type { Board as WorkspaceBoard } from "@/modules/jobs/model";
+import { myAnnouncements } from "@/modules/announcements/server/data";
+import type { BoardJob, CancelCategory } from "@/modules/jobs/model";
 import {
   NO_PANELS,
   isHomeJobDelayed,
   overdueMs,
-  shiftDay,
-  zonedDayStart,
   type HomeJob,
   type HomeLead,
   type HomePanels,
   type HomeWorkspace,
   type TodayBoard,
+  type TodayBranch,
 } from "../model";
 
-// The home page panels of the approved prototype (DL-2140). Every read here already exists and
+// The home page panels of the approved prototype (DL-2140), read in one trip (DL-5752). The function
 // runs as the signed-in person, so the database decides each row: the workspace boards behind
-// jobs.view_queue (the workspace home's own permission and read), the announcements addressed to
-// the person, and order counts from the jobs table under its row rules. No new permission, no new
-// database function and no money read: the cash tile reuses the Today board's own cash figures.
+// jobs.view_queue (the workspace home's own permission and read) and the order counts from the jobs
+// table under its row rules. No money read: the cash tile reuses the Today board's own cash figures.
 
-/** At most this many workspace boards are read for the home page at once. */
-const MAX_WORKSPACES = 12;
 /** Eight days, so today can be set beside the same weekday last week. */
 const ORDER_DAYS = 8;
 
-/** The panels that do not need the Today board's answer, already being read. */
-export interface StartedPanels {
+/** What public.home_page answers. */
+interface HomeAnswer {
+  auto_cancel_at: string;
+  country_code: string;
+  /** Null for someone who may not see the orders. */
+  workspaces: Array<{
+    id: string;
+    name: string;
+    stages: Array<{ id: string; name: string }>;
+    jobs: BoardJob[];
+  }> | null;
+  order_days: Array<{ day: string; count: number }> | null;
+  /** The next three stay away on a live refresh: the open page has them. */
+  cancel_categories: CancelCategory[] | null;
+  locations: TodayBranch[] | null;
+  setup: unknown;
+}
+
+/** What does not need the Today board's answer, already being read. */
+export interface StartedHome {
   branchId: string | null;
-  boards: ReturnType<typeof loadBoards>;
+  answer: Promise<HomeAnswer | null>;
   announcements: Promise<HomePanels["announcements"]>;
 }
 
 /**
- * Starts the workspace boards and the announcements beside the Today board instead of after it
- * (DL-5746). Neither promise ever fails: a read that goes wrong gives null, as before.
+ * Starts Home's own read and the announcements beside the Today board instead of after it (DL-5746).
+ * Neither promise ever fails: a read that goes wrong gives null, and those panels are left out.
  */
-export function startHomePanels(
+export function startHome(
   db: SupabaseClient,
-  me: StaffAccess,
   branchId: string | null,
-): StartedPanels {
+  /** On a live refresh, the last answer's day counts: only today is then counted again. */
+  known: HomePanels["orders"] = null,
+): StartedHome {
   return {
     branchId,
-    boards: can(me, "jobs.view_queue")
-      ? loadBoards(db, me, branchId).catch(() => null)
-      : Promise.resolve(null),
-    announcements: loadMine(db)
+    answer: askHome(db, branchId, known?.length === ORDER_DAYS),
+    announcements: myAnnouncements()
       .then((list) =>
         list
           .filter((a) => a.isShowing)
@@ -61,70 +73,81 @@ export function startHomePanels(
   };
 }
 
+async function askHome(
+  db: SupabaseClient,
+  branchId: string | null,
+  isRefresh: boolean,
+): Promise<HomeAnswer | null> {
+  try {
+    const { data, error } = await db.rpc("home_page", {
+      p_branch_id: branchId,
+      p_is_refresh: isRefresh,
+    });
+    return error || !data ? null : (data as HomeAnswer);
+  } catch {
+    return null;
+  }
+}
+
 export async function loadHomePanels(
   db: SupabaseClient,
   me: StaffAccess,
   branchId: string | null,
   board: TodayBoard,
-  /** The last answer's day counts: on a live refresh only today is counted again. */
   known: HomePanels["orders"] = null,
   /** What the page already started, used only when it was asked for the same location. */
-  started: StartedPanels | null = null,
+  started: StartedHome | null = null,
 ): Promise<HomePanels> {
-  const now = started?.branchId === branchId ? started : startHomePanels(db, me, branchId);
-  const [boards, orders, announcements] = await Promise.all([
-    now.boards,
-    board.can.stages
-      ? loadOrderDays(db, me.tenantId, branchId, board, known)
-      : Promise.resolve(null),
-    now.announcements,
-  ]);
-  if (!boards) return { ...NO_PANELS, orders, announcements };
-  return { ...boards, orders, announcements };
+  const now = started?.branchId === branchId ? started : startHome(db, branchId, known);
+  const [answer, announcements] = await Promise.all([now.answer, now.announcements]);
+  if (!answer) return { ...NO_PANELS, announcements };
+  const orders = board.can.stages ? await orderDays(db, branchId, answer.order_days, known) : null;
+  const boards = can(me, "jobs.view_queue") ? boardPanels(answer) : null;
+  return { ...NO_PANELS, ...boards, orders, announcements };
 }
 
-async function loadBoards(
+/**
+ * Orders entered on each of the last eight days in the company's time zone. Past days do not change
+ * during the day, so a refresh sets today's new count beside the last answer's others; after
+ * midnight those are a day old, and all eight are counted once more.
+ */
+async function orderDays(
   db: SupabaseClient,
-  me: StaffAccess,
   branchId: string | null,
-): Promise<Pick<
-  HomePanels,
-  "workspaces" | "leads" | "delayed" | "autoCancelAt" | "countryCode"
-> | null> {
-  const ctx = await loadContext(db, me.tenantId, me.jobBranchIds).catch(() => null);
-  if (!ctx) return null;
-  const list = ctx.workspaces
-    .filter((w) => !branchId || w.branchIds.includes(branchId))
-    .slice(0, MAX_WORKSPACES);
-  const read = await Promise.all(
-    list.map(async (w) => {
-      const { data, error } = await db.rpc("workspace_board", {
-        p_workspace_id: w.id,
-        p_branch_id: branchId,
-      });
-      return error || !data ? null : { w, board: data as WorkspaceBoard };
-    }),
-  );
+  read: HomeAnswer["order_days"],
+  known: HomePanels["orders"],
+): Promise<HomePanels["orders"]> {
+  if (!read || read.length === ORDER_DAYS) return read;
+  const today = read[read.length - 1];
+  if (today && known?.length === ORDER_DAYS && known[ORDER_DAYS - 1]!.day === today.day)
+    return [...known.slice(0, -1), today];
+  return (await askHome(db, branchId, false))?.order_days ?? null;
+}
+
+/** The workspaces with their open and late orders, every waiting lead, and the late orders by name. */
+function boardPanels(
+  answer: HomeAnswer,
+): Pick<HomePanels, "workspaces" | "leads" | "delayed" | "autoCancelAt" | "countryCode"> | null {
+  if (!answer.workspaces) return null;
   const nowMs = Date.now();
   const workspaces: HomeWorkspace[] = [];
   const leads: HomeLead[] = [];
   const delayed: HomeJob[] = [];
-  for (const r of read) {
-    if (!r) continue;
-    const stageName = new Map(r.board.stages.map((s) => [s.id, s.name]));
+  for (const w of answer.workspaces) {
+    const stageName = new Map(w.stages.map((s) => [s.id, s.name]));
     let open = 0;
     let late = 0;
-    for (const j of r.board.jobs) {
+    for (const j of w.jobs) {
       if (j.is_pending_lead) {
-        leads.push({ job: j, workspace_id: r.w.id, workspace_name: r.w.name });
+        leads.push({ job: j, workspace_id: w.id, workspace_name: w.name });
         continue;
       }
       open += 1;
       const row: HomeJob = {
         id: j.id,
         job_number: j.job_number,
-        workspace_id: r.w.id,
-        workspace_name: r.w.name,
+        workspace_id: w.id,
+        workspace_name: w.name,
         stage_name: (j.stage_id && stageName.get(j.stage_id)) || "",
         customer_name: j.customer_name,
         is_number_pending: j.is_number_pending,
@@ -138,7 +161,7 @@ async function loadBoards(
         delayed.push(row);
       }
     }
-    workspaces.push({ id: r.w.id, name: r.w.name, open, delayed: late });
+    workspaces.push({ id: w.id, name: w.name, open, delayed: late });
   }
   leads.sort(
     (a, b) =>
@@ -150,48 +173,7 @@ async function loadBoards(
     workspaces,
     leads,
     delayed,
-    autoCancelAt: ctx.settings.autoCancelAt,
-    countryCode: ctx.settings.countryCode,
+    autoCancelAt: answer.auto_cancel_at,
+    countryCode: answer.country_code,
   };
-}
-
-/**
- * Orders entered on each of the last eight days in the company's time zone: first entries that
- * became orders (still-waiting pending leads and cancelled orders are not counted). Counted only,
- * never listed, under the jobs table's own row rules (the person's queue branches).
- */
-async function loadOrderDays(
-  db: SupabaseClient,
-  tenantId: string,
-  branchId: string | null,
-  board: TodayBoard,
-  known: HomePanels["orders"],
-): Promise<Array<{ day: string; count: number }> | null> {
-  const days = Array.from({ length: ORDER_DAYS }, (_, i) =>
-    shiftDay(board.today, i - (ORDER_DAYS - 1)),
-  );
-  // The same branches the Today board counts: the one picked, else all the person's board
-  // branches (the row rules also let in jobs assigned to the person elsewhere, review S1).
-  const branches = branchId ? [branchId] : board.branches.map((b) => b.id);
-  if (!branches.length) return null;
-  // Past days do not change during the day: a refresh reuses them and counts only today.
-  const reuse = known && known.length === ORDER_DAYS && known[0]!.day === days[0];
-  const counts = await Promise.all(
-    days.map(async (day, i) => {
-      if (reuse && i < ORDER_DAYS - 1) return known[i]!.count;
-      const q = db
-        .from("jobs")
-        .select("id", { count: "exact", head: true })
-        .eq("is_pending_lead", false)
-        .is("cancelled_at", null)
-        .eq("tenant_id", tenantId)
-        .in("branch_id", branches)
-        .gte("created_at", zonedDayStart(day, board.time_zone).toISOString())
-        .lt("created_at", zonedDayStart(shiftDay(day, 1), board.time_zone).toISOString());
-      const { count, error } = await q;
-      return error ? null : (count ?? 0);
-    }),
-  );
-  if (counts.some((c) => c === null)) return null;
-  return days.map((day, i) => ({ day, count: counts[i]! }));
 }

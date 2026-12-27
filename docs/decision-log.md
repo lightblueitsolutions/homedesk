@@ -7842,6 +7842,13 @@ Decision: Four things now come after the page or not at all. (1) The number rule
 Decided by: Builder (plan item M13.6, the standard's limit of 200 KB)
 Tier: C (the build's limit in .github and scripts, made stricter) · Card: TC-P22M3-13 · Affects: every staff page · Supersedes: none
 
+## DL-5752 · 27 Dec 2026
+
+Question: Home asks the database 37 times for a full load and every other page at least 13 times for its frame; the standard allows 20. How is that brought down with the same rights?
+Decision: Two functions that only read answer the questions together: `public.staff_frame` for the menu, the badges and the top bar of every page, and `public.home_page` for what Home shows beside the Today board. Both run as the signed-in person, so each table's own row rules decide every row as before; the screen keeps its own permission checks too. The cards of several workspaces come from `app.board_rows`, the text of `app.board_jobs` for a list of workspaces, so that what a person may see is worked out once and not once for every workspace; `app.board_jobs` now reads from it. The announcements are read once in a request, for the banner and for Home. A live refresh counts only today's orders again; the first one after midnight counts all eight days. If the frame cannot be read, the page still opens, with no numbers in the menu and with phone numbers hidden. Home goes from 37 trips to 7, the order list from 24 to 13, the customer list from 22 to 12, one order from 45 to 35. Of 108 office pages 104 make at most 20; one order (35), delivery batches (26), a new order (22) and one customer (21) do not yet. The speed gate's limits come down to today's counts plus two.
+Decided by: Builder (finish plan of 26 Dec 2026, item M13.6: HomeDesk meets the standard's limits for speed)
+Tier: C (database, read only) · Card: TC-P22M3-14 · Affects: every staff page, app.board_jobs · Supersedes: the single reads of DL-2837 and DL-5746
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?
