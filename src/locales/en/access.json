@@ -151,6 +151,7 @@
     "unknownPlace": "Place unknown",
     "signedIn": "Signed in {when}",
     "lastActive": "Active {when}",
+    "owes": "Waiting for the second check",
     "byCode": "with an email code",
     "byPassword": "with a password",
     "signOut": "Sign out",
@@ -229,7 +230,7 @@
     "confirmUnsuspend": "End {name}'s suspension? They can sign in again.",
     "confirmForcePassword": "Ask {name} for a new password? Their next screen, on every device, asks them to choose one before anything else.",
     "twoFactorReset": "Reset two-step sign-in",
-    "confirmTwoFactorReset": "Reset {name}'s two-step sign-in? Their authenticator app, backup codes and remembered computers are removed and they are told. Write the support request this answers."
+    "confirmTwoFactorReset": "Reset {name}'s two-step sign-in? Their authenticator app, backup codes and remembered computers are removed, they are signed out on every device, and they are told. Write the support request this answers."
   },
   "status": {
     "active": "Active",
@@ -392,6 +393,10 @@
       "email_owner_only": "An Owner's email does not change here. Add a person with the new email and use Make Owner on their page, or ask HomeDesk support.",
       "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Owner.",
       "needs_app": "Set up the authenticator app first.",
+      "two_factor_first": "Set up your own two-step sign-in in My profile first. The authenticator app always works; an email code counts only if you have a password and have used a code at your present address.",
+      "app_in_use": "Sign out and sign in again first, then do this within 15 minutes. If you no longer have the app, ask a Super Admin to reset your two-step sign-in.",
+      "password_missing": "Somebody in this role signs in by email code and has no password, so an email code alone cannot be their second check. Allow the authenticator app, or give them a password first.",
+      "super_admin_covered": "The Super Admin role stays Mandatory while another role is.",
       "code_wrong": "That code is not right. Check the app and try again.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "exclusion_invalid": "Switch off areas only at the {locs} this person works in.",
@@ -991,7 +996,7 @@
   "twoFactor": {
     "title": "Two-step sign-in",
     "myHint": "A second check after your password, so a stolen password alone cannot open your account.",
-    "roleHint": "Applies to everyone with this role from their next sign-in.",
+    "roleHint": "Applies to everyone with this role.",
     "statusOn": "On",
     "statusOff": "Off",
     "modeLine": {
@@ -1034,7 +1039,7 @@
     "theirAppReady": "Authenticator app set up.",
     "theirAppMissing": "No authenticator app set up.",
     "reset": "Reset two-step sign-in",
-    "resetConfirm": "{name}'s authenticator app, backup codes and remembered computers are removed. They set it up again at their next sign-in. They are told.",
+    "resetConfirm": "{name}'s authenticator app, backup codes and remembered computers are removed, and they are signed out on every device. They set it up again at their next sign-in. They are told.",
     "resetDone": "Two-step sign-in reset. The person has been told.",
     "remember": "Remember this computer for {n} {n|day|days}",
     "appTitle": "Enter the app code",
@@ -1050,6 +1055,26 @@
     "backupLabel": "Backup code",
     "useBackup": "Use a backup code",
     "useEmail": "Email me a code instead",
-    "useApp": "Use the authenticator app instead"
+    "useApp": "Use the authenticator app instead",
+    "startsOn": "It starts on {when}.",
+    "coveredHint": "The Super Admin role stays Mandatory while another role is, because a Super Admin can change every setting.",
+    "uncoveredHint": "Another role is Mandatory already. Make this one Mandatory too: a Super Admin can change every setting.",
+    "grace": "When it starts",
+    "graceHint": "Until then people keep working and see a reminder to set it up. After that, every open screen asks for the second check before it goes on.",
+    "graceNow": "Now",
+    "graceIn": "In {n} {n|day|days}",
+    "setUpFirst": "The Super Admin role becomes Mandatory too, so set up your own two-step sign-in first.",
+    "allowYours": {
+      "app": "This covers the Super Admin role too. You use the authenticator app, so allow it for the Super Admin role first.",
+      "email": "This covers the Super Admin role too. You use the email code, so allow it for the Super Admin role first, or set up the authenticator app in My profile."
+    },
+    "setUpFirstLink": "Set it up in My profile",
+    "owedSubtitle": "Your organisation now asks for a second check. Give it once, and you go on.",
+    "emailTitle": "Confirm with an email code",
+    "emailLine": "We email a 6-digit code to your address. It works for 10 minutes.",
+    "emailGo": "Email me the code",
+    "passwordTitle": "Sign in with your password",
+    "passwordLine": "You came in with an email code. Your role asks for the password first and an email code after it.",
+    "passwordGo": "Sign in again"
   }
 }

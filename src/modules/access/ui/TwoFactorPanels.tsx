@@ -2,6 +2,7 @@
 import { answered } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Dialog, Field, Input, SavedSignal, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -26,19 +27,22 @@ export interface TwoFactorState {
   backup_codes: boolean;
   backup_codes_left: number;
   blocked: boolean;
+  /** The end of the grace period; null when the role is not in one (standard 8.1 §5.7). */
+  starts_at: string | null;
 }
 
 function errorText(res: AdminResult<unknown>): string {
   return res.ok ? "" : t(`access.admin.errors.${res.errors[0] ?? "failed"}`);
 }
 
-function Status({ s }: { s: TwoFactorState }) {
+function Status({ s, startsAt }: { s: TwoFactorState; startsAt?: string }) {
   return (
     <p className="adm-note">
       <Badge tone={s.applies ? "brand" : "neutral"}>
         {s.applies ? t("access.twoFactor.statusOn") : t("access.twoFactor.statusOff")}
       </Badge>{" "}
       {t(`access.twoFactor.modeLine.${s.mode}`)}
+      {s.starts_at && startsAt ? ` ${t("access.twoFactor.startsOn", { when: startsAt })}` : ""}
       {s.blocked ? ` ${t("access.twoFactor.blockedLine")}` : ""}
     </p>
   );
@@ -130,12 +134,14 @@ function AuthenticatorSetupBox({
 /** My profile: my two-factor, my authenticator, and (Super Admins) backup codes. */
 export function MyTwoFactor({
   state,
+  startsAt,
   setOn,
   start,
   confirm,
   makeCodes,
 }: {
   state: TwoFactorState;
+  startsAt?: string;
   setOn: (on: boolean) => Promise<AdminResult<unknown>>;
   start: () => Promise<AdminResult<AuthenticatorSetup>>;
   confirm: (sealed: string, code: string) => Promise<AdminResult<unknown>>;
@@ -164,7 +170,7 @@ export function MyTwoFactor({
 
   return (
     <div className="app-stack">
-      <Status s={s} />
+      <Status s={s} startsAt={startsAt} />
       {s.mode === "optional" ? (
         <Toggle
           actsAtOnce
@@ -176,7 +182,7 @@ export function MyTwoFactor({
         />
       ) : null}
       {error ? <p className="auth-error">{error}</p> : null}
-      {s.role_methods.includes("app") ? (
+      {s.role_methods.includes("app") || s.is_super_admin ? (
         <div>
           <p className="adm-note">
             {s.has_app ? t("access.twoFactor.appReady") : t("access.twoFactor.appMissing")}
@@ -320,17 +326,28 @@ export interface RoleTwoFactorValues {
   self_off: boolean;
   backup_codes: boolean;
   is_super_admin_role: boolean;
+  /** The end of the grace period while it runs. */
+  starts_at: string | null;
+  /** The Super Admin role while another role is Mandatory: it stays Mandatory. */
+  covered: boolean;
+  /** What the Super Admin who reads this can give today, and what their own role allows. */
+  my_ways: ("app" | "email")[];
+  my_role_methods: ("app" | "email")[];
 }
+
+const GRACE_DAYS = Array.from({ length: 15 }, (_, n) => n);
 
 /** Role page: the role's two-factor (Super Admin; also on the Super Admin role). */
 export function RoleTwoFactor({
   roleId,
   initial,
+  startsAt,
   emailReady,
   save,
 }: {
   roleId: string;
   initial: RoleTwoFactorValues;
+  startsAt?: string;
   emailReady: boolean;
   save: (input: {
     roleId: string;
@@ -339,10 +356,16 @@ export function RoleTwoFactor({
     rememberDays: number;
     selfOff: boolean;
     backupCodes: boolean;
+    graceDays?: number;
   }) => Promise<AdminResult<unknown>>;
 }) {
   const router = useRouter();
   const [v, setV] = useState(initial);
+  const [grace, setGrace] = useState(7);
+  const starts = v.mode === "mandatory" && initial.mode !== "mandatory";
+  // Every Mandatory role covers the Super Admins, so the one who saves must be able to give it.
+  const mine = initial.is_super_admin_role ? v.methods : initial.my_role_methods;
+  const setUpFirst = v.mode === "mandatory" && !mine.some((m) => initial.my_ways.includes(m));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const has = (m: "app" | "email") => v.methods.includes(m);
@@ -363,6 +386,7 @@ export function RoleTwoFactor({
         rememberDays: v.remember_days,
         selfOff: v.mode === "optional" && v.self_off,
         backupCodes: v.backup_codes,
+        ...(starts ? { graceDays: grace } : {}),
       }),
     );
     setBusy(false);
@@ -374,12 +398,19 @@ export function RoleTwoFactor({
     <div className="app-stack">
       <Field
         label={t("access.twoFactor.roleMode")}
-        hint={t(`access.twoFactor.modeHint.${v.mode}`)}
+        hint={
+          initial.covered
+            ? t(
+                `access.twoFactor.${initial.mode === "mandatory" ? "coveredHint" : "uncoveredHint"}`,
+              )
+            : t(`access.twoFactor.modeHint.${v.mode}`)
+        }
         id="tf-role-mode"
       >
         <Select
           id="tf-role-mode"
           value={v.mode}
+          disabled={initial.covered && initial.mode === "mandatory"}
           onChange={(e) => setV({ ...v, mode: e.target.value as RoleTwoFactorValues["mode"] })}
           options={(["off", "optional", "mandatory"] as const).map((m) => ({
             value: m,
@@ -387,6 +418,41 @@ export function RoleTwoFactor({
           }))}
         />
       </Field>
+      {v.mode === "mandatory" && initial.starts_at && startsAt ? (
+        <p className="adm-note">{t("access.twoFactor.startsOn", { when: startsAt })}</p>
+      ) : null}
+      {starts ? (
+        <Field
+          label={t("access.twoFactor.grace")}
+          hint={t("access.twoFactor.graceHint")}
+          id="tf-grace"
+        >
+          <Select
+            id="tf-grace"
+            value={String(grace)}
+            onChange={(e) => setGrace(Number(e.target.value))}
+            options={GRACE_DAYS.map((n) => ({
+              value: String(n),
+              label:
+                n === 0 ? t("access.twoFactor.graceNow") : t("access.twoFactor.graceIn", { n }),
+            }))}
+          />
+        </Field>
+      ) : null}
+      {setUpFirst ? (
+        <p className="adm-note">
+          {initial.my_ways.length > 0 ? (
+            t(`access.twoFactor.allowYours.${initial.my_ways[0]!}`)
+          ) : (
+            <>
+              {t("access.twoFactor.setUpFirst")}{" "}
+              <Link className="adm-link" href="/me#two-step">
+                {t("access.twoFactor.setUpFirstLink")}
+              </Link>
+            </>
+          )}
+        </p>
+      ) : null}
       {v.mode !== "off" ? (
         <>
           <Toggle
@@ -439,7 +505,7 @@ export function RoleTwoFactor({
         <Button
           variant="primary"
           onClick={submit}
-          disabled={busy || (v.mode !== "off" && v.methods.length === 0)}
+          disabled={busy || setUpFirst || (v.mode !== "off" && v.methods.length === 0)}
         >
           {t("access.admin.save")}
         </Button>

@@ -55,27 +55,30 @@ create function pg_temp.s(p_k text) returns uuid language sql as $$ select (v ->
 update public.staff_profiles set email = 'reception@test.invalid' where id = :a_reception;
 update public.staff_profiles set email = 'owner@test.invalid' where id = :a_owner;
 select public.auth_provision_password(:a_reception, 'Old-pass-61');
+-- Whoever makes two-factor Mandatory has it set up first, and "grace_days": 0 means from now on
+-- (standard 8.1 §5.7, DL-5943; the grace period has its own test, 99_m13_two_factor_grace).
+insert into app_auth.totp (user_id, secret_enc, last_step) values (:a_owner, :secret, 1);
 
 -- ---------------------------------------------------------------- 1. role settings
 select is(app.two_factor_state(:a_reception, true) ->> 'mode', 'off', 'a role without settings has two-factor off');
 select is(pg_temp.start(:a_reception) ->> 'needs_code', 'false', 'and its people sign in with the password alone');
 select is(pg_temp.act(:a_manager, 'role_two_factor',
-  jsonb_build_object('role_id', :rec_role, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 7)) ->> 'refused',
+  jsonb_build_object('role_id', :rec_role, 'grace_days', 0, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 7)) ->> 'refused',
   'not_allowed', 'only the Super Admin sets two-factor for a role');
 select is(pg_temp.act(:a_owner, 'role_two_factor',
-  jsonb_build_object('role_id', :rec_role, 'mode', 'mandatory', 'methods', '["email"]'::jsonb, 'remember_days', 7)) ->> 'refused',
+  jsonb_build_object('role_id', :rec_role, 'grace_days', 0, 'mode', 'mandatory', 'methods', '["email"]'::jsonb, 'remember_days', 7)) ->> 'refused',
   'email_not_ready', 'email-code-only two-factor is refused while email sending is not set up');
 select is(pg_temp.act(:a_owner, 'role_two_factor',
-  jsonb_build_object('role_id', :rec_role, 'mode', 'mandatory', 'methods', '["email"]'::jsonb, 'remember_days', 7, 'email_ready', true)) ->> 'saved',
+  jsonb_build_object('role_id', :rec_role, 'grace_days', 0, 'mode', 'mandatory', 'methods', '["email"]'::jsonb, 'remember_days', 7, 'email_ready', true)) ->> 'saved',
   'true', 'and allowed once it is');
 select is(pg_temp.act(:a_owner, 'role_two_factor',
-  jsonb_build_object('role_id', :rec_role, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 31)) ->> 'refused',
+  jsonb_build_object('role_id', :rec_role, 'grace_days', 0, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 31)) ->> 'refused',
   'value_invalid', 'remember for more than 30 days is refused');
 select is(pg_temp.act(:a_owner, 'role_two_factor',
   jsonb_build_object('role_id', :rec_role, 'mode', 'sometimes', 'methods', '["app"]'::jsonb, 'remember_days', 7)) ->> 'refused',
   'value_invalid', 'an unknown mode is refused');
 select is(pg_temp.act(:a_owner, 'role_two_factor',
-  jsonb_build_object('role_id', :rec_role, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 7, 'self_off', true)) ->> 'saved',
+  jsonb_build_object('role_id', :rec_role, 'grace_days', 0, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 7, 'self_off', true)) ->> 'saved',
   'true', 'the Super Admin makes the authenticator app mandatory for a role');
 select is((select self_off from app_auth.role_two_factor where role_id = :rec_role), false,
   'people can never turn off Mandatory two-factor themselves');
@@ -135,7 +138,7 @@ select is((select count(*)::int from app_auth.trusted_devices where user_id = :a
 
 -- ---------------------------------------------------------------- 5. password then email code
 select pg_temp.act(:a_owner, 'role_two_factor',
-  jsonb_build_object('role_id', :rec_role, 'mode', 'mandatory', 'methods', '["app","email"]'::jsonb, 'remember_days', 0, 'email_ready', true));
+  jsonb_build_object('role_id', :rec_role, 'grace_days', 0, 'mode', 'mandatory', 'methods', '["app","email"]'::jsonb, 'remember_days', 0, 'email_ready', true));
 insert into hold select 'p5', pg_temp.start(:a_reception);
 select is(public.auth_two_factor_step(pg_temp.s('p5'), true) ->> 'can_use_email', 'true',
   'after a password, the person may ask for an email code instead');
@@ -152,7 +155,7 @@ insert into hold select 'c1', public.auth_begin_code_sign_in('reception@test.inv
 select ok((select v ? 'code' from hold where k = 'c1'), 'with an authenticator set up, an email code may be the first step');
 select is(pg_temp.start(:a_reception, null, true, true) ->> 'second_step', 'app', 'and the app code follows it');
 select pg_temp.act(:a_owner, 'role_two_factor',
-  jsonb_build_object('role_id', :rec_role, 'mode', 'mandatory', 'methods', '["email"]'::jsonb, 'remember_days', 0, 'email_ready', true));
+  jsonb_build_object('role_id', :rec_role, 'grace_days', 0, 'mode', 'mandatory', 'methods', '["email"]'::jsonb, 'remember_days', 0, 'email_ready', true));
 update app_auth.sign_in_codes set created_at = now() - interval '6 minutes' where user_id = :a_reception;
 select ok(not (public.auth_begin_code_sign_in('reception@test.invalid', '10.61.0.3') ? 'code'),
   'where the second step could only be an email code, no code is sent for an email-code sign-in');
@@ -173,7 +176,7 @@ select is(app.auth_session_is_recovery(pg_temp.s('p7')), false, 'two-factor peop
 
 -- ---------------------------------------------------------------- 8. wrong app codes lock the account
 select pg_temp.act(:a_owner, 'role_two_factor',
-  jsonb_build_object('role_id', :rec_role, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 0));
+  jsonb_build_object('role_id', :rec_role, 'grace_days', 0, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 0));
 update app_auth.sign_in_state set failed_password_count = 0 where user_id = :a_reception;
 insert into hold select 'p8', pg_temp.start(:a_reception);
 create temp table tries as
@@ -201,10 +204,16 @@ select is(pg_temp.act(:a_reception, 'my_backup_codes',
 
 -- ---------------------------------------------------------------- 10. Super Admin: backup codes and resets
 select pg_temp.act(:a_owner, 'role_two_factor',
-  jsonb_build_object('role_id', :owner_role, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 0, 'backup_codes', true));
-select is(pg_temp.act(:a_owner, 'my_backup_codes',
+  jsonb_build_object('role_id', :owner_role, 'grace_days', 0, 'mode', 'mandatory', 'methods', '["app"]'::jsonb, 'remember_days', 0, 'backup_codes', true));
+-- From a session that gave its second step: a backup code opens one, so an open session alone does not make
+-- them (DL-5943; 99_m13_two_factor_grace tests the refusal).
+insert into hold select 'codes', pg_temp.start(:a_owner);
+select public.auth_two_factor_app_result(pg_temp.s('codes'), '10.61.0.5', 900, null);
+select set_config('request.jwt.claims', json_build_object('sub', :a_owner, 'role', 'authenticated', 'session_id', pg_temp.s('codes'))::text, true);
+select is(public.sign_in_action(pg_temp.s('codes'), '198.51.100.81', 'my_backup_codes',
   jsonb_build_object('hashes', (select jsonb_agg(lpad(to_hex(n), 64, '0')) from generate_series(1, 10) n))) ->> 'saved', 'true',
   'a Super Admin makes 10 backup codes (only their hashes are kept)');
+delete from app_auth.totp where user_id = :a_owner; -- their phone is lost
 insert into hold select 'p10', pg_temp.start(:a_owner);
 select is((select v ->> 'second_step' from hold where k = 'p10'), 'app_setup', 'the Super Admin without an app would have to set it up');
 select is(public.auth_two_factor_backup(pg_temp.s('p10'), '10.61.0.5', lpad(to_hex(3), 64, '0'), null) ->> 'outcome', 'ok',

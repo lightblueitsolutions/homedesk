@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { t } from "@/core/i18n";
 import { secondStep } from "@/core/auth/two-factor-steps";
 import { newAuthenticator } from "@/core/auth/two-factor";
@@ -11,14 +12,26 @@ import { EmailStepExtras, TwoFactorCard } from "@/modules/access/ui/TwoFactorCar
  */
 export default async function CodePage() {
   const s = await secondStep();
+  if (s.instead === "released") redirect("/");
   const frame = (child: React.ReactNode) => (
     <AuthFrame
       title={t("access.signIn.welcome", { product: t("shell.product.name") })}
-      subtitle={t("access.signIn.subtitle")}
+      subtitle={t(s.owed || s.instead ? "access.twoFactor.owedSubtitle" : "access.signIn.subtitle")}
     >
       {child}
     </AuthFrame>
   );
+  if (s.instead === "use_password") {
+    return frame(
+      <div className="auth-form">
+        <h2 className="auth-card__title">{t("access.twoFactor.passwordTitle")}</h2>
+        <p className="auth-card__line">{t("access.twoFactor.passwordLine")}</p>
+        <a className="auth-primary auth-primary--link" href="/sign-in">
+          {t("access.twoFactor.passwordGo")}
+        </a>
+      </div>,
+    );
+  }
   if (s.waiting && (s.step === "app" || s.step === "app_setup")) {
     return frame(
       <TwoFactorCard
@@ -35,6 +48,7 @@ export default async function CodePage() {
       mode="session"
       backHref="/sign-in"
       startAgainHref="/sign-in"
+      notSentYet={s.owed === true && s.code_sent === false}
       rememberDays={s.waiting ? (s.remember_days ?? 0) : 0}
       extra={s.waiting ? <EmailStepExtras canUseApp={Boolean(s.can_use_app)} /> : null}
     />,

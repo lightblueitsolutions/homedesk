@@ -317,6 +317,29 @@
   border: 1px solid var(--warn);
   overflow-wrap: anywhere;
 }
+.app-company-banner--action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.app-company-banner--action > span {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.app-company-banner__go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
 
 /* The approved look on the field phone's frame (DL-2027): a frosted top bar under the moving
    logo line, the page rising in, and a frosted strip under the pinned main action. */
