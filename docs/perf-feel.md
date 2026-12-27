@@ -127,7 +127,7 @@ Trips to the database for a full load (limit 20), DL-5752:
 | ------------------------------------------- | ------ | ----- |
 | Home                                        | 37     | 7     |
 | Order list                                  | 24     | 13    |
-| Customers                                   | 22     | 12    |
+| Customers                                   | 22     | 11    |
 | Reports                                     | 19     | 8     |
 | One order (20 parts, each with its own ask) | 45     | 35    |
 | A new order                                 | 32     | 22    |

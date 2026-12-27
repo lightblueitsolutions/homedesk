@@ -51,7 +51,7 @@ async function stillFor(ms: number, deadline: number): Promise<number | null> {
 const LIMITS: { path: string; as: "demo.owner" | "demo.manager" | "demo.field1"; max: number }[] = [
   { path: "/", as: "demo.owner", max: 9 },
   { path: "/jobs", as: "demo.manager", max: 15 },
-  { path: "/customers", as: "demo.owner", max: 14 },
+  { path: "/customers", as: "demo.owner", max: 13 },
   { path: "/money/statement", as: "demo.manager", max: 8 },
   { path: "/field", as: "demo.field1", max: 9 },
 ];
