@@ -18,7 +18,7 @@ import {
   type MoneyResult,
 } from "../model";
 import { MoneyErrors, newKey, useAction } from "./shared";
-import { AmountField } from "./PaymentPanel";
+import { AmountField } from "./MoneyFields";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface CompleteAndCollectInput {
