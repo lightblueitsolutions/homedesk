@@ -232,3 +232,48 @@ Yes. The text of one function; no stored row changes.
 Recommendation
 Approve.
 ```
+
+```
+TC-P22M3-10  ·  The cash tile and the cash page open faster
+Area: Money, cash held by each person, reading only (DL-5748)
+
+What changes
+The database looks up each person's newest cash payment instead of sorting
+every cash payment of the company. The rule for where a person stands, who may
+see it and every amount stay the same.
+
+What could go wrong
+- A person's cash shows at another location than before.
+How we guard against it
+- Old and new gave the same answer, for the company and for each location, with
+  26,600 cash payments. Money given back and corrections have their own tests.
+- The tests of the cash page pass unchanged, and a new one counts the work done.
+
+Can it be undone?
+Yes. The text of one function; no stored row changes.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-11  ·  The morning briefing is counted faster
+Area: Home, morning briefing, reading only (DL-5749)
+
+What changes
+Yesterday's cancelled orders are found by their time first, instead of going
+through every cancelled order there ever was. The counts stay the same.
+
+What could go wrong
+- A cancelled order is missed or counted twice.
+How we guard against it
+- Old and new gave the same counts for every location on 34 days across 400
+  days of orders.
+- The tests of the briefing pass unchanged, and a new one counts the work done.
+
+Can it be undone?
+Yes. The text of one function; no stored row changes.
+
+Recommendation
+Approve.
+```
