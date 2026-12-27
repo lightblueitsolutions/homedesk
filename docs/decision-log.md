@@ -7849,6 +7849,13 @@ Decision: Two functions that only read answer the questions together: `public.st
 Decided by: Builder (finish plan of 26 Dec 2026, item M13.6: HomeDesk meets the standard's limits for speed)
 Tier: C (database, read only) · Card: TC-P22M3-14 · Affects: every staff page, app.board_jobs · Supersedes: the single reads of DL-2837 and DL-5746
 
+## DL-5753 · 27 Dec 2026
+
+Question: After a click on the left menu the first sign of an answer comes only when the next page's grey frame arrives, about 0.2 seconds on slow 4G; standard 8.1 section 25.4 allows 0.1. What shows sooner?
+Decision: The clicked row itself. It is lit at the click and stays lit while the page is on the way; if the person clicks another row, that one is lit. "You are here" for screen readers still moves only when the page is there. The page is also asked for when the pointer or the keyboard comes to a row, so its grey frame is often there at the click. Measured on slow 4G on one computer, old and new, middle of six clicks: the row is lit after 6 to 10 ms (slowest 19) instead of 193 to 225, on Home 37. The menu's look and order do not change.
+Decided by: Builder (plan item M13.6, standard 8.1 section 25.4)
+Tier: B · Card: none · Affects: the left menu · Supersedes: none
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?

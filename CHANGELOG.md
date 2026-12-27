@@ -55,6 +55,10 @@
 
 - Nobody in the company changes a Super Admin's email in the app. A new email is a new person and "Make Owner", confirmed by both. When the old email is gone, the Product Admin moves it in the console on a support request, with a reason that the company can read (DL-5941).
 
+## A click on the menu answers at once (27 Dec 2026)
+
+- The row you click in the left menu is lit at once, also on a slow phone line, before the page is there. Before, nothing changed for about 0.2 seconds (DL-5753).
+
 ## Pages ask the database less often (27 Dec 2026)
 
 - Home needs 7 trips to the database instead of 37, and every other office page about 10 fewer than before: the menu, the top bar and Home's panels each come in one answer (DL-5752). Everyone sees the same numbers and rows as before.

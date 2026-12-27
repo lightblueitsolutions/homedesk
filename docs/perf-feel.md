@@ -121,6 +121,14 @@ is up to half as fast again at another moment.
 | Layout shift, all three                  | 0.1      | 0.02     | 0.02     |
 | Tap to response, slowest, fast line      | 100 ms   | 72 ms    | 80 ms    |
 
+First sign after a click on the left menu (limit 100 ms), slow 4G, middle of six clicks, DL-5753:
+
+| Click on  | Before | After |
+| --------- | ------ | ----- |
+| Customers | 225 ms | 8 ms  |
+| Settings  | 198 ms | 8 ms  |
+| Home      | 37 ms  | 6 ms  |
+
 Trips to the database for a full load (limit 20), DL-5752:
 
 | Page                                        | Before | After |
