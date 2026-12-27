@@ -291,7 +291,6 @@ test("C2-116: a filter keeps the place and the typing", async ({ browser, baseUR
   const ctx = await contextAs(browser, baseURL!, "demo.owner", desk);
   const page = await ctx.newPage();
   await page.goto("/customers");
-  await closeAlerts(page);
   const find = page.locator("main").getByRole("searchbox").first();
   await untilLive(find);
   await page.evaluate(() => {
