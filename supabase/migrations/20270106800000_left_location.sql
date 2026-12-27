@@ -42,7 +42,8 @@ end;
 $function$;
 revoke all on function app.tg_staff_leaves_location() from public, anon, authenticated;
 
--- The person's row is held while the role is read, so a change of role at the same moment waits.
+-- The person's row is held while the role is read, so a change of role at the same moment waits. After the
+-- write, so the row rules answer first.
 create or replace function app.tg_branch_managers_role()
 returns trigger
 language plpgsql
@@ -57,13 +58,13 @@ begin
   if v_role is null or not app.is_branch_manager_role(v_role) then
     perform app.admin_fail('managers_invalid', 'Branch managers must have the Branch Manager role.');
   end if;
-  return new;
+  return null;
 end;
 $function$;
 revoke all on function app.tg_branch_managers_role() from public, anon, authenticated;
 
 create trigger branch_managers_role
-  before insert or update of is_active on public.branch_managers
+  after insert or update of is_active on public.branch_managers
   for each row when (new.is_active)
   execute function app.tg_branch_managers_role();
 
