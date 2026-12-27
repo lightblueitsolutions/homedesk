@@ -7,7 +7,7 @@ import { Toaster, toast } from "@/core/ui/toast";
 import { JobSheetScreen } from "./components/JobSheetScreen";
 import { missingFields, type Sheet, type SheetField, type SheetStage } from "./model";
 
-vi.mock("@/core/files/send-to-ticket", () => ({ sendToTicket: async () => true }));
+vi.mock("@/core/files/send-to-ticket", () => ({ sendFile: async () => "arrived" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -699,6 +699,58 @@ describe("what the order page tells the people handling it (M4B)", () => {
       { attachmentId: id(50), reason: "Wrong order" },
       expect.any(String),
     );
+  });
+  it("gives the place of photos that never arrived back, and says which they are (DL-6216)", () => {
+    const files = [50, 51, 52, 53, 54].map((n) => ({
+      id: id(n),
+      purpose: "job_photo",
+      file_name: `p${n}.jpg`,
+      storage_path: `x${n}`,
+      at: "",
+    }));
+    const photo: SheetField = {
+      id: id(60),
+      label: "Meter photo",
+      type: "photo",
+      options: [],
+      required_before_stage_id: null,
+      value: null,
+    };
+    const { unmount } = show(sheet({ files, fields: [photo] }), { extras });
+    expect(screen.getByRole("combobox", { name: "Meter photo" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "View" })).toHaveLength(5);
+    unmount();
+    show(sheet({ files, fields: [photo] }), {
+      extras: { ...extras, broken_files: files.map((f) => f.id) },
+    });
+    expect(screen.getByLabelText("Meter photo").getAttribute("type")).toBe("file");
+    expect(screen.getAllByText(/upload did not finish/)).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: "View" })).toBeNull();
+  });
+  it("lets nobody approve a verification photo that is still being sent (DL-6217)", () => {
+    const file = {
+      id: id(50),
+      purpose: "verification_photo",
+      file_name: "v.jpg",
+      storage_path: "x50",
+      at: "",
+    };
+    const stages = [
+      { id: id(12), name: "Check", tag: "verification", sort_order: 1, is_hidden: false },
+    ];
+    const s = sheet({ files: [file], stages: stages as never }, { stage_id: id(12) });
+    const can = { move: true, cancel: true, approveCancel: false, verify: true, dispatch: true };
+    const approve = () => screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
+    const first = show(s, { can, extras: { ...extras, arriving_files: [file.id] } });
+    expect(screen.getByText(/still being sent\. Open this page again/)).toBeTruthy();
+    expect(approve().disabled).toBe(true);
+    first.unmount();
+    const second = show(s, { can, extras: { ...extras, broken_files: [file.id] } });
+    expect(screen.getByText("Add a verification photo first.")).toBeTruthy();
+    expect(approve().disabled).toBe(true);
+    second.unmount();
+    show(s, { can, extras });
+    expect(approve().disabled).toBe(false);
   });
   it("tells staff about the extra charge only while no delivery fee is on", () => {
     const words = /Do not pay the driver any extra charge/;

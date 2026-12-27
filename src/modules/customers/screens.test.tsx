@@ -37,8 +37,7 @@ const receptionist: Viewer = {
   label: { singular: "Patient", plural: "Patients" },
 };
 
-function wrap(ui: React.ReactNode, viewer: Viewer = sampleViewer) {
-  const store = sampleCustomersStore();
+function wrap(ui: React.ReactNode, viewer: Viewer = sampleViewer, store = sampleCustomersStore()) {
   const repo = createMemoryCustomersRepository(store);
   return {
     store,
@@ -228,6 +227,32 @@ describe("customer screens", () => {
         is_active: true,
       }),
     );
+  });
+
+  it("customer 360: the map opens the pinned place, never the middle of a pin code area (DL-6215)", async () => {
+    const { store, unmount } = wrap(<Customer360 id={C1} />);
+    const own = store.addresses.filter((a) => a.customer_id === C1)[0]!;
+    unmount();
+    for (const exact of [true, false]) {
+      Object.assign(own, {
+        latitude: 9.5,
+        longitude: 76.5,
+        location_source: exact ? "map_link" : "pincode_centre",
+      });
+      const view = wrap(<Customer360 id={C1} />, undefined, store);
+      await screen.findByRole("heading", { name: "Sample Customer One" });
+      const tab = screen.queryByRole("tab", { name: /Address/ });
+      if (tab) fireEvent.click(tab);
+      const href = decodeURIComponent(
+        screen.getAllByRole("link", { name: "Open in maps" })[0]!.getAttribute("href")!,
+      );
+      if (exact) expect(href).toContain("9.5,76.5");
+      else {
+        expect(href).not.toContain("9.5,76.5");
+        expect(href).toContain(`query=${own.address_text}, ${own.pin_code}`);
+      }
+      view.unmount();
+    }
   });
 
   it("customer 360: the Owner removes a flag only with a reason", async () => {

@@ -214,6 +214,7 @@
     "blockersTitle": "Before this job can be completed:",
     "verificationApproved": "Verification approved. The job can move on.",
     "verifyHelp": "Check the verification photo, then approve or reject.",
+    "verifyArriving": "The photo is still being sent. Open this page again in a moment.",
     "note": "Note",
     "approve": "Approve",
     "reject": "Reject",
@@ -464,6 +465,7 @@
     "neededBefore": "Needed before {stage}.",
     "file": "File",
     "notFinished": "upload did not finish",
+    "arriving": "still being sent",
     "none": "Nothing added yet.",
     "locked": "This order needs its file. To change it, add the new one first, then remove the old one.",
     "add": {

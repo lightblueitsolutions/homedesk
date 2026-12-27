@@ -1,5 +1,26 @@
 # Change log
 
+## A long route comes in parts (26 Dec 2026)
+
+- A phone's map takes 4 stops in one link. A longer route is now offered in parts, so no stop is lost, and an order without an address says that it is not on the route (DL-6219).
+
+## The tracking map shows an area as an area (26 Dec 2026)
+
+- When only the PIN code of an address is known, the customer's map and the dispatch page draw the area and say so, instead of a pin that looks like the address (DL-6218).
+
+## Only photos that arrived count (26 Dec 2026)
+
+- An order is finished, and a verification approved, only with a picture that is really there (DL-6217).
+- A proof photo taken without a connection is sent before the finish step, and stays on the phone when the line drops. The phone asks for it while the person is still at the door.
+
+## Photos that never arrived (26 Dec 2026)
+
+- A photo whose sending broke off no longer keeps one of the order's five places. The order page says that it did not finish, and a new one can be sent (DL-6216).
+
+## The route on the phone leads to the address (26 Dec 2026)
+
+- When only the pin code area of a customer is known, the route and Open in maps search for the words of the address instead of the middle of the area (DL-6215).
+
 ## Incentive disputes and corrections (27 Dec 2026)
 
 - A person can dispute an incentive that is not paid yet, once, with a reason. An approver keeps it, changes it or rejects it, always with a note; nobody decides their own (DL-6200 to DL-6204).

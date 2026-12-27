@@ -23,7 +23,7 @@ import {
 } from "@/modules/jobs/model";
 import { loadBoard } from "@/modules/jobs/server/data";
 import { heldUpBy } from "@/modules/jobs/trip";
-import type { UploadTicket } from "@/modules/jobs/direct-upload";
+import { isAlreadyStored, type UploadTicket } from "@/modules/jobs/direct-upload";
 import { expandShortMapLink, isMapLink } from "@/modules/customers/lib/mapLink";
 import { isRequestKey, keyedDoor, keyedRpc, keyedWrite, partKey } from "@/core/idempotency/server";
 
@@ -588,6 +588,9 @@ export async function prepareJobFile(
   if (!recorded.ok) return recorded;
   // Signed as the person: storage grants the ticket only if its rules let them add this file.
   const signed = await c.db.storage.from("attachments").createSignedUploadUrl(path);
+  // The same key again after an answer that got lost: the picture is there, nothing is sent twice.
+  if (signed.error && isAlreadyStored(signed.error))
+    return { ok: true, data: { attachmentId: recorded.data, path, token: "", isStored: true } };
   if (signed.error || !signed.data) {
     await abandonJobFile(recorded.data, partKey(requestKey, "undo"));
     return { ok: false, errors: ["failed"] };

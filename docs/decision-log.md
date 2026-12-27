@@ -8955,3 +8955,39 @@ Question: Which amount do the reports show when a dispute changed it?
 Decision: The amount to pay, everywhere: Incentives by person and line by line, people's own reports, every download and the month-end statement. The line-by-line report shows the first amount beside it. The new report Incentive disputes lists each dispute with its reason, the amounts, the decision, who decided and why. It opens for whoever may open the Incentives report, for the same locations.
 Decided by: Builder
 Tier: C (money) · Card: TC-P22M8-01 · Affects: app.reports, app.report_columns, public.report_month_statement · Supersedes: none
+
+## DL-6215 · 26 Dec 2026
+
+Question: Where does the driver's route lead when only the pin code area of a customer is known?
+Decision: To the words of the address, never to the middle of the area. "Open in maps" for one order does the same, after the Google Maps link of the order when there is one, and so does the link on the customer page. The order page gives no map button for such an area. A route takes as many stops as fit in a link Google Maps accepts. A place the customer or staff pinned, or read from a link, is used as before.
+Decided by: Builder
+Tier: B · Affects: public.field_home, route on the phone, order page, customer page · Supersedes: none
+
+## DL-6216 · 26 Dec 2026
+
+Question: An order holds five photos. What about a photo whose sending broke off, so that it is on the list without its picture?
+Decision: It keeps its place for ten minutes, because it may still be on its way, and then no longer counts. A photo that arrives later still can make six; that is accepted. From then on the order page says "upload did not finish" beside it and offers no View; the phone leaves it out. Both offer the file box again. Nothing is removed by itself: whoever may take a photo off can still do so.
+Decided by: Builder
+Tier: B (database: one count) · Affects: public.add_job_attachment, public.job_extras, public.field_job, order page, order on the phone · Supersedes: none
+
+## DL-6217 · 26 Dec 2026
+
+Question: A photo is recorded first and its picture sent afterwards. When does it count as the proof of delivery or as the verification photo?
+Decision: Only when the picture is there, whole. A record without it, or with a part of it, does not let an order be finished or a verification be approved, and does not stand in for the last picture of a finished order. Orders that are finished or approved already stay as they are. The order page says "still being sent" for the first ten minutes and "upload did not finish" after that.
+On the phone without a connection: a photo waiting there goes first and the finish step of that order after it; what does not depend on the photo, such as a payment, goes on. When the line drops in the middle of a photo, the photo stays on the phone and is sent again under the same record, so it never makes two. Only when the server answers five times, over at least a quarter of an hour, that it could not take it, or refuses it by a rule, or the phone can no longer read it, is it given up, and the person reads what to do. A sign-in that ended never costs the photo. The finish step waits only for the person's own photo, and only where the order cannot be finished without one: not when another photo has arrived, or when a note is enough. The phone asks for the photo (or the note, where a note is enough) before it takes Completed, while the person is still at the door.
+Decided by: Builder, at the lead's request
+Tier: B (order rule; no money, sign-in or permission) · Affects: app.job_completion_blockers, public.decide_verification, app.remove_job_file, public.field_job, public.job_extras, order page, order on the phone, offline mode · Supersedes: none
+
+## DL-6218 · 26 Dec 2026
+
+Question: What do the customer's tracking map and the map on the dispatch page show when only the pin code of an address is known?
+Decision: A circle around the middle of that area, with a radius of about 2.5 km, and one line saying that it is the area and not the exact address. No pin. The map shows the whole circle and the driver. As soon as somebody marks the place, or a map link is saved, the pin is there again. The distance shown on the dispatch page and the driver's pay by distance keep using the middle of the area, as decided earlier.
+Decided by: Builder, at the lead's request
+Tier: B · Affects: app.p4_tracking_page_inner, public.field_dispatch_options, tracking page, dispatch page · Supersedes: none
+
+## DL-6219 · 26 Dec 2026
+
+Question: What does "Open route in maps" do when a person has more stops than one map link takes?
+Decision: The route comes in parts of up to 4 stops: "Stops 1 to 4", "Stops 5 to 8". Google's own page for map links allows three places on the way plus the last one in a phone's browser, and 2,048 characters. More stops were dropped without a word before. The first part is the main button, each order card says which stop it is, and the parts start again from what is left as orders are completed. With up to 4 stops nothing changes. An order that has no address to drive to says that it is not on the route.
+Decided by: Builder, at the lead's request
+Tier: B · Affects: field home page, src/modules/field/model.ts · Supersedes: none

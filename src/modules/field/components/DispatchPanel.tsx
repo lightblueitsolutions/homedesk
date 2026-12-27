@@ -509,9 +509,16 @@ export function DispatchPanel({
                 <LiveMap
                   driver={o.location}
                   destination={o.destination}
-                  label={t("field.tracking.mapLabel")}
+                  label={t(
+                    o.destination?.is_area
+                      ? "field.tracking.mapLabelArea"
+                      : "field.tracking.mapLabel",
+                  )}
                 />
               </MapOnce>
+            ) : null}
+            {o.destination?.is_area ? (
+              <p className="field-hint">{t("field.dispatch.areaHint")}</p>
             ) : null}
             <p className="field-hint">
               {o.location

@@ -301,6 +301,13 @@
 .field-pin--dest {
   background: var(--brand-strong);
 }
+.field-area {
+  stroke: var(--brand-strong);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  fill: var(--brand-strong);
+  fill-opacity: 0.12;
+}
 
 /* Dispatch panel (desktop staff screen; must not break on a phone). */
 .dispatch {
@@ -564,7 +571,7 @@
 
 /* The one main action: a tall logo-blend bar at the thumb, on a frosted strip. */
 .field-actionbar {
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-top-color: var(--line);
