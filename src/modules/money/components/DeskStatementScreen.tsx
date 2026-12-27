@@ -5,7 +5,7 @@ import { Badge, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { isDay, statementTotals, type DeskStatement } from "../model";
-import { MoneyLine, MoneySection } from "./shared";
+import { MoneyLine, MoneySection, WithoutCode } from "./shared";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
@@ -112,6 +112,9 @@ export function DeskStatementScreen({
                         <Badge tone="warn" glyph={<Icon name="truck" size={12} />}>
                           {t("money.statement.driverUnverified")}
                         </Badge>
+                      ) : null}
+                      {r.is_without_code ? (
+                        <WithoutCode amount={r.amount} expected={r.expected_amount} money={money} />
                       ) : null}
                       <span className="money-muted">
                         {[r.branch_name, r.reason].filter(Boolean).join(" · ")}

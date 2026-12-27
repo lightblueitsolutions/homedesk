@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActionButton, Badge, Button, Icon, PageHeader, Select } from "@/core/ui";
+import { ActionButton, Badge, Button, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { HeldFields } from "@/core/ui/held-fields";
 import { useChoice } from "@/core/ui/use-choice";
@@ -12,6 +12,7 @@ import {
   type Attempt,
   type DriverHandover,
   type HolderDetail,
+  type LeftHandover,
   type MoneyBranch,
   type MoneyResult,
   type ReceiveList,
@@ -42,15 +43,23 @@ export interface ReceiveActions {
     amount: string;
     requestKey: string;
   }) => Promise<MoneyResult<DriverHandover>>;
+  left: (input: {
+    branchId: string;
+    fromStaffId: string;
+    countedAmount: string;
+    reason: string;
+    requestKey: string;
+  }) => Promise<MoneyResult<LeftHandover>>;
 }
 
-type Who = { staffId?: string; driverId?: string; name: string };
+type Who = { staffId?: string; driverId?: string; name: string; hasLeft?: boolean };
 
 /**
  * Desk: receive cash (Phase 1 section 9.5). Step 1: choose who is handing over and count the cash.
  * Step 2: show the code; the field person types it on their phone and the handover is saved for
  * both at once. External drivers have no app: their cash is recorded without a code and marked
- * "Driver not verified in app".
+ * "Driver not verified in app". The cash of somebody who left is recorded without a code too, by a
+ * Branch Manager or Super Admin, with a reason (DL-6049).
  */
 export function ReceiveCashScreen({
   branches,
@@ -142,9 +151,10 @@ export function ReceiveCashScreen({
                     <button
                       type="button"
                       className="money-pick__button"
+                      disabled={s.has_left && !list.can_receive_left}
                       onClick={() => {
                         setDone(null);
-                        setWho({ staffId: s.staff_id, name: s.name });
+                        setWho({ staffId: s.staff_id, name: s.name, hasLeft: s.has_left });
                       }}
                     >
                       <span className="money-strong">{s.name}</span>
@@ -152,6 +162,13 @@ export function ReceiveCashScreen({
                       {s.overdue > 0 ? (
                         <Badge tone="danger" glyph={<Icon name="alert" size={12} />}>
                           {t("money.receive.overdue", { amount: money(s.overdue) })}
+                        </Badge>
+                      ) : null}
+                      {s.has_left ? (
+                        <Badge tone="neutral">
+                          {t(
+                            list.can_receive_left ? "money.receive.left" : "money.receive.leftAsk",
+                          )}
                         </Badge>
                       ) : null}
                     </button>
@@ -214,6 +231,7 @@ function HandoverFlow({
   const [isLost, setIsLost] = useState(false);
   const [asks, setAsks] = useState(0);
   const [counted, setCounted] = useState("");
+  const [reason, setReason] = useState("");
   const [key, setKey] = useState(newKey);
   const [started, setStarted] = useState<StartedHandover | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
@@ -376,6 +394,11 @@ function HandoverFlow({
       {who.driverId ? (
         <p className="money-note money-note--bad">{t("money.receive.driverNoCode")}</p>
       ) : null}
+      {who.hasLeft ? (
+        <p className="money-note money-note--bad">
+          {t("money.receive.leftNoCode", { name: who.name })}
+        </p>
+      ) : null}
       <form
         className="money-form"
         onSubmit={(e) => {
@@ -408,6 +431,27 @@ function HandoverFlow({
             );
             return;
           }
+          if (who.hasLeft) {
+            void run(() =>
+              actions.left({
+                branchId,
+                fromStaffId: who.staffId!,
+                countedAmount: counted,
+                reason,
+                requestKey: key,
+              }),
+            ).then((r) => {
+              if (r === null) return;
+              onDone(
+                t(r.left_in_hand ? "money.receive.leftDonePart" : "money.receive.leftDone", {
+                  amount: money(Number(counted)),
+                  name: who.name,
+                  left: money(r.left_in_hand ?? 0),
+                }),
+              );
+            });
+            return;
+          }
           void run(() =>
             actions.start({
               branchId,
@@ -426,10 +470,17 @@ function HandoverFlow({
       >
         <HeldFields held={held}>
           <AmountField label={t("money.receive.counted")} value={counted} onChange={setCounted} />
+          {who.hasLeft ? (
+            <Field label={t("money.common.reason")} required>
+              <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+            </Field>
+          ) : null}
         </HeldFields>
         {parseAmount(counted) && Number(counted) < detail.cash_in_hand ? (
           <p className="money-muted">
-            {t("money.receive.partialHint", { left: money(detail.cash_in_hand - Number(counted)) })}
+            {t(who.hasLeft ? "money.receive.leftPartHint" : "money.receive.partialHint", {
+              left: money(detail.cash_in_hand - Number(counted)),
+            })}
           </p>
         ) : null}
         <MoneyErrors errors={errors} />
@@ -440,9 +491,9 @@ function HandoverFlow({
           variant="primary"
           size="lg"
           fullWidth
-          disabled={!parseAmount(counted)}
+          disabled={!parseAmount(counted) || (who.hasLeft && !reason.trim())}
         >
-          {who.driverId
+          {who.driverId || who.hasLeft
             ? t("money.receive.recordDriver")
             : started
               ? t("money.receive.startAgain")

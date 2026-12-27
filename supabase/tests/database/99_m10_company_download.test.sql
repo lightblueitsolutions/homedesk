@@ -105,7 +105,7 @@ select is((select coalesce(string_agg(x, ', ' order by x), '') from (
            where split_part(x, '.', 2) ~ '(hash|secret|token|passw|otp|_key$|_code$|endpoint)'
              and x not in ('branches.branch_code', 'branches.country_code', 'branches.override_country_code', 'branches.override_state_code', 'branches.pin_code', 'branches.state_code',
                'branch_pincodes.pin_code', 'booking_requests.pin_code', 'booking_requests.otp_id', 'branches.override_phone_country_code', 'customer_addresses.country_code', 'customer_addresses.pin_code', 'customer_addresses.state_code',
-               'choice_lists.list_key', 'export_jobs.report_key', 'follow_up_items.dedupe_key', 'leads.pin_code',
+               'cash_handovers.is_without_code', 'choice_lists.list_key', 'export_jobs.report_key', 'follow_up_items.dedupe_key', 'leads.pin_code',
                'notification_rules.event_key', 'notification_templates.event_key', 'notifications.event_key', 'offline_changes.outcome_key', 'payment_modes.base_key', 'role_permissions.permission_key', 'roles.base_key', 'sms_credit_entries.currency_code',
                'sms_log.event_key', 'sms_settings.is_mobile_change_otp', 'tenant_settings.address_country_code', 'tenant_settings.address_postal_code', 'tenant_settings.address_state_code',
                'sms_log.failure_code', 'staff_profiles.force_password_reset', 'tenant_settings.country_code', 'tenant_settings.currency_code', 'tenant_settings.is_own_password_change_allowed',

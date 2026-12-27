@@ -45,9 +45,11 @@ select is((select string_agg(role || ': ' || what, ', ' order by role, what) fro
           'without the right nothing is done, but for a manager''s own drivers and a person''s own photo and papers');
 select is((select string_agg(role || ': ' || what || ' ' || a, e'\n') from may join did using (role, what) where not yes and a not like 'did %' and a !~ '^refused (42501|P0002) '
              and not (what = 'direct reorder_workspace_stages' and a like 'refused 22023 %')), null, 'and the refusal is a plain "not allowed" or "not found"');
--- A dispute is about an own line, a call list item is not an order yet, a lead for somebody else is a manager's.
+-- A dispute is about an own line, a call list item is not an order yet, a lead for somebody else is a manager's,
+-- and so is cash of somebody who left (DL-6049): the right to receive cash is not enough for it, nor is the role of
+-- Branch Manager, when the person is not named as the manager of that location (as for the driver's limit).
 select is((select string_agg(role || ': ' || what, ', ' order by role, what) from may join did using (role, what) where yes and not is_part and a not like 'did %'
-             and what not in ('earnings_action dispute_line', 'leads_action convert_item')), 'receptionist: leads_action add_lead', 'with the right it works');
+             and what not in ('earnings_action dispute_line', 'leads_action convert_item')), 'branch_manager: money_action receive_left_staff, cashier: money_action receive_left_staff, receptionist: leads_action add_lead, receptionist: money_action receive_left_staff', 'with the right it works');
 -- A verifier moves only what waits for a check. A field person leaves bills, refunds and Pay Later to the office.
 select is((select string_agg(role || ': ' || what || ' ' || split_part(split_part(a, '|', 1), ' ', 3), ', ' order by role, what) from may join did using (role, what) where yes and is_part and a not like 'did %'),
           'field_staff: memberships_action share_wallet not_allowed, field_staff: money_action add_bill_photo office_bills, field_staff: money_action add_invoice_row office_bills, '

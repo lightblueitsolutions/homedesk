@@ -10,7 +10,7 @@ import {
   type MoneyResult,
   type MyCash,
 } from "../model";
-import { MoneyErrors, useAction } from "./shared";
+import { MoneyErrors, useAction, WithoutCode } from "./shared";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface FieldCashActions {
@@ -221,6 +221,9 @@ export function FieldCashScreen({
                       ? t("money.field.reversed")
                       : t("money.field.handedTo", { name: h.to_name })}
                   </span>
+                  {h.is_without_code ? (
+                    <WithoutCode amount={h.amount} expected={h.expected_amount} money={money} />
+                  ) : null}
                   <span className="money-muted">{formats.dateTime(h.at)}</span>
                   <span className="money-amount">
                     {money(h.kind === "reverse" ? -h.amount : h.amount)}

@@ -23,6 +23,7 @@ import {
   type DeskStatement,
   type GroupAnswer,
   type DriverHandover,
+  type LeftHandover,
   type HolderDetail,
   type JobPanel,
   type JobPayment,
@@ -366,6 +367,27 @@ export async function recordDriverHandover(input: unknown): Promise<MoneyResult<
     branch_id: a.branchId,
     external_driver_id: a.driverId,
     amount,
+    request_key: a.requestKey,
+  });
+}
+
+/** The cash of somebody whose account is deactivated: no code, but a reason (DL-6049). */
+export async function receiveLeftStaff(input: unknown): Promise<MoneyResult<LeftHandover>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.branchId) || !isUuid(a.fromStaffId) || !isUuid(a.requestKey))
+    return invalid();
+  const reason = optText(a.reason, 300);
+  if (reason === undefined) return invalid();
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  const amount = amountOf(a.countedAmount);
+  if (!amount) return badAmount();
+  return call<LeftHandover>(c, "receive_left_staff", {
+    branch_id: a.branchId,
+    from_staff_id: a.fromStaffId,
+    counted_amount: amount,
+    reason,
     request_key: a.requestKey,
   });
 }
