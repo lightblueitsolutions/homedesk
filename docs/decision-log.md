@@ -8912,14 +8912,14 @@ Tier: B · Affects: points about to end, customer page, order page, public.point
 Question: What does the full company download hold of recurring orders of a customer whose details are removed, and of photos in the recycle bin?
 Decision: The calls and changes of such a recurring order stay in it with their dates and kinds, without the words that were typed, as on the page of the recurring order. A photo or document that staff removed is not in it, also while it can still be brought back; the list says when and by whom it was removed.
 Decided by: Builder (the same rules as on the pages)
-Tier: C (privacy, holds less) · Card: TC-P22M10-01 · Affects: app.company_export_columns, app.company_export_copy · Supersedes: details of DL-6425
+Tier: C (privacy, holds less) · Card: TC-P22M10-05 · Affects: app.company_export_columns, app.company_export_copy · Supersedes: details of DL-6425
 
 ## DL-6430 · 27 Dec 2026
 
 Question: A recurring order names its approval file, and the file names its recurring order. What happens when the company is removed at the end of its removal period?
 Decision: The recurring order lets go of the file first, then both are removed with everything else. When and whether a company is removed does not change.
 Decided by: Builder
-Tier: C (removal of a company works as decided) · Affects: app.p4_remove_tenant_data · Supersedes: none
+Tier: C (removal of a company works as decided) · Card: TC-P22M10-05 · Affects: app.p4_remove_tenant_data · Supersedes: none
 
 ## DL-6010 · 26 Dec 2026
 
