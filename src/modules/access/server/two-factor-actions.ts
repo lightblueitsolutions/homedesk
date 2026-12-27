@@ -41,6 +41,8 @@ export interface RoleTwoFactorInput {
   rememberDays: number;
   selfOff: boolean;
   backupCodes: boolean;
+  /** Only when the role becomes Mandatory: 0 is now, else 1 to 14 days (standard 8.1 §5.7). */
+  graceDays?: number;
 }
 
 /** A role's two-factor (the Super Admin). */
@@ -52,7 +54,8 @@ export async function saveRoleTwoFactor(input: unknown): Promise<AdminResult<unk
     !["off", "optional", "mandatory"].includes(String(v.mode)) ||
     !Array.isArray(v.methods) ||
     !v.methods.every((m) => m === "app" || m === "email") ||
-    !Number.isInteger(v.rememberDays)
+    !Number.isInteger(v.rememberDays) ||
+    (v.graceDays !== undefined && !Number.isInteger(v.graceDays))
   )
     return { ok: false, errors: ["value_invalid"] };
   return door("role_two_factor", {
@@ -62,6 +65,7 @@ export async function saveRoleTwoFactor(input: unknown): Promise<AdminResult<unk
     remember_days: v.rememberDays,
     self_off: v.selfOff === true,
     backup_codes: v.backupCodes !== false,
+    ...(v.graceDays === undefined ? {} : { grace_days: v.graceDays }),
   });
 }
 

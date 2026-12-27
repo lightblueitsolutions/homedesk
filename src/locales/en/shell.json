@@ -99,6 +99,11 @@
     "body": "Something went wrong here. What was saved stays saved. Open the page again.",
     "retry": "Open again"
   },
+  "twoFactor": {
+    "setUpBy": "Your organisation requires two-step sign-in. Set it up by {when}.",
+    "setUpNow": "Set up now",
+    "emailFrom": "From {when} your organisation asks for a code by email after your password. There is nothing to set up."
+  },
   "landing": {
     "title": "Landing page",
     "label": "Opens when I sign in or tap the logo",

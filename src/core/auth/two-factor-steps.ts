@@ -21,13 +21,28 @@ export interface SecondStep {
   can_use_app?: boolean;
   can_use_backup?: boolean;
   remember_days?: number;
+  /** An open session was sent here because its role became Mandatory (standard 8.1 §5.7, DL-5943). */
+  owed?: boolean;
+  /** An email code went out and still works. */
+  code_sent?: boolean;
+  /** Not waiting, because: nothing is asked after all, or only a password sign-in can go on. */
+  instead?: "released" | "use_password";
 }
 
 /** What the second-step screen shows for this browser's session. */
 export async function secondStep(): Promise<SecondStep> {
   const sessionId = await currentSessionId();
   if (!sessionId) return { waiting: false };
-  const { data, error } = await serverKeyClient().rpc("auth_two_factor_step", {
+  const db = serverKeyClient();
+  // An open session whose role became Mandatory: this puts the step before the person (DL-5943).
+  const owe = await db.rpc("auth_two_factor_owe", {
+    p_session_id: sessionId,
+    p_email_ready: isEmailConfigured(),
+  });
+  const outcome = (owe.data as { outcome?: string } | null)?.outcome;
+  if (outcome === "released" || outcome === "use_password")
+    return { waiting: false, instead: outcome };
+  const { data, error } = await db.rpc("auth_two_factor_step", {
     p_session_id: sessionId,
     p_email_ready: isEmailConfigured(),
   });

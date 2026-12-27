@@ -20,6 +20,8 @@ export interface SessionRow {
   by: "password" | "code" | null;
   isCurrent: boolean;
   isAssistant: boolean;
+  /** It stays signed in, but waits for the second step (standard 8.1 §5.7). */
+  owes?: boolean;
   /** Shown in the company-wide list only. */
   staffName?: string;
 }
@@ -86,6 +88,12 @@ export function SessionList({
                     <>
                       {" "}
                       <Badge tone="brand">{t("access.sessions.thisDevice")}</Badge>
+                    </>
+                  ) : null}
+                  {r.owes ? (
+                    <>
+                      {" "}
+                      <Badge tone="warn">{t("access.sessions.owes")}</Badge>
                     </>
                   ) : null}
                 </p>
