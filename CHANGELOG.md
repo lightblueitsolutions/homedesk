@@ -1,5 +1,9 @@
 # Change log
 
+## The three largest screen files are split (27 Dec 2026)
+
+- The payment panel, the order page and the new entry form are divided into smaller files (DL-5947). Parts moved, nothing else changed: the screens look and work as before.
+
 ## The server key opens no table (27 Dec 2026)
 
 - HomeDesk's own server key can no longer read or write a table directly, today's or a later one. It works through database functions only (DL-5945). Nothing changes on the screens. That the server uses its key while people work stays, as Ibrahim's written exception to standard 8.1 (DL-5946, docs/pre-pilot-checklist.md).

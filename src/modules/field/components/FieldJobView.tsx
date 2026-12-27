@@ -3,7 +3,7 @@ import { keyed, type WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { CollectDialog } from "@/modules/money/components/CollectDialog";
-import type { JobSheetActions, SheetCollect } from "@/modules/jobs/components/JobSheetScreen";
+import type { JobSheetActions, SheetCollect } from "@/modules/jobs/components/sheet-actions";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";

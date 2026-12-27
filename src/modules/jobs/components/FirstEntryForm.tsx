@@ -4,16 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  ActionButton,
-  Button,
-  Dialog,
-  Input,
-  PageHeader,
-  Select,
-  Toggle,
-  ToggleList,
-} from "@/core/ui";
+import { ActionButton, Button, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { ExistingCustomerCard, MobileLookup } from "@/modules/customers/components/MobileLookup";
@@ -27,15 +18,11 @@ import {
 } from "@/modules/customers/components/AddressFields";
 import { useAddressSetup } from "@/core/address/AddressForm";
 import { Field } from "@/modules/customers/components/Field";
-import { Segmented } from "@/modules/customers/components/Segmented";
 import { isCompleteMobile, normalisePhone } from "@/modules/customers/lib/phone";
 import { isMapLink } from "@/modules/customers/lib/mapLink";
-import { MapLinkButtons } from "./MapLinkButtons";
-import { EntryLocation } from "@/modules/locate/components/EntryLocation";
 import { postLocate } from "@/modules/locate/components/client";
 import type { AddressInput, CustomerCard, Viewer } from "@/modules/customers/types";
 import {
-  DEFER_REASONS,
   LOCATION_KINDS,
   ORDER_SOURCES,
   addressChoice,
@@ -53,7 +40,16 @@ import { DuplicateWarning } from "./DuplicateWarning";
 import { OutsideAreaWarning } from "@/modules/field-extras/ui/OutsideAreaWarning";
 import type { FieldExtrasResult, PinState } from "@/modules/field-extras/model";
 import { ErrorList } from "./ErrorList";
-import { EntryFieldBox, EntryPhotos, EntrySlot } from "./EntryExtrasParts";
+import {
+  DeferFields,
+  EntryLocationSection,
+  EntryOwnDetails,
+  HOLDER,
+  NEW_PERSON,
+  Step,
+  TripWarning,
+  WhoFor,
+} from "./EntryFormParts";
 import {
   fieldProblem,
   photoRoom,
@@ -105,18 +101,11 @@ function openFirstProblem(form: HTMLElement | null) {
   box?.focus({ preventScroll: true });
 }
 
-/** "Who is it for": the number holder, one of the people listed under the number, or someone new. */
-const HOLDER = "holder";
-const NEW_PERSON = "new";
-
 type Created = {
   jobs: Array<{ id: string; job_number: string; workspace_id?: string }>;
   /** Where to go after saving, when the caller (for example a lead's convert) says so. */
   next?: string;
 };
-
-/** Seconds the "this makes a trip" warning keeps Continue switched off, so it is read. */
-const TRIP_WARNING_SECONDS = 5;
 
 /**
  * First entry (Ibrahim's flow, step 1): one quick form for reception, in his order: the mobile
@@ -623,46 +612,17 @@ function EntryForm({
           {card && !numberPending ? <ExistingCustomerCard card={card} /> : null}
           {card && !numberPending ? <OpenOrders customerId={card.id} /> : null}
           {card && !numberPending ? (
-            <Field label={t("jobs.entry.whoFor")} hint={t("jobs.entry.whoForHint")}>
-              <Segmented<string>
-                label={t("jobs.entry.whoFor")}
-                value={personChoice}
-                onChange={setPersonChoice}
-                options={[
-                  { value: HOLDER, label: t("jobs.entry.holder", { name: card.name }) },
-                  ...people.map((p) => ({
-                    value: p.id,
-                    label: p.relation ? `${p.name} · ${p.relation}` : p.name,
-                  })),
-                  { value: NEW_PERSON, label: t("jobs.entry.someoneElse") },
-                ]}
-              />
-            </Field>
-          ) : null}
-          {card && !numberPending && personChoice === NEW_PERSON ? (
-            <div className="cust-form-grid">
-              <Field
-                label={t("jobs.entry.personName")}
-                required
-                error={showProblems && personMissing ? t("jobs.errors.name_required") : undefined}
-              >
-                <Input
-                  value={personName}
-                  maxLength={120}
-                  onChange={(e) => setPersonName(e.target.value)}
-                />
-              </Field>
-              <Field
-                label={t("jobs.entry.personRelation")}
-                hint={t("jobs.entry.personRelationHint")}
-              >
-                <Input
-                  value={personRelation}
-                  maxLength={40}
-                  onChange={(e) => setPersonRelation(e.target.value)}
-                />
-              </Field>
-            </div>
+            <WhoFor
+              holder={card.name}
+              people={people}
+              choice={personChoice}
+              onChoice={setPersonChoice}
+              name={personName}
+              onName={setPersonName}
+              relation={personRelation}
+              onRelation={setPersonRelation}
+              nameMissing={showProblems && personMissing}
+            />
           ) : null}
           {numberPending || !card ? (
             <Field
@@ -791,83 +751,27 @@ function EntryForm({
         </section>
 
         {needsAddress ? (
-          <section className="jobs-panel jobs-panel--half" aria-labelledby="entry-location">
-            <h2 id="entry-location" className="jobs-panel__title">
-              <Step n={4} />
-              <span>{t("jobs.entry.locationTitle")}</span>
-            </h2>
-            <Field
-              label={t("jobs.entry.locationKind")}
-              required
-              error={
-                showProblems && !kind
-                  ? t("jobs.entry.locationChoose", {
-                      choices: new Intl.ListFormat("en-GB", { type: "disjunction" }).format(
-                        locationKinds.map((k) => t(`jobs.locationKind.${k}`)),
-                      ),
-                    })
-                  : undefined
-              }
-            >
-              <Segmented<LocationKind>
-                label={t("jobs.entry.locationKind")}
-                value={kind ?? ("" as LocationKind)}
-                onChange={setLocationKind}
-                options={locationKinds.map((k) => ({
-                  value: k,
-                  label: t(`jobs.locationKind.${k}`),
-                }))}
-              />
-            </Field>
-            {kind === "map_link" && savedLink && !linkTyped ? (
-              <p className="jobs-muted jobs-entry__link">
-                {t("jobs.entry.locationSaved")} <span className="jobs-break">{savedLink}</span>
-              </p>
-            ) : null}
-            {kind === "map_link" && !savedLink ? (
-              <Field
-                label={t("jobs.entry.locationLink")}
-                required
-                hint={isLead ? t("jobs.entry.locationLinkLead") : t("jobs.entry.locationLinkHint")}
-                error={showProblems && linkProblem ? t(`jobs.errors.${linkProblem}`) : undefined}
-              >
-                <Input
-                  value={locationLink}
-                  type="url"
-                  inputMode="url"
-                  maxLength={2000}
-                  onChange={(e) => setLocationLink(e.target.value)}
-                />
-              </Field>
-            ) : null}
-            {kind === "map_link" && !savedLink ? (
-              <MapLinkButtons onPaste={(link) => setLocationLink(link)} />
-            ) : null}
-            {locate ? (
-              <EntryLocation
-                key={branchId}
-                branchId={branchId}
-                mobile={numberPending ? null : mobile.replace(/[^\d+]/g, "") || null}
-                countryCode={locate.countryCode}
-                showSender={kind === "location_link" && locate.on}
-                typedLink={kind === "map_link" ? linkTyped || savedLink : savedLink}
-                saved={
-                  chosenAddress
-                    ? { latitude: chosenAddress.latitude, longitude: chosenAddress.longitude }
-                    : null
-                }
-                onRequest={setLocateRequest}
-              />
-            ) : null}
-            {showProblems && locateProblem ? (
-              <p className="locate-error" role="alert" data-save-problem>
-                {t("locate.entry.sendFirst")}
-              </p>
-            ) : null}
-            <p className="jobs-muted">
-              {isLead ? t("jobs.entry.locationLockedLead") : t("jobs.entry.locationLocked")}
-            </p>
-          </section>
+          <EntryLocationSection
+            kinds={locationKinds}
+            kind={kind}
+            onKind={setLocationKind}
+            savedLink={savedLink}
+            link={locationLink}
+            onLink={setLocationLink}
+            linkProblem={linkProblem}
+            showProblems={showProblems}
+            isLead={isLead}
+            branchId={branchId}
+            mobile={numberPending ? null : mobile.replace(/[^\d+]/g, "") || null}
+            locate={locate}
+            savedPoint={
+              chosenAddress
+                ? { latitude: chosenAddress.latitude, longitude: chosenAddress.longitude }
+                : null
+            }
+            onRequest={setLocateRequest}
+            mustSend={locateProblem}
+          />
         ) : null}
 
         <section className="jobs-panel" aria-labelledby="entry-what">
@@ -926,71 +830,17 @@ function EntryForm({
             )}
             isoDate={requestedOn}
           />
-          {extras
-            ? slotted.map((w) => (
-                <EntrySlot
-                  key={w.id}
-                  title={
-                    chosenWs.length > 1
-                      ? t("jobs.entry.slotFor", { workspace: w.name })
-                      : t("jobs.entry.slot")
-                  }
-                  branchId={branchId}
-                  workspaceId={w.id}
-                  day={dateProblem ? "" : requestedOn}
-                  value={filled.slots[w.id]}
-                  load={extras.loadSlots}
-                  onPick={(startsAt) =>
-                    setFilled((f) => {
-                      const next = { ...f.slots };
-                      if (startsAt) next[w.id] = startsAt;
-                      else delete next[w.id];
-                      return { ...f, slots: next };
-                    })
-                  }
-                />
-              ))
-            : null}
-          {extras
-            ? chosenWs.map((w) =>
-                w.fields?.length ? (
-                  <div key={w.id} role="group" aria-label={w.name} className="jobs-entry__own">
-                    <h3 className="jobs-entry__own-title">
-                      {t("jobs.entry.details", { workspace: w.name })}
-                    </h3>
-                    <div className="cust-form-grid">
-                      {w.fields.map((f) => (
-                        <EntryFieldBox
-                          key={f.id}
-                          field={f}
-                          value={filled.values[f.id]}
-                          file={filled.files[f.id]}
-                          photoFits={room > 0}
-                          showProblems={showProblems}
-                          onChange={(value) =>
-                            setFilled((x) => ({ ...x, values: { ...x.values, [f.id]: value } }))
-                          }
-                          onFile={(file) =>
-                            setFilled((x) => {
-                              const files = { ...x.files };
-                              if (file) files[f.id] = file;
-                              else delete files[f.id];
-                              return { ...x, files };
-                            })
-                          }
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ) : null,
-              )
-            : null}
-          {extras && chosenWs.length ? (
-            <EntryPhotos
-              photos={filled.photos}
+          {extras ? (
+            <EntryOwnDetails
+              workspaces={chosenWs}
+              slotted={slotted}
+              branchId={branchId}
+              day={dateProblem ? "" : requestedOn}
+              filled={filled}
+              onChange={setFilled}
               room={room}
-              orders={chosenWs.length}
-              onChange={(photos) => setFilled((f) => ({ ...f, photos }))}
+              showProblems={showProblems}
+              loadSlots={extras.loadSlots}
             />
           ) : null}
           <Toggle
@@ -1000,49 +850,19 @@ function EntryForm({
             hint={t("jobs.entry.deferredHint")}
           />
           {deferred ? (
-            <div className="cust-form-grid">
-              <Field label={t("jobs.entry.deferReason")} required>
-                <Select
-                  value={deferReason}
-                  onChange={(e) => setDeferReason(e.target.value)}
-                  options={DEFER_REASONS.map((r) => ({ value: r, label: t(`jobs.defer.${r}`) }))}
-                />
-              </Field>
-              <Field
-                label={t("jobs.entry.callBackOn")}
-                required
-                error={showProblems && callBackProblem ? t("jobs.errors.defer_invalid") : undefined}
-              >
-                <Input
-                  type="date"
-                  min={today}
-                  value={callBack}
-                  onChange={(e) => setCallBack(e.target.value)}
-                />
-              </Field>
-              <Field
-                label={t("jobs.entry.deferText")}
-                required={deferReason === "other"}
-                error={
-                  showProblems && deferWordsProblem
-                    ? t("jobs.errors.defer_words_required")
-                    : undefined
-                }
-              >
-                <Input
-                  value={deferText}
-                  maxLength={300}
-                  onChange={(e) => setDeferText(e.target.value)}
-                />
-              </Field>
-              <Field label={t("jobs.entry.deferOffer")}>
-                <Input
-                  value={deferOffer}
-                  maxLength={300}
-                  onChange={(e) => setDeferOffer(e.target.value)}
-                />
-              </Field>
-            </div>
+            <DeferFields
+              today={today}
+              reason={deferReason}
+              onReason={setDeferReason}
+              callBack={callBack}
+              onCallBack={setCallBack}
+              callBackWrong={showProblems && callBackProblem}
+              text={deferText}
+              onText={setDeferText}
+              textMissing={showProblems && deferWordsProblem}
+              offer={deferOffer}
+              onOffer={setDeferOffer}
+            />
           ) : null}
           {referral ? (
             <>
@@ -1106,50 +926,5 @@ function EntryForm({
         />
       ) : null}
     </div>
-  );
-}
-
-/** More than one workspace makes one trip with one job each; Continue waits 5 seconds. */
-function TripWarning({
-  count,
-  onBack,
-  onContinue,
-}: {
-  count: number;
-  onBack: () => void;
-  onContinue: () => void;
-}) {
-  const [left, setLeft] = useState(TRIP_WARNING_SECONDS);
-  useEffect(() => {
-    if (left <= 0) return;
-    const id = window.setTimeout(() => setLeft((n) => n - 1), 1000);
-    return () => window.clearTimeout(id);
-  }, [left]);
-  return (
-    <Dialog
-      open
-      title={t("jobs.entry.tripTitle")}
-      description={t("jobs.entry.tripBody", { count })}
-      onClose={onBack}
-      footer={
-        <div className="jobs-actions">
-          <Button variant="ghost" onClick={onBack}>
-            {t("jobs.entry.tripBack")}
-          </Button>
-          <Button variant="primary" disabled={left > 0} onClick={onContinue}>
-            {left > 0 ? t("jobs.entry.tripWait", { seconds: left }) : t("jobs.entry.tripContinue")}
-          </Button>
-        </div>
-      }
-    />
-  );
-}
-
-/** The step number in front of a panel title. Decoration only: the title stays the heading's name. */
-function Step({ n }: { n: number }) {
-  return (
-    <span className="jobs-step" aria-hidden="true">
-      {n}
-    </span>
   );
 }

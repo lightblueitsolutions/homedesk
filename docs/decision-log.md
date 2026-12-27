@@ -9678,3 +9678,10 @@ Question: Standard 8.1 §1.1 and §6.7 allow the server key only in background j
 Decision: Keep it, only for HomeDesk's own database functions and with no table of its own (DL-5945). The rule is not met in full. This is Ibrahim's written exception. It stands in docs/pre-pilot-checklist.md under "Lasting exception to the standard". Two tests in every run stop new code that goes around the functions, and the outside security test looks at these functions before the first real company.
 Decided by: Ibrahim, 27 Dec 2026, on the same decision card (the other choice was a rebuild)
 Tier: C (permissions) · Card TC-P22M4-39 · Affects: docs/pre-pilot-checklist.md · Supersedes: none
+
+## DL-5947 · 27 Dec 2026
+
+Question: How are the three largest screen files split (DL-5308)?
+Decision: By moving parts out, with nothing else changed. Payment panel: the windows for the bill, the windows for a payment, the shared boxes and the list of its actions each have their own file (1,306 lines to 501). Order page: its windows, its panels and the list of its actions (1,299 to 727). New entry: its step parts (1,155 to 930); what is typed and the save stay together in one file, because one save uses all of it.
+Decided by: DL-5308 (Ibrahim: split when next changed); how, by the Builder
+Tier: B · Affects: src/modules/money/components, src/modules/jobs/components · Supersedes: none

@@ -115,6 +115,12 @@ afterEach(() => {
   window.location.hash = "";
 });
 
+it("names every part of the order page in words (DL-5947)", () => {
+  show(sheet());
+  const names = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  expect(names).toEqual(["Stage", "Customer", "Request", "Photos", "History"]);
+});
+
 describe("calling the customer from the order (DL-5248)", () => {
   afterEach(() => setBrowserPhoneMask(false));
 
