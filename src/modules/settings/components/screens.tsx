@@ -181,7 +181,11 @@ const quickEntry: ListConfig = {
       maxLength: 300,
     },
   ],
-  links: { table: "quick_entry_button_branches", labelKey: "settings.quickEntry.branches" },
+  links: {
+    table: "quick_entry_button_branches",
+    labelKey: "settings.quickEntry.branches",
+    noneOfferedKey: "settings.quickEntry.noneOffered",
+  },
   defaults: { label: "", colour: "blue", icon: "zap", pre_filled_note: "" },
   toRow: (v) => ({
     label: String(v.label).trim(),

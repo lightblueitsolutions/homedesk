@@ -155,6 +155,7 @@
     "icon": "Icon",
     "note": "Pre-filled note",
     "branches": "{Locs} where shown",
+    "noneOffered": "None of your {locs} offers this workspace. Switch the workspace on for a {loc} first, then open this button again to choose it.",
     "limit": "This workspace already has 3 buttons switched on. Switch one off to add another."
   },
   "icons": {

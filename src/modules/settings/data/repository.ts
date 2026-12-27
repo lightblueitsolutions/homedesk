@@ -14,7 +14,11 @@ export type SettingsTable =
   | "external_driver_branches"
   | "message_templates"
   | "workspace_upload_rules"
-  | "branches";
+  | "branches"
+  | "branch_workspaces";
+
+/** Read by these screens, changed on others (Branches, and a branch's own page). */
+export type ReadOnlyTable = "branches" | "branch_workspaces";
 
 export type Row = { id: string } & Record<string, unknown>;
 export type HasId = { id: string };
@@ -75,6 +79,15 @@ export async function saveLinks(
       await repo.insert(table, { [col]: ownerId, branch_id: branchId, is_enabled: true });
     }
   }
+}
+
+/** The branches where a workspace is switched on; the database shows a button in no other branch. */
+export async function listOfferingBranches(
+  repo: SettingsRepository,
+  workspaceId: string,
+): Promise<Set<string>> {
+  const rows = await repo.list<Row>("branch_workspaces", { workspace_id: workspaceId });
+  return new Set(rows.filter((r) => r.is_enabled).map((r) => String(r.branch_id)));
 }
 
 export type { Branch, Workspace };
