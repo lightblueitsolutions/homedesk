@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 // @ts-expect-error plain JS helper shared with the CI gates
-import { browserPlan } from "./scripts/test-parts.mjs";
+import { BROWSER_STEPS, browserPlan } from "./scripts/test-parts.mjs";
 
 // CI installs Chromium with `npx playwright install chromium`. Locally you can point
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE at an installed Chromium.
@@ -13,6 +13,7 @@ import { browserPlan } from "./scripts/test-parts.mjs";
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 // CI runs the browser tests in parts side by side, BROWSER_PART=1/3 to 3/3 (DL-5263). Without it: all.
 const plan = browserPlan();
+const steps: string[] = BROWSER_STEPS.filter((name: string) => plan[name]);
 const resultFile = process.env.BROWSER_RESULT;
 const port = Number(process.env.PORT ?? 3100);
 
@@ -28,19 +29,15 @@ export default defineConfig({
   },
   projects: [
     { name: "sign-in", testMatch: /e2e\/auth\.setup\.ts/ },
-    ...(plan.gates ? [{ name: "gates", testMatch: plan.gates, dependencies: ["sign-in"] }] : []),
-    // Phase 1 acceptance run (T12): walks Ibrahim's flow end to end and changes data (including
-    // the separation tenant's settings), so it starts only after every gate has finished.
-    ...(plan.acceptance
-      ? [
-          {
-            name: "acceptance",
-            testMatch: plan.acceptance,
-            dependencies: [plan.gates ? "gates" : "sign-in"],
-            fullyParallel: false,
-          },
-        ]
-      : []),
+    // One step after the other: "acceptance" and "final" change data (including the separation tenant's
+    // settings), so they start only after every gate has finished.
+    ...steps.map((name, i) => ({
+      name,
+      testMatch: plan[name],
+      dependencies: [steps[i - 1] ?? "sign-in"],
+      fullyParallel: name === "gates",
+      ...(name === "final" ? { workers: 1 } : {}),
+    })),
   ],
   webServer: {
     command: `npx next start -p ${port}`,

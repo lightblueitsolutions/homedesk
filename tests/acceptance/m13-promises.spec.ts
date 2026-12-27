@@ -172,13 +172,18 @@ test("P1B-040: the phone stays awake while an order is in progress", async ({
   browser,
   baseURL,
 }) => {
-  const job =
-    id(`select j.id from public.jobs j join public.job_assignments a on a.job_id = j.id and a.removed_at is null
-    join public.staff_profiles s on s.id = a.staff_id and s.username = 'demo.field1'
-    where j.completed_at is null and j.cancelled_at is null and not j.is_pending_lead order by j.created_at limit 1`);
-  const before = id(`select stage_id from public.jobs where id = '${job}'`);
+  // Any open order, handed to this driver and begun for the length of the test.
+  const job = id(`select j.id from public.jobs j
+    where j.tenant_id = '${DEMO_TENANT}' and j.workspace_id = '${W.pharmacy}' and not j.is_pending_lead
+      and j.completed_at is null and j.cancelled_at is null order by j.created_at, j.id limit 1`);
+  const [stage, driver] = sql(
+    `select stage_id, coalesce(quote_literal(driver_staff_id::text), 'null') from public.jobs where id = '${job}'`,
+  ).split("|");
   sql(`set session_replication_role = replica;
-    update public.jobs j set stage_id = (select w.id from public.workspace_stages w where w.workspace_id = j.workspace_id and w.tag = 'in_progress' order by w.sort_order limit 1) where j.id = '${job}'`);
+    update public.jobs j set
+      driver_staff_id = (select id from public.staff_profiles where username = 'demo.field1'),
+      stage_id = (select w.id from public.workspace_stages w where w.workspace_id = j.workspace_id and w.tag = 'in_progress' order by w.sort_order limit 1)
+    where j.id = '${job}'`);
   const ctx = await contextAs(browser, baseURL!, "demo.field1", phone);
   await ctx.addInitScript(() => {
     const asked: string[] = [];
@@ -200,7 +205,7 @@ test("P1B-040: the phone stays awake while an order is in progress", async ({
     .toContain("screen");
   await ctx.close();
   sql(
-    `set session_replication_role = replica; update public.jobs set stage_id = '${before}' where id = '${job}'`,
+    `set session_replication_role = replica; update public.jobs set stage_id = '${stage}', driver_staff_id = ${driver} where id = '${job}'`,
   );
 });
 

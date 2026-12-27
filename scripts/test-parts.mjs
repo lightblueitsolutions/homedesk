@@ -66,18 +66,27 @@ export function parsePart(text, parts) {
   return part;
 }
 
-// The acceptance walks change data, so they come after the other browser tests of their part. The
-// widths go with them, because then these parts take about the same time. The final walks (M13: every
-// page and button as every role) take as long as a part of their own.
+// "gates" first; "acceptance" and "final" change data, so they come after the gates of their part, and
+// "final" (M13) goes one test at a time: its tests look at the whole company, and one that adds records
+// disturbs one that measures a page. "walks" (every page and button as every role) change nothing and
+// come last. Each part takes about 20 minutes.
 const BROWSER_PLAN = {
-  1: { gates: /e2e\/.*\.spec\.ts/, acceptance: null },
-  2: { gates: /widths\/.*\.spec\.ts/, acceptance: /acceptance\/(?!m13-).*\.spec\.ts/ },
-  3: { gates: null, acceptance: /acceptance\/m13-.*\.spec\.ts/ },
+  1: { gates: /e2e\/.*\.spec\.ts/, final: /acceptance\/m13-.*\.spec\.ts/ },
+  2: {
+    gates: /widths\/.*\.spec\.ts/,
+    acceptance: /acceptance\/(?!m13-|walk-).*\.spec\.ts/,
+    walks: /acceptance\/walk-pages\.spec\.ts/,
+  },
+  3: { walks: /acceptance\/walk-(?!pages\.).*\.spec\.ts/ },
 };
 const BROWSER_ALL = {
   gates: /(e2e|widths)\/.*\.spec\.ts/,
-  acceptance: /acceptance\/.*\.spec\.ts/,
+  acceptance: /acceptance\/(?!m13-|walk-).*\.spec\.ts/,
+  final: /acceptance\/m13-.*\.spec\.ts/,
+  walks: /acceptance\/walk-.*\.spec\.ts/,
 };
+/** In the order they run: each waits for the one before it in the same part. */
+export const BROWSER_STEPS = ["gates", "acceptance", "final", "walks"];
 
 /** Which browser tests playwright.config.ts takes: everything, or one part ("1/3"). */
 export function browserPlan(part = process.env.BROWSER_PART) {

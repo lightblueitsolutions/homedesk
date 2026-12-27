@@ -9556,6 +9556,6 @@ Tier: B (database: one default) · Affects: app.admin_save_staff · Supersedes: 
 ## DL-6228 · 27 Dec 2026
 
 Question: The final walks open every page and press every button as every role. Where do they run?
-Decision: In a third part of the browser checks, beside the two of DL-5263, on every pull request. "All gates" counts it like the others. Nothing is taken out of the other two.
+Decision: The browser checks get a third part beside the two of DL-5263, on every pull request, and "All gates" counts it like the others. Part 1 runs the gates and then the tests of the final checks, one at a time, because they look at the whole company and disturb each other. Part 2 runs the widths, the acceptance tests and every page as every role. Part 3 presses every button. No test is left out.
 Decided by: Builder, within the approved split (TC-P22M4-26)
 Tier: C · Affects: .github/workflows/ci.yml, scripts/test-parts.mjs, playwright.config.ts · Supersedes: the number of parts in DL-5263

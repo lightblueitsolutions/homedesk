@@ -22,11 +22,14 @@ describe("the long gates in parts (DL-5263)", () => {
     for (const file of parts.browserFiles() as string[]) {
       const takes = [1, 2, 3].filter((n) => {
         const plan = parts.browserPlan(`${n}/3`);
-        return plan.gates?.test(file) || plan.acceptance?.test(file);
+        return (parts.BROWSER_STEPS as string[]).some((step) => plan[step]?.test(file));
       });
       expect(takes, file).toHaveLength(1);
       const all = parts.browserPlan("");
-      expect(all.gates.test(file) || all.acceptance.test(file), file).toBe(true);
+      expect(
+        (parts.BROWSER_STEPS as string[]).filter((step) => all[step].test(file)),
+        file,
+      ).toHaveLength(1);
     }
   });
 
