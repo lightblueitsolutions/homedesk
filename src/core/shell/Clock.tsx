@@ -22,12 +22,20 @@ export function Clock({ showDate = false }: { showDate?: boolean }) {
   // 0 on the server and during hydration, so the first paint matches and then fills in.
   const second = useSyncExternalStore(subscribeToSeconds, currentSecond, () => 0);
 
-  if (!desktop) return null;
-  const now = second ? new Date(second * 1000) : null;
+  // Until the browser has told the time, the clock's place is kept with an unseen sample. When the
+  // clock came in later it pushed the buttons beside it to the left, and a press made in that
+  // moment landed next to its button and was lost (DL-5747). On a phone the style sheet hides it.
+  if (second && !desktop) return null;
+  const now = new Date(second * 1000);
   return (
-    <div className="app-clock" role="timer" aria-label={t("shell.topbar.clock")}>
-      {showDate ? <span className="app-clock__date">{now ? formats.date(now) : ""}</span> : null}
-      <span className="app-clock__time">{now ? formats.time(now, { seconds: true }) : ""}</span>
+    <div
+      className="app-clock"
+      role="timer"
+      aria-label={t("shell.topbar.clock")}
+      data-waiting={second ? undefined : "true"}
+    >
+      {showDate ? <span className="app-clock__date">{formats.date(now)}</span> : null}
+      <span className="app-clock__time">{formats.time(now, { seconds: true })}</span>
     </div>
   );
 }
