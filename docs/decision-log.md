@@ -9769,3 +9769,10 @@ Question: The old form of the three database functions behind the points, offers
 Decision: Now. Nothing in the product calls it any more. A star in place of the type, which only the old form used, now counts nothing, like any word no location has. A page left open since before the change of 27 December says that the report could not be read, until it is loaded again.
 Decided by: Builder (finish plan M5; announced in DL-5854)
 Tier: C (database) · Card: TC-P22M13-20 · Affects: campaign reports · Supersedes: DL-5854
+
+## DL-5861 · 27 Dec 2026
+
+Question: Which indexes are missing, and which are kept for nothing (standard 13.3)?
+Decision: Four links to another table get one: a company's onboarding record, the two-step sign-in rules of a role and of a person, and the main report of a tab. Two indexes that repeat another one go: waiting leads, and the steps of an incentive rule. One test now covers the inner tables too and refuses a repeated index, so neither comes back unseen.
+Decided by: Builder (standard 13.3)
+Tier: C (database) · Card: TC-P22M13-21 · Affects: speed only, no screen and no figure · Supersedes: none
