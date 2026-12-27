@@ -9495,3 +9495,11 @@ Question: What does "Open route in maps" do when a person has more stops than on
 Decision: The route comes in parts of up to 4 stops: "Stops 1 to 4", "Stops 5 to 8". Google's own page for map links allows three places on the way plus the last one in a phone's browser, and 2,048 characters. More stops were dropped without a word before. The first part is the main button, each order card says which stop it is, and the parts start again from what is left as orders are completed. With up to 4 stops nothing changes. An order that has no address to drive to says that it is not on the route.
 Decided by: Builder, at the lead's request
 Tier: B · Affects: field home page, src/modules/field/model.ts · Supersedes: none
+
+## DL-5263 · 27 Dec 2026
+
+Question: The database gate took up to 28 of its 35 minutes and the browser gate 28 of 40, and more tests are coming. How does the check stay inside its time without losing a test?
+Options considered: (a) a higher limit; (b) fewer or shorter tests; (c) the same tests in parts, side by side.
+Decision: (c). The database tests run in three parts and the browser tests in two, each part on its own throwaway database. The slow files are spread by the time they take on GitHub; a file nobody has measured still runs. The lint, the function list, the races and the restore of a backup are done once, in part 1. The acceptance walks still come after the other browser tests of their part. Every part hands on which files it really ran and how many tests; "All gates" is red when a part failed, was skipped or was cancelled, when a file of the folders ran in no part or twice, when a browser file ran fewer tests than it has, or when the once-only checks did not run. A change to approvals or documents only keeps its short way. The limits go down, to 25 and 30 minutes.
+Decided by: Builder, on the lead's order (finish plan, M14.3)
+Tier: C (the checks themselves), card TC-P22M4-26 · Affects: .github/workflows/ci.yml, .github/sentry-autofix.json, scripts/test-parts.mjs, scripts/check-parts.mjs, scripts/db-test.mjs, playwright.config.ts · Supersedes: the time limit of 35 minutes
