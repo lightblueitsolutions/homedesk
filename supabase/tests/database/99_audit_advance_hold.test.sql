@@ -9,9 +9,10 @@ select plan(35);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 
-create function pg_temp.job(p_number text) returns uuid language sql as $$ select id from public.jobs where job_number = p_number $$;
+-- They look things up as the test runner, because the server role opens no table (DL-5945).
+create function pg_temp.job(p_number text) returns uuid language sql security definer as $$ select id from public.jobs where job_number = p_number $$;
 create function pg_temp.stage(p_tag text) returns uuid
-language sql as $$ select id from public.workspace_stages where workspace_id = 'd1a00000-0000-4000-8000-000000000001' and tag = p_tag order by sort_order limit 1 $$;
+language sql security definer as $$ select id from public.workspace_stages where workspace_id = 'd1a00000-0000-4000-8000-000000000001' and tag = p_tag order by sort_order limit 1 $$;
 -- A tag, or second_hold for the workspace's second On hold stage.
 create function pg_temp.stage_named(p_name text) returns uuid
 language sql as $$ select case when p_name = 'second_hold'
@@ -68,7 +69,10 @@ end;
 $$;
 create function pg_temp.pay_advance(p_number text) returns text
 language plpgsql as $$
-declare v_session uuid; v_hint text;
+declare
+  v_session uuid; v_hint text;
+  v_cash uuid := (select m.id from public.payment_modes m
+                  where m.tenant_id = 'd1000000-0000-4000-8000-000000000000' and m.base_key = 'cash');
 begin
   perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000001');
   v_session := (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid;
@@ -78,8 +82,7 @@ begin
     perform public.money_action(v_session, '198.51.100.98'::inet, 'record_payment',
       jsonb_build_object('job_id', pg_temp.job(p_number), 'kind', 'advance', 'amount', '50',
                          'request_key', gen_random_uuid(),
-                         'payment_mode_id', (select m.id from public.payment_modes m
-                                             where m.tenant_id = 'd1000000-0000-4000-8000-000000000000' and m.base_key = 'cash')));
+                         'payment_mode_id', v_cash));
   exception when others then
     get stacked diagnostics v_hint = pg_exception_hint;
     perform set_config('role', 'none', true);

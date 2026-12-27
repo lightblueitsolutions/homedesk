@@ -48,6 +48,9 @@ select is_empty($$ select grantee, privilege_type from information_schema.role_t
 -- ===========================================================================
 -- 2. Organisation IDs: locked, never fancy, never used again
 -- ===========================================================================
+-- The server role opens no table any more (DL-5945). The right is given back inside this test, so that
+-- the guard behind it still has to answer.
+grant all on public.tenants to service_role;
 set local role service_role;
 select throws_ok(format('update public.tenants set organisation_id = %L where id = %L', '7294815360', :tenant_a), '42501', null,
                  'the service role cannot change an Organisation ID');

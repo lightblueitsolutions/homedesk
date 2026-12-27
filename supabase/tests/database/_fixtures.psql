@@ -288,6 +288,13 @@ do $$
 declare
   v_entry jsonb;
   v_job   uuid;
+  -- Read here, as the test runner: the server role opens no table (DL-5945).
+  v_way_a uuid := (select t.id from public.transport_options t
+                   where t.tenant_id = 'd1000000-0000-4000-8000-000000000000' and not t.needs_driver and not t.is_external
+                   order by t.sort_order limit 1);
+  v_way_b uuid := (select t.id from public.transport_options t
+                   where t.tenant_id = 'e2000000-0000-4000-8000-000000000000' and not t.needs_driver and not t.is_external
+                   order by t.sort_order limit 1);
 begin
   perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000003');
   perform set_config('role', 'service_role', true);
@@ -305,9 +312,7 @@ begin
   select (j ->> 'id')::uuid into v_job from jsonb_array_elements(v_entry -> 'jobs') j where (j ->> 'is_pending_lead')::boolean = false;
   perform public.set_job_dispatch(v_job, jsonb_build_object(
     'assigned_staff_id', 'd1c00000-0000-4000-8000-000000000007',
-    'transport_option_id', (select t.id from public.transport_options t
-                            where t.tenant_id = 'd1000000-0000-4000-8000-000000000000' and not t.needs_driver and not t.is_external
-                            order by t.sort_order limit 1)));
+    'transport_option_id', v_way_a));
   select (j ->> 'id')::uuid into v_job from jsonb_array_elements(v_entry -> 'jobs') j where (j ->> 'is_pending_lead')::boolean;
   perform public.set_job_custom_value(v_job, 'd1f30000-0000-4000-8000-000000000002', '"Morning"');
   perform public.set_job_custom_value(v_job, 'd1f30000-0000-4000-8000-000000000001', 'true');
@@ -324,9 +329,7 @@ begin
   v_job := (v_entry -> 'jobs' -> 0 ->> 'id')::uuid;
   perform public.set_job_dispatch(v_job, jsonb_build_object(
     'assigned_staff_id', 'e2c00000-0000-4000-8000-000000000002',
-    'transport_option_id', (select t.id from public.transport_options t
-                            where t.tenant_id = 'e2000000-0000-4000-8000-000000000000' and not t.needs_driver and not t.is_external
-                            order by t.sort_order limit 1)));
+    'transport_option_id', v_way_b));
   perform public.set_job_custom_value(v_job, 'e2f30000-0000-4000-8000-000000000001', '"B value"');
   perform public.set_job_custom_value(v_job, 'e2f30000-0000-4000-8000-000000000001', null, 'Fixture: cleared');
   perform public.set_job_custom_value(v_job, 'e2f30000-0000-4000-8000-000000000001', '"B value again"');

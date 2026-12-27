@@ -344,7 +344,10 @@ select is(pg_temp.opt(:b_owner, 'rating_sms', jsonb_build_object('job_id', :j3, 
 select is(pg_temp.opt(:a_reception, 'tracking_sms', jsonb_build_object('job_id', :j4, 'request_key', gen_random_uuid(),
           'link_base', 'https://homedesk.example')), 'link_not_ready', 'no tracking link before the order goes out');
 do $$
-declare v_session uuid := gen_random_uuid(); v_job uuid := (select v::uuid from t where k = 'j4');
+declare
+  v_session uuid := gen_random_uuid(); v_job uuid := (select v::uuid from t where k = 'j4');
+  v_way uuid := (select id from public.transport_options where tenant_id = 'd1000000-0000-4000-8000-000000000000'
+                 and needs_driver order by sort_order limit 1);
 begin
   insert into app_auth.sessions (session_id, user_id, kind, tenant_id, staff_id, needs_code)
   select v_session, sp.user_id, 'staff', sp.tenant_id, sp.id, false from public.staff_profiles sp
@@ -353,8 +356,7 @@ begin
   perform set_config('role', 'service_role', true);
   perform public.field_action(v_session, '198.18.0.15', 'dispatch', jsonb_build_object('job_id', v_job,
     'dispatch', jsonb_build_object('assigned_staff_id', 'd1c00000-0000-4000-8000-000000000006',
-      'transport_option_id', (select id from public.transport_options where tenant_id = 'd1000000-0000-4000-8000-000000000000'
-                              and needs_driver order by sort_order limit 1),
+      'transport_option_id', v_way,
       'vehicle_id', 'd1f00000-0000-4000-8000-000000000001', 'driver_staff_id', 'd1c00000-0000-4000-8000-000000000007')));
   perform set_config('role', 'none', true);
   perform app.set_visitor_ip(null);

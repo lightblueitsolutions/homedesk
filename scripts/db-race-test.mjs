@@ -424,8 +424,9 @@ try {
       `select count(*) from public.driver_payouts d join public.jobs j on coalesce(j.trip_id, j.id) = coalesce(d.trip_id, d.job_id)
        where j.job_number = '${num}' and d.line_kind = 'payout';`,
     );
+  // Written straight into the table, so by the owner: the server key opens no table (DL-5945).
   const dispatchSql = (num) =>
-    `update public.jobs set dispatched_at = now(), dispatched_by = '${"d1c00000-0000-4000-8000-000000000002"}' where job_number = '${num}';`;
+    `reset role; update public.jobs set dispatched_at = now(), dispatched_by = '${"d1c00000-0000-4000-8000-000000000002"}' where job_number = '${num}';`;
 
   // Race 9: two jobs of one trip dispatched at the same moment make one line.
   const r9 = await hold(dispatchSql("RD-960001"), dispatchSql("RD-960002"));
@@ -1233,7 +1234,7 @@ try {
   );
   const w3 = await walkIn(950281);
   const r28 = await hold(
-    `update public.customers set status = 'merged', merged_into_customer_id = '${kept28}' where id = '${known27}';`,
+    `reset role; update public.customers set status = 'merged', merged_into_customer_id = '${kept28}' where id = '${known27}';`,
     number27(w3),
   );
   check(r28.blocked, "race 28: adding a number waits while its customer is joined to another");
@@ -1797,7 +1798,7 @@ try {
     ),
   );
   const finish48 = (job) =>
-    `update public.jobs j set completed_at = now(), completed_by = 'd1c00000-0000-4000-8000-000000000002', stage_changed_at = now(),
+    `reset role; update public.jobs j set completed_at = now(), completed_by = 'd1c00000-0000-4000-8000-000000000002', stage_changed_at = now(),
        stage_id = (select s.id from public.workspace_stages s where s.workspace_id = j.workspace_id and s.tag = 'completed' order by s.sort_order limit 1)
      where j.id = '${job}';`;
   const r48 = await hold(finish48(made48[0]), finish48(made48[1]));
