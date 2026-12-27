@@ -117,7 +117,7 @@
     "allWorkspaces": "All workspaces",
     "allTypes": "Both kinds",
     "empty": "No recurring orders here.",
-    "emptyDeclined": "No customer said no.",
+    "emptyDeclined": "No recurring order was refused.",
     "failed": "The recurring orders could not be loaded. Please try again.",
     "next": "Next: {date}",
     "ends": "Until {date}",

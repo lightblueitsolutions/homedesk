@@ -481,6 +481,15 @@ export function previewDates(
 const known = (rows: ReadonlyArray<{ id: string }>, id: string | null): string =>
   rows.some((r) => r.id === id) ? (id ?? "") : "";
 
+/** The parts of an ended recurring order that a new one starts with. */
+export const startAgain = (p: Plan): Partial<FormData["start"]> => ({
+  branch_id: p.branch_id,
+  workspace_id: p.workspace_id,
+  person_id: p.person_id ?? undefined,
+  address_id: p.address_id ?? undefined,
+  needs_text: p.needs_text,
+});
+
 /** What the form starts with (Phase 2 section 5.3), or what the recurring order says now. */
 export function startInput(f: FormData): PlanInput {
   if (f.plan) {
