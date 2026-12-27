@@ -1,5 +1,6 @@
 // Field module (Phase 1 section 8): shapes the screens use and small pure helpers (route links,
 // map links, WhatsApp and call links, how often a phone sends its location). No server code here.
+import { addressWords } from "@/core/address/maps";
 import { telHref } from "@/core/phone";
 
 export interface FieldCard {
@@ -16,8 +17,11 @@ export interface FieldCard {
   customer_name: string;
   address_text: string | null;
   landmark: string | null;
+  pin_code?: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** "pincode_centre" is the middle of the area, not an exact place. */
+  location_source?: string | null;
   trip_id: string | null;
   is_dispatched: boolean;
   entered_at: string;
@@ -80,6 +84,10 @@ export interface FieldJobData {
     purpose: "job_photo" | "proof_of_delivery";
     storage_path: string;
     mime_type: string;
+    /** A photo whose sending broke off: ten minutes later its picture had not arrived. */
+    is_lost?: boolean;
+    /** False while the picture itself is not there: such a photo is no proof yet (DL-6217). */
+    has_arrived?: boolean;
   }>;
   team: Array<{ name: string; role: "assigned" | "accompanying"; is_lead_worker: boolean }>;
   can: {
@@ -122,7 +130,14 @@ export interface DispatchOptions {
   distance_km: number | null;
   link: { allowed: boolean; live: boolean };
   location: { latitude: number; longitude: number; recorded_at: string } | null;
-  destination: { latitude: number; longitude: number } | null;
+  destination: Destination | null;
+}
+
+/** Where an order goes. `is_area`: only the pin code is known, this is the middle of its area. */
+export interface Destination {
+  latitude: number;
+  longitude: number;
+  is_area?: boolean;
 }
 
 export interface TrackingData {
@@ -130,7 +145,7 @@ export interface TrackingData {
   branch?: string;
   job_number?: string;
   address?: string | null;
-  destination?: { latitude: number; longitude: number } | null;
+  destination?: Destination | null;
   point?: {
     latitude: number;
     longitude: number;
@@ -201,7 +216,8 @@ export const FIELD_ERROR_KEYS = [
   "verification_not_approved",
   "verification_required",
 ] as const;
-export type FieldErrorKey = (typeof FIELD_ERROR_KEYS)[number] | "failed" | "offline";
+export type FieldErrorKey =
+  (typeof FIELD_ERROR_KEYS)[number] | "failed" | "offline" | "photo_waiting";
 
 /** A hint such as "proof_needed,mobile_pending" becomes the first key the screens know. */
 export function fieldErrorKey(hint: unknown): FieldErrorKey {
@@ -247,24 +263,38 @@ const hasCoords = (lat: unknown, lng: unknown) =>
 const num = (v: unknown): number | null =>
   v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null;
 
-/** Where a stop is, for map links: its coordinates when known, else its address words. */
-function stopText(s: {
+// Google's own limits for map links (developers.google.com/maps/documentation/urls/get-started, read
+// on 26 Dec 2026): 2,048 characters, and on a phone's browser three places on the way and the last one.
+const MAPS_URL_MAX = 2048;
+const MAPS_STOPS_MAX = 4;
+
+interface Stop {
   latitude: unknown;
   longitude: unknown;
   address_text: string | null;
   pin_code?: string | null;
-}): string | null {
+  location_source?: string | null;
+}
+
+/** The exact place of a stop. The middle of a pin code area is none: it would lead to a wrong door. */
+function exactPoint(s: Stop): string | null {
   const lat = num(s.latitude);
   const lng = num(s.longitude);
-  if (lat !== null && lng !== null && hasCoords(lat, lng)) return `${lat},${lng}`;
-  if (s.address_text) return [s.address_text, s.pin_code].filter(Boolean).join(", ");
-  return null;
+  if (s.location_source === "pincode_centre" || lat === null || lng === null) return null;
+  return hasCoords(lat, lng) ? `${lat},${lng}` : null;
+}
+
+/** Where a stop is, for map links: its exact place when known, else its address words. */
+function stopText(s: Stop): string | null {
+  const exact = exactPoint(s);
+  if (exact) return exact;
+  return addressWords([s.address_text, s.address_text ? s.pin_code : null]) || null;
 }
 
 /** "Open in maps" for one address: Google Maps opens the phone's maps app. */
 export function mapsUrl(a: FieldAddress | null): string | null {
   if (!a) return null;
-  const q = stopText(a);
+  const q = exactPoint(a) ?? (a.map_link ? null : stopText(a));
   if (q) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   return a.map_link;
 }
@@ -274,24 +304,58 @@ export function mapsUrl(a: FieldAddress | null): string | null {
  * given at first entry, then the address text. A job with a link but no address still gets it.
  */
 export function jobMapsUrl(a: FieldAddress | null, link: string | null | undefined): string | null {
-  const lat = num(a?.latitude);
-  const lng = num(a?.longitude);
-  const isExact = a?.location_source !== "pincode_centre";
-  if (a && isExact && lat !== null && lng !== null && hasCoords(lat, lng)) return mapsUrl(a);
+  if (a && exactPoint(a)) return mapsUrl(a);
   return link || mapsUrl(a);
+}
+
+export interface RoutePart {
+  /** The first and the last stop of this part, counted from 1. */
+  from: number;
+  to: number;
+  url: string;
 }
 
 /**
  * The route on the phone (Ibrahim): directions from where the phone is now through every open job
- * in the order shown, in Google Maps. Up to 10 stops (the last is the destination). Jobs without
- * an address are skipped.
+ * in the order shown, in Google Maps. A phone takes only a few stops in one link and drops the rest
+ * without a word, so a longer route comes in parts (DL-6219). A job without an address is no stop:
+ * it has no number in `stopNumber`, and the page says so.
  */
-export function routeUrl(cards: FieldCard[]): string | null {
-  const stops = cards
-    .map(stopText)
-    .filter((s): s is string => Boolean(s))
-    .slice(0, 10);
-  if (stops.length === 0) return null;
+export function routeOf(cards: FieldCard[]): {
+  parts: RoutePart[];
+  stopNumber: Record<string, number>;
+} {
+  const parts: RoutePart[] = [];
+  const stopNumber: Record<string, number> = {};
+  let stops: string[] = [];
+  let count = 0;
+  for (const c of cards) {
+    const text = stopText(c);
+    if (!text) continue;
+    count += 1;
+    stopNumber[c.id] = count;
+    const stop = fitted(text);
+    const longer = [...stops, stop];
+    const url = directionsUrl(longer);
+    if (stops.length > 0 && (longer.length > MAPS_STOPS_MAX || url.length > MAPS_URL_MAX)) {
+      stops = [stop];
+      parts.push({ from: count, to: count, url: directionsUrl(stops) });
+    } else {
+      stops = longer;
+      parts[Math.max(parts.length - 1, 0)] = { from: count - stops.length + 1, to: count, url };
+    }
+  }
+  return { parts, stopNumber };
+}
+
+/** An address too long for one link loses words from its start: its end names the place. */
+function fitted(stop: string): string {
+  const words = stop.split(" ");
+  while (words.length > 1 && directionsUrl([words.join(" ")]).length > MAPS_URL_MAX) words.shift();
+  return words.join(" ");
+}
+
+function directionsUrl(stops: string[]): string {
   const destination = stops[stops.length - 1]!;
   const waypoints = stops.slice(0, -1);
   const params = new URLSearchParams({ api: "1", destination, travelmode: "driving" });

@@ -40,6 +40,10 @@ export interface QueueItem {
     reference: string | null;
   };
   photo?: { blob: Blob; name: string; type: string };
+  /** How often the server could not take the photo just then (a lost connection does not count). */
+  tries?: number;
+  /** When the first of these tries was. */
+  firstTryAt?: string;
   /** Sending failed for a reason that is not the connection; kept until the person clears it. */
   status?: "waiting" | "stopped";
   /** Last refusal key while stopped. */
@@ -272,6 +276,7 @@ export const OFFLINE_ERROR_KEYS = [
   "signed_out",
   "forbidden",
   "photo_failed",
+  "proof_needed",
   "amount_invalid",
   "request_key_used",
   "no_start_stage",
@@ -317,6 +322,24 @@ export function offlineCan(job: OfflineJob, queue: QueueItem[]) {
       (money.can_final || money.can_advance),
     ),
   };
+}
+
+/**
+ * What still has to be taken at the door before Completed: the office accepts no finish without it
+ * (DL-6217), so the phone says so while the person is still there. Null when nothing is missing.
+ */
+export function proofMissing(
+  job: OfflineJob,
+  queue: QueueItem[],
+  typedNote: string,
+): "photo" | "photo_or_note" | null {
+  if (!job.job.completion_blockers.includes("proof_needed")) return null;
+  const mine = pendingFor(queue, job.job.id);
+  if (mine.some((q) => q.kind === "photo")) return null;
+  if (job.job.workspace.proof_of_delivery !== "photo_or_note") return "photo";
+  return typedNote.trim() || mine.some((q) => q.kind === "note" && q.note?.trim())
+    ? null
+    : "photo_or_note";
 }
 
 /** Kind of payment the phone records: the final one when the bill has an invoice, else an advance. */

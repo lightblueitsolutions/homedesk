@@ -90,8 +90,15 @@ export function TrackingView({ code, initial }: { code: string; initial: Trackin
             <LiveMap
               driver={stale ? null : (data.point ?? null)}
               destination={data.destination ?? null}
-              label={t("field.tracking.mapLabel")}
+              label={t(
+                data.destination?.is_area
+                  ? "field.tracking.mapLabelArea"
+                  : "field.tracking.mapLabel",
+              )}
             />
+            {data.destination?.is_area ? (
+              <p className="field-hint">{t("field.tracking.areaHint")}</p>
+            ) : null}
             <p className="field-hint" aria-live="polite">
               {updated && stale
                 ? t("field.tracking.lastSeen", { time: updated })

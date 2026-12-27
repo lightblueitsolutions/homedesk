@@ -148,7 +148,8 @@ export function JobLocationPanel({
             onPick={pinning ? setDraft : undefined}
             size={variant === "phone" ? "small" : "large"}
           />
-          {shown ? (
+          {/* The middle of a pin code area is nobody's door: no numbers to pass on, no way there. */}
+          {shown && (draft || data.source !== "pincode_centre") ? (
             <div className="locate-row locate-row--wrap">
               <span className="locate-coords">{coordsText(shown)}</span>
               {/* The field job screen already has its own big "Open in maps" button. */}

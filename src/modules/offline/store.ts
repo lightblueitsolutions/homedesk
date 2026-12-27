@@ -99,6 +99,17 @@ export async function dropQueued(seq: number): Promise<void> {
   await run(["queue"], "readwrite", (tx) => tx.objectStore("queue").delete(seq));
 }
 
+/** The server could not take this photo just now: it stays, and the next try is counted. */
+export async function countTry(item: QueueItem): Promise<void> {
+  await run(["queue"], "readwrite", (tx) =>
+    tx.objectStore("queue").put({
+      ...item,
+      tries: (item.tries ?? 0) + 1,
+      firstTryAt: item.firstTryAt ?? new Date().toISOString(),
+    }),
+  );
+}
+
 export async function markStopped(item: QueueItem, key: string): Promise<void> {
   await run(["queue"], "readwrite", (tx) =>
     tx.objectStore("queue").put({ ...item, status: "stopped", stopKey: key }),

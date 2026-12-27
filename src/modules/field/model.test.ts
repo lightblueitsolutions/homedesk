@@ -8,7 +8,7 @@ import {
   mainAction,
   mapsUrl,
   jobMapsUrl,
-  routeUrl,
+  routeOf,
   shouldSendPoint,
   telUrl,
   trackingMessage,
@@ -42,26 +42,75 @@ const card = (over: Partial<FieldCard>): FieldCard => ({
 });
 
 describe("route on the phone (Ibrahim)", () => {
+  const params = (url: string) => new URL(url).searchParams;
+  const stopsIn = (url: string) =>
+    [params(url).get("waypoints"), params(url).get("destination")]
+      .filter(Boolean)
+      .join("|")
+      .split("|");
+  const at = (i: number) => card({ id: `c${i}`, latitude: i, longitude: i });
+
   it("goes through every job in order, coordinates first, address words otherwise", () => {
-    const url = routeUrl([
+    const { parts } = routeOf([
       card({ latitude: 9.95, longitude: 76.27 }),
       card({ address_text: "7 Field Road" }),
       card({ latitude: 9.97, longitude: 76.29 }),
-    ])!;
-    const q = new URL(url).searchParams;
-    expect(url.startsWith("https://www.google.com/maps/dir/?")).toBe(true);
-    expect(q.get("destination")).toBe("9.97,76.29");
-    expect(q.get("waypoints")).toBe("9.95,76.27|7 Field Road");
+    ]);
+    expect(parts).toHaveLength(1);
+    expect(parts[0]!.url.startsWith("https://www.google.com/maps/dir/?")).toBe(true);
+    expect(stopsIn(parts[0]!.url)).toEqual(["9.95,76.27", "7 Field Road", "9.97,76.29"]);
   });
-  it("has no route when no job has an address", () => {
-    expect(routeUrl([card({ address_text: null })])).toBeNull();
-    expect(routeUrl([])).toBeNull();
+  it("never drives to the middle of a pin code area: the address words go in instead", () => {
+    const { parts } = routeOf([
+      card({ latitude: 9.95, longitude: 76.27, location_source: "customer_link" }),
+      card({
+        address_text: "7 Field Road",
+        pin_code: "682020",
+        latitude: 9.9667,
+        longitude: 76.2427,
+        location_source: "pincode_centre",
+      }),
+    ]);
+    expect(stopsIn(parts[0]!.url)).toEqual(["9.95,76.27", "7 Field Road, 682020"]);
   });
-  it("stops at 10 stops", () => {
-    const url = routeUrl(
-      Array.from({ length: 14 }, (_, i) => card({ latitude: i, longitude: i })),
-    )!;
-    expect(new URL(url).searchParams.get("waypoints")!.split("|")).toHaveLength(9);
+  // DL-6219: a phone's browser takes 3 places on the way and the last one. More were lost silently.
+  it("gives a long route in parts of 4 stops, and no stop is lost", () => {
+    const { parts, stopNumber } = routeOf(Array.from({ length: 14 }, (_, i) => at(i + 1)));
+    expect(parts.map((p) => [p.from, p.to])).toEqual([
+      [1, 4],
+      [5, 8],
+      [9, 12],
+      [13, 14],
+    ]);
+    expect(parts.flatMap((p) => stopsIn(p.url))).toEqual(
+      Array.from({ length: 14 }, (_, i) => `${i + 1},${i + 1}`),
+    );
+    expect(stopNumber).toMatchObject({ c1: 1, c14: 14 });
+    expect(routeOf([1, 2, 3, 4].map(at)).parts).toHaveLength(1);
+  });
+  it("keeps every link short enough for Google Maps, with every stop in one of them", () => {
+    const words = "റോസ് വില്ല, ഫ്ലാറ്റ് നാല്, പള്ളി റോഡ്, കൊച്ചി നഗരം കേരളം ".repeat(2).trim();
+    const { parts } = routeOf(Array.from({ length: 6 }, () => card({ address_text: words })));
+    for (const p of parts) expect(p.url.length).toBeLessThanOrEqual(2048);
+    expect(parts.flatMap((p) => stopsIn(p.url))).toHaveLength(6);
+    expect(parts.at(-1)!.to).toBe(6);
+  });
+  it("shortens one address that alone is too long from its start: the place and pin code stay", () => {
+    const { parts } = routeOf([
+      card({ address_text: "റോസ് വില്ല ".repeat(60).trim() + ", Kochi", pin_code: "682020" }),
+    ]);
+    expect(parts[0]!.url.length).toBeLessThanOrEqual(2048);
+    expect(params(parts[0]!.url).get("destination")).toMatch(/Kochi, 682020$/);
+  });
+  it("an address is always one stop", () => {
+    const { parts } = routeOf([card({ address_text: "Flat 4 | Rose\nVilla" }), card({})]);
+    expect(params(parts[0]!.url).get("waypoints")).toBe("Flat 4 Rose Villa");
+  });
+  it("gives no number to a job without an address, and no route when none has one", () => {
+    const none = card({ id: "none", address_text: null });
+    expect(routeOf([at(1), none, at(2)]).stopNumber).toEqual({ c1: 1, c2: 2 });
+    expect(routeOf([none]).parts).toEqual([]);
+    expect(routeOf([]).parts).toEqual([]);
   });
 });
 
@@ -103,7 +152,10 @@ describe("links", () => {
       location_source: "pincode_centre",
     };
     expect(jobMapsUrl(centre, link)).toBe(link);
-    expect(jobMapsUrl(centre, null)).toContain("9.9667");
+    // Without a link the words of the address find the door; the middle of the area never does.
+    expect(jobMapsUrl(centre, null)).toContain("1%20A%20Road%2C%20682001");
+    expect(jobMapsUrl(centre, null)).not.toContain("9.9667");
+    expect(mapsUrl({ ...centre, map_link: link })).toBe(link);
     expect(jobMapsUrl({ ...centre, location_source: "customer_link" }, link)).toContain("9.9667");
   });
   it("builds wa.me and tel links from digits only", () => {

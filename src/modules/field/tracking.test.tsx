@@ -26,4 +26,16 @@ describe("customer's tracking page", () => {
     );
     expect(screen.getByText(/14:05/)).toBeTruthy();
   });
+
+  it("says that the circle is an area when only the PIN code is known (DL-6218)", () => {
+    const words = /area of your PIN code, not your exact address/;
+    const at = { latitude: 9.96, longitude: 76.24 };
+    const view = render(
+      <TrackingView code="x" initial={live({ destination: { ...at, is_area: true } })} />,
+    );
+    expect(screen.getByText(words)).toBeTruthy();
+    view.unmount();
+    render(<TrackingView code="x" initial={live({ destination: { ...at, is_area: false } })} />);
+    expect(screen.queryByText(words)).toBeNull();
+  });
 });

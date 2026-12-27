@@ -170,6 +170,14 @@ select is(pg_temp.read_as(:a_owner, $$update public.map_usage set loads = 0 retu
 select ok((select count(*) from jsonb_array_elements((pg_temp.read_as(:a_field2, 'select public.field_home()::text')::jsonb) -> 'upcoming') x
            where x ->> 'job_number' = 'LS-000001') = 1,
   'the assigned person sees the job on their phone home');
+select ok((select x ?& array['pin_code', 'location_source']
+                  and x ->> 'location_source' is not distinct from a.location_source
+                  and x ->> 'pin_code' is not distinct from a.pin_code
+           from jsonb_array_elements((pg_temp.read_as(:a_field2, 'select public.field_home()::text')::jsonb) -> 'upcoming') x
+           join public.jobs j on j.id = (x ->> 'id')::uuid
+           left join public.customer_addresses a on a.id = j.address_id
+           where x ->> 'job_number' = 'LS-000001'),
+  'and the phone is told whether the place is exact or only the pin code area');
 select is(jsonb_array_length((pg_temp.read_as(:a_field1, 'select public.field_home()::text')::jsonb) -> 'upcoming'), 0,
   'field staff not on a job do not see it');
 select ok(pg_temp.read_as(:b_field, 'select public.field_home()::text')::jsonb::text not like '%LS-000001%',
@@ -290,6 +298,22 @@ select is((select concat_ws(' ', x ->> 'time_zone', x ->> 'time_format') from pg
 update public.branches set uses_own_format = false, override_time_zone = null, override_time_format = null
 where tenant_id = :tenant_a and id = (select branch_id from public.jobs where id = (select v from t where k = 'job1')::uuid);
 select is((select v::jsonb -> 'point' ->> 'latitude' from t where k = 'page1'), '9.955000', 'the page shows the driver''s latest point');
+-- DL-6218: the middle of a pin code area is never given as the address itself, here or on the dispatch page.
+create function pg_temp.dest_as(p_source text) returns text language plpgsql as $$
+declare v_was text; v text; v_job uuid := (select t.v from t where k = 'job1')::uuid;
+begin
+  select a.location_source into v_was from public.customer_addresses a join public.jobs j on j.address_id = a.id where j.id = v_job;
+  alter table public.customer_addresses disable trigger user;
+  update public.customer_addresses a set location_source = p_source from public.jobs j where j.address_id = a.id and j.id = v_job;
+  v := concat_ws(' ', pg_temp.page((select t.v from t where k = 'link1b')) #>> '{destination,is_area}',
+    pg_temp.read_as('d1c00000-0000-4000-8000-000000000003', format('select public.field_dispatch_options(%L)::text', v_job))::jsonb #>> '{destination,is_area}');
+  update public.customer_addresses a set location_source = v_was from public.jobs j where j.address_id = a.id and j.id = v_job;
+  alter table public.customer_addresses enable trigger user;
+  return v;
+end;
+$$;
+select is(pg_temp.dest_as('pincode_centre'), 'true true', 'only the pin code is known: both maps are told it is an area');
+select is(pg_temp.dest_as('pin'), 'false false', 'a place somebody marked is the address');
 select ok((select (array(select jsonb_object_keys(v::jsonb)) <@ array['state', 'branch', 'job_number', 'address', 'destination',
                                                                        'point', 'others', 'driver', 'time_zone', 'time_format'])
            from t where k = 'page1'), 'the page carries only the allowed fields');

@@ -60,6 +60,10 @@ export interface JobExtras {
   flags: FlagChip[];
   notes: JobNote[];
   removable_files: string[];
+  /** Files whose sending broke off: ten minutes after they were recorded they had not arrived. */
+  broken_files?: string[];
+  /** Photos that are still being sent (DL-6217). */
+  arriving_files?: string[];
   is_customer_paying_delivery: boolean;
   /** A cancellation waits and this person decides it: by role, or in charge of the location (DL-5922). */
   may_decide_cancellation: boolean;

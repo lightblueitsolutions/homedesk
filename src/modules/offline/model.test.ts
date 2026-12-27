@@ -7,6 +7,7 @@ import {
   packFormats,
   paymentCheck,
   paymentKind,
+  proofMissing,
   reasonKey,
   shownStage,
   syncBody,
@@ -217,5 +218,29 @@ describe("formats saved with the jobs", () => {
     };
     expect(packFormats({ ...pack, formats: own })).toEqual(own);
     expect(packFormats(pack)).toMatchObject({ timeZone: "Asia/Dubai", currencyCode: "AED" });
+  });
+});
+
+describe("what is missing at the door before Completed (DL-6217)", () => {
+  const waiting = (kind: QueueItem["kind"], over: Partial<QueueItem> = {}) =>
+    ({ kind, jobId: JOB, ...over }) as QueueItem;
+  const need = (rule: string) =>
+    job({
+      completion_blockers: ["proof_needed"],
+      workspace: { name: "D", type: "product_delivery", proof_of_delivery: rule },
+    });
+  it("asks for the photo where only a photo is a proof", () => {
+    expect(proofMissing(job(), [], "")).toBeNull();
+    expect(proofMissing(need("photo"), [], "left at the door")).toBe("photo");
+    expect(proofMissing(need("photo"), [waiting("photo")], "")).toBeNull();
+    expect(proofMissing(need("photo"), [waiting("photo", { jobId: "other" })], "")).toBe("photo");
+  });
+  it("takes a note where a note is enough", () => {
+    expect(proofMissing(need("photo_or_note"), [], " ")).toBe("photo_or_note");
+    expect(proofMissing(need("photo_or_note"), [], "left at the door")).toBeNull();
+    expect(proofMissing(need("photo_or_note"), [waiting("note", { note: "x" })], "")).toBeNull();
+  });
+  it("says in words why a finish without its photo was refused", () => {
+    expect(reasonKey("proof_needed")).toBe("offline.reasons.proof_needed");
   });
 });
