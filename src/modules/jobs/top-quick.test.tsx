@@ -193,13 +193,21 @@ describe("TopQuickEntry", () => {
     render(<TopQuickEntry buttons={[button()]} countryCode="+91" submit={submit} />);
     fireEvent.click(screen.getByRole("button", { name: "Emergency Visit (Clinic)" }));
     expect(screen.queryByLabelText(/Choose/)).toBeNull();
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "9847012345" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Mobile/ }), {
+      target: { value: "9847012345" },
+    });
+    // The name stays empty: the number alone is enough (DL-5940).
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Add" }));
     });
     expect(submit).toHaveBeenCalledTimes(1);
     const [input, key] = submit.mock.calls[0] as unknown as [Record<string, unknown>, string];
-    expect(input).toMatchObject({ buttonId: id(100), branchId: MYLAPORE });
+    expect(input).toMatchObject({
+      buttonId: id(100),
+      branchId: MYLAPORE,
+      customerName: null,
+    });
     expect(typeof key).toBe("string");
   });
 

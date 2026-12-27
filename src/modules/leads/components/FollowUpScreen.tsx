@@ -11,6 +11,8 @@ import { useFormats } from "@/core/regional/RegionalProvider";
 import { formatDialNumber, telHref } from "@/modules/jobs/model";
 import {
   MAX_UNANSWERED,
+  WIN_BACK_GONE,
+  WIN_BACK_OUTCOMES,
   type FollowUpItem,
   type FollowUpList,
   type FollowUpRow,
@@ -33,9 +35,12 @@ const kindLabel = (kind: string) => t(`leads.followUps.kinds.${kind}`);
 export function FollowUpScreen({
   initial,
   countryCode,
+  winBack = 0,
   refresh,
 }: {
   initial: FollowUpList;
+  /** Lapsed customers nobody has called yet: they stand on their own list (DL-6305). */
+  winBack?: number;
   countryCode: string;
   refresh: (mine: boolean) => Promise<FollowUpList | null>;
 }) {
@@ -86,6 +91,14 @@ export function FollowUpScreen({
           }}
         />
       </div>
+      {winBack > 0 ? (
+        <p className="leads-note">
+          {t("leads.followUps.winBack", { n: winBack })}{" "}
+          <Link className="leads-button-link hd-focusable" href="/follow-ups/win-back?state=new">
+            {t("leads.winBack.title")}
+          </Link>
+        </p>
+      ) : null}
       {list.rows.length === 0 ? (
         <p className="leads-empty">{t("leads.followUps.empty")}</p>
       ) : (
@@ -179,6 +192,8 @@ export function ItemCallScreen({
 }) {
   const formats = useFormats();
   const router = useRouter();
+  const facts = item.win_back;
+  const mayNotCall = item.gone === "no_contact" || item.gone === "customer_gone";
   return (
     <div className="leads leads--call">
       <PageHeader
@@ -187,14 +202,49 @@ export function ItemCallScreen({
         meta={<Badge tone="neutral">{kindLabel(item.kind)}</Badge>}
       />
       <section className="leads-callhead" aria-label={t("leads.call.contact")}>
-        {item.mobile ? <DialNumber mobile={item.mobile} countryCode={countryCode} /> : null}
+        {item.gone ? (
+          <p className="leads-note" role="alert">
+            {t(`leads.winBack.gone.${item.gone}`)}
+          </p>
+        ) : null}
+        {item.mobile && !mayNotCall ? (
+          <DialNumber mobile={item.mobile} countryCode={countryCode} />
+        ) : null}
         <dl className="leads-facts">
           <dt>{t("leads.followUps.due")}</dt>
           <dd>{formats.dateTime(item.due_at)}</dd>
           {item.workspace_name ? (
             <>
-              <dt>{t("leads.fields.workspace")}</dt>
+              <dt>{t(facts ? "leads.winBack.workspace" : "leads.fields.workspace")}</dt>
               <dd>{item.workspace_name}</dd>
+            </>
+          ) : null}
+          {facts ? (
+            <>
+              <dt>{t("leads.winBack.lastOrderShort")}</dt>
+              <dd>
+                {facts.last_order_id ? (
+                  <Link className="leads-link" href={`/jobs/${facts.last_order_id}`}>
+                    {facts.last_order}
+                  </Link>
+                ) : (
+                  facts.last_order
+                )}{" "}
+                {t("leads.winBack.lastOrderFact", {
+                  date: formats.day(facts.last_on),
+                  days: formats.count(facts.days),
+                })}
+              </dd>
+              <dt>{t("leads.winBack.ordersFact")}</dt>
+              <dd>{formats.count(facts.orders)}</dd>
+              {facts.spent !== null ? (
+                <>
+                  <dt>{t("leads.winBack.spentFact")}</dt>
+                  <dd>{formats.money(facts.spent)}</dd>
+                </>
+              ) : null}
+              <dt>{t("leads.winBack.caller")}</dt>
+              <dd>{facts.caller ?? t("leads.winBack.callerNone")}</dd>
             </>
           ) : null}
           {item.note ? (
@@ -208,7 +258,11 @@ export function ItemCallScreen({
               <dt>{t("leads.followUps.result")}</dt>
               <dd>
                 {item.outcome
-                  ? t(`leads.outcomes.${item.outcome}`)
+                  ? t(
+                      (WIN_BACK_GONE as readonly string[]).includes(item.outcome)
+                        ? `leads.winBack.gone.${item.outcome}`
+                        : `leads.outcomes.${item.outcome}`,
+                    )
                   : t(`leads.followUps.status.${item.status}`)}
               </dd>
             </>
@@ -217,11 +271,17 @@ export function ItemCallScreen({
         <Link className="leads-link" href={`/customers/${item.customer_id}`}>
           {t("leads.followUps.openCustomer")}
         </Link>
+        {facts ? (
+          <Link className="leads-link" href="/follow-ups/win-back">
+            {t("leads.winBack.back")}
+          </Link>
+        ) : null}
       </section>
       {item.can_call ? (
         <OutcomePanel
           convertHref={`/follow-ups/${item.id}/convert`}
           timeZone={timeZone}
+          outcomes={facts ? WIN_BACK_OUTCOMES : undefined}
           save={(input) => keyed(save)({ ...input, itemId: item.id })}
           onSaved={(o) => {
             toast.success(t("leads.call.saved", { outcome: t(`leads.outcomes.${o}`) }));

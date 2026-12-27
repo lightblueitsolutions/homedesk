@@ -107,6 +107,29 @@ describe("settings door", () => {
     ]);
   });
 
+  it("which branches offer a workspace can be read for Quick Entry, only for the person's branches, and never written (DL-5939)", async () => {
+    const list = { op: "list", table: "branch_workspaces", filter: { workspace_id: W } };
+    const { db } = fakeDb({ data: [{ branch_id: "b1" }, { branch_id: "b2" }] });
+    expect((await handleSettings(nobody, db, list)).status).toBe(403);
+    expect((await handleSettings(manager, db, list)).status).toBe(403);
+    expect((await handleSettings({ ...owner, branchIds: ["b2"] }, db, list)).body).toEqual({
+      rows: [{ branch_id: "b2" }],
+    });
+    for (const op of ["insert", "update"])
+      expect(
+        (
+          await handleSettings(owner, db, {
+            op,
+            requestKey: K,
+            id: W,
+            table: "branch_workspaces",
+            row: { is_enabled: true },
+            patch: { is_enabled: true },
+          })
+        ).status,
+      ).toBe(403);
+  });
+
   it("branches are read-only and need a settings or vehicle permission", async () => {
     const { db } = fakeDb();
     expect((await handleSettings(manager, db, { op: "list", table: "branches" })).status).toBe(200);

@@ -34,11 +34,14 @@ export function OutcomePanel({
   timeZone,
   save,
   onSaved,
+  outcomes = CALL_OUTCOMES,
 }: {
   convertHref: string;
   timeZone: string;
   save: (input: OutcomeInput) => Promise<LeadsResult<unknown>>;
   onSaved: (outcome: CallOutcome) => void;
+  /** The answers to choose from: a customer is not "Already a customer". */
+  outcomes?: readonly CallOutcome[];
 }) {
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
   const [next, setNext] = useState("");
@@ -94,7 +97,7 @@ export function OutcomePanel({
         <Link href={convertHref} className="leads-outcome leads-outcome--convert hd-focusable">
           {t("leads.outcomes.interested_convert")}
         </Link>
-        {CALL_OUTCOMES.map((o) => (
+        {outcomes.map((o) => (
           <button
             key={o}
             type="button"

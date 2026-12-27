@@ -20,6 +20,7 @@ import {
 } from "@/core/ui";
 import {
   listLinks,
+  listOfferingBranches,
   saveLinks,
   type LinkTable,
   type Row,
@@ -68,7 +69,15 @@ export interface ListConfig {
   /** The switch that turns a row off instead of deleting it. */
   activeKey?: string;
   /** Toggle list of branches saved alongside the row. */
-  links?: { table: LinkTable; labelKey: string };
+  links?: {
+    table: LinkTable;
+    labelKey: string;
+    /**
+     * Given when the row only works in branches that offer its workspace: only those are listed
+     * and saved, and this text shows when there is none (DL-5939).
+     */
+    noneOfferedKey?: string;
+  };
   /** Returns a language key for a problem, or null. */
   validate?: (values: Values, rows: Row[], editing: Row | null) => string | null;
   /** Leaves a row out of the list, such as one of a feature that is off. */
@@ -122,12 +131,30 @@ export function ListScreen({
 
   const [linksTick, setLinksTick] = useState(0);
   const linkTable = config.links?.table;
+  const onlyOffered = Boolean(config.links?.noneOfferedKey);
+  // Kept with its workspace, so another workspace's branches are never shown for this one.
+  const [offered, setOffered] = useState<{ workspaceId: string; ids: Set<string> } | null>(null);
+  const [linksFailed, setLinksFailed] = useState(false);
+  useEffect(() => {
+    if (!onlyOffered || !workspaceId) return;
+    let current = true;
+    listOfferingBranches(repo, workspaceId)
+      .then((ids) => current && setOffered({ workspaceId, ids }))
+      .catch(() => current && setLinksFailed(true));
+    return () => {
+      current = false;
+    };
+  }, [repo, onlyOffered, workspaceId]);
   useEffect(() => {
     if (!linkTable) return;
     let current = true;
     listLinks(repo, linkTable)
-      .then((l) => current && setLinks(l))
-      .catch(() => undefined);
+      .then((l) => {
+        if (!current) return;
+        setLinks(l);
+        setLinksFailed(false);
+      })
+      .catch(() => current && setLinksFailed(true));
     return () => {
       current = false;
     };
@@ -154,7 +181,18 @@ export function ListScreen({
     })();
   }, [config.fields, workspaceId, repo]);
 
-  const activeBranches = branches.rows.filter((b) => b.is_active);
+  // Until the offering branches are known none is listed or saved: a new row then gets its
+  // branches from the database, and an old one keeps what it has.
+  const offeredHere = offered?.workspaceId === workspaceId ? offered.ids : null;
+  const activeBranches = branches.rows.filter(
+    (b) => b.is_active && (!onlyOffered || Boolean(offeredHere?.has(b.id))),
+  );
+  /** What the person chose in the open form; else what is saved, and on for a new row. */
+  const branchIsOn = (branchId: string): boolean =>
+    branchOn[branchId] ??
+    (editing
+      ? links.some((l) => l.owner_id === editing.id && l.branch_id === branchId && l.is_enabled)
+      : true);
   const blocked = config.addBlocked?.(rows) ?? null;
 
   const openForm = (row: Row | null) => {
@@ -162,16 +200,7 @@ export function ListScreen({
     setProblem(null);
     const base = row ? (config.fromRow ? config.fromRow(row) : { ...row }) : { ...config.defaults };
     setValues(base);
-    const on: Record<string, boolean> = {};
-    if (config.links) {
-      for (const b of activeBranches) {
-        const link = row
-          ? links.find((l) => l.owner_id === row.id && l.branch_id === b.id)
-          : undefined;
-        on[b.id] = row ? Boolean(link?.is_enabled) : true;
-      }
-    }
-    setBranchOn(on);
+    setBranchOn({});
     setOpen(true);
   };
 
@@ -193,20 +222,34 @@ export function ListScreen({
     try {
       const base = config.toRow ? config.toRow(values) : { ...values };
       const payload: Record<string, unknown> = { ...base };
+      // A new row sends every branch; a change sends only the branches the person touched.
+      const wanted = Object.fromEntries(
+        activeBranches
+          .filter((b) => !editing || b.id in branchOn)
+          .map((b) => [b.id, branchIsOn(b.id)]),
+      );
       if (editing) {
         for (const f of config.fields) if (f.lockedOnEdit) delete payload[f.key];
         await repo.update(config.table, editing.id, payload);
-        if (config.links) await saveLinks(repo, config.links.table, editing.id, branchOn);
+        if (config.links) await saveLinks(repo, config.links.table, editing.id, wanted);
       } else {
         if (config.scope === "workspace") payload.workspace_id = workspaceId;
         const created = await repo.insert<Row>(config.table, payload);
-        if (config.links) await saveLinks(repo, config.links.table, created.id, branchOn);
+        if (config.links) {
+          // The row is there now: if its branches fail, Save again finishes it instead of adding a second.
+          setEditing(created);
+          setBranchOn((cur) => ({ ...wanted, ...cur }));
+          await reload();
+          await saveLinks(repo, config.links.table, created.id, wanted);
+        }
       }
       setOpen(false);
       await reload();
       setLinksTick((n) => n + 1);
     } catch (e) {
       setProblem(saveError(e));
+      // Some branches may be saved and others not: read again what the database has.
+      setLinksTick((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -432,14 +475,24 @@ export function ListScreen({
             })}
           {config.links ? (
             <Field id="ls-1" label={t(config.links.labelKey)}>
-              <ToggleList
-                items={activeBranches.map((b) => ({
-                  id: b.id,
-                  label: b.name,
-                  checked: Boolean(branchOn[b.id]),
-                }))}
-                onChange={(id, n) => setBranchOn((cur) => ({ ...cur, [id]: n }))}
-              />
+              {linksFailed ? (
+                <p role="alert" className="settings-error">
+                  {t("settings.errors.load")}
+                </p>
+              ) : onlyOffered && !offeredHere ? (
+                <p className="settings-note">{t("settings.common.loading")}</p>
+              ) : config.links.noneOfferedKey && !activeBranches.length ? (
+                <p className="settings-note">{t(config.links.noneOfferedKey)}</p>
+              ) : (
+                <ToggleList
+                  items={activeBranches.map((b) => ({
+                    id: b.id,
+                    label: b.name,
+                    checked: branchIsOn(b.id),
+                  }))}
+                  onChange={(id, n) => setBranchOn((cur) => ({ ...cur, [id]: n }))}
+                />
+              )}
             </Field>
           ) : null}
           {problem ? (

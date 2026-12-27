@@ -4,7 +4,8 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { FollowUpScreen } from "@/modules/leads/components/FollowUpScreen";
-import { leadsViewer, loadFollowUps } from "@/modules/leads/server/data";
+import { winBackFrom } from "@/modules/leads/model";
+import { leadsViewer, loadFollowUps, loadWinBack } from "@/modules/leads/server/data";
 import "@/modules/leads/components/leads.css";
 import { refreshFollowUps } from "../leads/actions";
 
@@ -18,8 +19,16 @@ export default async function FollowUpsPage() {
   const db = await userClient();
   const viewer = await leadsViewer(db, me);
   if (!viewer.works && !viewer.manages && !viewer.desk) redirect("/");
-  const list = await loadFollowUps(db, false);
+  const [list, winBack] = await Promise.all([
+    loadFollowUps(db, false),
+    loadWinBack(db, winBackFrom({ state: "new" })),
+  ]);
   return (
-    <FollowUpScreen initial={list} countryCode={viewer.countryCode} refresh={refreshFollowUps} />
+    <FollowUpScreen
+      initial={list}
+      countryCode={viewer.countryCode}
+      winBack={winBack.total}
+      refresh={refreshFollowUps}
+    />
   );
 }

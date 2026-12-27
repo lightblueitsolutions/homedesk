@@ -2,7 +2,7 @@
 // keeps to a short list of tables and columns, then runs the call as the signed-in person so row
 // level security and the database rules check it all again (Playbook 10.2). Framework-free so it
 // can be tested without a browser.
-import type { SettingsTable } from "../data/repository";
+import type { ReadOnlyTable, SettingsTable } from "../data/repository";
 import { OWNER_ONLY_WORKSPACE_COLUMNS } from "../types";
 import { maySetting } from "@/core/permissions/settings-access";
 
@@ -20,6 +20,7 @@ export const settingsTables = [
   "message_templates",
   "workspace_upload_rules",
   "branches",
+  "branch_workspaces",
 ] as const satisfies readonly SettingsTable[];
 
 /**
@@ -27,7 +28,7 @@ export const settingsTables = [
  * screen's Create/Edit (or the key that already gave it, see maySetting); the database's row rules
  * ask app.may_setting for the same screen.
  */
-export const tableScreen: Record<Exclude<SettingsTable, "branches">, string> = {
+export const tableScreen: Record<Exclude<SettingsTable, ReadOnlyTable>, string> = {
   workspaces: "workspaces",
   workspace_stages: "stages",
   workspace_custom_fields: "custom_fields",
@@ -53,19 +54,20 @@ const alsoRead: Partial<Record<SettingsTable, readonly string[]>> = {
     "lead_sound",
   ],
   branches: ["workspaces", "quick_entry", "vehicles", "external_drivers"],
+  branch_workspaces: ["quick_entry"],
 };
+
+const isReadOnly = (table: SettingsTable): table is ReadOnlyTable =>
+  table === "branches" || table === "branch_workspaces";
 
 /** Who may list a table: View on its own screen or on a screen that lists it. */
 function mayRead(who: Who, table: SettingsTable): boolean {
-  const screens = [
-    ...(table === "branches" ? [] : [tableScreen[table]]),
-    ...(alsoRead[table] ?? []),
-  ];
+  const screens = [...(isReadOnly(table) ? [] : [tableScreen[table]]), ...(alsoRead[table] ?? [])];
   return screens.some((sc) => maySetting(who, sc, "view"));
 }
 
 /** Columns a person may send. tenant_id, created_by and the like are never accepted. */
-export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonly string[]> = {
+export const writableColumns: Record<Exclude<SettingsTable, ReadOnlyTable>, readonly string[]> = {
   workspaces: [
     "display_name",
     "workspace_type",
@@ -224,7 +226,7 @@ async function withJobFlag(
 }
 
 function pick(table: SettingsTable, row: unknown): Record<string, unknown> | null {
-  if (table === "branches" || !row || typeof row !== "object" || Array.isArray(row)) return null;
+  if (isReadOnly(table) || !row || typeof row !== "object" || Array.isArray(row)) return null;
   const cols = writableColumns[table];
   const input = row as Record<string, unknown>;
   const clean: Record<string, unknown> = {};
@@ -298,7 +300,12 @@ export async function handleSettings(
       body.filter && typeof body.filter === "object" && !Array.isArray(body.filter)
         ? (body.filter as Record<string, unknown>)
         : {};
-    const cols = table === "branches" ? "id, name, is_active" : "*";
+    const cols =
+      table === "branches"
+        ? "id, name, is_active"
+        : table === "branch_workspaces"
+          ? "id, branch_id, workspace_id, is_enabled"
+          : "*";
     let q = db.from(table).select(cols);
     for (const [k, v] of Object.entries(filter)) {
       if (!filterColumns.includes(k) || typeof v !== "string" || !(uuid.test(v) || v === "none"))
@@ -310,12 +317,14 @@ export async function handleSettings(
     const { data, error } = await q.order(table === "branches" ? "name" : "created_at");
     if (error) return failure(error);
     if (table === "workspaces") return out(200, { rows: await withJobFlag(db, data ?? []) });
-    if (table === "branches" && who.branchIds)
-      return out(200, { rows: (data ?? []).filter((r) => who.branchIds!.includes(String(r.id))) });
+    if (isReadOnly(table) && who.branchIds) {
+      const id = table === "branches" ? "id" : "branch_id";
+      return out(200, { rows: (data ?? []).filter((r) => who.branchIds!.includes(String(r[id]))) });
+    }
     return out(200, { rows: data ?? [] });
   }
 
-  if (table === "branches") return out(403, { error: "forbidden" });
+  if (isReadOnly(table)) return out(403, { error: "forbidden" });
   if (!maySetting(who, tableScreen[table], "manage")) return out(403, { error: "forbidden" });
 
   if (op === "insert") {

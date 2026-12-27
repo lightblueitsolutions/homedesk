@@ -1,7 +1,17 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { StaffAccess } from "@/core/auth/access";
-import type { FollowUpItem, FollowUpList, LeadDetail, LeadList, Option } from "../model";
+import {
+  winBackArgs,
+  type FollowUpItem,
+  type FollowUpList,
+  type LeadDetail,
+  type LeadList,
+  type Option,
+  type WinBackFilters,
+  type WinBackList,
+  type WinBackSettings,
+} from "../model";
 
 // Reads for the leads screens. All run as the signed-in person (the caller passes the user's
 // database connection): the tables' row level security decides which leads, calls and follow-up
@@ -104,4 +114,27 @@ export async function loadOwnerOptions(db: SupabaseClient, branchId: string): Pr
     id: r.id,
     name: r.full_name,
   }));
+}
+
+/** Customers without a finished order for the company's number of days, one page of them. */
+export async function loadWinBack(db: SupabaseClient, f: WinBackFilters): Promise<WinBackList> {
+  const { data, error } = await db.rpc("win_back_list", { p: winBackArgs(f) });
+  if (error || !data) return { rows: [], total: 0, failed: true };
+  return data as WinBackList;
+}
+
+export async function loadWinBackSettings(
+  db: SupabaseClient,
+  tenantId: string,
+): Promise<WinBackSettings | null> {
+  const { data, error } = await db
+    .from("tenant_settings")
+    .select("win_back_lapse_days, is_win_back_per_workspace")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return {
+    lapseDays: Number(data.win_back_lapse_days),
+    perWorkspace: data.is_win_back_per_workspace === true,
+  };
 }
