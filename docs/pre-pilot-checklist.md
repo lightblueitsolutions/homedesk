@@ -16,6 +16,16 @@ Safety items are tracked in the project's private audit report, not here, becaus
 | Privacy notice and terms: builder drafts, a lawyer checks, builder publishes | SEC-04               | Open             |
 | Outside security test on the result                                          | SEC-03               | Ibrahim books it |
 
+## Temporary exceptions to a security rule
+
+Standard 8.1 §1.10: a temporary exception has the owner's written yes, is limited to named records, stands here with a day by which it ends, and is taken out and checked before the first real company goes live. Separation between companies, permission checks on the server and the rules for secrets never have one.
+
+| Exception                                                                                                                                                                                                                                                               | Whom it can reach                                                        | Agreed               | Ends                                                                                                                      | How it is taken out and checked                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DL-3125: the second step of a sign-in is left out when email is the only way to give it and the email cannot be sent, or the person has no email address. Without it that person could not sign in. Every time is in the company's activity log ("two-factor skipped"). | Only people of a role whose two-step sign-in names the email code alone. | Ibrahim, 12 Dec 2026 | When a sign-in code has arrived by the new email service, and at the latest on 31 Jan 2027, before the first real company | The rule is removed: such a person is told to ask an admin. The database tests for DL-3125 are turned round, and the activity log is read to be sure that nobody still depends on it. |
+
+A new exception gets its row here in the same change that makes it.
+
 ## Before the first paying client
 
 | Item                                                                                         | Audit             | State                       |
