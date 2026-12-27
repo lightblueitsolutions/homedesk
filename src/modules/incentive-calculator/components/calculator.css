@@ -184,6 +184,12 @@
   font-variant-numeric: tabular-nums;
   color: #ffffff;
 }
+.ic-slider__sales {
+  margin: var(--space-1) 0 0;
+  font-size: 14px;
+  color: color-mix(in srgb, var(--on-brand) 85%, transparent);
+  overflow-wrap: anywhere;
+}
 .ic-slider__row {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) 48px;

@@ -142,6 +142,8 @@ export interface PointsExpiring {
   number: string | null;
   /** The company's own words, filled in; null: the product's own words. */
   text: string | null;
+  /** The customer has a flag that means "do not contact": no reminder (DL-6428). */
+  no_contact: boolean;
   reminded_at: string | null;
   reminded_by: string | null;
 }

@@ -191,41 +191,26 @@ export async function loadSmsPrice(db: SupabaseClient, tenantId: string): Promis
   };
 }
 
-/** The tenant's own data, read only (section 3.2 "open tenant as view"): branches and recent jobs. */
+/**
+ * A company's locations, read only. HomeDesk's own people see nothing else of what a company
+ * keeps: no users, customers or orders (DL-6427).
+ */
 export interface TenantData {
   branches: { id: string; name: string; tradeName: string; isActive: boolean }[];
-  customers: number;
-  recentJobs: { id: string; jobNumber: string; requestedOn: string; isClosed: boolean }[];
 }
 
 export async function loadTenantData(db: SupabaseClient, tenantId: string): Promise<TenantData> {
-  const [b, c, j] = await Promise.all([
-    db
-      .from("branches")
-      .select("id, name, trade_name, is_active")
-      .eq("tenant_id", tenantId)
-      .order("name"),
-    db.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
-    db
-      .from("jobs")
-      .select("id, job_number, requested_on, completed_at, cancelled_at")
-      .eq("tenant_id", tenantId)
-      .order("created_at", { ascending: false })
-      .limit(20),
-  ]);
+  const b = await db
+    .from("branches")
+    .select("id, name, trade_name, is_active")
+    .eq("tenant_id", tenantId)
+    .order("name");
   return {
     branches: rows(b).map((x) => ({
       id: String(x.id),
       name: String(x.name),
       tradeName: String(x.trade_name),
       isActive: Boolean(x.is_active),
-    })),
-    customers: c.count ?? 0,
-    recentJobs: rows(j).map((x) => ({
-      id: String(x.id),
-      jobNumber: String(x.job_number),
-      requestedOn: String(x.requested_on),
-      isClosed: Boolean(x.completed_at) || Boolean(x.cancelled_at),
     })),
   };
 }

@@ -92,6 +92,30 @@ select alike(pg_temp.of('Points Later') ->> 'text', '%, 40 points end on %', 'wh
 select is((select count(*)::integer from jsonb_array_elements(pg_temp.read_as(:a_owner, format('select public.messaging_job_panel(%L)', (select id from public.jobs where job_number = 'PD-900002'))) -> 'templates') x
            where x ->> 'when_used' = 'points_expiring'), 0, 'an order does not offer this message');
 
+-- A customer entered without a name is called by the company's own word, as in every other message.
+savepoint unnamed;
+with made as (insert into public.customers (tenant_id, name, mobile, source, is_name_pending) values (:tenant_a, 'New Customer', '+919811106409', 'phone', true) returning id)
+insert into c select 'Unnamed', id from made;
+select pg_temp.pts('Unnamed', 15, :'today'::date + 1);
+update list set l = pg_temp.read_as(:a_reception, 'select public.points_expiring()');
+select alike(pg_temp.of('New Customer') ->> 'text', 'Hello ' || app.customer_word(:tenant_a) || ', 15 points end on %', 'without a name: the company''s own word');
+rollback to savepoint unnamed;
+
+-- ================================================================ do not contact (DL-6428)
+savepoint quiet;
+with t as (insert into public.flag_types (tenant_id, name, stops_contact) values (:tenant_a, 'Leave alone', true) returning id)
+insert into public.customer_flags (tenant_id, customer_id, flag_type_id, created_by) select :tenant_a, (select id from c where k = 'First'), t.id, :a_owner from t;
+update list set l = pg_temp.read_as(:a_reception, 'select public.points_expiring()');
+select is((select string_agg(x ->> 'name', ', ' order by n) from list, jsonb_array_elements(l -> 'customers') with ordinality t(x, n) where x ->> 'name' like 'Points %'),
+  'Points Later, Points Silent', 'who asked not to be contacted is not on the list of reminders');
+select is((select (l ->> 'total')::integer - jsonb_array_length(l -> 'customers') from list), 0, 'nor counted');
+create temp table q as select pg_temp.read_as(:a_reception, format('select public.points_customer(%L)', (select id from c where k = 'First'))) -> 'expiring' as e;
+select is(concat_ws(' ', e ->> 'points', e ->> 'no_contact', coalesce(e ->> 'number', '-'), coalesce(e ->> 'text', '-')), '1250.50 true - -', 'the customer''s page still says what ends, with no message to send') from q;
+select is(pg_temp.door(:a_reception, 'note_reminder', jsonb_build_object('customer_id', (select id from c where k = 'First'))), 'no_contact', 'and no reminder is noted');
+update public.customer_flags set removed_at = now(), removed_by = :a_owner, remove_reason = 'Said yes again' where customer_id = (select id from c where k = 'First') and removed_at is null;
+select is((pg_temp.read_as(:a_reception, format('select public.points_customer(%L)', (select id from c where k = 'First'))) -> 'expiring' ->> 'no_contact')::boolean, false, 'until the flag is taken off');
+rollback to savepoint quiet;
+
 -- ================================================================ a reminder is noted
 select is(pg_temp.of('Points First') -> 'reminded_at', 'null'::jsonb, 'nobody was reminded yet');
 select is(pg_temp.door(:a_reception, 'note_reminder', jsonb_build_object('customer_id', (select id from c where k = 'First'))), 'ok', 'a person opens the reminder');
@@ -134,6 +158,12 @@ create function pg_temp.gifts(p_sql text) returns text language sql as $$
 create function pg_temp.on_page() returns text language sql as $$ select pg_temp.gifts(format('select public.customer_gifts(%L)', (select id from c where k = 'Later'))) $$;
 create function pg_temp.on_order(p_n integer) returns text language sql as $$ select pg_temp.gifts(format('select public.vouchers_for_job(%L) -> ''gifts''', (select id from o where n = p_n))) $$;
 select alike(pg_temp.on_page(), 'Twice late PD-98800_, Twice late PD-98800_, Late 50 LATE50 late PD-988001', 'what the customer was given, with the code; a suggestion is not a gift yet');
+savepoint quiet;
+with t as (insert into public.flag_types (tenant_id, name, stops_contact) values (:tenant_a, 'Leave alone', true) returning id)
+insert into public.customer_flags (tenant_id, customer_id, flag_type_id, created_by) select :tenant_a, (select id from c where k = 'Later'), t.id, :a_owner from t;
+select is((select string_agg(distinct x ->> 'no_contact', ',') from jsonb_array_elements(pg_temp.read_as(:a_reception, format('select public.customer_gifts(%L)', (select id from c where k = 'Later')))) x), 'true', 'a gift says when the customer is not to be told');
+rollback to savepoint quiet;
+select is((select string_agg(distinct x ->> 'no_contact', ',') from jsonb_array_elements(pg_temp.read_as(:a_reception, format('select public.customer_gifts(%L)', (select id from c where k = 'Later')))) x), 'false', 'and when nothing stands in the way');
 select alike(pg_temp.on_order(5), 'Twice late%Late 50 LATE50 late PD-988001', 'the next order says so');
 select is(pg_temp.on_order(6), '', 'not an order of work the voucher is not for');
 select is(pg_temp.on_order(1), 'Late 50 LATE50 late PD-988001', 'the finished order says what it gave');

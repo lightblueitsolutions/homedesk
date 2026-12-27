@@ -23,6 +23,7 @@
   "slideToStart": "Slide to start",
   "level": "Level {n}",
   "jobsLabel": "Jobs this month",
+  "salesAt": "{amount} in sales, at {each} for each job",
   "fewer": "One job fewer",
   "more": "One job more",
   "sliderValue": "{jobs} {jobs|job|jobs}, {amount} incentive",
