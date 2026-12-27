@@ -131,10 +131,10 @@ export function SetupWizard({
             <ActionButton
               doneLabel={false}
               variant="primary"
-              disabled={busy || !canFinish(state)}
+              disabled={busy || !(state.finished || canFinish(state))}
               onAction={() => act(null, "finish")}
             >
-              {t("setup.finish")}
+              {t(state.finished ? "setup.putAway" : "setup.finish")}
             </ActionButton>
           </div>
         </li>

@@ -7,6 +7,9 @@ import { loadCompanySettings, loadSuperAdmins } from "@/modules/access/server/ad
 import { saveCompanySettings } from "@/modules/access/server/admin-actions";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
 import { SuperAdminsPanel } from "@/modules/access/ui/admin/SuperAdminsPanel";
+import { markSetupStep } from "@/modules/setup/server/actions";
+import { loadSetup } from "@/modules/setup/server/data";
+import { SetupSwitch } from "@/modules/setup/ui/SetupSwitch";
 import { getRegionCatalogue } from "@/core/regional/server";
 import { can } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
@@ -21,17 +24,18 @@ export const metadata: Metadata = {
 export default async function CompanySettingsPage() {
   const me = await requireSetting("access.manage_settings", "/settings/company");
   const db = await userClient();
-  const [s, region, admins, display] = await Promise.all([
+  const [s, region, admins, setup, display] = await Promise.all([
     loadCompanySettings(me.tenantId),
     getRegionCatalogue(),
     me.isOwner || (can(me, "access.manage_staff") && can(me, "access.all_branches"))
       ? loadSuperAdmins(me.tenantId)
       : Promise.resolve([]),
+    me.isOwner ? loadSetup(db, me.tenantId) : Promise.resolve(null),
     // Screen display switches (standard 9.4): read as the person, row security applies.
     me.isOwner
       ? db
           .from("tenant_settings")
-          .select("clock_show_date, mask_phones")
+          .select("clock_show_date, mask_phones, is_setup_shown")
           .eq("tenant_id", me.tenantId)
           .maybeSingle()
       : Promise.resolve(null),
@@ -55,6 +59,15 @@ export default async function CompanySettingsPage() {
             maskPhones: (display.data as { mask_phones?: boolean }).mask_phones === true,
           }}
           save={setCompanyDisplay}
+        />
+      ) : null}
+      {setup && display?.data ? (
+        <SetupSwitch
+          shown={
+            !setup.finished ||
+            (display.data as { is_setup_shown?: boolean }).is_setup_shown === true
+          }
+          mark={markSetupStep}
         />
       ) : null}
     </div>

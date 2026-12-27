@@ -4,6 +4,7 @@
   "open": "Open",
   "skip": "Skip",
   "finish": "Start using HomeDesk",
+  "putAway": "Put the steps away",
   "summary": "What your company has now. Steps 1 to 3 are needed before you start. Everything can be changed later in Settings.",
   "banner": "Finish setting up HomeDesk",
   "bannerLink": "Continue setup",
@@ -70,6 +71,12 @@
     "unfinished": "Your set-up is not finished yet.",
     "back": "Back to the set-up steps",
     "done": "This step is done"
+  },
+  "switch": {
+    "title": "Set-up steps",
+    "label": "Show the set-up steps",
+    "hint": "The steps that guide you through setting up the company. Switch them on to go through them again. Your data stays as it is either way.",
+    "open": "Open the set-up steps"
   },
   "facts": {
     "none": "Nothing yet",

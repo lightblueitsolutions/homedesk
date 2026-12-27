@@ -12,6 +12,7 @@ const startFresh = vi.fn();
 vi.mock("./start-fresh", () => ({ startFresh: () => startFresh() }));
 const { SetupWizard } = await import("./SetupWizard");
 const { SetupBar } = await import("./SetupBar");
+const { SetupSwitch } = await import("./SetupSwitch");
 
 const state = (done: string[], skipped: string[] = []) => ({ done, skipped, finished: false });
 const mark = vi.fn(async (): Promise<{ ok: boolean; error?: string }> => ({ ok: true }));
@@ -123,5 +124,47 @@ describe("the bar on the screen of a step", () => {
     path = "/setup";
     const { container } = render(<SetupBar state={state([])} mark={mark} />);
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("the set-up steps shown again after the start (DL-5867)", () => {
+  const again = { done: ["company"], skipped: [], finished: true };
+  it("can be put away whatever is left, and says so", async () => {
+    render(<SetupWizard state={again} facts={[]} mark={mark} />);
+    expect(screen.queryByRole("button", { name: "Start using HomeDesk" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Put the steps away" }));
+    await waitFor(() => expect(mark).toHaveBeenCalledWith(null, "finish", expect.any(String)));
+    await waitFor(() => expect(startFresh).toHaveBeenCalled());
+  });
+  it("shows the bar on the screens of the steps only", () => {
+    path = "/branches/new";
+    const { rerender } = render(<SetupBar state={again} mark={mark} />);
+    expect(screen.getByRole("button", { name: "This step is done" })).toBeTruthy();
+    path = "/today";
+    rerender(<SetupBar state={again} mark={mark} />);
+    expect(screen.queryByRole("region", { name: "Set up HomeDesk" })).toBeNull();
+  });
+});
+
+describe("the switch on the company profile (DL-5867)", () => {
+  const toggle = () => screen.getByRole("switch", { name: "Show the set-up steps" });
+  it("is on while the set-up is not finished, and says what is still needed when it is switched off", async () => {
+    mark.mockResolvedValue({ ok: false, error: "steps_needed" });
+    render(<SetupSwitch shown mark={mark} />);
+    expect(screen.getByRole("link", { name: "Open the set-up steps" }).getAttribute("href")).toBe(
+      "/setup",
+    );
+    fireEvent.click(toggle());
+    expect((await screen.findByRole("alert")).textContent).toBe("Finish steps 1 to 3 first.");
+    expect(toggle().getAttribute("aria-checked")).toBe("true");
+    expect(mark).toHaveBeenCalledWith(null, "finish", expect.any(String));
+  });
+  it("shows the steps again", async () => {
+    render(<SetupSwitch shown={false} mark={mark} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.click(toggle());
+    await waitFor(() => expect(mark).toHaveBeenCalledWith(null, "show", expect.any(String)));
+    expect(await screen.findByRole("link", { name: "Open the set-up steps" })).toBeTruthy();
+    expect(refresh).toHaveBeenCalled();
   });
 });
