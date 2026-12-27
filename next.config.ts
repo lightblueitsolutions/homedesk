@@ -55,6 +55,19 @@ const config: NextConfig = {
     "/today/**": REPORT_FILE_PARTS,
     "/api/matching/**": REPORT_FILE_PARTS,
   },
+  async rewrites() {
+    return {
+      // Settings opened by its address goes straight on to its first screen (DL-5745). A move inside
+      // the app carries the "rsc" header and keeps to the page.
+      beforeFiles: [
+        {
+          source: "/settings",
+          missing: [{ type: "header", key: "rsc" }],
+          destination: "/settings/start",
+        },
+      ],
+    };
+  },
   async headers() {
     // The Product Admin Console sends its own, stricter set (src/core/auth/console-address.ts).
     const onConsole = [{ type: "host" as const, value: "product\\.admin\\.console\\..*" }];
