@@ -8886,6 +8886,41 @@ Decision: Full download: a photo or document that was removed is left out from t
 Decided by: Builder (finish plan M10)
 Tier: C (privacy) · Card: TC-P22M10-01, TC-P22M10-03 · Affects: full company download, lead list and its download · Supersedes: details of DL-6401, DL-6405 and DL-6422
 
+## DL-6426 · 27 Dec 2026
+
+Question: The incentive calculator's slider counts sales. How does a person whose plan pays on sales see the amount that stands for?
+Decision: The slider keeps the number, as Ibrahim asked on 23 Nov ("choose x number of sales as slider"). For a plan that pays a share of sales, or whose levels count sales, the month's sales amount stands beside it in the company's currency and moves with it, with the average sale it is worked out from. A plan that counts jobs shows no sales amount. It is a preview: nothing is saved.
+Decided by: Ibrahim (the slider), Builder (the amount beside it)
+Tier: B · Affects: incentive calculator · Supersedes: none
+
+## DL-6427 · 27 Dec 2026
+
+Question: May HomeDesk's own people look inside a company?
+Decision: No. Ibrahim's order for the Product Admin Console of 25 Dec says "Show nothing else about a company: no users, customers or orders." It is newer than Phase 4 section 3.2 ("open tenant as view"), so that part is dropped. The old company page no longer reads or shows the number of customers and the newest orders; it shows the locations. Its list of staff stays until that page closes, because its help with a password, a sign-in and a second sign-in step works from there.
+Decided by: Ibrahim (25 Dec 2026), Builder (the old page)
+Tier: B (shows less) · Affects: old /platform company page · Supersedes: the "open tenant as view" part of Phase 4 section 3.2
+
+## DL-6428 · 27 Dec 2026
+
+Question: Does the "Do not contact" flag also count for the points reminder and for telling a customer about a voucher?
+Decision: Yes, as for recurring orders, the win-back list and next steps. The customer is not on the list of points about to end, and their page and orders show the points and vouchers without a WhatsApp button, with the line that they asked not to be contacted. A points reminder calls a customer without a name by the company's own word, as every other message does.
+Decided by: Builder (an existing rule applied to newer parts)
+Tier: B · Affects: points about to end, customer page, order page, public.points_expiring, app.points_expiry_reminder, app.customer_gifts · Supersedes: details of DL-6418 and DL-6419
+
+## DL-6429 · 27 Dec 2026
+
+Question: What does the full company download hold of recurring orders of a customer whose details are removed, and of photos in the recycle bin?
+Decision: The calls and changes of such a recurring order stay in it with their dates and kinds, without the words that were typed, as on the page of the recurring order. A photo or document that staff removed is not in it, also while it can still be brought back; the list says when and by whom it was removed.
+Decided by: Builder (the same rules as on the pages)
+Tier: C (privacy, holds less) · Card: TC-P22M10-01 · Affects: app.company_export_columns, app.company_export_copy · Supersedes: details of DL-6425
+
+## DL-6430 · 27 Dec 2026
+
+Question: A recurring order names its approval file, and the file names its recurring order. What happens when the company is removed at the end of its removal period?
+Decision: The recurring order lets go of the file first, then both are removed with everything else. When and whether a company is removed does not change.
+Decided by: Builder
+Tier: C (removal of a company works as decided) · Affects: app.p4_remove_tenant_data · Supersedes: none
+
 ## DL-6010 · 26 Dec 2026
 
 Question: When does the morning briefing go out, who gets it, and how is it never sent twice?

@@ -161,6 +161,7 @@
     "until": "Until {date}",
     "minimumShort": "Bill of {amount} or more",
     "tell": "Tell the customer on WhatsApp",
+    "noContact": "This customer asked not to be contacted.",
     "message": "Hello, you have {offer} on your next order, until {date}.",
     "minimum": "It is for a bill of {amount} or more.",
     "useCode": "Tell us the code {code} when you order."

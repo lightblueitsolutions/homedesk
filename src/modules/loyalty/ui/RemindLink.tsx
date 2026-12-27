@@ -43,6 +43,8 @@ export function RemindLink({
     const r = await remind({ customerId, requestKey: key }).catch(() => null);
     if (r?.ok) router.refresh();
   };
+  if (expiring.no_contact)
+    return <span className="pts-muted">{t("loyalty.ending.noContact")}</span>;
   return (
     <>
       {whatsApp ? (

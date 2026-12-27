@@ -262,5 +262,10 @@ select is(pg_temp.read(:a_owner, 'public.report_run(''recurring'', ''{}'')'), nu
 select ok(not (pg_temp.read(:a_owner, format('public.dashboard_more(%L, %L, %L)', :'today', :'today', :a_branch_parent)) -> 'groups' -> 0) ? 'recurring', 'no line on the dashboard');
 select is((select count(*)::int > 3 from public.recurring_plans where tenant_id = :tenant_a), true, 'the history itself stays');
 
+-- ================================================================================ a removed company
+-- The plan names its approval file and the file names its plan: neither may hold the other back.
+update public.recurring_plans set approval_attachment_id = :'file2' where id = :'active';
+select lives_ok(format('select app.p4_remove_tenant_data(%L)', :tenant_a), 'a company with an approval file can be removed');
+
 select * from finish();
 rollback;

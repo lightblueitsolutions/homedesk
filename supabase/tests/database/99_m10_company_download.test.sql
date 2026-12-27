@@ -169,6 +169,28 @@ update public.staff_documents set removed_at = now(), removed_by = :a_owner wher
 alter table public.attachments enable trigger user;
 alter table public.staff_documents enable trigger user;
 select is((select count(*) from gone g join storage.objects o on o.name = g.storage_path), 2::bigint, 'the store still holds a removed photo and a removed document');
+-- A photo in the recycle bin: removed by the staff, still in the store.
+insert into storage.objects (bucket_id, name, metadata) values ('attachments', 'd1000000-0000-4000-8000-000000000000/bin/0a000000-0000-4000-8000-0000000000bb.jpg', '{"size": 1000}');
+insert into gone select 'attachments', gen_random_uuid(), 'd1000000-0000-4000-8000-000000000000/bin/0a000000-0000-4000-8000-0000000000bb.jpg';
+alter table public.attachments disable trigger user;
+insert into public.attachments (id, tenant_id, customer_id, purpose, storage_path, file_name, mime_type, size_bytes, deleted_at, deleted_by, delete_reason)
+select g.id, :tenant_a, 'd1d00000-0000-4000-8000-000000000001', 'customer_photo', g.storage_path, 'bin.jpg', 'image/jpeg', 1000, now(), :a_owner, 'Wrong person' from gone g where g.storage_path like '%/bin/%';
+alter table public.attachments enable trigger user;
+-- What was typed about a customer whose details are removed (recurring orders), beside the same of one who is still there.
+create temp table told as select p.id as known, gen_random_uuid() as removed, gen_random_uuid() as customer from public.recurring_plans p where p.tenant_id = :tenant_a order by p.id limit 1;
+insert into public.customers (id, tenant_id, name, source) select customer, :tenant_a, 'Soon removed', 'phone' from told;
+alter table public.customers disable trigger user;
+alter table public.recurring_plans disable trigger user;
+insert into public.recurring_plans select (jsonb_populate_record(p, jsonb_build_object('id', t.removed, 'customer_id', t.customer, 'address_id', null, 'plan_type', 'reminder'))).* from told t join public.recurring_plans p on p.id = t.known;
+update public.customers set status = 'anonymised', name = 'Removed', anonymised_at = now() where id = (select customer from told);
+alter table public.customers enable trigger user;
+alter table public.recurring_plans enable trigger user;
+insert into public.recurring_plan_calls (tenant_id, branch_id, plan_id, call_purpose, outcome, declined_reason, reason_text, request_key, created_by)
+select :tenant_a, p.branch_id, x.id, 'confirm', 'declined', 'other', x.w || ' said on the phone', gen_random_uuid(), :a_owner
+from told t cross join lateral (values (t.known, 'known'), (t.removed, 'removed')) x(id, w) join public.recurring_plans p on p.id = x.id;
+insert into public.recurring_plan_changes (tenant_id, branch_id, plan_id, change_kind, reason, request_key, created_by)
+select :tenant_a, p.branch_id, x.id, 'cancel', x.w || ' typed as the reason', gen_random_uuid(), :a_owner
+from told t cross join lateral (values (t.known, 'known'), (t.removed, 'removed')) x(id, w) join public.recurring_plans p on p.id = x.id;
 -- The audit trail also tells about HomeDesk's own records, and keeps whole rows as they were.
 select app.log_activity(:tenant_a, 'company.record.updated', x.t, null, null, '{"note": "own-record-of-homedesk"}'::jsonb, '{"note": "own-record-of-homedesk"}'::jsonb)
 from unnest(array['tenant_subscriptions', 'subscription_terms', 'subscription_payments', 'tenant_module_overrides', 'tenant_status_history', 'sms_price']) x(t);
@@ -224,22 +246,28 @@ select is((select c ->> 't' from s, jsonb_array_elements(s.v -> 'lists') l, json
 
 -- Photos.
 select is((select s.v -> 'files' ->> 'count' from s), (select count(*)::text from storage.objects o where o.bucket_id in ('attachments', 'staff-documents')
-           and exists (select 1 from public.attachments t where t.tenant_id = :tenant_a and t.storage_path = o.name and t.erased_at is null
+           and exists (select 1 from public.attachments t where t.tenant_id = :tenant_a and t.storage_path = o.name and t.erased_at is null and t.deleted_at is null
                        union all select 1 from public.staff_documents d where d.tenant_id = :tenant_a and d.storage_path = o.name and d.removed_at is null)),
           'as many photos and documents as the store holds for this company');
 create temp table f as select r.v as v from a, app.report_file_rows x cross join lateral jsonb_array_elements(x.rows) r(v) where x.export_id = (a.v ->> 'id')::uuid and x.section_no = -1;
 select is((select count(*) from f join gone g on g.storage_path = f.v ->> 1), 0::bigint, 'without the removed ones, also while the store still has them');
-select is((select count(*) from a, s, gone g cross join lateral pg_temp.list((a.v ->> 'id')::uuid, s.v, g.t) r where r ->> 'id' = g.id::text and r ->> 'storage_path' is null), 2::bigint,
+select is((select count(*) from a, s, gone g cross join lateral pg_temp.list((a.v ->> 'id')::uuid, s.v, g.t) r where r ->> 'id' = g.id::text and r ->> 'storage_path' is null), 3::bigint,
           'and their lists name no file for them');
 select is((select count(*) from f where v ->> 1 not like 'd1000000-0000-4000-8000-000000000000/%'), 0::bigint, 'and none of another');
 select ok((select bool_and(v ->> 2 ~ '^(Photos|Staff documents)/[^/]+/([^/]+/)?[^/]+\.[a-z0-9]{2,5}$') and count(distinct v ->> 2) = count(*) from f), 'each with a name of its own that says whose it is');
 select is((select r ->> 'storage_path' from a, s, pg_temp.list((a.v ->> 'id')::uuid, s.v, 'attachments') r where r ->> 'id' = 'd1d40000-0000-4000-8000-000000000001'),
           (select v ->> 2 from f where v ->> 1 like '%/0a000000-0000-4000-8000-000000000001.jpg'), 'and the list of photos says where to find it');
 select is((select (s.v -> 'missing' ->> 'count')::bigint from s),
-          (select count(*) from (select storage_path from public.attachments where tenant_id = :tenant_a and erased_at is null union all select storage_path from public.staff_documents where tenant_id = :tenant_a and removed_at is null) x
+          (select count(*) from (select storage_path from public.attachments where tenant_id = :tenant_a and erased_at is null and deleted_at is null union all select storage_path from public.staff_documents where tenant_id = :tenant_a and removed_at is null) x
            where not exists (select 1 from storage.objects o where o.bucket_id in ('attachments', 'staff-documents') and o.name = x.storage_path)),
           'a photo the store lost is counted, not hidden');
 select is((select (s.v -> 'staff_photos' ->> 'count')::bigint from s), pg_temp.count_of('staff_photos', :tenant_a), 'and the staff photos');
+
+-- What was typed about a removed customer.
+select is((select string_agg(r ->> 'reason_text', ', ') from a, s, pg_temp.list((a.v ->> 'id')::uuid, s.v, 'recurring_plan_calls') r where r ->> 'reason_text' like '%said on the phone'), 'known said on the phone',
+          'what was said about a recurring order goes in, but not of a customer whose details are removed');
+select is((select string_agg(r ->> 'reason', ', ') from a, s, pg_temp.list((a.v ->> 'id')::uuid, s.v, 'recurring_plan_changes') r where r ->> 'reason' like '%typed as the reason'), 'known typed as the reason',
+          'the same for the reasons of its changes');
 
 -- ======================================================================== zips, one after the other
 create temp table n as select sum((l ->> 'count')::bigint)::bigint as rows, (max(s.v -> 'files' ->> 'count'))::int + (max(s.v -> 'staff_photos' ->> 'count'))::int as files from s, jsonb_array_elements(s.v -> 'lists') l;

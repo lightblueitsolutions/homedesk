@@ -8,6 +8,13 @@
 
 - The database tests run in three parts and the browser tests in two, at the same time. "All gates" counts afterwards that every test file ran, each once (DL-5263).
 
+## After a second look (27 Dec 2026)
+
+- Incentive calculator: for a plan that pays on sales, the month's sales amount stands beside the slider and moves with it (DL-6426).
+- Customers with a "do not contact" flag are left out of the points reminder, and are not offered a WhatsApp message about a voucher (DL-6428).
+- Full company download: photos that were removed, and words typed about a customer whose details are removed, stay out in every list (DL-6429).
+- HomeDesk's own page of a company shows no customers and no orders (DL-6427).
+
 ## When the connection drops, and pages that are not there (27 Dec 2026)
 
 - A save or a list that gets no answer leaves the page as it was, says so, and can be tried again without saving twice (DL-6225).
