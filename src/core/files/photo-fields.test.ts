@@ -2,9 +2,15 @@ import { readFileSync, readdirSync } from "node:fs";
 import { expect, it } from "vitest";
 
 // Files of rows, not photos.
-const TABLES = ["ImportScreen.tsx", "LeadImportScreen.tsx", "MatchScreen.tsx", "PincodePanel.tsx"];
-// Hands the photo to savePhotoDetail, which makes it smaller.
-const HANDS_ON = ["CustomField.tsx"];
+const TABLES = [
+  "CompanyHolidaysScreen.tsx",
+  "ImportScreen.tsx",
+  "LeadImportScreen.tsx",
+  "MatchScreen.tsx",
+  "PincodePanel.tsx",
+];
+// Hand the photo to savePhotoDetail or uploadForm, which make it smaller.
+const HANDS_ON = ["CustomField.tsx", "SheetPanels.tsx"];
 const MAKES_SMALLER = /\b(fitPhoto|shrinkPhoto|uploadForm|toBlob)[()]/;
 
 it("every field that takes a photo makes a big one smaller before it is sent (DL-6230)", () => {
