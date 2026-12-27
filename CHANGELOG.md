@@ -2,7 +2,7 @@
 
 ## The server key opens no table (27 Dec 2026)
 
-- HomeDesk's own server key can no longer read or write a table directly, today's or a later one. It works through database functions only (DL-5945). Nothing changes on the screens.
+- HomeDesk's own server key can no longer read or write a table directly, today's or a later one. It works through database functions only (DL-5945). Nothing changes on the screens. That the server uses its key while people work stays, as Ibrahim's written exception to standard 8.1 (DL-5946, docs/pre-pilot-checklist.md).
 
 ## Two-step sign-in starts on a date (27 Dec 2026)
 

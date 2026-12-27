@@ -1,6 +1,6 @@
 # Tier C review pack: the server key opens no table (TC-P22M4-39)
 
-The rule is standard 8.1 §1.1 and §6.7. Decision DL-5945.
+The rule is standard 8.1 §1.1 and §6.7. Decisions DL-5945 and DL-5946. Ibrahim chose "Keep it, lock it tighter" on 27 Dec 2026. The rule is not met in full: the server goes on using its key while people work, for HomeDesk's own database functions only. That is his exception, written down in docs/pre-pilot-checklist.md.
 
 ## What changes for the people who use HomeDesk
 
