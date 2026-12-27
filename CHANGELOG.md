@@ -57,7 +57,7 @@
 
 ## Pages load less code (27 Dec 2026)
 
-- A page loads only the words it uses instead of the whole language file. Home loads 281 KB instead of 351, the new order page 313 instead of 371 (DL-5750).
+- A page loads only the words it uses instead of the whole language file (DL-5750), and what is needed later comes later: the rules for phone numbers of all countries, the wording of notifications, the Quick Entry window (DL-5751). Home loads 212 KB of code instead of 351, the new order page 275 instead of 371.
 - An address shared from the customer's phone or placed on the map by hand says so, and an order from the booking link says "Booking link": all three showed a code before (DL-5754).
 
 ## Money pages say when they could not be read (27 Dec 2026)

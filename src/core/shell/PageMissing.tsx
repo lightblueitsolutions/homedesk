@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { Suspense } from "react";
 import { getAccess } from "@/core/auth/access";
 import { t } from "@/core/i18n";
@@ -31,9 +31,7 @@ export function PageMissing({ framed = false }: { framed?: boolean }) {
   const Frame = framed ? "div" : "main";
   return (
     <Frame className={framed ? "page-missing" : "page-missing page-missing--alone"}>
-      {framed ? null : (
-        <Image src="/brand/homedesk-mark.svg" alt="HomeDesk" width={40} height={40} />
-      )}
+      {framed ? null : <BrandMark size={40} alt="HomeDesk" />}
       <h1>{t("shell.missing.title")}</h1>
       <p>{t("shell.missing.body")}</p>
       <Suspense fallback={<span className="page-missing__wait" aria-hidden="true" />}>

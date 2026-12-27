@@ -10,10 +10,9 @@ import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import { isMapLink } from "@/modules/customers/lib/mapLink";
+import { formatDialNumber, telHref } from "../dial";
 import {
   PENDING_URGENT_MINUTES,
-  formatDialNumber,
-  telHref,
   type BoardJob,
   type CancelCategory,
   type JobsErrorKey,

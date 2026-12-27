@@ -2,15 +2,13 @@
 import { keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Icon } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { useServerNow } from "@/modules/jobs/components/LiveTimer";
-import {
-  PendingLeadCard,
-  type PendingLeadActions,
-} from "@/modules/jobs/components/PendingLeadCard";
+import type { PendingLeadActions } from "@/modules/jobs/components/PendingLeadCard";
 import type { CancelCategory, JobsErrorKey } from "@/modules/jobs/model";
 import {
   initials,
@@ -21,6 +19,11 @@ import {
   type HomePanels as Panels,
   type TodayBoard as Board,
 } from "../model";
+
+/** Its code comes only when a lead waits (DL-5751); the server draws it with the page all the same. */
+const PendingLeadCard = dynamic(() =>
+  import("@/modules/jobs/components/PendingLeadCard").then((m) => m.PendingLeadCard),
+);
 
 export interface HomeLeadActions extends PendingLeadActions {
   confirm: WithKey<

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { t } from "@/core/i18n";
 import { serverKeyClient } from "@/core/auth/supabase";
 import { isLinkCode, rateStateKey, type WorkspaceType } from "@/modules/messaging/model";
@@ -45,8 +45,7 @@ export default async function RatingPage({ params }: { params: Promise<{ code: s
           <p role="status">{t(rateStateKey(page.state))}</p>
         )}
         <p className="msg-rate__foot">
-          <Image src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />{" "}
-          {t("messaging.rate.poweredBy")}
+          <BrandMark size={16} /> {t("messaging.rate.poweredBy")}
         </p>
       </div>
     </main>

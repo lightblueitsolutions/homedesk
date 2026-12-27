@@ -7835,6 +7835,13 @@ Decision: An address whose point came from the customer's own phone, or was plac
 Decided by: Builder (found by the browser tests of 2 Jan)
 Tier: B · Affects: customer page, order page, every page with a missing text · Supersedes: nothing
 
+## DL-5751 · 27 Dec 2026
+
+Question: What else does every page load that most people on it do not need at that moment?
+Decision: Four things now come after the page or not at all. (1) The number rules of all countries, 28 KB: they came to every page through the switch that hides phone numbers; now only pages that show or take a number load them. (2) The Quick Entry window in the top bar: fetched a moment after the page stands, or at once on a press, with its title and grey lines in the meantime and a plain message when there is no connection. (3) The wording of every notification: fetched with the first notification. (4) next/image, 10 KB: it was there for one drawing, the HomeDesk mark, for which it can do nothing; the mark is a plain picture now (BrandMark). The card of a waiting lead on Home brings its own code only when a lead waits; the server still draws it with the page. A window that comes later uses useLater() (src/core/ui/use-later.ts), so that all of them behave the same. With DL-5750 Home went from 351 to 212 KB and the page in the middle of the list is at 200. 52 of 164 pages meet the goal; the order page (318), and the pages that show phone numbers (about 235), do not. The build now stops at 330 KB instead of 430.
+Decided by: Builder (plan item M13.6, the standard's limit of 200 KB)
+Tier: C (the build's limit in .github and scripts, made stricter) · Card: TC-P22M3-13 · Affects: every staff page · Supersedes: none
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?

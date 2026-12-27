@@ -1,6 +1,5 @@
 // The jobs module's shared shapes and small pure helpers. No framework and no database here, so
 // the screens, the server actions and the unit tests all use the same rules.
-import { displayPhone, telHref as coreTelHref } from "@/core/phone";
 import { errorCodesFrom } from "@/core/errors/codes";
 import { t } from "@/core/i18n";
 import type { AddressLabel } from "@/modules/customers/types";
@@ -604,20 +603,6 @@ export function slipPayment(
   if (!(total > 0)) return { kind: "not_entered" };
   if (balance > 0) return { kind: "collect", total, paid, balance };
   return { kind: "paid", total };
-}
-
-/**
- * A mobile number written for reading aloud and dialling by hand: "98470 12345", or its last four
- * digits when the company hides numbers on screen (standard 6.1 section 12.6). The tel: link
- * (telHref) always keeps the full number.
- */
-export function formatDialNumber(mobile: string): string {
-  return displayPhone(mobile);
-}
-
-/** The tel: link for a stored +country number (an older national value takes the company's code). */
-export function telHref(mobile: string, countryCode: string): string {
-  return coreTelHref(mobile, countryCode);
 }
 
 /** The two filters above the board (both off by default). */

@@ -11,7 +11,8 @@ import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import { jobMapsUrl } from "@/modules/field/model";
 import type { MissedKind } from "../entry-extras";
-import { telHref, type Sheet, type SheetStage } from "../model";
+import { telHref } from "../dial";
+import type { Sheet, SheetStage } from "../model";
 
 export function stageState(
   s: SheetStage,

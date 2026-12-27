@@ -301,3 +301,24 @@ Yes. Tests only.
 Recommendation
 Approve.
 ```
+
+```
+TC-P22M3-13  ·  The limit on the code of a page becomes stricter
+Area: the automatic checks (DL-5751)
+
+What changes
+Every pull request is stopped when a page loads more code than a limit. The
+limit goes from 430 to 330 KB, because the heaviest page is now 318 KB and was
+397. Nothing in the product changes with it.
+
+What could go wrong
+- A later change that adds code to the order page is stopped.
+How we guard against it
+- That is what the limit is for. It is set above today's heaviest page.
+
+Can it be undone?
+Yes. One number.
+
+Recommendation
+Approve.
+```

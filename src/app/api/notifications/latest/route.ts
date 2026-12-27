@@ -3,7 +3,8 @@ import { reply } from "@/core/auth/route";
 import { userClient } from "@/core/auth/supabase";
 import { getFormats } from "@/core/regional/server";
 import { t, withWords } from "@/core/i18n";
-import { bellText, pushEventsFor, safeLinkPath } from "@/modules/messaging/model";
+import { bellText } from "@/modules/messaging/bell-text";
+import { pushEventsFor, safeLinkPath } from "@/modules/messaging/model";
 import { companyText, loadCompanyAlerts } from "@/modules/messaging/server/company-texts";
 
 // Asked by HomeDesk's page script on the device when a push wakes it (pushes carry no content,
