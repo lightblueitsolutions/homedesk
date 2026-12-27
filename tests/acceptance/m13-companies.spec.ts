@@ -333,6 +333,7 @@ const timer = [
 /** Visitors' links: the test below, and 99_m13_visitor_walk.test.sql for what they change. */
 const visitors = [
   "/api/b/[code]/[action]",
+  "/api/b/[code]/photo",
   "/api/l/[code]",
   "/api/rate/[code]",
   "/api/track/[code]",
