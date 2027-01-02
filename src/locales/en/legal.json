@@ -31,6 +31,16 @@
         "li3": "Documents the company uploads, cash handed over, and earnings.",
         "li4": "On the tracking link, the customer sees the name, mobile number, role, photo and vehicle number of the person who is coming, when these are filled in."
       },
+      "driverApp": {
+        "title": "Location in the HomeDesk Driver Android app",
+        "p1": "When a driver presses Start job, the app records the phone's location (latitude, longitude, accuracy and time) every 30 seconds until the job is completed or cancelled, or the driver signs out. This also happens when the screen is locked or the app is in the background, which is why the app asks for \"Allow all the time\". A notification \"HomeDesk: tracking on\" shows the whole time.",
+        "li1": "No location is recorded when the driver is not on a job.",
+        "li2": "The latest location of an open job is shown to the company's dispatchers, branch managers and Owner, and to the customer of that job through their tracking link while the job is in progress.",
+        "li3": "The full route of a job is kept only if the company has switched on location history and the driver has agreed in their profile. Either of them can switch it off, and the kept route is then deleted at once.",
+        "li4": "All location points are deleted automatically 30 days after they were recorded, or sooner if the company sets a shorter time.",
+        "li5": "Without signal, points are kept inside the app on the phone and sent when the connection returns. Signing out deletes any that were not sent.",
+        "p2": "Drivers can refuse or remove the location permission in Android settings at any time. Jobs can then still be done, but they are not tracked. The app does not use location for advertising and does not share it with advertisers."
+      },
       "technical": {
         "title": "Technical records",
         "p1": "For sign-ins, activity in HomeDesk and bookings made online, we keep the time and the internet address; for sign-ins, also the device. Error reports are sent with email addresses and phone numbers removed.",

@@ -5,6 +5,7 @@ import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { postJson } from "./post";
 import { prepareSignOut } from "@/modules/offline/sync";
+import { stopTracker } from "@/modules/driver-app/native";
 
 /**
  * Top-bar account controls: My profile, AI Assistant (only when the company and the person's role
@@ -24,6 +25,8 @@ export function UserMenu({
   async function signOut() {
     // Offline mode: send what waits, then remove saved jobs from this phone (DL-1579).
     await prepareSignOut();
+    // Android driver app: signing out stops tracking and forgets unsent locations (DL-4205).
+    await stopTracker(true);
     await postJson("/api/auth/sign-out", { reason: "signed_out" });
     window.location.replace(`${signInPath}?reason=signed_out`);
   }

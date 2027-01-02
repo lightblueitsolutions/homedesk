@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HomeDesk Driver</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family: system-ui, sans-serif;
+        background: #f7faf9;
+        color: #10221c;
+      }
+      main {
+        max-width: 22rem;
+        padding: 24px;
+        text-align: center;
+      }
+      button {
+        min-height: 52px;
+        width: 100%;
+        margin-top: 16px;
+        border: 0;
+        border-radius: 14px;
+        background: #12a37a;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>No connection</h1>
+      <p>
+        HomeDesk could not be reached. A job that is being tracked keeps saving your location on
+        this phone and sends it when the signal is back.
+      </p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

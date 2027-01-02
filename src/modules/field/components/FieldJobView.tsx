@@ -37,6 +37,9 @@ import {
 } from "../model";
 import { photoWaits, sendWaiting } from "@/modules/offline/sync";
 import { postField } from "./client";
+import { isDriverApp, stopTracker } from "@/modules/driver-app/native";
+import { useDriverAppTracking } from "@/modules/driver-app/components/useDriverAppTracking";
+import { DriverAppTrackingNote } from "@/modules/driver-app/components/DriverAppTrackingNote";
 import {
   metaOf,
   ORDER_PHOTO_MAX,
@@ -122,7 +125,18 @@ export function FieldJobView({
     };
     // The order is read again after every send, so the note goes when the photo has gone.
   }, [job]);
-  const tracking = useLocationSharing(job.id, job.can.record_location, () => router.refresh());
+  // Inside the Android driver app the phone's own tracker shares location (every 30 seconds, also
+  // with the screen locked); in a browser this page shares it while open (DL-4202).
+  const [inApp] = useState(() => typeof window !== "undefined" && isDriverApp());
+  const browserTracking = useLocationSharing(job.id, job.can.record_location && !inApp, () =>
+    router.refresh(),
+  );
+  const appTracking = useDriverAppTracking(
+    { id: job.id, number: job.job_number },
+    job.can.record_location && inApp,
+    () => router.refresh(),
+  );
+  const tracking = inApp ? (appTracking.state === "on" ? "on" : "off") : browserTracking;
   useWakeLock(job.can.record_location);
 
   const keepNote = (v: string) => {
@@ -207,6 +221,8 @@ export function FieldJobView({
   const complete = async () => {
     const done = await run("complete", { proofNote: note.trim() || null });
     if (done) {
+      // The job ended: stop the phone's tracker (points not sent yet are still sent).
+      if (inApp) void stopTracker(false);
       try {
         sessionStorage.removeItem(noteKey);
       } catch {
@@ -451,13 +467,17 @@ export function FieldJobView({
 
         {job.can.record_location ? (
           <section className="field-section field-section--live" aria-live="polite">
-            <p className="field-text">
-              {tracking === "denied"
-                ? t("field.job.trackingDenied")
-                : tracking === "on"
-                  ? t("field.job.tracking")
-                  : t("field.job.trackingOff")}
-            </p>
+            {inApp ? (
+              <DriverAppTrackingNote state={appTracking.state} queued={appTracking.queued} />
+            ) : (
+              <p className="field-text">
+                {tracking === "denied"
+                  ? t("field.job.trackingDenied")
+                  : tracking === "on"
+                    ? t("field.job.tracking")
+                    : t("field.job.trackingOff")}
+              </p>
+            )}
             <p className="field-hint">{t("field.job.trackingNote")}</p>
             <p className="field-hint">{t("field.job.awake")}</p>
           </section>

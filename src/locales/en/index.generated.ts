@@ -13,6 +13,7 @@ import core from "./core.json";
 import customers from "./customers.json";
 import delayAlerts from "./delayAlerts.json";
 import deliveryOffers from "./deliveryOffers.json";
+import driverApp from "./driverApp.json";
 import driverPay from "./driverPay.json";
 import earnings from "./earnings.json";
 import field from "./field.json";
@@ -47,4 +48,4 @@ import staffDocuments from "./staffDocuments.json";
 import today from "./today.json";
 import vouchers from "./vouchers.json";
 
-export const en = { "access": access, "aiAssistant": aiAssistant, "announcements": announcements, "audit": audit, "booking": booking, "branchHours": branchHours, "briefing": briefing, "campaignReports": campaignReports, "companyExport": companyExport, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "deliveryOffers": deliveryOffers, "driverPay": driverPay, "earnings": earnings, "field": field, "fieldExtras": fieldExtras, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "legal": legal, "locate": locate, "loyalty": loyalty, "matching": matching, "memberships": memberships, "messaging": messaging, "money": money, "monthStatement": monthStatement, "nextSteps": nextSteps, "offline": offline, "paymentModes": paymentModes, "platform": platform, "recurring": recurring, "referrals": referrals, "reports": reports, "retention": retention, "scorecards": scorecards, "settings": settings, "setup": setup, "shell": shell, "sms": sms, "smsOptions": smsOptions, "staffDocuments": staffDocuments, "today": today, "vouchers": vouchers } as const;
+export const en = { "access": access, "aiAssistant": aiAssistant, "announcements": announcements, "audit": audit, "booking": booking, "branchHours": branchHours, "briefing": briefing, "campaignReports": campaignReports, "companyExport": companyExport, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "deliveryOffers": deliveryOffers, "driverApp": driverApp, "driverPay": driverPay, "earnings": earnings, "field": field, "fieldExtras": fieldExtras, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "legal": legal, "locate": locate, "loyalty": loyalty, "matching": matching, "memberships": memberships, "messaging": messaging, "money": money, "monthStatement": monthStatement, "nextSteps": nextSteps, "offline": offline, "paymentModes": paymentModes, "platform": platform, "recurring": recurring, "referrals": referrals, "reports": reports, "retention": retention, "scorecards": scorecards, "settings": settings, "setup": setup, "shell": shell, "sms": sms, "smsOptions": smsOptions, "staffDocuments": staffDocuments, "today": today, "vouchers": vouchers } as const;

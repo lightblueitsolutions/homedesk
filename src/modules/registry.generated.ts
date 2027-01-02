@@ -9,6 +9,7 @@ import complaintsRegistry from "./complaints/registry";
 import customersRegistry from "./customers/registry";
 import delayAlertsRegistry from "./delay-alerts/registry";
 import deliveryOffersRegistry from "./delivery-offers/registry";
+import driverAppRegistry from "./driver-app/registry";
 import driverPayRegistry from "./driver-pay/registry";
 import earningsRegistry from "./earnings/registry";
 import fieldRegistry from "./field/registry";
@@ -40,4 +41,4 @@ import todayRegistry from "./today/registry";
 import vouchersRegistry from "./vouchers/registry";
 import type { ModuleRegistry } from "@/core/nav/types";
 
-export const moduleRegistries: ModuleRegistry[] = [accessRegistry, aiAssistantRegistry, announcementsRegistry, bookingRegistry, briefingRegistry, campaignReportsRegistry, complaintsRegistry, customersRegistry, delayAlertsRegistry, deliveryOffersRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, fieldExtrasRegistry, incentiveCalculatorRegistry, insightsRegistry, jobsRegistry, leadsRegistry, locateRegistry, loyaltyRegistry, matchingRegistry, membershipsRegistry, messagingRegistry, moneyRegistry, monthStatementRegistry, nextStepsRegistry, offlineRegistry, paymentModesRegistry, recurringRegistry, referralsRegistry, reportsRegistry, retentionRegistry, scorecardsRegistry, settingsRegistry, shellRegistry, smsRegistry, staffDocumentsRegistry, todayRegistry, vouchersRegistry];
+export const moduleRegistries: ModuleRegistry[] = [accessRegistry, aiAssistantRegistry, announcementsRegistry, bookingRegistry, briefingRegistry, campaignReportsRegistry, complaintsRegistry, customersRegistry, delayAlertsRegistry, deliveryOffersRegistry, driverAppRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, fieldExtrasRegistry, incentiveCalculatorRegistry, insightsRegistry, jobsRegistry, leadsRegistry, locateRegistry, loyaltyRegistry, matchingRegistry, membershipsRegistry, messagingRegistry, moneyRegistry, monthStatementRegistry, nextStepsRegistry, offlineRegistry, paymentModesRegistry, recurringRegistry, referralsRegistry, reportsRegistry, retentionRegistry, scorecardsRegistry, settingsRegistry, shellRegistry, smsRegistry, staffDocumentsRegistry, todayRegistry, vouchersRegistry];

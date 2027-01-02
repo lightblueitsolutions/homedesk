@@ -5,6 +5,7 @@ import { Button, Dialog } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { postJson } from "./post";
 import { prepareSignOut } from "@/modules/offline/sync";
+import { stopTracker } from "@/modules/driver-app/native";
 
 const WARN_SECONDS = 60;
 const HEARTBEAT_EVERY_MS = 60_000;
@@ -45,6 +46,8 @@ export function IdleWatcher({
       ending.current = true;
       // Offline mode: send what waits, then remove saved jobs from this phone (DL-1579).
       await prepareSignOut();
+      // Android driver app: pressing Sign out stops tracking; going idle does not (DL-4205).
+      if (reason === "signed_out") await stopTracker(true);
       await postJson("/api/auth/sign-out", { reason });
       window.location.replace(`${signInPath}?reason=${reason}`);
     },

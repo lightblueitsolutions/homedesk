@@ -1,0 +1,44 @@
+{
+  "tracking": {
+    "on": "Tracking on. Your location is shared every 30 seconds until this job ends, also with the screen locked.",
+    "starting": "Starting location tracking…",
+    "needsPermission": "Location is not allowed for HomeDesk yet, so this job is not being tracked.",
+    "fixPermission": "Allow location",
+    "failed": "Tracking could not start. Check your connection; HomeDesk tries again when you open this job.",
+    "queued": "{count} {count|location|locations} saved on this phone. They are sent when the signal is back.",
+    "notificationTitle": "HomeDesk: tracking on",
+    "notificationText": "Sharing your location for job {number} until it ends."
+  },
+  "banner": {
+    "text": "HomeDesk needs location set to \"Allow all the time\" to track your jobs with the screen locked.",
+    "action": "Set up location"
+  },
+  "permission": {
+    "title": "Location for your jobs",
+    "lead": "While you are on a job, HomeDesk shares your location with your company every 30 seconds. Your company and the customer's tracking link use it to see where the job is.",
+    "whenTitle": "Only during a job",
+    "when": "Tracking starts when you press Start job and stops when the job is completed or cancelled, or when you sign out. A notification \"HomeDesk: tracking on\" shows the whole time.",
+    "whyTitle": "Why \"Allow all the time\"",
+    "why": "Drivers keep the phone locked or use other apps on the way. Android stops sharing location in those moments unless HomeDesk is allowed all the time. HomeDesk still records nothing when you are not on a job.",
+    "whoTitle": "Who sees it",
+    "who": "Only your own company: you, your branch managers and the Owner. The customer sees only where you are on their own order, while it is in progress.",
+    "noSignalTitle": "No signal",
+    "noSignal": "Locations are kept on this phone and sent when the signal comes back.",
+    "privacy": "Read the privacy policy",
+    "stepLocation": "Step 1: allow location",
+    "stepLocationHint": "Android asks first. Choose \"While using the app\" (or \"Precise\" when asked).",
+    "allowLocation": "Allow location",
+    "stepBackground": "Step 2: choose \"Allow all the time\"",
+    "stepBackgroundHint": "Android opens the location setting for HomeDesk. Choose \"Allow all the time\", then come back.",
+    "allowBackground": "Open the setting",
+    "stepNotifications": "Step 3: allow notifications",
+    "stepNotificationsHint": "So the \"tracking on\" notification can show while a job is tracked.",
+    "allowNotifications": "Allow notifications",
+    "denied": "Location is blocked for HomeDesk. Open the app settings, tap Permissions, then Location, and choose \"Allow all the time\".",
+    "openSettings": "Open app settings",
+    "done": "All set. Location is allowed all the time.",
+    "back": "Back to my jobs",
+    "notApp": "This screen is for the HomeDesk Android app. In a browser, location is shared only while the job page is open.",
+    "disclosure": "HomeDesk Driver collects your location to track your jobs in progress for your company and for the customer's tracking link, even when the app is closed or not in use."
+  }
+}
