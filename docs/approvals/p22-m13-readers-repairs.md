@@ -20,3 +20,7 @@ TC-P22M13-15 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card p
 One more, found in the same search and recorded the same way on 2 January 2027; on that day he also wrote "CONTINUE ALL. FINISH TESTS AND MERGE WHEN EACH ARE READY" (message cmsg_018iPxArNKZrka8CPzWioQG1BXh8sQ1Vtgj3wMAP5UepTf):
 
 TC-P22M13-32 · Approved · 2 Jan 2027 · on Ibrahim's standing rule, no card pressed: who may change at which locations a person works, and who may read the vouchers, is the same in every way in as on the page (Phase 1 section 4.2 and DL-021: only the Super Admin changes a person in a manager-level or higher role, and nobody changes their own; the right that opens the vouchers page)
+
+Ibrahim chose the rule for invoice numbers himself. On 2 January 2027 at 22:42 IST he was asked "Refuse the same invoice number twice on one order?" and pressed "Refuse it" (decision card cmsg_018iPxArNKZrka8CPzWioQG1S3nxeXbeWGKfLBrKVxQzDX). He did not review the code. The points in the same change follow an earlier decision (DL-6044), on his standing rule:
+
+TC-P22M13-33 · Approved · 2 Jan 2027 · an invoice number that already stands on an order is refused a second time, on the same order only; the month-end statement counts as "paid with points" only what customers paid with points (DL-6044)
