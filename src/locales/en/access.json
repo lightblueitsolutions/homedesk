@@ -1064,6 +1064,17 @@
     "theirAppMissing": "No authenticator app set up.",
     "reset": "Reset two-step sign-in",
     "resetConfirm": "{name}'s authenticator app, backup codes and remembered computers are removed, they are signed out on every device, and their AI apps are disconnected. They set it up again at their next sign-in. They are told.",
+    "counter": "{ready} of {people} {people|person has|people have} set it up.",
+    "counterWho": "Show who has not",
+    "counterAll": "Show the people",
+    "state": {
+      "any": "Any state",
+      "not_required": "Not required",
+      "set_up": "Set up",
+      "not_set_up": "Not set up",
+      "overdue": "Overdue",
+      "missing": "Not set up or overdue"
+    },
     "freshTitle": "Confirm that it is you",
     "freshWhy": "This makes signing in to your organisation less safe, so HomeDesk asks for your second step once more.",
     "freshWhyMine": "Before your own second step changes, HomeDesk asks for the one you have.",

@@ -22,6 +22,8 @@ const initial: RoleTwoFactorValues = {
   covered: false,
   my_ways: ["app"],
   my_role_methods: ["app", "email"],
+  people: 0,
+  people_ready: 0,
 };
 const ok = { ok: true as const, data: null };
 const no = (key: string) => ({ ok: false as const, errors: [key] }) as AdminResult<unknown>;

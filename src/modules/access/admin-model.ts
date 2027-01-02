@@ -180,6 +180,16 @@ export function suggestUsername(fullName: string): string {
 /** Standard 5.1 (DL-2860), the same rule as the database's app.username_is_valid. */
 export { USERNAME_PATTERN as USERNAME_RE } from "@/core/auth/password-policy";
 
+/** The state of one person's two-step sign-in, worked out by the database (standard 8.1 §7.2, DL-5873). */
+export const TWO_FACTOR_STATUSES = ["not_required", "set_up", "not_set_up", "overdue"] as const;
+export type TwoFactorStatus = (typeof TWO_FACTOR_STATUSES)[number];
+export const twoFactorTone = {
+  not_required: "neutral",
+  set_up: "brand",
+  not_set_up: "warn",
+  overdue: "danger",
+} as const satisfies Record<TwoFactorStatus, string>;
+
 export interface StaffRow {
   id: string;
   fullName: string;
@@ -195,6 +205,8 @@ export interface StaffRow {
   branchIds: string[];
   liveSessions: number;
   lastSignedInAt: string | null;
+  /** Read for the staff list only; null when it could not be read. */
+  twoFactor?: TwoFactorStatus | null;
 }
 
 export interface StaffFilter {
@@ -202,6 +214,8 @@ export interface StaffFilter {
   branchId: string;
   roleId: string;
   status: "" | StaffStatus | "no_sign_in";
+  /** "missing": it is asked of the person and not set up, late or not. */
+  twoFactor?: "" | TwoFactorStatus | "missing";
 }
 
 /** The staff list's search and filters (all on the page; a company has hundreds of staff at most). */
@@ -217,6 +231,10 @@ export function filterStaff(rows: StaffRow[], f: StaffFilter): StaffRow[] {
         (digits.length >= 3 && r.mobile.includes(digits))) &&
       (!f.branchId || r.branchIds.includes(f.branchId)) &&
       (!f.roleId || r.roleId === f.roleId) &&
+      (!f.twoFactor ||
+        (f.twoFactor === "missing"
+          ? r.twoFactor === "not_set_up" || r.twoFactor === "overdue"
+          : r.twoFactor === f.twoFactor)) &&
       (!f.status ||
         (f.status === "no_sign_in"
           ? !r.hasSignIn && r.status !== "disabled"

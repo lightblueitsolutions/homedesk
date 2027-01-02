@@ -21,6 +21,8 @@ const values = (more: Partial<RoleTwoFactorValues> = {}): RoleTwoFactorValues =>
   covered: false,
   my_ways: ["app"],
   my_role_methods: ["app", "email"],
+  people: 0,
+  people_ready: 0,
   ...more,
 });
 const mine: TwoFactorState = {

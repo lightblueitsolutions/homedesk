@@ -377,6 +377,9 @@ export interface RoleTwoFactorValues {
   /** What the Super Admin who reads this can give today, and what their own role allows. */
   my_ways: ("app" | "email")[];
   my_role_methods: ("app" | "email")[];
+  /** The role's people without the deactivated ones, and how many of them have set it up. */
+  people: number;
+  people_ready: number;
 }
 
 const GRACE_DAYS = Array.from({ length: 15 }, (_, n) => n);
@@ -452,6 +455,19 @@ export function RoleTwoFactor({
 
   return (
     <div className="app-stack">
+      {initial.mode !== "off" ? (
+        <p className="adm-note">
+          {t("access.twoFactor.counter", { ready: initial.people_ready, people: initial.people })}{" "}
+          {initial.people_ready < initial.people ? (
+            <Link
+              className="adm-link"
+              href={`/staff?role=${roleId}${initial.mode === "mandatory" ? "&two=missing" : ""}`}
+            >
+              {t(`access.twoFactor.${initial.mode === "mandatory" ? "counterWho" : "counterAll"}`)}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
       <Field
         label={t("access.twoFactor.roleMode")}
         hint={

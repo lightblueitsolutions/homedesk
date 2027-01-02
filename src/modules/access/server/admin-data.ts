@@ -1,9 +1,15 @@
 import "server-only";
 import { fromColumns, type AddressParts } from "@/core/address/model";
+import { isEmailConfigured } from "@/core/auth/email";
 import { getAccess } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { areaOf, EXCLUDABLE_AREAS, type ExcludableArea } from "@/core/permissions/catalogue";
-import { type ApproverChoices, type StaffRow, type StaffStatus } from "../admin-model";
+import {
+  type ApproverChoices,
+  type StaffRow,
+  type StaffStatus,
+  type TwoFactorStatus,
+} from "../admin-model";
 import { isBuiltPermission } from "@/core/modules/built";
 import { fetchAllRows } from "@/core/data/fetch-all";
 import { shortNameOf } from "@/core/branch/names";
@@ -147,6 +153,13 @@ export async function loadStaffList(tenantId: string): Promise<StaffRow[]> {
       lastSignedInAt: f?.last_signed_in_at ?? null,
     };
   });
+}
+
+/** Each person's two-step sign-in state, for the staff list; empty when it cannot be read. */
+export async function loadTwoFactorStates(): Promise<Map<string, TwoFactorStatus>> {
+  const db = await userClient();
+  const { data } = await db.rpc("staff_two_factor_states", { p_email_ready: isEmailConfigured() });
+  return new Map(Object.entries((data ?? {}) as Record<string, TwoFactorStatus>));
 }
 
 export interface StaffDetail extends StaffRow {

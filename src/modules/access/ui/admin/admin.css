@@ -90,7 +90,10 @@
 }
 @media (min-width: 900px) {
   .adm-row--staff {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(
+        0,
+        1.2fr
+      );
     align-items: center;
   }
   .adm-row--branch {
