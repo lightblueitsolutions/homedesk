@@ -126,6 +126,54 @@ describe("the average sale", () => {
     });
   });
 
+  /** A server that takes 800 ms: the second plan pays 5 a job, an asked amount changes the average. */
+  const slow = () =>
+    vi.fn(async (q: { ruleId: string; avgSale: string }) => {
+      await new Promise((r) => setTimeout(r, 800));
+      const own = q.ruleId === id(2) ? { rule_id: id(2), curve: [0, 5, 10, 15, 20] } : {};
+      return { ok: true as const, data: month({ ...own, avg_sale: Number(q.avgSale || 300) }) };
+    });
+  const isBusy = () => document.querySelector(".ic-screen")!.getAttribute("aria-busy");
+
+  it("an amount left unfinished ends the wait and keeps the figures on screen", async () => {
+    const ask = show(slow() as never);
+    fireEvent.change(slider(), { target: { value: "4" } });
+    typeAverage("500");
+    await wait(500);
+    typeAverage("5000");
+    await wait(100);
+    typeAverage("5000.");
+    expect(isBusy()).toBe("false");
+    await wait(3000);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("ic-incentive").textContent).toBe("₹120");
+    expect(average().value).toBe("5000.");
+  });
+
+  it("an amount left unfinished while another plan is on its way still brings that plan", async () => {
+    const ask = show(slow() as never);
+    fireEvent.click(screen.getByRole("button", { name: "Second plan" }));
+    await wait(200);
+    typeAverage("5000");
+    await wait(100);
+    typeAverage("5000.");
+    await wait(3000);
+    // The second plan's own month, never the first plan's under its name, and the box as typed.
+    expect(ask).toHaveBeenLastCalledWith({ ruleId: id(2), workspaceId: id(10), avgSale: "" });
+    fireEvent.change(slider(), { target: { value: "4" } });
+    await wait(1000);
+    expect(screen.getByTestId("ic-incentive").textContent).toBe("₹20");
+    expect(isBusy()).toBe("false");
+    expect(average().value).toBe("5000.");
+    typeAverage("5000.5");
+    await wait(3000);
+    expect(ask).toHaveBeenLastCalledWith({
+      ruleId: id(2),
+      workspaceId: id(10),
+      avgSale: "5000.5",
+    });
+  });
+
   it("changes the figures and not the number of jobs that was chosen", async () => {
     show(yes({ avg_sale: 500, curve: [0, 1, 2, 3, 4] }));
     fireEvent.change(slider(), { target: { value: "2" } });
