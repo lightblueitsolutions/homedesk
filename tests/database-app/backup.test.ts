@@ -512,6 +512,11 @@ describe("the practice load of each night's copy (DL-5269)", () => {
     });
   // Not with db: one test keeps a transaction open there.
   const again = () => meta.query("delete from app.backup_runs where place like 'restore-test/%'");
+  const failure = (over: Parameters<typeof practice>[0]) =>
+    practice(over).then(
+      () => "it passed",
+      (e: Error) => e.message,
+    );
   const results = async () =>
     (
       await db.query(
@@ -614,10 +619,36 @@ describe("the practice load of each night's copy (DL-5269)", () => {
         }),
       ],
       ["backup_cut_short", await changed((d) => d.slice(0, -"COMMIT;\n".length))],
+      // A value that the table's own rule forbids.
+      [
+        "23514",
+        await changed((d) => {
+          const columns = /\nCOPY public\.jobs \((.*)\) FROM/.exec(d)![1]!.split(", ");
+          const at = columns.indexOf('"is_pending_lead"');
+          return edit(d, "public.jobs", ([first, ...l]) => {
+            const row = first!.split("\t");
+            row[at] = row[at] === "t" ? "f" : "t";
+            return [row.join("\t"), ...l];
+          });
+        }),
+      ],
+      // A real restore would stop at it.
+      ["backup_load_unknown_line", await changed((d) => d.replace("\nTRUNCATE ", "\nTRUNKATE "))],
+      // A table that was never saved.
+      [
+        "backup_load_other_tables",
+        await changed((d, list) => {
+          delete list.tables["app.backup_files"];
+          return `-- \n${d}`;
+        }),
+      ],
     ];
     for (const [code, spoiled] of cases) {
       await again();
-      await expect(practice({ store: spoiled })).rejects.toThrow(`is not proven: ${code}`);
+      // The whole message: nothing of the row may be in it.
+      expect(await failure({ store: spoiled })).toBe(
+        `Practice load of the backup is not proven: ${code}`,
+      );
       expect(await results()).toEqual([{ ok: false, error_code: code, ended: true }]);
       // Reported once, not every hour.
       expect(await practice()).toBeNull();
@@ -648,30 +679,122 @@ describe("the practice load of each night's copy (DL-5269)", () => {
     }
   });
 
-  it("waits for the next night when the structure changed, and tries a stopped one once more", async () => {
+  const unproven = [{ ok: false, error_code: "not_proven_interrupted", ended: true }];
+
+  it("tries again after a fault that says nothing about the copy, three times at most", async () => {
+    const half = (end: (s: Readable) => void): BackupStore => ({
+      ...store,
+      open: async (from) => {
+        if (!from.endsWith("data.sql.gz.hdb")) return store.open(from);
+        const start = readFileSync(join(place, from)).subarray(0, 50_000);
+        let sent = false;
+        return new Readable({
+          read() {
+            if (!sent) this.push(start);
+            else end(this);
+            sent = true;
+          },
+        });
+      },
+    });
+    const lost = half((r) => setTimeout(() => r.destroy(new Error("socket_lost")), 50));
+    await again();
+    expect(await failure({ store: lost })).toBe(
+      "Practice load of the backup is not proven: not_proven_interrupted (socket_lost)",
+    );
+    expect(await results()).toEqual(unproven);
+    expect(await practice()).toMatchObject({ place: night });
+
+    // The database ends the connection in the middle.
+    await again();
+    const ended = half(() =>
+      meta
+        .query(
+          "select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and classid = 5230 and objid = 4",
+        )
+        .catch(() => undefined),
+    );
+    expect(await failure({ store: ended, limits: { ...LIMITS, seconds: 5 } })).toMatch(
+      /not_proven_(interrupted|time_limit)/,
+    );
+    expect(await practice()).toMatchObject({ place: night });
+
+    await again();
+    for (let i = 0; i < 3; i++) expect(await failure({ store: lost })).toContain("socket_lost");
+    expect(await practice()).toBeNull();
+  });
+
+  it("does not wait for ever for a store that stopped answering", async () => {
+    const silent: BackupStore = { ...store, open: async () => new Readable({ read() {} }) };
+    const noAnswer: BackupStore = { ...store, open: () => new Promise(() => undefined) };
+    const inData: BackupStore = {
+      ...store,
+      open: (from) => (from.includes("contents") ? store.open(from) : silent.open(from)),
+    };
+    await again();
+    for (const s of [silent, noAnswer, inData]) {
+      const from = Date.now();
+      expect(await failure({ store: s, limits: { ...LIMITS, seconds: 1 } })).toBe(
+        "Practice load of the backup is not proven: not_proven_time_limit",
+      );
+      expect(Date.now() - from).toBeLessThan(5_000);
+    }
+    const left = await db.query(
+      "select 1 from pg_locks where locktype = 'advisory' and classid = 5230",
+    );
+    expect(left.rows).toEqual([]);
+  });
+
+  it("is not kept away by what a stopped run left behind", async () => {
+    await again();
+    const old = [3, 4].map(() => new pg.Client({ connectionString: url }));
+    for (const [i, c] of old.entries()) {
+      c.on("error", () => undefined);
+      await c.connect();
+      await c.query("select pg_advisory_lock(5230, $1)", [i + 3]);
+    }
+    // Not silently: someone else is at work, or seems to be.
+    expect(await failure({})).toContain("backup_already_running");
+    expect(await practice({ staleMinutes: 0 })).toMatchObject({ place: night });
+    for (const c of old) await expect(c.query("select 1")).rejects.toThrow();
+
+    // Stopped three times: that is said once, and then no more that night.
+    await again();
+    const stopped = () =>
+      meta.query("insert into app.backup_runs (place) values ($1)", [
+        `restore-test/${night.slice("database/".length)}`,
+      ]);
+    await stopped();
+    // The nightly backup leaves the line of a practice load alone.
+    const same = await back();
+    await meta.query("delete from app.backup_runs where place = $1", [same.place]);
+    expect(await results()).toEqual([{ ok: false, error_code: "", ended: false }]);
+    expect(await practice()).toMatchObject({ place: night });
+    await again();
+    for (let i = 0; i < 3; i++) await stopped();
+    expect(await failure({})).toContain("not_proven_gave_up");
+    expect(await practice()).toBeNull();
+  });
+
+  it("waits for the next night when the structure changed, and says so after 3 days", async () => {
     await again();
     await db.query(
       "insert into supabase_migrations.schema_migrations (version) values ('29990101000000')",
     );
     try {
+      const other = [{ ok: false, error_code: "not_proven_other_structure", ended: true }];
       expect(await practice()).toBeNull();
-      expect(await results()).toEqual([]);
+      expect(await results()).toEqual(other);
+      expect(await practice()).toBeNull();
+      await db.query(
+        "update app.backup_runs set place = 'restore-test/before', started_at = now() - interval '4 days' where place like 'restore-test/%'",
+      );
+      expect(await failure({})).toContain("none for 3 days");
+      expect(await practice()).toBeNull();
     } finally {
       await db.query(
         "delete from supabase_migrations.schema_migrations where version = '29990101000000'",
       );
     }
-    const stopped = () =>
-      db.query("insert into app.backup_runs (place) values ($1)", [
-        `restore-test/${night.slice("database/".length)}`,
-      ]);
-    await stopped();
-    expect(await practice()).toMatchObject({ place: night });
-    expect(await results()).toMatchObject([{ error_code: "stopped_half_way" }, { ok: true }]);
-    await again();
-    await stopped();
-    await stopped();
-    await expect(practice()).rejects.toThrow("not_proven_stopped_twice");
-    expect(await practice()).toBeNull();
   });
 });

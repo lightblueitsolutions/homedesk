@@ -16,7 +16,7 @@ import type { BackupStore } from "./store";
 
 export const KEEP_DAYS = 30;
 /** Longer than a run can last (maxDuration of the route), so whoever is older was stopped half-way. */
-const STALE_MINUTES = 15;
+export const STALE_MINUTES = 15;
 // Two locks in the database: one for the whole run, one for the long read.
 const RUNNER: [number, number] = [5230, 1];
 const READER: [number, number] = [5230, 2];
@@ -116,30 +116,34 @@ const saveBytes = (box: Box, place: string, data: Buffer, days?: number) =>
 export const fileCopyPlace = (f: Pick<StoredFile, "bucket" | "id" | "version">) =>
   `files/${f.bucket}/${f.id}.${f.version}.hdb`;
 
-/** Takes the run's lock. A run that was stopped half-way must not keep it, or its long read. */
-async function takeLock(log: Client, staleMinutes: number): Promise<void> {
-  const end = (lock: [number, number], minutes: number) =>
-    log.query(
-      `select pg_terminate_backend(l.pid) from pg_locks l join pg_stat_activity a on a.pid = l.pid
-       where l.locktype = 'advisory' and l.classid = $1 and l.objid = $2 and l.pid <> pg_backend_pid()
-         and l.database = (select oid from pg_database where datname = current_database())
-         and a.state_change <= now() - make_interval(mins => $3)`,
-      [...lock, minutes],
-    );
+/** Ends the session that holds a lock and did nothing for so many minutes: its run was stopped. */
+export const endHolder = (log: Client, lock: [number, number], minutes: number) =>
+  log.query(
+    `select pg_terminate_backend(l.pid) from pg_locks l join pg_stat_activity a on a.pid = l.pid
+     where l.locktype = 'advisory' and l.classid = $1 and l.objid = $2 and l.pid <> pg_backend_pid()
+       and l.database = (select oid from pg_database where datname = current_database())
+       and a.state_change <= now() - make_interval(mins => $3)`,
+    [...lock, minutes],
+  );
+
+/** Takes a run's lock. A run that was stopped half-way must not keep it. */
+export async function takeLock(
+  log: Client,
+  lock: [number, number],
+  staleMinutes: number,
+): Promise<void> {
   const take = async () =>
-    (await log.query<{ mine: boolean }>("select pg_try_advisory_lock($1, $2) as mine", RUNNER))
+    (await log.query<{ mine: boolean }>("select pg_try_advisory_lock($1, $2) as mine", lock))
       .rows[0]!.mine;
   let mine = await take();
   if (!mine) {
-    const ended = await end(RUNNER, staleMinutes);
+    const ended = await endHolder(log, lock, staleMinutes);
     for (let i = 0; i < 20 && !mine && ended.rows.length > 0; i++) {
       await new Promise((ok) => setTimeout(ok, 250));
       mine = await take();
     }
     if (!mine) throw new Error("backup_already_running");
   }
-  // Only the holder of the first lock reads, so any reader left now belongs to a stopped run.
-  await end(READER, 0);
 }
 
 /** The database, saved, then read back and opened: a copy that cannot be opened is not a backup. */
@@ -191,10 +195,12 @@ export async function runBackup(p: Parts): Promise<BackupResult | null> {
   let run: string | null = null;
   try {
     await log.connect();
-    await takeLock(log, p.staleMinutes ?? STALE_MINUTES);
+    await takeLock(log, RUNNER, p.staleMinutes ?? STALE_MINUTES);
+    // Only the holder of the first lock reads, so any reader left now belongs to a stopped run.
+    await endHolder(log, READER, 0);
     // A run the hosting service stopped could not write its own end.
     await log.query(
-      "update app.backup_runs set finished_at = clock_timestamp(), error_code = 'stopped_half_way' where finished_at is null",
+      "update app.backup_runs set finished_at = clock_timestamp(), error_code = 'stopped_half_way' where finished_at is null and place like 'database/%'",
     );
     const before = p.tonight
       ? (

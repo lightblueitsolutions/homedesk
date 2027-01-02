@@ -9705,8 +9705,10 @@ Tier: B (no database change) · Affects: src/modules/offline, the refusal words 
 
 Each night, right after a good backup, the same job opens the copy it just saved and loads it into temporary tables. They are made after the real tables (columns, required fields, checks, unique values), only that one connection sees them, and they end with it. Every table is counted against the list of the copy, and every link between two tables is followed. No real row is written; the only thing kept is one line in `app.backup_runs` with the place `restore-test/<night>`.
 
-- Limits, so that people who work never feel it: 180 seconds in all, 30 seconds for one statement, 2 seconds for waiting on a lock, 512 MB of data. Whoever meets one is "not proven" (`not_proven_…`), never good. A failure goes to the error reports once for that night, with a code only, because the database can quote a row.
-- When the structure changed between the copy and the test, the test waits for the next night.
+- Limits, so that people who work never feel it: 180 seconds in all, 30 seconds for one statement, 2 seconds for waiting on a lock, 512 MB of data. Whoever meets one is "not proven" (`not_proven_…`), never good.
+- A fault that says nothing about the copy (a lost connection, a stopped run, a limit of time or waiting) is tried again the next hour, three times at most. What is wrong with the copy itself is final for that night. Both go to the error reports, with a code only.
+- When the structure changed between the copy and the test, the line says `not_proven_other_structure` and the next night is used. No good test for 3 days is reported.
+- The database's own log, which only the project's owner can read, can quote the start of a row that it refuses, as it does for every refused row. HomeDesk's role may not switch that off.
 - What it does not prove: a restore into a whole new project, and stored photos. The first is done on a test database on every change (tests/database-app/backup.test.ts); the live one stays in docs/runbook.md, "Practice restore".
 - Why not a second database: Ibrahim decided that there is none (25 Dec 2026), and this way no key and no copy leaves the server.
 

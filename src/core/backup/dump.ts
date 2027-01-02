@@ -60,6 +60,25 @@ async function copyTable(db: Client, table: string, columns: string[], out: Writ
   return rows.rowCount;
 }
 
+/** Every table that belongs in a backup, with the columns that are saved. */
+export async function listTables(db: Client) {
+  const tables = await db.query<{ name: string; quoted: string; columns: string[] }>(
+    `select n.nspname || '.' || c.relname as name,
+            format('%I.%I', n.nspname, c.relname) as quoted,
+            array_agg(a.attname::text order by a.attnum) as columns
+     from pg_class c
+     join pg_namespace n on n.oid = c.relnamespace
+     join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
+     where c.relkind = 'r' and c.relpersistence = 'p'
+       and n.nspname !~ '^(pg_|_)' and n.nspname <> all ($1)
+       and n.nspname || '.' || c.relname <> all ($2)
+       and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e')
+     group by 1, 2 order by 1`,
+    [SKIPPED_SCHEMAS, SKIPPED_TABLES],
+  );
+  return tables.rows;
+}
+
 /** The files kept now: photos, papers. A file that changed has a new version. */
 export async function listFiles(db: Client): Promise<StoredFile[]> {
   const files = await db.query<StoredFile>(
@@ -88,21 +107,8 @@ export async function dumpDatabase(
       "SET LOCAL statement_timeout = 0; SET LOCAL idle_in_transaction_session_timeout = 0; SET LOCAL extra_float_digits = 3; SET LOCAL DateStyle = 'ISO, YMD'; SET LOCAL IntervalStyle = 'postgres'; SET LOCAL TimeZone = 'UTC'; SET LOCAL row_security = off",
     );
     const taken = await db.query<{ now: string }>("select now()::text as now");
-    const tables = await db.query<{ name: string; quoted: string; columns: string[] }>(
-      `select n.nspname || '.' || c.relname as name,
-              format('%I.%I', n.nspname, c.relname) as quoted,
-              array_agg(a.attname::text order by a.attnum) as columns
-       from pg_class c
-       join pg_namespace n on n.oid = c.relnamespace
-       join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
-       where c.relkind = 'r' and c.relpersistence = 'p'
-         and n.nspname !~ '^(pg_|_)' and n.nspname <> all ($1)
-         and n.nspname || '.' || c.relname <> all ($2)
-         and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e')
-       group by 1, 2 order by 1`,
-      [SKIPPED_SCHEMAS, SKIPPED_TABLES],
-    );
-    if (tables.rows.length === 0) throw new Error("backup_no_tables");
+    const tables = await listTables(db);
+    if (tables.length === 0) throw new Error("backup_no_tables");
     await write(
       out,
       [
@@ -115,13 +121,13 @@ export async function dumpDatabase(
         "SET LOCAL session_replication_role = replica;",
         "SET LOCAL DateStyle = 'ISO, YMD';",
         "SET LOCAL TimeZone = 'UTC';",
-        `TRUNCATE ${tables.rows.map((t) => t.quoted).join(", ")} CASCADE;`,
+        `TRUNCATE ${tables.map((t) => t.quoted).join(", ")} CASCADE;`,
         "",
         "",
       ].join("\n"),
     );
     const counts: Record<string, number> = {};
-    for (const t of tables.rows) counts[t.name] = await copyTable(db, t.quoted, t.columns, out);
+    for (const t of tables) counts[t.name] = await copyTable(db, t.quoted, t.columns, out);
 
     const sequences = await db.query<{ line: string }>(
       `select format('SELECT pg_catalog.setval(%L, %s, %L);', format('%I.%I', schemaname, sequencename),
