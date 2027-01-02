@@ -340,7 +340,7 @@
   },
   "anonymise": {
     "title": "Remove personal details",
-    "description": "{name}: name, phone numbers, addresses, notes and photos are removed for good.",
+    "description": "{name}: name, phone numbers, addresses, notes, photos and what was written about them in leads, messages, complaints, ratings and finished orders are removed for good.",
     "warning": "This cannot be undone. Jobs, payments and incentive records stay.",
     "typeWord": "Type REMOVE to confirm",
     "confirm": "Remove for good"

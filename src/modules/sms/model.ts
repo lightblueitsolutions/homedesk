@@ -145,7 +145,8 @@ export interface SmsTemplate {
 export interface SmsMessage {
   id: string;
   event: string;
-  toMobile: string;
+  /** Null once the person's details were removed (DL-6046). */
+  toMobile: string | null;
   bodyShown: string;
   credits: number;
   status: "queued" | "sent" | "failed";

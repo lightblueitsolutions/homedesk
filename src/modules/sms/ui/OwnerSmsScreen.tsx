@@ -69,7 +69,11 @@ export function OwnerSmsScreen({
                     <div className="sms-row__main">
                       <span className="sms-row__title">
                         {t(`sms.events.${m.event}`)} ·{" "}
-                        {isPhoneMaskOn() ? displayPhone(m.toMobile) : maskMobile(m.toMobile)}
+                        {m.toMobile === null
+                          ? t("sms.messages.removed")
+                          : isPhoneMaskOn()
+                            ? displayPhone(m.toMobile)
+                            : maskMobile(m.toMobile)}
                       </span>
                       <span>{m.bodyShown}</span>
                       <span className="sms-muted">

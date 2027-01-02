@@ -54,7 +54,8 @@ export interface CustomerNote {
 
 export interface Lead {
   id: string;
-  mobile: string;
+  /** Null once the person's details were removed (DL-6046); such a lead is always closed. */
+  mobile: string | null;
   name: string | null;
   area_text: string | null;
   pin_code: string | null;
