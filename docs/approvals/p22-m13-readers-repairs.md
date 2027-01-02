@@ -16,3 +16,7 @@ TC-P22M13-12 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card p
 TC-P22M13-13 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card pressed: a recurring order does not come back to dates for which it was paused (DL-6100 to DL-6114, card TC-P22M7-01: a paused order makes nothing)
 TC-P22M13-14 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card pressed: "Remove personal details" reaches every place that holds the person's name, number or words (Phase 1 section 6.4; card TC-P22M7-01 for recurring orders)
 TC-P22M13-15 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card pressed: ratings in the activity log are read by the people the company chose for ratings, and the log does not repeat words (the rating setting of Phase 1 section 9; decision DL-052)
+
+One more, found in the same search and recorded the same way on 2 January 2027; on that day he also wrote "CONTINUE ALL. FINISH TESTS AND MERGE WHEN EACH ARE READY" (message cmsg_018iPxArNKZrka8CPzWioQG1BXh8sQ1Vtgj3wMAP5UepTf):
+
+TC-P22M13-32 · Approved · 2 Jan 2027 · on Ibrahim's standing rule, no card pressed: who may change at which locations a person works, and who may read the vouchers, is the same in every way in as on the page (Phase 1 section 4.2 and DL-021: only the Super Admin changes a person in a manager-level or higher role, and nobody changes their own; the right that opens the vouchers page)
