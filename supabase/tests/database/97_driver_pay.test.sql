@@ -315,10 +315,11 @@ select is((pg_temp.line('PD-970001', :auto)).payout_amount, 144.00::numeric(14,2
 select pg_temp.new_job('LS-970003', :ws_ls, null, pg_temp.address_at(4), '100');
 select pg_temp.set_dispatch(pg_temp.job('LS-970003'), jsonb_build_object('assigned_staff_id', :a_field2,
   'transport_option_id', (select id from public.transport_options where tenant_id = :tenant_a and name = 'Own bike')));
+select pg_temp.job('LS-970003') as moved_job,
+       (select id from public.workspace_stages where workspace_id = :ws_ls and tag = 'dispatched') as moved_to \gset
 select pg_temp.login_as(:a_manager);
 set local role service_role;
-select public.move_job_stage(pg_temp.job('LS-970003'),
-  (select id from public.workspace_stages where workspace_id = :ws_ls and tag = 'dispatched'), null);
+select public.move_job_stage(:'moved_job', :'moved_to', null);
 reset role;
 select is((pg_temp.line('LS-970003', :a_field2)).calculated_amount, 100.00::numeric(14,2),
   'dispatching through the jobs screen pays the assigned delivery person (a driver role) by their profile (DL-761)');
