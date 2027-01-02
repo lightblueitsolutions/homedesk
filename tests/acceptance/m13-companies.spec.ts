@@ -322,6 +322,8 @@ const aboutMe = [
   // The assistant's own door has its own separation test (tests/acceptance/ai-connector.spec.ts
   // and 99_m13_company_walk.test.sql for the functions behind it).
   "/connect-ai",
+  // Leads the person who asks to the first Settings screen their role allows, or home.
+  "/settings/start",
 ];
 /** Only the timer may ask for these. */
 const timer = [

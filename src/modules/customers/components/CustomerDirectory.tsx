@@ -1,49 +1,46 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import {
-  Badge,
-  Button,
-  Card,
-  DataTable,
-  SkeletonList,
-  Icon,
-  Input,
-  PageHeader,
-  Select,
-  Toggle,
-  type Column,
-} from "@/core/ui";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Button, Icon, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
-import { FlagChips } from "./FlagChips";
+import {
+  DirectoryCount,
+  DirectoryList,
+  NO_EXTRAS,
+  PAGE,
+  PointsEndingButton,
+} from "./DirectoryList";
 import { QuickCreate } from "./QuickCreate";
-import { errorText, formatLastOrder, initials } from "./format";
+import { errorText } from "./format";
 import {
   LAST_JOB_FILTERS,
   SORTS,
   type BranchOption,
   type CustomerListExtras,
   type CustomerListRow,
+  type DirectoryStart,
   type FlagType,
   type LastJobFilter,
   type Sort,
 } from "../types";
-import { useFormats } from "@/core/regional/RegionalProvider";
-import { displayPhone } from "@/core/phone";
 
-const PAGE = 50;
-const NO_EXTRAS: CustomerListExtras = { points_on: false, members_on: false, rows: [] };
+/** The search a freshly opened directory shows: everybody, the latest order first. */
+const START_KEY = JSON.stringify(["", "", "", "any", "recent", 0]);
+
+/** First pages already shown once. A screen that comes back from the browser's memory asks again. */
+const shown = new WeakSet<Promise<DirectoryStart | null>>();
 
 /**
  * Customer directory (Phase 1 section 6.1), laid out as the approved prototype (DL-2200): one
  * search box up front, the other filters behind one "More filters" switch, and the prototype's
  * columns (name with initials and chips, mobile, area, orders, points, last order).
+ *
+ * `first` is the first page, read by the server while it draws the screen (DL-5744). Without it,
+ * or when it could not be read (null), the browser asks for the page itself.
  */
-export function CustomerDirectory() {
-  const formats = useFormats();
+export function CustomerDirectory({ first }: { first?: Promise<DirectoryStart | null> }) {
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
   const router = useRouter();
@@ -63,16 +60,33 @@ export function CustomerDirectory() {
   const [moreFilters, setMoreFilters] = useState(false);
   const [loaded, setLoaded] = useState<CustomerListExtras>(NO_EXTRAS);
 
+  // The rows whose orders and points came with them, so they are not read a second time.
+  const complete = useRef<CustomerListRow[] | null>(null);
+  const now = { rows, extras: loaded, branches };
+
   useEffect(() => {
-    repo
-      .branches()
-      .then(setBranches)
-      .catch(() => setBranches([]));
-    repo
-      .flagTypes()
-      .then(setFlagTypes)
-      .catch(() => setFlagTypes([]));
-  }, [repo]);
+    let live = true;
+    const given = first && !shown.has(first) ? first : Promise.resolve(null);
+    void given.then((start) => {
+      if (!live) return;
+      if (start) {
+        setBranches(start.branches);
+        setFlagTypes(start.flagTypes);
+        return;
+      }
+      repo
+        .branches()
+        .then(setBranches)
+        .catch(() => setBranches([]));
+      repo
+        .flagTypes()
+        .then(setFlagTypes)
+        .catch(() => setFlagTypes([]));
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo, first]);
 
   const searchKey = JSON.stringify([query, branchId, flagTypeId, lastJob, sort, page]);
   const refreshing = rows !== null && shownFor !== searchKey;
@@ -80,7 +94,7 @@ export function CustomerDirectory() {
   useEffect(() => {
     let live = true;
     const key = JSON.stringify([query, branchId, flagTypeId, lastJob, sort, page]);
-    const timer = setTimeout(() => {
+    const ask = () =>
       repo
         .find({
           query,
@@ -93,17 +107,29 @@ export function CustomerDirectory() {
         })
         .then((r) => live && (setRows(r), setShownFor(key), setError(null)))
         .catch((e) => live && (setShownFor(key), setError(errorText(e))));
-    }, 200);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (first && key === START_KEY && !shown.has(first)) {
+      shown.add(first);
+      void first.then((start) => {
+        if (!live) return;
+        if (!start) return void ask();
+        complete.current = start.rows;
+        setRows(start.rows);
+        setLoaded(start.extras);
+        setShownFor(key);
+        setError(null);
+      });
+    } else timer = setTimeout(ask, 200);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [repo, query, branchId, flagTypeId, lastJob, sort, page]);
+  }, [repo, first, query, branchId, flagTypeId, lastJob, sort, page]);
 
   // Orders, points and the Member chip for the rows on screen (one small read per page, DL-2201).
   // A failure leaves the columns empty; the list itself still works.
   useEffect(() => {
-    if (!rows || rows.length === 0) return;
+    if (!rows || rows.length === 0 || rows === complete.current) return;
     let live = true;
     repo
       .listExtras(rows.map((r) => r.id))
@@ -114,117 +140,9 @@ export function CustomerDirectory() {
     };
   }, [repo, rows]);
 
-  const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
-  const total = rows?.[0]?.total_count ?? 0;
-
-  // Extras belong to the rows they were read for; until the new ones arrive, the old ones stay
-  // (same people, same columns), so the table does not flicker while typing.
-  const extras = rows && rows.length > 0 ? loaded : NO_EXTRAS;
-  const extra = useMemo(() => new Map(extras.rows.map((e) => [e.id, e])), [extras]);
   const inUse = [branchId !== "", flagTypeId !== "", lastJob !== "any", sort !== "recent"].filter(
     Boolean,
   ).length;
-  const area = (r: CustomerListRow) =>
-    r.default_address ? [r.default_address, r.default_pin_code].filter(Boolean).join(" · ") : "";
-  const orders = (r: CustomerListRow) => extra.get(r.id)?.orders;
-  const points = (r: CustomerListRow) => {
-    const p = extra.get(r.id)?.points;
-    return p === null || p === undefined ? "" : formats.points(p);
-  };
-  const memberChip = (r: CustomerListRow) =>
-    extras.members_on && extra.get(r.id)?.is_member ? (
-      <Badge tone="brand" dot={false}>
-        {t("customers.list.member")}
-      </Badge>
-    ) : null;
-
-  const columns: Column<CustomerListRow>[] = [
-    {
-      key: "name",
-      header: t("customers.list.colName"),
-      width: "30%",
-      render: (r) => (
-        <span className="cust-dir__who">
-          <span className="cust-dir__avatar" aria-hidden="true">
-            {initials(r.name)}
-          </span>
-          <span className="cust-dir__who-text">
-            <Link href={`/customers/${r.id}`} className="cust-dir__name">
-              {r.name}
-            </Link>
-            {memberChip(r)}
-            <FlagChips flags={r.flags} />
-            {r.status === "merged" ? (
-              <span className="cust-muted">{t("customers.list.merged")}</span>
-            ) : null}
-          </span>
-        </span>
-      ),
-    },
-    {
-      key: "mobile",
-      header: t("customers.list.colMobile"),
-      code: true,
-      width: "128px",
-      render: (r) => displayPhone(r.mobile),
-    },
-    {
-      key: "area",
-      header: t("customers.list.colArea"),
-      render: (r) => (
-        <>
-          <span className="cust-dir__area" title={area(r) || undefined}>
-            {area(r)}
-          </span>
-          {branches.length > 1 ? (
-            <span className="cust-dir__area cust-dir__area-branch">
-              {branchName.get(r.preferred_branch_id ?? "") ?? ""}
-            </span>
-          ) : null}
-        </>
-      ),
-    },
-    ...(branches.length > 1
-      ? [
-          {
-            key: "branch",
-            header: t("customers.list.colBranch"),
-            render: (r: CustomerListRow) => (
-              <span className="cust-dir__area">
-                {branchName.get(r.preferred_branch_id ?? "") ?? ""}
-              </span>
-            ),
-          } satisfies Column<CustomerListRow>,
-        ]
-      : []),
-    {
-      key: "orders",
-      header: t("customers.list.colOrders"),
-      numeric: true,
-      width: "72px",
-      render: (r) => orders(r) ?? "",
-    },
-    ...(extras.points_on
-      ? [
-          {
-            key: "points",
-            header: t("customers.list.colPoints"),
-            numeric: true,
-            width: "80px",
-            render: (r: CustomerListRow) => points(r),
-          } satisfies Column<CustomerListRow>,
-        ]
-      : []),
-    {
-      key: "lastJob",
-      header: t("customers.list.colLastOrder"),
-      align: "right",
-      width: "112px",
-      render: (r) => (
-        <span className="cust-dir__last">{formatLastOrder(r.last_job_at, formats)}</span>
-      ),
-    },
-  ];
 
   const reset = (fn: () => void) => {
     fn();
@@ -237,11 +155,9 @@ export function CustomerDirectory() {
 
       <div className="cust-dir__bar">
         <p className="cust-dir__count" aria-live="polite">
-          {rows === null
-            ? t("customers.list.loading")
-            : total === 1
-              ? t("customers.list.countOne")
-              : t("customers.list.count", { n: formats.count(total) })}
+          <Suspense fallback={t("customers.list.loading")}>
+            <DirectoryCount now={now} first={first} />
+          </Suspense>
         </p>
         <div className="cust-dir__search">
           <span className="cust-dir__search-icon" aria-hidden="true">
@@ -267,11 +183,9 @@ export function CustomerDirectory() {
           />
         </div>
         <div className="cust-actions">
-          {extras.points_on ? (
-            <Button variant="secondary" onClick={() => router.push("/customers/points-ending")}>
-              {t("loyalty.ending.open")}
-            </Button>
-          ) : null}
+          <Suspense>
+            <PointsEndingButton now={now} first={first} />
+          </Suspense>
           {viewer.permissions.import ? (
             <Button variant="secondary" onClick={() => router.push("/customers/import")}>
               {t("customers.list.import")}
@@ -342,93 +256,17 @@ export function CustomerDirectory() {
         </p>
       ) : null}
 
-      <div className="hd-live" data-refreshing={refreshing || undefined} aria-busy={refreshing}>
-        <Card flush>
-          <div
-            className={`cust-table-wide cust-dir__table${branches.length > 1 ? " cust-dir__table--branch" : ""}`}
-          >
-            <DataTable
-              dense
-              columns={columns}
-              rows={rows ?? undefined}
-              skeletonRows={8}
-              label={t("customers.list.title")}
-              empty={t("customers.list.empty")}
-              onRowClick={(r) => router.push(`/customers/${r.id}`)}
-            />
-          </div>
-          {rows === null ? (
-            <div className="cust-cards">
-              <SkeletonList rows={6} avatar />
-            </div>
-          ) : null}
-          <ul className="cust-cards" aria-label={t("customers.list.title")}>
-            {(rows ?? []).map((r) => (
-              <li key={r.id} className="cust-card">
-                <Link href={`/customers/${r.id}`} className="cust-card__link">
-                  <span className="cust-dir__who">
-                    <span className="cust-dir__avatar" aria-hidden="true">
-                      {initials(r.name)}
-                    </span>
-                    <span className="cust-card__name">{r.name}</span>
-                  </span>
-                  <span className="cust-card__mobile">{displayPhone(r.mobile)}</span>
-                </Link>
-                {area(r) ? <span className="cust-muted">{area(r)}</span> : null}
-                <span className="cust-dir__chips">
-                  {memberChip(r)}
-                  <FlagChips flags={r.flags} />
-                </span>
-                <span className="cust-dir__meta">
-                  {[
-                    orders(r) === undefined
-                      ? null
-                      : orders(r) === 1
-                        ? t("customers.list.ordersCountOne")
-                        : t("customers.list.ordersCount", { n: orders(r) ?? 0 }),
-                    !extras.points_on || !points(r)
-                      ? null
-                      : Number(extra.get(r.id)?.points) === 1
-                        ? t("customers.list.pointsCountOne")
-                        : t("customers.list.pointsCount", { n: points(r) }),
-                    branches.length > 1 ? branchName.get(r.preferred_branch_id ?? "") : null,
-                    t("customers.list.lastOrderOn", {
-                      when: formatLastOrder(r.last_job_at, formats),
-                    }),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </li>
-            ))}
-            {rows !== null && rows.length === 0 ? (
-              <li className="app-empty">{t("customers.list.empty")}</li>
-            ) : null}
-          </ul>
-        </Card>
-      </div>
-
-      {total > PAGE ? (
-        <div className="cust-pager">
-          <Button variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-            {t("customers.list.previous")}
-          </Button>
-          <span className="cust-muted">
-            {t("customers.list.pageOf", {
-              from: page * PAGE + 1,
-              to: Math.min(total, (page + 1) * PAGE),
-              total,
-            })}
-          </span>
-          <Button
-            variant="secondary"
-            disabled={(page + 1) * PAGE >= total}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t("customers.list.next")}
-          </Button>
-        </div>
-      ) : null}
+      <Suspense
+        fallback={<DirectoryList now={now} page={page} onPage={setPage} refreshing={false} />}
+      >
+        <DirectoryList
+          now={now}
+          first={first}
+          page={page}
+          onPage={setPage}
+          refreshing={refreshing}
+        />
+      </Suspense>
 
       <QuickCreate
         open={creating}

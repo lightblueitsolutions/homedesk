@@ -183,9 +183,11 @@ select is(pg_temp.m(:a_cashier, 'close_day', pg_temp.close_args(jsonb_build_obje
   'difference_reason_required', 'cash that is short needs a reason');
 select is(pg_temp.m(:a_cashier, 'close_day', pg_temp.close_args('{"figures": "old"}')), 'figures_changed', 'figures that changed since the page opened stop the close');
 delete from public.notifications where event_key like 'money.day_closed%';
-select is(pg_temp.m(:a_cashier, 'close_day', pg_temp.close_args(jsonb_build_object(
+create temp table once as select pg_temp.close_args(jsonb_build_object(
   'counted_amount', ((pg_temp.sheet() ->> 'expected_desk_cash')::numeric - 50)::text, 'difference_reason', 'Short by 50',
-  'groups', pg_temp.all_ok() || '{"received": {"ok": false, "reason": "UPI list shows 200 less"}}'))), 'ok', 'with reasons the day closes');
+  'groups', pg_temp.all_ok() || '{"received": {"ok": false, "reason": "UPI list shows 200 less"}}')) || jsonb_build_object('request_key', gen_random_uuid()) as args;
+select is(pg_temp.m(:a_cashier, 'close_day', (select args from once)), 'ok', 'with reasons the day closes');
+select is(pg_temp.m(:a_cashier, 'close_day', (select args from once)), 'ok', 'the same close sent twice gets the same answer');
 
 -- ======================================================================== who is told
 select is((select count(*) from public.notifications where recipient_staff_id = :a_field1 and event_key = 'money.day_closed_cash_left'), 1::bigint, 'the driver gets one notice');

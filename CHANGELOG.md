@@ -1,5 +1,15 @@
 # Change log
 
+## Home stays quick as a company grows (27 Dec 2026)
+
+- The cash tile on Home, the cash page and the morning briefing look up what they need instead of going through every payment and every cancelled order of the company. With 100,000 orders Home is ready on the server in under 0.2 seconds, before 0.28 (DL-5748, DL-5749).
+
+## Customers, Settings and Home open faster (27 Dec 2026)
+
+- Customers: the first page of the list comes with the page instead of being asked for afterwards. On a slow phone line it is there after about 1.1 seconds instead of 3.3 (DL-5744).
+- Settings: opened by its address it goes straight to the first screen, after about 1.2 seconds instead of 2.7 on a slow line (DL-5745).
+- Home: the boards, the announcements and the morning briefing are read beside the Today figures, not after them (DL-5746).
+
 ## The top bar stands still while the page starts (27 Dec 2026)
 
 - A press on a button in the top bar, such as Quick Entry, right after a page opens is no longer lost: the clock keeps its place from the first moment (DL-5747).

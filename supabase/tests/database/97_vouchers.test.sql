@@ -441,5 +441,60 @@ select is(pg_temp.vo(:b_owner, 'apply', pg_temp.apply('LS-980116', 'Small')), 'n
 select is(pg_temp.vo(:b_owner, 'set_vip', jsonb_build_object('customer_id', :cust1, 'is_vip', true)), 'not_found',
   'nor another company''s customer made VIP');
 
+-- ======================================================================== the paths nothing else runs (finding 36)
+\set nobody '''00000000-0000-4000-8000-0000000000ff'''
+select is(pg_temp.vo(:a_owner, 'give_away', '{}'), 'value_invalid', 'an unknown voucher action is refused');
+select is(pg_temp.vo(:a_owner, 'save', pg_temp.form('x', '{"id": "x"}')), 'value_invalid', 'an id that is no id is a refusal, not a fault of the server');
+select is(pg_temp.vo(:a_owner, 'save', pg_temp.form('x', '{"kind": "gift"}')), 'value_invalid', 'a voucher of an unknown kind');
+select is(pg_temp.vo(:a_owner, 'save', pg_temp.form('x', '{"uses_limit": "0"}')), 'limit_invalid', 'a limit is a whole number from 1');
+
+-- A voucher saved again.
+select pg_temp.save('Weekend 50', '{"value": "50", "weekdays": [7, 6]}');
+create temp table wk as select pg_temp.vid('Weekend 50') as id;
+select is((select weekdays from public.vouchers where id = (select id from wk)), array[6, 7]::smallint[], 'the days it counts on are kept in order');
+select is(pg_temp.vo(:a_owner, 'save', pg_temp.form('Weekend 60', jsonb_build_object('id', :nobody))), 'not_found', 'a voucher that is not there is not changed');
+select is(pg_temp.vo(:a_owner, 'save', pg_temp.form('Weekend 60', jsonb_build_object('id', (select id from wk), 'value', '60', 'kind', 'percent_off', 'max_discount', '90',
+  'uses_limit', '5'))), 'ok', 'an unused voucher can be changed as a whole');
+select is((select row(name, kind, value_amount, max_discount_amount, uses_limit, weekdays is null)::text from public.vouchers where id = (select id from wk)),
+  '("Weekend 60",percent_off,60.00,90.00,5,t)', 'and every field is kept');
+select is(pg_temp.vo(:a_owner, 'save', pg_temp.form('Weekend 60', jsonb_build_object('id', (select id from wk), 'is_coupon', true))), 'voucher_kind_fixed',
+  'a voucher does not become a coupon');
+select is(pg_temp.vo(:a_owner, 'save', pg_temp.form('Flat 300', jsonb_build_object('id', pg_temp.vid('Flat 300'), 'kind', 'free_delivery'))), 'voucher_kind_fixed',
+  'and a used one keeps its kind');
+select is(pg_temp.vo(:a_manager, 'switch', jsonb_build_object('id', (select id from wk), 'is_active', false)), 'not_allowed', 'a manager switches none off');
+select is(pg_temp.vo(:a_owner, 'switch', jsonb_build_object('id', :nobody, 'is_active', false)), 'not_found', 'one that is not there');
+select is(pg_temp.vo(:a_owner, 'make_coupons', jsonb_build_object('voucher_id', (select id from wk), 'count', '3')), 'not_found', 'only a coupon voucher makes codes');
+select throws_ok('update public.voucher_codes set code = ''AAAA1111'' where id = (select id from public.voucher_codes limit 1)', '42501', 'A coupon code cannot change.',
+  'a code that was handed out never changes');
+
+-- Where, for whom and from when.
+select is(pg_temp.open_now('Weekend 60', jsonb_build_object('valid_from', now() + interval '1 day')), 'voucher_not_started', 'not before it starts');
+create function pg_temp.fits(p_change jsonb, p_job text) returns text
+language sql as $$
+  select app.voucher_fits_job(jsonb_populate_record(v, p_change), j) from public.vouchers v, public.jobs j where v.id = (select id from wk) and j.job_number = p_job
+$$;
+select pg_temp.new_job('LS-980990', :cust1, '1000');
+select is(pg_temp.fits('{}', 'LS-980990'), null, 'it fits an order of its workspace and branch');
+select is(pg_temp.fits('{"workspace_ids": ["d1a00000-0000-4000-8000-000000000001"]}', 'LS-980990'), 'voucher_not_here', 'not another workspace');
+select is(pg_temp.fits(jsonb_build_object('audience', 'named', 'named_customer_ids', jsonb_build_array(:cust2)), 'LS-980990'), 'voucher_not_for_customer',
+  'nor a customer it does not name');
+select pg_temp.new_job('LS-980991', :cust1, '1000');
+update public.jobs set completed_at = now(), stage_id = (select s.id from public.workspace_stages s where s.workspace_id = jobs.workspace_id and s.tag = 'completed')
+where job_number = 'LS-980991';
+select is(pg_temp.fits('{"audience": "new_customers"}', 'LS-980990'), 'voucher_new_only', 'nor, when it is for new customers, someone served before');
+
+-- Applying and taking off.
+select is(pg_temp.vo(:a_manager, 'apply', pg_temp.apply('LS-980991', 'Weekend 60')), 'job_ended', 'none on an order that is over');
+create function pg_temp.off(p_job text, p_key text default gen_random_uuid()::text) returns jsonb
+language sql as $$ select jsonb_build_object('job_id', pg_temp.job(p_job), 'reason', 'Wrong voucher', 'request_key', p_key) $$;
+select is(pg_temp.vo(:a_manager, 'remove', pg_temp.off('LS-980990')), 'not_found', 'nothing to take off');
+select is(pg_temp.vo(:a_manager, 'remove', pg_temp.off('LS-980991')), 'job_ended', 'nothing is taken off an order that is over');
+select is(pg_temp.vo(:a_manager, 'apply', pg_temp.apply('LS-980990', 'Weekend 60')), 'ok', 'a voucher is applied');
+select is(pg_temp.vo(:a_reception, 'remove', pg_temp.off('LS-980990')), 'voucher_not_allowed', 'who may not apply it may not take it off');
+create temp table offkey as select pg_temp.k() as k, (select count(*) from public.voucher_uses) as n;
+select is(pg_temp.vo(:a_manager, 'remove', pg_temp.off('LS-980990', (select k from offkey))), 'ok', 'the manager takes it off');
+select is(pg_temp.vo_do(:a_manager, 'remove', pg_temp.off('LS-980990', (select k from offkey))), '{"repeat": true}'::jsonb, 'sent twice it says so');
+select is((select count(*) from public.voucher_uses), (select n + 1 from offkey), 'and is one line');
+
 select * from finish();
 rollback;

@@ -621,5 +621,89 @@ select ok(pg_temp.read_as(:a_reception, format('select public.points_for_job(%L)
 select is(pg_temp.read_as(:b_owner, format('select public.points_for_job(%L)', pg_temp.job('LS-970107'))), null,
   'another company learns nothing about the job');
 
+-- ======================================================================== the paths nothing else runs (finding 36)
+\set nobody '''00000000-0000-4000-8000-0000000000ff'''
+select is(pg_temp.pt(:a_owner, 'give_away', '{}'), 'value_invalid', 'an unknown points action is refused');
+select is(pg_temp.pt(:a_owner, 'correct', jsonb_build_object('customer_id', 'x', 'request_key', pg_temp.k())), 'value_invalid',
+  'an id that is no id is a refusal, not a fault of the server');
+select is(pg_temp.pt(:a_owner, 'save_settings', pg_temp.settings('{"is_loyalty_on": "yes"}')), 'value_invalid', 'a switch is on or off');
+create temp table exp0 as select expiry_months, is_loyalty_on from public.loyalty_settings where tenant_id = :tenant_a;
+select is(pg_temp.pt(:a_owner, 'save_settings', pg_temp.settings('{"expiry_months": null}')), 'ok', 'points that never expire');
+select is((select expiry_months from public.loyalty_settings where tenant_id = :tenant_a), null, 'are kept as never');
+
+-- A correction sent twice, plus and minus.
+create temp table cor as select pg_temp.k() as plus_key, pg_temp.k() as minus_key, pg_temp.balance((select c5 from rv2)) as b0;
+create function pg_temp.fix(p_direction text, p_points text, p_key text default gen_random_uuid()::text) returns jsonb
+language sql as $$
+  select jsonb_build_object('customer_id', (select c5 from rv2), 'direction', p_direction, 'points', p_points, 'reason', 'Goodwill', 'request_key', p_key)
+$$;
+select is(pg_temp.pt(:a_owner, 'correct', pg_temp.fix('sideways', '5')), 'value_invalid', 'add or take away, nothing else');
+select is(pg_temp.pt(:a_owner, 'correct', pg_temp.fix('plus', '7', (select plus_key from cor))), 'ok', 'seven points are added');
+select is(pg_temp.pt_do(:a_owner, 'correct', pg_temp.fix('plus', '7', (select plus_key from cor))), '{"repeated": true}'::jsonb, 'sent twice it says so');
+select is(pg_temp.balance((select c5 from rv2)), (select b0 + 7 from cor), 'and adds them once');
+select is(pg_temp.pt(:a_owner, 'correct', pg_temp.fix('minus', '3', (select minus_key from cor))), 'ok', 'three are taken away');
+select is(pg_temp.pt_do(:a_owner, 'correct', pg_temp.fix('minus', '3', (select minus_key from cor))), '{"repeated": true}'::jsonb, 'sent twice it says so');
+select is(pg_temp.balance((select c5 from rv2)), (select b0 + 4 from cor), 'and takes them once');
+create temp table fresh as
+  with a as (insert into public.customers (tenant_id, mobile, name, source) values (:tenant_a, '9811100099', 'No order yet', 'phone') returning id) select id from a;
+select is(pg_temp.pt(:a_owner, 'correct', pg_temp.fix('plus', '6') || jsonb_build_object('customer_id', (select id from fresh))), 'ok',
+  'a customer without an order can be given points too');
+select isnt((select branch_id from public.point_entries where customer_id = (select id from fresh)), null, 'they count for a branch the person can see');
+
+-- Using points: who, when, and the same tap twice.
+select pg_temp.new_job('LS-970190', :cust3, '300');
+create function pg_temp.use(p_job text, p_user uuid default 'd1c00000-0000-4000-8000-000000000001', p_key text default gen_random_uuid()::text) returns text
+language sql as $$
+  select pg_temp.pt(p_user, 'redeem', jsonb_build_object('job_id', pg_temp.job(p_job), 'points', '10', 'no_sms', 'true', 'request_key', p_key))
+$$;
+create temp table use0 as select pg_temp.balance(:cust3) as b, pg_temp.k() as k;
+select is(pg_temp.use('LS-970190', :a_verifier), 'not_allowed', 'who records no money uses no points');
+select is(pg_temp.use('LS-970190', p_key => (select k from use0)), 'ok', 'a manager uses ten without a code when no SMS can go');
+select is(pg_temp.use('LS-970190', p_key => (select k from use0)), 'ok', 'the same tap again answers');
+select is(pg_temp.balance(:cust3), (select b - 10 from use0), 'and ten are gone, not twenty');
+select is(pg_temp.due('LS-970190'), 290.00::numeric, 'and ten are off the bill');
+create temp table used as
+select p.id, pg_temp.k() as k from public.payments p join public.payment_modes m on m.id = p.payment_mode_id
+where p.job_id = pg_temp.job('LS-970190') and m.base_key = 'loyalty_points' and p.kind = 'final';
+create function pg_temp.back(p_change jsonb default '{}') returns jsonb
+language sql as $$ select jsonb_build_object('payment_id', (select id from used), 'points', '4', 'reason', 'Typed wrong', 'request_key', pg_temp.k()) || p_change $$;
+select is(pg_temp.pt(:a_owner, 'give_back', pg_temp.back(jsonb_build_object('payment_id', :nobody))), 'not_found', 'a payment that is not there gives nothing back');
+select is(pg_temp.pt(:a_owner, 'give_back', pg_temp.back('{"reason": " "}')), 'reason_required', 'giving back needs a reason');
+select is((select count(distinct pg_temp.pt_do(:a_owner, 'give_back', pg_temp.back(jsonb_build_object('request_key', u.k))) ->> 'id') from used u, generate_series(1, 2)),
+  1::bigint, 'giving back sent twice is one line');
+select is(pg_temp.balance(:cust3), (select b - 6 from use0), 'and four are back');
+select throws_ok(format('select app.points_line_check(%L, %L)', :tenant_a, (select id from public.payments p where p.tenant_id = :tenant_a and p.kind = 'final'
+    and p.payment_mode_id = pg_temp.mode(:tenant_a, 'cash') limit 1)), '23514', 'Point entries can only name a points payment line.', 'points never move for a cash payment');
+
+update public.jobs set is_number_pending = true where job_number = 'LS-970190';
+select is(pg_temp.use('LS-970190'), 'points_number_pending', 'no points before the customer''s number is known');
+update public.jobs set is_number_pending = false where job_number = 'LS-970190';
+create temp table nopoints as
+  with a as (insert into public.customers (tenant_id, mobile, name, source) values (:tenant_a, '9811100098', 'Without points', 'phone') returning id) select id from a;
+select pg_temp.new_job('LS-970191', (select id from nopoints), '300');
+select is(pg_temp.pt(:a_reception, 'send_code', jsonb_build_object('job_id', pg_temp.job('LS-970191'), 'request_key', pg_temp.k())), 'points_not_enough',
+  'no code is sent to a customer without points');
+select pg_temp.done(pg_temp.job('LS-970190'));
+select is(pg_temp.use('LS-970190'), 'job_ended', 'none on an order that is over');
+
+-- An advance given back as points, sent twice; and nothing while Loyalty is off.
+select pg_temp.new_job('LS-970192', :cust3, '300');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-970192', 'advance', 'cash', '50')), 'ok', 'an advance of 50');
+select pg_temp.login_as(:a_owner);
+select public.cancel_job(pg_temp.job('LS-970192'), 'customer_cancelled', 'Customer cancelled');
+create temp table adv1 as select pg_temp.balance(:cust3) as b, pg_temp.k() as k;
+create function pg_temp.adv(p_key text default gen_random_uuid()::text) returns jsonb
+language sql as $$ select jsonb_build_object('job_id', pg_temp.job('LS-970192'), 'points', '50', 'reason', 'Asked for points', 'request_key', p_key) $$;
+update public.jobs set is_number_pending = true where job_number = 'LS-970192';
+select is(pg_temp.pt(:a_reception, 'advance_to_points', pg_temp.adv()), 'points_number_pending', 'not before the customer''s number is known');
+update public.jobs set is_number_pending = false where job_number = 'LS-970192';
+update public.loyalty_settings set is_loyalty_on = false where tenant_id = :tenant_a;
+select is(pg_temp.pt(:a_reception, 'advance_to_points', pg_temp.adv()), 'loyalty_off', 'not while Loyalty is off');
+select is(pg_temp.use('LS-970191'), 'loyalty_off', 'and no points are used then');
+update public.loyalty_settings set is_loyalty_on = true where tenant_id = :tenant_a;
+select is((select count(distinct pg_temp.pt_do(:a_reception, 'advance_to_points', pg_temp.adv(a.k)) ->> 'id') from adv1 a, generate_series(1, 2)), 1::bigint,
+  'an advance turned into points, sent twice, is one line');
+select is(pg_temp.balance(:cust3), (select b + 50 from adv1), 'and fifty points, not a hundred');
+
 select * from finish();
 rollback;

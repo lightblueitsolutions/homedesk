@@ -83,17 +83,21 @@ async function warmShell() {
       }
     }
   }
-  // Fetch everything first, then swap, so a lost connection half-way keeps the old copy.
-  await caches.delete(SHELL);
+  // Fetch everything first, so a lost connection half-way keeps the old copy. Then the new files
+  // go in, the page after them, and only then the old files go: at no moment is there no page.
   const cache = await caches.open(SHELL);
-  await cache.put("/offline", res);
   for (const [url, r] of files) await cache.put(url, r);
+  await cache.put("/offline", res);
+  const now = new Set(["/offline", ...files.map(([url]) => url)]);
+  for (const k of await cache.keys()) if (!now.has(new URL(k.url, self.location.origin).pathname)) await cache.delete(k);
 }
+// One at a time, so that one round never takes away what the next one has just kept.
+let warming = Promise.resolve();
 
 self.addEventListener("message", (event) => {
   if (event.origin && event.origin !== self.location.origin) return;
   const type = event.data && event.data.type;
-  if (type === "homedesk-offline-warm") event.waitUntil(warmShell().catch(() => undefined));
+  if (type === "homedesk-offline-warm") event.waitUntil((warming = warming.then(warmShell).catch(() => undefined)));
   if (type === "homedesk-offline-drop")
     event.waitUntil(Promise.all([caches.delete(SHELL), caches.delete(STATIC)]));
 });

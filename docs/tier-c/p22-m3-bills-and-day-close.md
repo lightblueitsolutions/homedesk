@@ -232,3 +232,72 @@ Yes. The text of one function; no stored row changes.
 Recommendation
 Approve.
 ```
+
+```
+TC-P22M3-10  ·  The cash tile and the cash page open faster
+Area: Money, cash held by each person, reading only (DL-5748)
+
+What changes
+The database looks up each person's newest cash payment instead of sorting
+every cash payment of the company. The rule for where a person stands, who may
+see it and every amount stay the same.
+
+What could go wrong
+- A person's cash shows at another location than before.
+How we guard against it
+- Old and new gave the same answer, for the company and for each location, with
+  26,600 cash payments. Money given back and corrections have their own tests.
+- The tests of the cash page pass unchanged, and a new one counts the work done.
+
+Can it be undone?
+Yes. The text of one function; no stored row changes.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-11  ·  The morning briefing is counted faster
+Area: Home, morning briefing, reading only (DL-5749)
+
+What changes
+Yesterday's cancelled orders are found by their time first, instead of going
+through every cancelled order there ever was. The counts stay the same.
+
+What could go wrong
+- A cancelled order is missed or counted twice.
+How we guard against it
+- Old and new gave the same counts for every location on 34 days across 400
+  days of orders.
+- The tests of the briefing pass unchanged, and a new one counts the work done.
+
+Can it be undone?
+Yes. The text of one function; no stored row changes.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-12  ·  More tests for the money rules
+Area: tests only
+
+What changes
+Nothing in the product. About 340 new checks of the database's money rules: the
+same save sent twice, a handover called off, what each guard refuses. The share
+of money code that the tests run goes from 90 to 97 of 100 statements. One old
+test of the minute run failed only between 7:59 and 8:00 in the morning, when
+the demo company's briefing went out; its company now has the briefing off.
+
+What could go wrong
+- A test asks for something the rules do not say.
+How we guard against it
+- Rules were taken out one by one on a copy: the tests noticed. Where they did
+  not, a second rule behind it gives the same refusal.
+
+Can it be undone?
+Yes. Tests only.
+
+Recommendation
+Approve.
+```

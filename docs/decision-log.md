@@ -7779,12 +7779,47 @@ Decision: Such an account is followed entry by entry, and the database worked ou
 Decided by: Builder (finish plan of 26 Dec 2026: what is slow is repaired, the limits stay)
 Tier: C (database, money read only) · Card: TC-P22M3-09 · Affects: app.money_pay_later_lines, Pay Later list · Supersedes: none
 
+## DL-5744 · 27 Dec 2026
+
+Question: The Customers list on a slow phone line appears after 3.3 seconds. What is repaired?
+Decision: The browser first loaded the page's code and only then asked for the list. The server now reads the first page while it draws the screen: the same people, order counts, points, locations and flags the browser would have asked for, through the same checks and with the same hidden phone numbers. Searching, filtering and turning pages stay as they were. When the server cannot read it, the browser asks as before, and a screen that comes back from the browser's memory asks again, so an old list is never shown as new. With 2,500 customers and 100,000 orders: 3,266 to 1,092 ms on a slow line, 852 to 448 ms on a fast one, and 913 to 542 ms when coming from another page. The list's four questions came on top of the 18 trips to the database that the page may make, so four others go: the company's row is read once for its formats, its words and its screen choices, the list of waiting leads carries its own count, and each workspace carries the branches it is on in. The page stays at 18. The mobile numbers in the list stand in the product's own letter type, like everywhere else.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: Customers · Supersedes: none
+
+## DL-5745 · 27 Dec 2026
+
+Question: Settings opened by its address takes 2.7 seconds on a slow line. Why, and what is repaired?
+Decision: /settings has no screen of its own: it sends the person to the first screen they may open. Sent from inside a page, that waits until the page's code has loaded. Opened by its address, it is now answered by the server at once with the new address. A move inside HomeDesk goes the old way, which was already quick. The choice of the first screen is the same function for both, and that screen checks the person's permission itself. 2,749 to 1,249 ms.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: /settings, next.config.ts · Supersedes: none
+
+## DL-5746 · 27 Dec 2026
+
+Question: Home waits for the Today board before it reads the rest. What needs the board's answer?
+Decision: Only the day counts. The boards per workspace, the announcements, the morning briefing and the cancel reasons do not, so they now start at the same moment as the board. If the board turns out to be for another location than the address said, the boards are read again for that one, so nobody sees the figures of a location they did not ask for. About 50 ms less at 100,000 orders. The live refresh of Home does the same.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: B · Card: none · Affects: Home · Supersedes: none
+
 ## DL-5747 · 27 Dec 2026
 
 Question: A press on Quick Entry just after a page opens sometimes does nothing. Why, and what is repaired?
 Decision: The clock in the top bar knows the time only once the page's code runs. Until then it was not drawn at all, so when it came the buttons beside it moved 143 pixels to the left. A press that began before and ended after landed on the bar and was lost: 40 of 40 times on a processor six times slower than the test computer. The clock now holds its own width from the start, unseen until it knows the time, and nothing moves: 0 of 40 lost. On a phone, where the clock is not shown, nothing changes. A part of the bar that comes later must hold its place in the same way.
 Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
 Tier: B · Card: none · Affects: top bar, src/core/shell/Clock.tsx · Supersedes: none
+
+## DL-5748 · 27 Dec 2026
+
+Question: The cash tile on Home takes 90 ms with 100,000 orders and grows with every payment. What is repaired?
+Decision: Each person stands at the location where they last took cash. To find it, the database sorted all cash payments the company ever had. It now looks up each person's newest one on a list by date that is already there. The rule of DL-5253 stays word for word: money given back and a correction are not taking cash, and decide only when the reader sees nothing else of that person. Who may see the figures and every amount are the same. 90 to 40 ms. A test counts the payments read, so it cannot come back unnoticed.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: C (database, money read only) · Card: TC-P22M3-10 · Affects: public.money_cash_overview · Supersedes: none
+
+## DL-5749 · 27 Dec 2026
+
+Question: The morning briefing on Home takes 62 ms with 100,000 orders. What is repaired?
+Decision: To count yesterday's cancelled orders, the database went through every cancelled order there ever was and looked at the day last. The day is now asked first. The rule and the counts are the same. 62 to about 25 ms. With this and DL-5746 and DL-5748 the server's time for Home went from 275 to 176 ms in the middle and from 360 to 222 ms for the slowest twentieth, measured side by side on one computer; the limits are 200 and 500 ms. A test counts the orders looked at.
+Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
+Tier: C (database, read only) · Card: TC-P22M3-11 · Affects: app.briefing_orders · Supersedes: none
 
 ## DL-5600 · 26 Dec 2026
 

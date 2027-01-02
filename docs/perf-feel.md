@@ -94,7 +94,7 @@ figure is the median of 3 runs. "4G" is throttled in Chrome (150 ms delay, 1.6 M
 4. **Customers' full load on 4G reads 898 → 3,354 ms, but the old figure was wrong**: the old list
    showed the word "Loading" as text, which the measure counted as content. The list is read in
    the browser after the page's code arrives; reading the first page on the server would cut it.
-   Open item.
+   Done on 27 Dec 2026 (DL-5744).
 5. **Layout shift is unchanged**: Home 0.101 (just over the 0.1 goal) and Orders board 0.082 on a
    first visit, from panels arriving after the first paint. Open item.
 6. **Tap to response stays under 100 ms everywhere** (16 to 64 ms), as section 25.4 asks; the busy
@@ -103,3 +103,23 @@ figure is the median of 3 runs. "4G" is throttled in Chrome (150 ms delay, 1.6 M
 8. **Full load on 4G is 50 to 75 ms later** on Home, Orders board, Leads, Money statement and Field
    home (for example Home 845 → 909 ms). Likely the extra code of the busy buttons and floating
    messages; not yet proven. Open item.
+
+## Customers, Settings and Home with a large company (27 Dec 2026)
+
+Measured alone on one computer with 2,500 customers and 100,000 orders of made-up data. "Ready" is
+when the page shows its real content. Before and after ran side by side, because the same computer
+is up to half as fast again at another moment.
+
+| Measure                                  | Limit    | Before   | After    |
+| ---------------------------------------- | -------- | -------- | -------- |
+| Home, server time, middle                | 200 ms   | 275 ms   | 176 ms   |
+| Home, server time, slowest twentieth     | 500 ms   | 360 ms   | 222 ms   |
+| Customers, list ready, slow 4G           | none set | 3,266 ms | 1,092 ms |
+| Customers, list ready, fast line         | none set | 852 ms   | 448 ms   |
+| Settings opened by its address, slow 4G  | none set | 2,749 ms | 1,249 ms |
+| Largest content, worst of three, slow 4G | 2.5 s    | 1.64 s   | 1.68 s   |
+| Layout shift, all three                  | 0.1      | 0.02     | 0.02     |
+| Tap to response, slowest, fast line      | 100 ms   | 72 ms    | 80 ms    |
+
+Two limits are still not met on these pages: Home asks the database about 37 times for a full load
+(limit 20), and each page loads about 351 KB of code (limit 200 KB, the build stops at 430).
