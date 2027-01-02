@@ -9916,3 +9916,17 @@ Question: Can one invoice number stand twice on an order, and is an advance that
 Decision: No to both. A number that already stands on the order is refused, however it is typed (capitals and spaces do not matter), also when another line is renamed to it or a line that was taken down to nothing is raised again; what was typed wrong is corrected on its own line. A line that was taken down to nothing does not count, and the same number on another order is allowed, because one invoice can cover two orders. Lines that exist stay as they are. In the month-end statement "paid with points" counts what customers paid with points; an advance that was given back as points is money given back, and stays in the list of payment modes as it was.
 Decided by: Ibrahim for the invoice number, 2 Jan 2027, "Refuse it" (decision card cmsg_018iPxArNKZrka8CPzWioQG1S3nxeXbeWGKfLBrKVxQzDX); the points follow DL-6044
 Tier: C (money) · Card: TC-P22M13-33 · Affects: app.money_add_invoice_row, app.money_set_invoice_number, public.report_month_statement · Supersedes: none
+
+## DL-5948 · 2 Jan 2027
+
+Question: Where does an order on hold go from there, and what may be skipped on the way?
+Decision: It keeps its place. It goes back to the stage it was held at, by whoever may move it, or by the person assigned to it when that stage is the work itself. Every other rule counts from that stage and not from where On hold stands in the company's list: one step back for the branch manager or the Owner, Verification not skipped, a person and a transport before it leaves. Putting an order on hold asks for the right to move it and a reason, never for the steps in between. If the stage it was held at is hidden since then, the last one before it that is used takes its place, and what the hidden stage gave (the approval, the time it was sent out) goes, as with a step back. The payment, the required photo or file, the checklist, the crew of an order that left, the last photo that must stay and the nightly close count from the same stage: they ask nothing for the way back and everything for the way on. Dispatch on the phone and in a route batch takes the order off hold. A trip leaves an order on hold where it is.
+Decided by: Builder, from the Phase 1 order stages (forward any number of steps, back one step)
+Tier: C · Affects: moving an order, Dispatch, the phone, trips, the order page, the rules that wait at a stage, the nightly close · Supersedes: none · Card TC-P22M4-41
+
+## DL-5949 · 2 Jan 2027
+
+Question: When does "kept for later" end?
+Decision: With the first step out of New; On hold and back is no step. What was agreed (reason, call-back day, offer) stays on the order. The order then counts for the day it goes on, unless a later day was agreed, and its time to be sent out runs from the moment it goes on, because it would otherwise be late at once. An order that went on before this change loses the mark with its next step and keeps its day; no stored row is changed by the change itself.
+Decided by: Builder, from the rules for late orders and the nightly close
+Tier: C · Affects: moving an order, alerts for late orders, the nightly close · Supersedes: none · Card TC-P22M4-41

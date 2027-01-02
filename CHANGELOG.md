@@ -1,5 +1,10 @@
 # Change log
 
+## On hold keeps the order's place (2 Jan 2027)
+
+- An order on hold goes back to the stage it was held at, with one button ("Back to Ready"), wherever the company has put On hold in its list. The stages on the order page show how far it really was. The person on the road can go on with a held order from the phone (DL-5948).
+- An order kept for later stops counting as kept for later when it goes on. It then counts for that day, unless a later day was agreed, so the alerts for late orders and the nightly close include it again (DL-5949).
+
 ## The open rules of standard 8.1 (27 Dec 2026)
 
 - Settings has the page Holidays: the days on which the whole company is closed, once or every year, typed, copied from last year or read from a file (DL-5868).

@@ -17,9 +17,12 @@ export function stageState(
   s: SheetStage,
   current: SheetStage | null,
   completed: boolean,
+  /** On an order on hold: the stage it was held at. The stages up to it are done, not those up to On hold. */
+  held: SheetStage | null = null,
 ): "done" | "current" | "todo" {
   if (!current) return "todo";
   if (s.id === current.id) return completed ? "done" : "current";
+  if (held) return s.tag !== "on_hold" && s.sort_order <= held.sort_order ? "done" : "todo";
   return s.sort_order < current.sort_order ? "done" : "todo";
 }
 

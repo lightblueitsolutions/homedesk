@@ -289,6 +289,18 @@ describe("stageMoves", () => {
   it("never offers Cancelled as a move", () => {
     expect(stageMoves(stages, "go").forward.map((x) => x.id)).toEqual(["done"]);
   });
+  const ids = (m: ReturnType<typeof stageMoves>) => [m.forward.map((x) => x.id), m.back?.id];
+  it("from On hold goes back to where the order was held first, then on as from there (DL-5948)", () => {
+    expect(ids(stageMoves(stages, "hold", "pack"))).toEqual([["pack", "verify"], "new"]);
+    expect(ids(stageMoves(stages, "hold", "go"))).toEqual([["go", "done"], "verify"]);
+    expect(ids(stageMoves(stages, "hold", "verify"))).toEqual([["verify"], "pack"]);
+    expect(ids(stageMoves(stages, "hold", "new"))).toEqual([["new", "pack", "verify"], undefined]);
+    expect(stageMoves(stages, "hold", "pack").onHold).toBeNull();
+  });
+  it("an On hold stage between two others is no step on the way back", () => {
+    const early = stages.map((x) => (x.id === "hold" ? { ...x, sort_order: 4.5 } : x));
+    expect(stageMoves(early, "go").back?.id).toBe("verify");
+  });
 });
 
 describe("a saved address in a list", () => {
