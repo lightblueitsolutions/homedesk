@@ -101,7 +101,7 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: center;
   }
-  .adm-label {
+  .adm-label:not(.adm-label--always) {
     display: none;
   }
 }

@@ -9804,3 +9804,10 @@ Question: When does a company's financial year start, and what uses it (standard
 Decision: The company profile has the start month under "Country and formats". Until the Owner chooses one, the usual month of the country counts (India, Sri Lanka, the United Kingdom and New Zealand April, South Africa March, Australia, Bangladesh, Nepal and Pakistan July, all others January), and choosing another country offers that country's month. No company's row was changed. The reports get the period "This financial year"; day close, month statements and pay periods stay on calendar months.
 Decided by: the standard; the usual months: Builder (only what is offered first)
 Tier: C (database) · Card: TC-P22M13-23 · Affects: company profile, reports · Supersedes: none
+
+## DL-5866 · 27 Dec 2026
+
+Question: Where does a company see who its Super Admins are (standard 2.3)?
+Decision: On the company profile, read only: name, email and mobile number of each Super Admin who can sign in now. It is read as the signed-in person, so somebody who may not see the staff does not see the block. Details change on the person's own page.
+Decided by: the standard
+Tier: C (staff details) · Card: TC-P22M13-24 · Affects: company profile · Supersedes: none
