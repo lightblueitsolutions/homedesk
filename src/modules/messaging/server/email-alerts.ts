@@ -5,7 +5,8 @@ import { NEUTRAL_WORDS, parseWords, t, withWords, type CompanyWords } from "@/co
 import { fillTemplate } from "@/core/notifications/catalogue";
 import { FALLBACK_REGIONAL, bindFormats, type Formats } from "@/core/regional/bound";
 import { resolveRegional, type CompanyRegionalRow } from "@/core/regional/formats";
-import { bellText, safeLinkPath } from "../model";
+import { bellText } from "../bell-text";
+import { safeLinkPath } from "../model";
 import { alertValues } from "./company-texts";
 
 /**

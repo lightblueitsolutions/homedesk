@@ -1,5 +1,16 @@
 # Change log
 
+## Route batches know the day, and the calendar keeps its bookings (2 Jan 2027)
+
+- A route batch says when an order is for a later day, and keeps it apart from those that go now. An order whose cancellation waits for an answer is not offered (DL-5950).
+- The Appointments calendar keeps a booking when its day becomes a holiday or the opening hours get shorter, marked "Outside the opening hours" (DL-5951).
+- New entry and Quick Entry: the "already open" warning goes away with the number, place or work it was about, and saving asks again; the question about an address outside the area does the same. When the location link or the reason for going outside the area could not be kept, the order page says so. A note with an approval or a rejection takes 300 letters, as many as the order keeps (DL-5952).
+
+## On hold keeps the order's place (2 Jan 2027)
+
+- An order on hold goes back to the stage it was held at, with one button ("Back to Ready"), wherever the company has put On hold in its list. The stages on the order page show how far it really was. The person on the road can go on with a held order from the phone (DL-5948).
+- An order kept for later stops counting as kept for later when it goes on. It then counts for that day, unless a later day was agreed, so the alerts for late orders and the nightly close include it again (DL-5949).
+
 ## The open rules of standard 8.1 (27 Dec 2026)
 
 - Settings has the page Holidays: the days on which the whole company is closed, once or every year, typed, copied from last year or read from a file (DL-5868).
@@ -43,6 +54,19 @@
 ## A Super Admin's email stays (27 Dec 2026)
 
 - Nobody in the company changes a Super Admin's email in the app. A new email is a new person and "Make Owner", confirmed by both. When the old email is gone, the Product Admin moves it in the console on a support request, with a reason that the company can read (DL-5941).
+
+## A click on the menu answers at once (27 Dec 2026)
+
+- The row you click in the left menu is lit at once, also on a slow phone line, before the page is there. Before, nothing changed for about 0.2 seconds (DL-5753).
+
+## Pages ask the database less often (27 Dec 2026)
+
+- Home needs 7 trips to the database instead of 37, and every other office page about 10 fewer than before: the menu, the top bar and Home's panels each come in one answer (DL-5752). Everyone sees the same numbers and rows as before.
+
+## Pages load less code (27 Dec 2026)
+
+- A page loads only the words it uses instead of the whole language file (DL-5750), and what is needed later comes later: the rules for phone numbers of all countries, the wording of notifications, the Quick Entry window (DL-5751). Home loads 212 KB of code instead of 351, the new order page 275 instead of 371.
+- An address shared from the customer's phone or placed on the map by hand says so, and an order from the booking link says "Booking link": all three showed a code before (DL-5754).
 
 ## Money pages say when they could not be read (27 Dec 2026)
 

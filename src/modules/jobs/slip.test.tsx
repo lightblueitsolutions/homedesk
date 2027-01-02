@@ -6,7 +6,8 @@ import { DeliverySlip, type SlipData } from "./components/DeliverySlip";
 import { FirstEntryForm, type EntryPayload } from "./components/FirstEntryForm";
 import { slipMapLink } from "@/modules/locate/model";
 import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
-import { LOCATION_KINDS, formatDialNumber, slipPayment, telHref } from "./model";
+import { formatDialNumber, telHref } from "./dial";
+import { LOCATION_KINDS, slipPayment } from "./model";
 import { qrPath } from "./lib/qr";
 
 vi.mock("@/core/maps/count-load", () => ({ countMapLoad: () => Promise.resolve() }));

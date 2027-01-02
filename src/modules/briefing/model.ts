@@ -1,4 +1,4 @@
-import { isDay, reportHref } from "@/modules/reports/model";
+import { isDay, reportHref } from "@/modules/reports/address";
 import { shiftDay } from "@/modules/today/model";
 
 // The morning briefing: what public.morning_briefing answers, and the list each number opens. The

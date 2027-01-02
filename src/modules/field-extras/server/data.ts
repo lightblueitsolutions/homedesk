@@ -148,6 +148,7 @@ export async function loadBatches(db: SupabaseClient, branchId: string): Promise
     latitude: num(x.latitude),
     longitude: num(x.longitude),
     requestedWindow: (x.requested_window as string | null) ?? null,
+    laterDay: (x.later_day as string | null) ?? null,
   }));
   return suggestBatches(jobs);
 }

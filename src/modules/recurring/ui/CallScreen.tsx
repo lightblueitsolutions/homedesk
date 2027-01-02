@@ -7,7 +7,7 @@ import { ActionButton, Badge, Card, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { useFormats } from "@/core/regional/RegionalProvider";
-import { formatDialNumber, telHref } from "@/modules/jobs/model";
+import { formatDialNumber, telHref } from "@/modules/jobs/dial";
 import {
   MAX_UNANSWERED,
   problemText,

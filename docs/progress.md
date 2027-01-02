@@ -90,6 +90,8 @@ Standard 4.1 steps 2, 12b, 15, 16 and 18 are not done, step 17 is partly done. S
 
 Standard 8.1, sections built on 27 Dec 2026 (P22-M4, DL-5941 to DL-5946): 1.1 and 6.7 in part (the server key opens no table; its use while people work stays as Ibrahim's exception, DL-5946), 1.10 (one dated list of exceptions), 5.6 (a Super Admin's email), 5.7 (two-step sign-in for open sessions), 7.3 (the two IDs on My profile).
 
+Repairs to orders, January 2027 (P22-M4): an order on hold keeps its place and an order kept for later ends with its next step (DL-5948, DL-5949); route batches name a later day, the Appointments calendar keeps a booking outside the hours, and the entry forms say what could not be kept (DL-5950, DL-5951, DL-5952).
+
 ## Standard 8.1 section 25: how the app feels (in progress, 16 Dec 2026)
 
 Goal: every screen shows grey blocks shaped like the page at once, never jumps, answers every tap at

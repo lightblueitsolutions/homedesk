@@ -219,10 +219,10 @@ describe("home panel rules", () => {
 });
 
 describe("home page panels", () => {
-  it("shows every panel of the approved layout with the person's own figures", () => {
+  it("shows every panel of the approved layout with the person's own figures", async () => {
     show(extras());
     const leads = screen.getByRole("heading", { name: "Pending leads" }).closest("section")!;
-    expect(within(leads).getByText("Caller 5")).toBeTruthy();
+    expect(await within(leads).findByText("Caller 5")).toBeTruthy();
     expect(within(leads).getByText("Pharmacy delivery")).toBeTruthy();
     expect(within(leads).getByText(/auto-cancel at 3:00 AM/)).toBeTruthy();
 
@@ -260,15 +260,17 @@ describe("home page panels", () => {
   it("confirms a lead from the home page with the workspace home's own action", async () => {
     const home = extras();
     show(home);
+    const accept = await screen.findByRole("button", { name: "Accept order" });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Accept order" }));
+      fireEvent.click(accept);
     });
     expect(home.lead.actions.confirm).toHaveBeenCalledWith(id(5), expect.any(String));
     expect(home.refresh).toHaveBeenCalled();
   });
 
-  it("shows no confirm button to someone who may not move orders", () => {
+  it("shows no confirm button to someone who may not move orders", async () => {
     show(extras({ lead: { ...extras().lead, canConfirm: false, canCancel: false } }));
+    expect(await screen.findByText("Caller 5")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Accept order" })).toBeNull();
   });
 });

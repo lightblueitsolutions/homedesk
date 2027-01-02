@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { t } from "@/core/i18n";
 import { Clock } from "@/core/shell/Clock";
 import { RefreshButton } from "@/core/shell/RefreshButton";
@@ -27,7 +27,7 @@ export function PlatformShell({
       </a>
       <header className="platform-top">
         <a className="platform-brand" href="/platform">
-          <Image src="/brand/homedesk-mark.svg" alt="" width={24} height={24} />
+          <BrandMark size={24} />
           <span>{t("shell.product.name")}</span>
           <span className="platform-brand__tag">{t("platform.title")}</span>
         </a>

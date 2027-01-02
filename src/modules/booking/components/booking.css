@@ -568,6 +568,9 @@
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
   box-shadow: var(--shadow-pop);
 }
+.bk-cal__slot[data-outside] {
+  border: 1px dashed var(--line-strong, var(--line));
+}
 .bk-cal__slot[data-full="true"] {
   background: var(--brand-soft);
   border-color: color-mix(in srgb, var(--brand) 35%, var(--line));

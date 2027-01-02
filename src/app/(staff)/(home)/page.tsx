@@ -5,22 +5,17 @@ import { redirect } from "next/navigation";
 import { can, requireStaff } from "@/core/auth/access";
 import { moduleOn } from "@/core/auth/company-plan";
 import { userClient } from "@/core/auth/supabase";
-import { hasAnyTile, isUuid, type TodayBranch } from "@/modules/today/model";
+import { hasAnyTile, isUuid } from "@/modules/today/model";
 import { loadToday } from "@/modules/today/server/data";
 import { TodayBoard } from "@/modules/today/components/TodayBoard";
 import "@/modules/customers/components/customers.css";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/today/components/today.css";
 import { refreshHome, refreshToday } from "../today/actions";
-import { loadHomePanels, startHomePanels } from "@/modules/today/server/home";
-import {
-  cancelWithCategory,
-  confirmLead,
-  listCancelCategories,
-  setLeadLocation,
-} from "../jobs/actions";
+import { loadHomePanels, ownLocations, startHome } from "@/modules/today/server/home";
+import { cancelWithCategory, confirmLead, setLeadLocation } from "../jobs/actions";
 import { loadBriefingCard } from "@/modules/briefing/server/data";
-import { loadSetup } from "@/modules/setup/server/data";
+import { parseSetup } from "@/modules/setup/model";
 import { pageBranch } from "@/core/branch/active";
 
 export const metadata: Metadata = {
@@ -39,20 +34,13 @@ export default async function HomePage({
   const b = await pageBranch(fromAddress, me.branchIds);
   const branchId = isUuid(b) ? b : null;
   const db = await userClient();
-  // Three reads that need nothing from the Today board start beside it (DL-5746).
-  const started = startHomePanels(db, me, branchId);
+  // Home's own read, the announcements and the morning briefing need nothing from the Today board
+  // and start beside it (DL-5746, DL-5752).
+  const started = startHome(db, branchId);
   const briefingRead = loadBriefingCard(db);
-  const categoriesRead = can(me, "jobs.cancel") ? listCancelCategories() : Promise.resolve([]);
-  // Awaited below; a page that is left before that (setup, dashboard) must not report it.
-  categoriesRead.catch(() => undefined);
-  // The setup check and the Today board are read together (slow-clicks audit step 4, DL-2837):
-  // both are read as the person, and the board is simply not shown when setup sends them away.
-  const [setup, picked] = await Promise.all([
-    me.isOwner ? loadSetup(db, me.tenantId) : Promise.resolve(null),
-    loadToday(db, branchId),
-  ]);
+  const [answer, picked] = await Promise.all([started.answer, loadToday(db, branchId)]);
   // A new company's Owner lands in the setup wizard until it is finished (Phase 4 section 5).
-  if (setup && !setup.finished) redirect("/setup");
+  if (me.isOwner && !parseSetup(answer?.setup).finished) redirect("/setup");
   // A branch the person cannot see gives nothing back; fall back to all their branches.
   const board = picked ?? (branchId ? await loadToday(db, null) : null);
   if (!board) return <p className="app-empty">{t("today.board.failed")}</p>;
@@ -63,21 +51,13 @@ export default async function HomePage({
   const shown = board.branches.some((x) => x.id === branchId) ? branchId : null;
   // The approved prototype's home panels (DL-2140): each one reads what the person may already
   // see, and the lead buttons are the workspace home's own, with its own permission checks.
-  const [panels, categories, open, briefing] = await Promise.all([
+  const [panels, briefing] = await Promise.all([
     loadHomePanels(db, me, shown, board, null, started),
-    categoriesRead,
-    // A board of one location names only that one: the choice still lists all of the person's own.
-    shown && me.branchIds.length > 1
-      ? db
-          .from("branches")
-          .select("id, name")
-          .eq("is_active", true)
-          .in("id", me.branchIds)
-          .order("name")
-      : Promise.resolve(null),
     // The morning briefing's short form; without one there is no card.
     briefingRead,
   ]);
+  // A board of one location names only that one: the choice still lists all of the person's own.
+  const locations = shown ? ownLocations(me, answer) : undefined;
   // The board switches location in place, so a pick in the top bar (which drops the location from
   // the address) must start it afresh even when it names the location the page opened on.
   const today = (
@@ -85,7 +65,7 @@ export default async function HomePage({
       key={`${shown ?? "all"}:${fromAddress ? "address" : "picked"}`}
       initialBoard={board}
       branchId={shown}
-      locations={(open?.data as TodayBranch[] | null | undefined) ?? undefined}
+      locations={locations}
       refresh={refreshToday}
       home={{
         panels,
@@ -94,7 +74,7 @@ export default async function HomePage({
         lead: {
           canConfirm: can(me, "jobs.move_stage"),
           canCancel: can(me, "jobs.cancel"),
-          categories,
+          categories: answer?.cancel_categories ?? [],
           actions: {
             confirm: confirmLead,
             cancel: cancelWithCategory,

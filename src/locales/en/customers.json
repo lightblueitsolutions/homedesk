@@ -149,6 +149,8 @@
     "source": {
       "map_link": "Location from the map link",
       "pincode_centre": "Location from the pin code centre",
+      "customer_link": "Location shared by the {labelLower}",
+      "pin": "Location placed on the map by hand",
       "none": "No location yet"
     },
     "errors": {

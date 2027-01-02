@@ -9,7 +9,6 @@ import { useFormats } from "@/core/regional/RegionalProvider";
 import {
   ALERT_EVENTS,
   agoKey,
-  bellText,
   fieldLink,
   safeLinkPath,
   soundToPlay,
@@ -53,6 +52,8 @@ export function NotificationBell({ place = "desk" }: { place?: "desk" | "field" 
   // The workspace home shows its own pending lead alert above the board (PR 9); no second one.
   const onHome = usePathname() === "/jobs";
   const [items, setItems] = useState<BellItem[]>([]);
+  // The wording of the events, fetched with the first notification.
+  const [say, setSay] = useState<typeof import("../bell-text") | null>(null);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   // Alerts dismissed on this device stay away on every page. The next reminder is a new
@@ -72,6 +73,7 @@ export function NotificationBell({ place = "desk" }: { place?: "desk" | "field" 
       const res = await fetch("/api/notifications", { cache: "no-store" });
       if (!res.ok) return;
       const body = (await res.json()) as { items: BellItem[]; unread: number };
+      if (body.items.length) setSay(await import("../bell-text"));
       setItems(body.items);
       setUnread(body.unread);
       setNow(Date.now());
@@ -172,6 +174,11 @@ export function NotificationBell({ place = "desk" }: { place?: "desk" | "field" 
     setAlert(null);
   };
 
+  const textOf = (item: BellItem) => {
+    if (item.custom_text) return item.custom_text;
+    const said = say?.bellText(item, formats);
+    return said ? t(said.key, said.vars) : null;
+  };
   const label =
     unread > 0 ? t("messaging.bell.openCount", { count: unread }) : t("messaging.bell.open");
 
@@ -231,7 +238,6 @@ export function NotificationBell({ place = "desk" }: { place?: "desk" | "field" 
           ) : (
             <ul className="msg-bell__list">
               {items.map((item) => {
-                const { key, vars } = bellText(item, formats);
                 const ago = agoKey(item.created_at, now);
                 return (
                   <li key={item.id}>
@@ -241,7 +247,7 @@ export function NotificationBell({ place = "desk" }: { place?: "desk" | "field" 
                       data-unread={item.read_at ? "false" : "true"}
                       onClick={() => void openItem(item)}
                     >
-                      <span>{item.custom_text ?? t(key, vars)}</span>
+                      <span>{textOf(item)}</span>
                       <span className="msg-bell__time">{t(ago.key, { n: ago.n })}</span>
                     </button>
                   </li>
@@ -278,9 +284,7 @@ export function NotificationBell({ place = "desk" }: { place?: "desk" | "field" 
       ) : null}
       {alert && !onHome ? (
         <div className="msg-alert" role="alert">
-          <p>
-            {alert.custom_text ?? t(bellText(alert, formats).key, bellText(alert, formats).vars)}
-          </p>
+          <p>{textOf(alert)}</p>
           <Button variant="primary" onClick={() => void openItem(alert)}>
             {t("messaging.bell.alertOpen")}
           </Button>

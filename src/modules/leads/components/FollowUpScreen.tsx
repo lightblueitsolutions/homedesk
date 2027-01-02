@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { ActionButton, Badge, PageHeader, toast, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
-import { formatDialNumber, telHref } from "@/modules/jobs/model";
+import { formatDialNumber, telHref } from "@/modules/jobs/dial";
 import {
   MAX_UNANSWERED,
   WIN_BACK_GONE,

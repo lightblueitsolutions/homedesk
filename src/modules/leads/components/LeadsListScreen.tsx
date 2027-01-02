@@ -11,7 +11,7 @@ import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
-import { formatDialNumber } from "@/modules/jobs/model";
+import { formatDialNumber } from "@/modules/jobs/dial";
 import {
   DUE_FILTERS,
   LEAD_SOURCES,

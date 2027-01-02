@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { t } from "@/core/i18n";
 import { LegalLinks } from "@/modules/legal/LegalLinks";
@@ -295,7 +295,7 @@ export function BookingPage({
       </main>
 
       <footer className="bk-foot">
-        <Image src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />
+        <BrandMark size={16} />
         <span>{t("booking.public.poweredBy")}</span>
         <LegalLinks forCustomer />
       </footer>

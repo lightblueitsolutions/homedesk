@@ -6,7 +6,7 @@ import { ActionButton, Badge, Button, Input, PageHeader, Select, Tabs, Toggle } 
 import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDialNumber, telHref } from "@/modules/jobs/model";
+import { formatDialNumber, telHref } from "@/modules/jobs/dial";
 import {
   LIST_VIEWS,
   problemText,
