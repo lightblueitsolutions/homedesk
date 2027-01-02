@@ -17,7 +17,7 @@ import {
   type ReceiveList,
   type StartedHandover,
 } from "../model";
-import { AmountField } from "./PaymentPanel";
+import { AmountField } from "./MoneyFields";
 import { MoneyErrors, newKey, useAction } from "./shared";
 import { useFormats } from "@/core/regional/RegionalProvider";
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { PaymentPanel, type PaymentPanelActions } from "./components/PaymentPanel";
+import { PaymentPanel } from "./components/PaymentPanel";
+import type { PaymentPanelActions } from "./components/payment-actions";
 import {
   PayLaterCard,
   PayLaterListScreen,
