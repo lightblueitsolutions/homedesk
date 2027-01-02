@@ -7826,7 +7826,7 @@ Tier: C (database, read only) · Card: TC-P22M3-11 · Affects: app.briefing_orde
 Question: Every page loads the whole language file, 120 KB of the 351 KB of code on Home. How does a page get only the words it uses?
 Decision: While the app is built for the browser, each file gets the texts it names, and the full list stays on the server (src/core/i18n/page-words.cjs). Nobody has to list words by hand: a key, the start of a key (`jobs.status.${status}`) and a section are found in the code. Where a key comes from the server, the screen names the section with usesWords(). If a text were missing all the same, the page fetches the whole list once and draws itself again, and it says so in the browser's console, where the walks over every page and button fail on it. A value that may have no text of its own, such as a company's own reason, is asked for with textOr(). Splitting the file by hand per page was the other way: 164 pages to keep right by hand, and a forgotten one shows a key to the user.
 Decided by: Builder (plan item M13.6, the standard's limit of 200 KB)
-Tier: B · Card: none · Affects: every page · Supersedes: the part of DL-3624 that says every page carries the language file
+Tier: C (three files of the permission names, the activity log and the full download, only how they look up a text) · Card: TC-P22M3-15 · Affects: every page · Supersedes: the part of DL-3624 that says every page carries the language file
 
 ## DL-5600 · 26 Dec 2026
 
