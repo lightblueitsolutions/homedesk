@@ -84,3 +84,42 @@ export function MoneyDialogFooter({
     </div>
   );
 }
+
+/**
+ * Advance payment or Pay on delivery for one order, as two big buttons (never a checkbox).
+ * Pay on delivery is the company default unless the workspace says otherwise (DL-850).
+ */
+export function PaymentChoice({
+  value,
+  onChange,
+  disabled,
+  label,
+}: {
+  /** null: nothing chosen yet (several workspaces with different defaults). */
+  value: boolean | null;
+  onChange: (isAdvance: boolean) => void;
+  disabled?: boolean;
+  label?: string;
+}) {
+  const options = [
+    { advance: false, text: t("money.timing.onDelivery") },
+    { advance: true, text: t("money.timing.advance") },
+  ];
+  return (
+    <div className="money-choice" role="radiogroup" aria-label={label ?? t("money.timing.label")}>
+      {options.map((o) => (
+        <button
+          key={String(o.advance)}
+          type="button"
+          role="radio"
+          aria-checked={value === o.advance}
+          disabled={disabled}
+          className={`money-choice__option${value === o.advance ? " is-on" : ""}`}
+          onClick={() => onChange(o.advance)}
+        >
+          {o.text}
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -6,9 +6,18 @@
 // control opens a searchable list for a number from another country. When editing, the code saved
 // with the number is shown. The value given to onChange is always a +country number (or "" when
 // empty); check it with isValidPhone before saving.
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type Ref,
+} from "react";
 import { t } from "@/core/i18n";
-import { cleanCode, phoneCountries, splitPhone, toE164 } from "./phone";
+import { cleanCode, loadPhoneRules, phoneCountries, splitPhone, toE164 } from "./phone";
 import "./phone.css";
 
 export interface PhoneInputProps {
@@ -76,6 +85,18 @@ export function PhoneInput({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  // The number plans of all countries come once the page stands, or at the first touch (DL-6240).
+  const [rules, setRules] = useState<"waiting" | "there" | "failed">(() =>
+    phoneCountries().length ? "there" : "waiting",
+  );
+  const getRules = useCallback(
+    () => void loadPhoneRules().then((ok) => setRules(ok ? "there" : "failed")),
+    [],
+  );
+  useEffect(() => {
+    const later = setTimeout(getRules, 1200);
+    return () => clearTimeout(later);
+  }, [getRules]);
 
   const names = useMemo(() => {
     if (!open) return null;
@@ -87,7 +108,7 @@ export function PhoneInput({
   }, [open]);
 
   const options = useMemo(() => {
-    if (!open) return [];
+    if (!open || rules !== "there") return [];
     const q = search.trim().toLowerCase().replace(/^\+/, "");
     return phoneCountries()
       .map((c) => ({ ...c, name: countryName(c.iso, names) }))
@@ -99,7 +120,7 @@ export function PhoneInput({
           c.code.slice(1).startsWith(q),
       )
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [open, search, names]);
+  }, [open, rules, search, names]);
 
   function emit(nextCode: string, typed: string) {
     const digits = typed.replace(/\D/g, "");
@@ -166,6 +187,7 @@ export function PhoneInput({
           data-testid={aria["data-testid"]}
           onChange={(e) => onType(e.target.value)}
           onKeyDown={onKeyDown}
+          onFocus={getRules}
           onBlur={onBlur}
         />
       </div>
@@ -176,6 +198,7 @@ export function PhoneInput({
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           onClick={() => {
+            getRules();
             setOpen((o) => !o);
             setSearch("");
             setTimeout(() => searchRef.current?.focus(), 0);
@@ -217,7 +240,13 @@ export function PhoneInput({
               </li>
             ))}
             {options.length === 0 ? (
-              <li className="phone-box__empty">{t("core.phone.noCountry")}</li>
+              <li className="phone-box__empty" role="status">
+                {rules === "there"
+                  ? t("core.phone.noCountry")
+                  : rules === "failed"
+                    ? t("core.errors.noAnswerRead")
+                    : t("core.feel.loading")}
+              </li>
             ) : null}
           </ul>
         </div>

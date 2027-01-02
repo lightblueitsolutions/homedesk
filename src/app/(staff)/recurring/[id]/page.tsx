@@ -18,10 +18,10 @@ import {
   setPlanState,
 } from "@/modules/recurring/server/actions";
 import { loadPlan } from "@/modules/recurring/server/data";
-import { NextStepPanel } from "@/modules/next-steps/ui/NextStepPanel";
 import { answerStep } from "@/modules/next-steps/server/actions";
 import { loadNextSteps } from "@/modules/next-steps/server/data";
 import { PlanScreen } from "@/modules/recurring/ui/PlanScreen";
+import { NextStepPanel } from "./parts";
 
 export const metadata: Metadata = {
   title: `${t("recurring.plan.title")} · ${t("shell.product.name")}`,

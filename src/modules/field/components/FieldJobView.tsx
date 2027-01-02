@@ -2,7 +2,7 @@
 import { keyed, type WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
-import { CollectDialog } from "@/modules/money/components/CollectDialog";
+import { laterWindow } from "@/core/ui/later";
 import type { JobSheetActions, SheetCollect } from "@/modules/jobs/components/sheet-actions";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -47,6 +47,11 @@ import {
   type TicketResult,
 } from "@/modules/jobs/direct-upload";
 import "./field.css";
+
+// The window that takes the money comes after the page (DL-6240).
+const CollectDialog = laterWindow(() =>
+  import("@/modules/money/components/CollectDialog").then((m) => m.CollectDialog),
+);
 
 /**
  * The field job view (Phase 1 section 8.1; Playbook 12.4). Everything the field person needs on

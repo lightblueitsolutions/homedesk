@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { AppShell } from "@/core/shell/AppShell";
+import { staffMenu } from "@/core/shell/staff-menu";
 import { FieldShell } from "@/core/shell/FieldShell";
 import { LANDING_PAGES, landingChoices, landingHref } from "@/core/nav/landing";
 import { moduleRegistries } from "@/modules/registry.generated";
@@ -76,7 +77,7 @@ describe("back button and logo", () => {
     push.mockClear();
     Object.defineProperty(window.history, "length", { value: 3, configurable: true });
     render(
-      <AppShell homeHref="/dashboard">
+      <AppShell menu={staffMenu()} homeHref="/dashboard">
         <p>x</p>
       </AppShell>,
     );
@@ -89,7 +90,7 @@ describe("back button and logo", () => {
     push.mockClear();
     Object.defineProperty(window.history, "length", { value: 1, configurable: true });
     render(
-      <AppShell homeHref="/dashboard">
+      <AppShell menu={staffMenu()} homeHref="/dashboard">
         <p>x</p>
       </AppShell>,
     );
@@ -99,7 +100,7 @@ describe("back button and logo", () => {
 
   it("the logo links to the person's landing page", () => {
     render(
-      <AppShell homeHref="/dashboard">
+      <AppShell menu={staffMenu()} homeHref="/dashboard">
         <p>x</p>
       </AppShell>,
     );

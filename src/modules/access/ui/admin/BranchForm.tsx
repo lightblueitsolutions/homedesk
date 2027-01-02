@@ -17,7 +17,8 @@ import {
 } from "../../admin-model";
 import type { BranchInput } from "../../server/admin-actions";
 import type { BranchDetail } from "../../server/admin-data";
-import { AddressForm, useAddressSetup } from "@/core/address/AddressForm";
+import { AddressForm } from "@/core/address/AddressForm";
+import { useAddressSetup } from "@/core/address/AddressSetup";
 import {
   addressProblems,
   cleanAddress,

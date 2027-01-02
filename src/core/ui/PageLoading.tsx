@@ -1,6 +1,6 @@
 import { BrandMark } from "@/core/ui/BrandMark";
 import { t } from "@/core/i18n";
-import { PageSkeleton, type PageShape } from "./skeleton";
+import { PageSkeleton, type PageShape } from "./page-skeleton";
 import "./loading.css";
 
 /**

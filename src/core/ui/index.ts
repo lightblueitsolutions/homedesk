@@ -10,7 +10,7 @@ import { withDialogA11y } from "./dialog-a11y";
 
 const HD = (globalThis as unknown as { HomeDesk: Record<string, unknown> }).HomeDesk;
 
-export const Sidebar = HD.Sidebar as typeof DS.Sidebar;
+// Not in the bundle any more (DL-6240): Sidebar (our menu is RailMenu) and its DataTable.
 // The page title also shows in the office top bar (DL-2011).
 export const PageHeader = liftPageHeader(HD.PageHeader as typeof DS.PageHeader);
 export type { LiftedPageHeaderProps } from "./LiftedPageHeader";
@@ -44,17 +44,10 @@ export {
   Skeleton,
   SkeletonText,
   SkeletonAvatar,
-  SkeletonCard,
-  SkeletonTile,
-  SkeletonChart,
-  SkeletonTable,
   SkeletonTableRows,
   SkeletonList,
-  SkeletonForm,
   SkeletonArea,
-  PageSkeleton,
 } from "./skeleton";
-export type { PageShape } from "./skeleton";
 export { ReservedImage } from "./reserved-image";
 export type { ReservedImageProps } from "./reserved-image";
 export { ActionButton } from "./action-button";

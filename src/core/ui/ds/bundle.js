@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"HomeDesk","components":[{"name":"Sidebar"},{"name":"PageHeader"},{"name":"Button"},{"name":"Badge"},{"name":"Field"},{"name":"Card"},{"name":"StatTile"},{"name":"DataTable"},{"name":"Tabs"},{"name":"StageTrack"},{"name":"Dialog"},{"name":"Icon"}] */
+/* @ds-bundle: {"format":4,"namespace":"HomeDesk","components":[{"name":"PageHeader"},{"name":"Button"},{"name":"Badge"},{"name":"Field"},{"name":"Card"},{"name":"StatTile"},{"name":"Tabs"},{"name":"StageTrack"},{"name":"Dialog"},{"name":"Icon"}] */
 (function (global) {
   "use strict";
   var React = global.React;
@@ -266,64 +266,6 @@
     );
   }
 
-  /* ---------------- DataTable ---------------- */
-  function DataTable(props) {
-    var cols = props.columns || [];
-    var rows = props.rows || [];
-    return h(
-      "div",
-      { className: cx("hd-table-wrap", props.className) },
-      h(
-        "table",
-        { className: cx("hd-table", props.dense && "hd-table--dense") },
-        h(
-          "thead",
-          null,
-          h(
-            "tr",
-            null,
-            cols.map(function (c) {
-              return h(
-                "th",
-                { key: c.key, style: { width: c.width, textAlign: c.align || (c.numeric ? "right" : "left") } },
-                c.header
-              );
-            })
-          )
-        ),
-        h(
-          "tbody",
-          null,
-          rows.length
-            ? rows.map(function (r, i) {
-                return h(
-                  "tr",
-                  {
-                    key: r.id || i,
-                    "data-selected": r.selected ? "true" : undefined,
-                    className: cx(props.onRowClick && "hd-table__row--click"),
-                    onClick: props.onRowClick ? function () { props.onRowClick(r); } : undefined
-                  },
-                  cols.map(function (c, ci) {
-                    return h(
-                      "td",
-                      {
-                        key: c.key,
-                        className: cx(c.numeric && "hd-table__num", c.code && "hd-table__code", ci === 0 && !c.numeric && "hd-table__primary"),
-                        // HomeDesk: the column name, so a phone can show each row as a stacked card.
-                        "data-label": typeof c.header === "string" ? c.header : undefined,
-                        style: { textAlign: c.align }
-                      },
-                      typeof c.render === "function" ? c.render(r) : r[c.key]
-                    );
-                  })
-                );
-              })
-            : h("tr", null, h("td", { colSpan: cols.length, className: "hd-table__empty" }, props.empty || "Nothing here yet."))
-        )
-      )
-    );
-  }
 
   /* ---------------- StageTrack ---------------- */
   function StageTrack(props) {
@@ -428,214 +370,10 @@
     );
   }
 
-  /* ---------------- Sidebar ---------------- */
-  function matches(item, q) {
-    return item.label.toLowerCase().indexOf(q) > -1;
-  }
 
-  function NavItem(props) {
-    var it = props.item;
-    var active = props.activeId === it.id;
-    var hasKids = !!(it.items && it.items.length);
-    var open = props.openItems.indexOf(it.id) > -1;
-    return h(
-      React.Fragment,
-      null,
-      h(
-        "button",
-        {
-          type: "button",
-          className: cx("hd-nav hd-focusable", active && "hd-nav--active", hasKids && open && "hd-nav--open", props.sub && "hd-nav--sub"),
-          title: props.collapsed ? it.label : undefined,
-          "aria-current": active ? "page" : undefined,
-          "aria-expanded": hasKids ? (open ? "true" : "false") : undefined,
-          onClick: function () {
-            if (hasKids) props.onToggleItem(it.id);
-            props.onNavigate && props.onNavigate(it.id, it);
-          }
-        },
-        it.icon ? h("span", { className: "hd-nav__icon" }, it.icon) : null,
-        h("span", { className: "hd-nav__label" }, it.label),
-        it.count != null ? h("span", { className: cx("hd-nav__count", it.alert && "hd-nav__count--alert") }, it.count) : null,
-        hasKids ? h("span", { className: "hd-nav__chev" }, h(Icon, { name: "chevronRight", size: 12 })) : null
-      ),
-      hasKids && open && !props.collapsed
-        ? h(
-            "div",
-            { className: "hd-rail__sub" },
-            it.items.map(function (k) {
-              return h(NavItem, Object.assign({}, props, { key: k.id, item: k, sub: true }));
-            })
-          )
-        : null
-    );
-  }
 
-  function Sidebar(props) {
-    var controlled = props.collapsed != null;
-    var state = React.useState(false);
-    var collapsed = controlled ? props.collapsed : state[0];
-    var setCollapsed = function (v) {
-      if (!controlled) state[1](v);
-      props.onCollapsedChange && props.onCollapsedChange(v);
-    };
-    var groups = props.groups || [];
-    var closed = React.useState(
-      groups.filter(function (g) { return g.defaultOpen === false; }).map(function (g) { return g.id; })
-    );
-    var openItems = React.useState(props.defaultOpenItems || []);
-    var query = React.useState("");
-    var q = query[0].trim().toLowerCase();
-
-    function toggleGroup(id) {
-      var list = closed[0];
-      closed[1](list.indexOf(id) > -1 ? list.filter(function (x) { return x !== id; }) : list.concat([id]));
-    }
-    function toggleItem(id) {
-      var list = openItems[0];
-      openItems[1](list.indexOf(id) > -1 ? list.filter(function (x) { return x !== id; }) : list.concat([id]));
-    }
-
-    var navProps = {
-      activeId: props.activeId,
-      collapsed: collapsed,
-      openItems: q ? [] : openItems[0],
-      onToggleItem: toggleItem,
-      onNavigate: props.onNavigate
-    };
-
-    var body;
-    if (q) {
-      var hits = [];
-      groups.forEach(function (g) {
-        (g.items || []).forEach(function (it) {
-          if (matches(it, q)) hits.push(it);
-          (it.items || []).forEach(function (k) {
-            if (matches(k, q)) hits.push(k);
-          });
-        });
-      });
-      body = h(
-        "div",
-        { className: "hd-rail__group" },
-        h("div", { className: "hd-rail__group-head", style: { cursor: "default" } }, hits.length + (hits.length === 1 ? " match" : " matches")),
-        h(
-          "div",
-          { className: "hd-rail__items" },
-          hits.map(function (it) {
-            return h(NavItem, Object.assign({}, navProps, { key: it.id, item: { id: it.id, label: it.label, icon: it.icon, count: it.count, alert: it.alert } }));
-          })
-        )
-      );
-    } else {
-      body = groups.map(function (g) {
-        var isClosed = closed[0].indexOf(g.id) > -1;
-        return h(
-          "div",
-          { key: g.id, className: cx("hd-rail__group", isClosed && "hd-rail__group--closed") },
-          g.label
-            ? h(
-                "button",
-                {
-                  type: "button",
-                  className: "hd-rail__group-head hd-focusable",
-                  "aria-expanded": isClosed ? "false" : "true",
-                  onClick: function () { toggleGroup(g.id); }
-                },
-                h("span", null, g.label),
-                h("span", { className: "hd-rail__group-chev" }, h(Icon, { name: "chevronDown", size: 12 }))
-              )
-            : null,
-          h(
-            "div",
-            { className: "hd-rail__items" },
-            (g.items || []).map(function (it) {
-              return h(NavItem, Object.assign({}, navProps, { key: it.id, item: it }));
-            })
-          )
-        );
-      });
-    }
-
-    var product = props.product || {};
-    var branch = props.branch;
-    var user = props.user;
-
-    return h(
-      "nav",
-      { className: cx("hd-rail", collapsed && "hd-rail--collapsed", props.className), "aria-label": "Main" },
-      h(
-        "div",
-        { className: "hd-rail__brand" },
-        product.mark ? h("span", { className: "hd-rail__mark" }, product.mark) : null,
-        h("span", { className: "hd-rail__wordmark" }, product.wordmark || product.name || "HomeDesk"),
-        h("span", { style: { flex: "1 1 auto" } }),
-        h(Button, {
-          variant: "ghost",
-          size: "sm",
-          className: "hd-rail__collapse",
-          icon: h(Icon, { name: "panelLeft", size: 16 }),
-          title: collapsed ? "Expand navigation" : "Collapse navigation",
-          onClick: function () { setCollapsed(!collapsed); }
-        })
-      ),
-      branch
-        ? h(
-            "button",
-            { type: "button", className: "hd-rail__switch hd-focusable", onClick: props.onBranchChange, title: collapsed ? branch.name : undefined },
-            h("span", { className: "hd-nav__icon" }, h(Icon, { name: "pin", size: 18 })),
-            h(
-              "span",
-              { className: "hd-rail__switch-text" },
-              h("span", { className: "hd-rail__switch-kicker" }, branch.label || "Branch"),
-              h("span", { className: "hd-rail__switch-name" }, branch.name)
-            ),
-            h("span", { className: "hd-rail__switch-caret" }, h(Icon, { name: "chevronDown", size: 16 }))
-          )
-        : null,
-      props.searchable === false
-        ? null
-        : h(
-            "div",
-            { className: "hd-rail__search" },
-            h("span", { className: "hd-rail__search-icon" }, h(Icon, { name: "search", size: 16 })),
-            h("input", {
-              className: "hd-focusable",
-              type: "search",
-              value: query[0],
-              placeholder: "Jump to…",
-              "aria-label": "Filter navigation",
-              onChange: function (e) { query[1](e.target.value); }
-            })
-          ),
-      h("div", { className: "hd-rail__scroll" }, body),
-      props.footerItems || user
-        ? h(
-            "div",
-            { className: "hd-rail__foot" },
-            (props.footerItems || []).map(function (it) {
-              return h(NavItem, Object.assign({}, navProps, { key: it.id, item: it }));
-            }),
-            user
-              ? h(
-                  "button",
-                  { type: "button", className: "hd-rail__user hd-focusable", onClick: props.onUserClick, title: collapsed ? user.name : undefined },
-                  h("span", { className: "hd-rail__avatar" }, user.initials),
-                  h(
-                    "span",
-                    { className: "hd-rail__user-text" },
-                    h("span", { className: "hd-rail__user-name" }, user.name),
-                    h("span", { className: "hd-rail__user-role" }, user.role)
-                  )
-                )
-              : null
-          )
-        : null
-    );
-  }
 
   global.HomeDesk = {
-    Sidebar: Sidebar,
     PageHeader: PageHeader,
     Button: Button,
     Badge: Badge,
@@ -645,7 +383,6 @@
     Select: Select,
     Card: Card,
     StatTile: StatTile,
-    DataTable: DataTable,
     Tabs: Tabs,
     StageTrack: StageTrack,
     Dialog: Dialog,

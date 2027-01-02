@@ -22,18 +22,17 @@ import { isOwnerLikeRole, statusKey, statusTone } from "@/modules/access/admin-m
 import { StaffAccessActions, type Action } from "@/modules/access/ui/StaffAccessActions";
 import { userClient } from "@/core/auth/supabase";
 import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
-import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
-import { SessionList } from "@/modules/access/ui/SessionList";
 import { loadSessions } from "@/modules/access/server/sessions-data";
 import { endSession } from "@/modules/access/server/session-actions";
 import { isEmailConfigured } from "@/core/auth/email";
-import { StaffTwoFactor, type TwoFactorState } from "@/modules/access/ui/TwoFactorPanels";
+import type { TwoFactorState } from "@/modules/access/ui/TwoFactorPanels";
 import {
   resetStaffTwoFactor,
   saveStaffTwoFactor,
 } from "@/modules/access/server/two-factor-actions";
 import "@/modules/access/ui/admin/admin.css";
 import { getFormats } from "@/core/regional/server";
+import { StaffTwoFactor, StaffPhotoPanel, SessionList } from "./parts";
 
 export const metadata: Metadata = {
   title: `${t("access.admin.staff.detailTitle")} · ${t("shell.product.name")}`,

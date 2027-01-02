@@ -122,6 +122,16 @@ describe("every file of the product", () => {
     expect(handed).toEqual([]);
   });
 
+  it("the Settings menu gets the name of every screen, which the server picks (DL-6240)", () => {
+    const words = wordsIn(
+      readFileSync(path.join(src, "modules/settings/components/SettingsMenu.tsx"), "utf8"),
+      texts,
+    );
+    const names = "settings.screens6.names";
+    expect(lookUp(words, names)).toBeDefined();
+    expect(lookUp(words, names)).toEqual(lookUp(texts, names));
+  });
+
   it("the role screen gets the name of every permission", async () => {
     const own = ["permission-label.ts", "ui/admin/RoleGrid.tsx"].map((f) =>
       readFileSync(path.join(src, "modules/access", f), "utf8"),

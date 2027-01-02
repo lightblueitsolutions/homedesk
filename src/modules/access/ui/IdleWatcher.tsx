@@ -4,8 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { postJson } from "./post";
-import { signOutHere } from "./sign-out";
-import { prepareSignOut } from "@/modules/offline/sync";
+import { leaveDevice, signOutHere } from "./sign-out";
 
 const WARN_SECONDS = 60;
 const HEARTBEAT_EVERY_MS = 60_000;
@@ -50,7 +49,7 @@ export function IdleWatcher({
       }
       // Nobody is at this screen: it goes away whether or not the server could be told. The server
       // ends an idle session by its own clock.
-      await prepareSignOut();
+      await leaveDevice();
       await postJson("/api/auth/sign-out", { reason });
       window.location.replace(`${signInPath}?reason=${reason}`);
     },

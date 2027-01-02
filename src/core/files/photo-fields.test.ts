@@ -10,7 +10,7 @@ const TABLES = [
   "PincodePanel.tsx",
 ];
 // Hand the photo to savePhotoDetail or uploadForm, which make it smaller.
-const HANDS_ON = ["CustomField.tsx", "SheetPanels.tsx"];
+const HANDS_ON = ["CustomField.tsx", "SheetFiles.tsx"];
 const MAKES_SMALLER = /\b(fitPhoto|shrinkPhoto|uploadForm|toBlob)[()]/;
 
 it("every field that takes a photo makes a big one smaller before it is sent (DL-6230)", () => {

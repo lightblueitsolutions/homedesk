@@ -267,13 +267,7 @@ export function keepsChange(status: number, key: string): boolean {
   );
 }
 
-/**
- * A payment the server refused without keeping any record of it (no receipt, no review row): the
- * phone is the only place it is seen, so it survives sign-out until its owner clears it (DL-1585).
- */
-export function keepThroughSignOut(r: SyncResult): boolean {
-  return r.kind === "payment" && r.outcome === "refused" && !r.conflict;
-}
+export { keepThroughSignOut } from "./leave";
 
 /** Refusal keys with their own words; anything else shows the general line. */
 export const OFFLINE_ERROR_KEYS = [

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { collectCheck, type JobPanel, type JobPayment } from "./model";
-import { CollectDialog, PaymentChoice, type CompleteAndCollect } from "./components/CollectDialog";
+import { CollectDialog, type CompleteAndCollect } from "./components/CollectDialog";
+import { PaymentChoice } from "./components/MoneyFields";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));

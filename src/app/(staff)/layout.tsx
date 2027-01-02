@@ -17,6 +17,7 @@ import { myAnnouncements } from "@/modules/announcements/server/data";
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 import { parseCompanyPlan } from "@/core/auth/company-plan";
 import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
+import { staffMenu } from "@/core/shell/staff-menu";
 import { TwoFactorBanner } from "@/core/shell/TwoFactorBanner";
 import { twoFactorWhen } from "@/core/shell/two-factor-when";
 import { loadStaffFrame } from "@/core/shell/frame";
@@ -26,10 +27,10 @@ import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import { regionalFrom, supportFrom } from "@/core/regional/server";
 import { markSetupStep } from "@/modules/setup/server/actions";
 import { loadSetup } from "@/modules/setup/server/data";
-import { SetupBar } from "@/modules/setup/ui/SetupBar";
+import { SetupBarLater } from "@/modules/setup/ui/SetupBarLater";
 import { SetupGate } from "@/modules/setup/ui/SetupGate";
 import { pickTopQuickButtons } from "@/modules/jobs/top-quick";
-import { TopQuickEntry } from "@/modules/jobs/components/TopQuickEntry";
+import { TopQuickEntryLater } from "@/modules/jobs/components/TopQuickEntryLater";
 import { createQuickEntry } from "./jobs/actions";
 import { rememberedBranch } from "@/core/branch/active";
 import { setActiveBranch } from "@/core/branch/actions";
@@ -91,7 +92,11 @@ async function StaffFrame({ children }: { children: ReactNode }) {
         {/* Standard 6.1 section 12.6: the company may hide phone numbers on screen. */}
         <PhoneMaskProvider masked={display.hidePhones}>
           <AppShell
-            labelVars={customerLabelVars(label)}
+            menu={staffMenu({
+              access: menuAccessOf(me.isOwner, me.permissions),
+              modulesOff: plan?.modulesOff,
+              labelVars: customerLabelVars(label),
+            })}
             railTone={frame?.rail_tone === "dark" ? "dark" : "light"}
             railCounts={railCounts(frame)}
             // The workspaces as rows under Workspace home, for people who may open it.
@@ -106,11 +111,9 @@ async function StaffFrame({ children }: { children: ReactNode }) {
             }
             railUser={{ name: me.fullName, role: me.roleName }}
             homeHref={landing}
-            menuAccess={menuAccessOf(me.isOwner, me.permissions)}
-            modulesOff={plan?.modulesOff ?? []}
             quickEntry={
               quickButtons.length ? (
-                <TopQuickEntry
+                <TopQuickEntryLater
                   buttons={quickButtons}
                   countryCode={data?.phone_country_code ?? "+91"}
                   submit={createQuickEntry}
@@ -138,7 +141,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
           >
             {/* Standard 6.1 §2.5: the landing page is the wizard while it is unfinished (DL-3343). */}
             <SetupGate open={landing === "/setup"} />
-            {setup ? <SetupBar state={setup} mark={markSetupStep} /> : null}
+            {setup ? <SetupBarLater state={setup} mark={markSetupStep} /> : null}
             <CompanyStatusBanner plan={plan} />
             <TwoFactorBanner notice={me.twoFactor} when={await twoFactorWhen(me)} />
             <AnnouncementBanner listPath="/announcements" />

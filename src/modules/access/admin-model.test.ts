@@ -3,16 +3,15 @@ import {
   adminErrorKeys,
   adminErrorText,
   branchCodeFits,
-  changedFields,
   filterStaff,
-  groupPermissions,
-  permissionScopes,
   sortStaff,
   splitAction,
   suggestUsername,
   USERNAME_RE,
   type StaffRow,
 } from "./admin-model";
+import { changedFields } from "./activity-changes";
+import { groupPermissions, permissionScopes } from "./permission-groups";
 
 const row = (o: Partial<StaffRow>): StaffRow => ({
   id: "x",

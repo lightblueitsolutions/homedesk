@@ -6,25 +6,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileRemovalStatus } from "./FileRemovalStatus";
-import {
-  ActionButton,
-  Badge,
-  Button,
-  Card,
-  Input,
-  PageHeader,
-  PageSkeleton,
-  Select,
-  Tabs,
-} from "@/core/ui";
+import { ActionButton, Badge, Button, Card, Input, PageHeader, Select, Tabs } from "@/core/ui";
+import { PageSkeleton } from "@/core/ui/page-skeleton";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { HistoryTab } from "./HistoryTab";
 import { Segmented } from "./Segmented";
 import { ReasonDialog } from "./ReasonDialog";
-import { AnonymiseDialog, ChangeMobileDialog, MergeDialog } from "./ActionDialogs";
 import { AddressFields, addressProblems, cleanAddress, emptyAddress } from "./AddressFields";
-import { useAddressSetup } from "@/core/address/AddressForm";
+import { useAddressSetup } from "@/core/address/AddressSetup";
 import { wordsMapsUrl } from "@/core/address/maps";
 import { errorText } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
@@ -44,6 +34,13 @@ import {
 } from "../types";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { displayPhone, isPhoneMaskOn } from "@/core/phone";
+import { laterWindow } from "@/core/ui/later";
+
+// The windows that open on a press come after the page (DL-6240).
+const windows = () => import("./ActionDialogs");
+const AnonymiseDialog = laterWindow(() => windows().then((m) => m.AnonymiseDialog));
+const ChangeMobileDialog = laterWindow(() => windows().then((m) => m.ChangeMobileDialog));
+const MergeDialog = laterWindow(() => windows().then((m) => m.MergeDialog));
 
 type TabId = "profile" | "addresses" | "notes" | "photos" | "history";
 type Pending =
@@ -271,33 +268,34 @@ export function Customer360({ id }: { id: string }) {
           );
         }}
       />
-      <ChangeMobileDialog
-        open={dialog === "mobile"}
-        customer={c}
-        onClose={() => setDialog(null)}
-        onChanged={load}
-        onOfferMerge={(other) => {
-          setMergeOther(other);
-          setDialog(viewer.permissions.merge ? "merge" : null);
-        }}
-      />
-      <MergeDialog
-        open={dialog === "merge"}
-        customer={c}
-        presetOtherId={mergeOther}
-        onClose={() => setDialog(null)}
-        onMerged={(kept) => {
-          setDialog(null);
-          if (kept === c.id) load();
-          else router.push(`/customers/${kept}`);
-        }}
-      />
-      <AnonymiseDialog
-        open={dialog === "anonymise"}
-        customer={c}
-        onClose={() => setDialog(null)}
-        onDone={load}
-      />
+      {dialog === "mobile" ? (
+        <ChangeMobileDialog
+          open
+          customer={c}
+          onClose={() => setDialog(null)}
+          onChanged={load}
+          onOfferMerge={(other) => {
+            setMergeOther(other);
+            setDialog(viewer.permissions.merge ? "merge" : null);
+          }}
+        />
+      ) : null}
+      {dialog === "merge" ? (
+        <MergeDialog
+          open
+          customer={c}
+          presetOtherId={mergeOther}
+          onClose={() => setDialog(null)}
+          onMerged={(kept) => {
+            setDialog(null);
+            if (kept === c.id) load();
+            else router.push(`/customers/${kept}`);
+          }}
+        />
+      ) : null}
+      {dialog === "anonymise" ? (
+        <AnonymiseDialog open customer={c} onClose={() => setDialog(null)} onDone={load} />
+      ) : null}
     </div>
   );
 }

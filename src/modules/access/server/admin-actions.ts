@@ -11,12 +11,8 @@ import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { EXCLUDABLE_AREAS, PERMISSION_KEYS } from "@/core/permissions/catalogue";
-import {
-  adminErrorKeys,
-  BRANCH_CODE_MAX,
-  permissionScopes,
-  type AdminResult,
-} from "../admin-model";
+import { adminErrorKeys, BRANCH_CODE_MAX, type AdminResult } from "../admin-model";
+import { permissionScopes } from "../permission-groups";
 import { keyedDoor } from "@/core/idempotency/server";
 import { userClient } from "@/core/auth/supabase";
 import type { AddressParts } from "@/core/address/model";

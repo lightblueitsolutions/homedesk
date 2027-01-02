@@ -4,9 +4,9 @@
 // list (entryJSFiles in the page's client reference manifest), counts each file once, gzips it, and
 // fails when any page is over the budget. Prints the five heaviest pages either way.
 //
-// The standard's goal is 200 KB. Since DL-5750 and DL-5751 about half of the pages meet it; the order page
-// is the heaviest. CI runs with a ceiling at that page plus a little, so nothing grows. Lower the ceiling
-// as pages get lighter.
+// Every page meets the standard's 200 KB since DL-6240, and CI stops at it. When your page is over: let
+// what it does not need at first come later, with laterWindow or laterPart (src/core/ui/later.tsx), and
+// do not raise the number.
 //
 // Usage: node scripts/check-bundle-size.mjs [ceilingKB]   (default 200, the standard's goal)
 import { readFileSync, readdirSync, statSync } from "node:fs";

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { can, requireStaff } from "@/core/auth/access";
-import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { AddressSetupProvider } from "@/core/address/AddressSetup";
 import { getAddressSetup } from "@/core/address/server";
 import { userClient } from "@/core/auth/supabase";
 import { dayIn, shiftDay } from "@/core/regional/days";

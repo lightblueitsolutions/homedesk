@@ -24,7 +24,7 @@ import { MAX_WORKSPACES } from "../validation";
 import { REPEAT_MINUTES } from "@/modules/messaging/sound/sounds";
 import { saveError, useRows } from "./useRows";
 import { useSettingsRepository } from "./SettingsProvider";
-import { PaymentChoice } from "@/modules/money/components/CollectDialog";
+import { PaymentChoice } from "@/modules/money/components/MoneyFields";
 import "./settings.css";
 
 const types = ["product_delivery", "service"] as const;

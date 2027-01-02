@@ -18,12 +18,10 @@ import { NewOrderAlertToggle } from "@/modules/messaging/components/NewOrderAler
 import { getRegionalSettings } from "@/core/regional/server";
 import { setLandingPage, setRailTone } from "./actions";
 import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
-import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
-import { SessionList } from "@/modules/access/ui/SessionList";
 import { loadSessions } from "@/modules/access/server/sessions-data";
 import { endMyOtherSessions, endSession } from "@/modules/access/server/session-actions";
 import { isEmailConfigured } from "@/core/auth/email";
-import { MyTwoFactor, type TwoFactorState } from "@/modules/access/ui/TwoFactorPanels";
+import type { TwoFactorState } from "@/modules/access/ui/TwoFactorPanels";
 import { MyUsernameForm } from "@/modules/access/ui/SignInExtras";
 import {
   changeMyUsername,
@@ -36,6 +34,7 @@ import {
 } from "@/modules/access/server/two-factor-actions";
 import "@/modules/access/ui/auth.css";
 import { getFormats } from "@/core/regional/server";
+import { MyTwoFactor, StaffPhotoPanel, SessionList } from "./parts";
 
 export const metadata: Metadata = {
   title: `${t("access.profile.title")} · ${t("shell.product.name")}`,

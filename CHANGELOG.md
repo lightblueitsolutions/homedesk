@@ -30,6 +30,12 @@
 
 ## A job done without a connection stays done (27 Dec 2026)
 
+## Every page under 200 KB of code (2 Jan 2027)
+
+- No page brings more than 200 KB of code at first; the order page came down from 318 KB, a new order from 275. What is needed later comes by itself right after the page, and the automatic checks stop a page that grows past the limit. A number of a country that no company can choose is shown in groups of three (DL-6240).
+
+## Photos, links and lists say what is true (27 Dec 2026)
+
 - An order started and completed on a phone without a connection is completed once the phone is back, also when both happened before anything was sent. Before, the completion waited in the review list and the order stayed open (DL-5262).
 - When the desk and the phone both wrote a proof note, the later one stays and the other one is on the review list, also when the note came with the completion (DL-5262).
 - A phone of a read-only (overdue) company keeps its starts, payments and photos and sends them when the company can save again. The field screens say "read-only" and no longer "check your connection" (DL-5264).

@@ -6,7 +6,8 @@ import {
   createSupabaseCustomersRepository,
   type SupabaseLike,
 } from "@/modules/customers/data/supabase";
-import { handleCustomers, needsRequestKey } from "@/modules/customers/server/handler";
+import { handleCustomers } from "@/modules/customers/server/handler";
+import { needsRequestKey } from "@/modules/customers/lib/keyed-ops";
 import { isRequestKey } from "@/core/idempotency/key";
 
 // The customer screens' door to the database. Acts as the signed-in person; never uses the

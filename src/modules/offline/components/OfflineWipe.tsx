@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { t } from "@/core/i18n";
+import { dropShell } from "../leave";
 import { listQueue, wipe } from "../store";
-import { dropShell } from "../sync";
 
 /**
  * On the sign-in screen and the "Subscription suspended" page: whoever was signed in on this phone

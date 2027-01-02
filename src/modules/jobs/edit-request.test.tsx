@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { AddressSetupProvider } from "@/core/address/AddressSetup";
 import { CustomersProvider, sampleViewer } from "@/modules/customers/components/CustomersProvider";
 import { EditRequestDialog, type RequestPatch } from "./components/EditRequest";
 

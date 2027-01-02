@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { CustomersProvider, sampleViewer } from "./components/CustomersProvider";
-import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { AddressSetupProvider } from "@/core/address/AddressSetup";
 import { sampleAddressCatalogue, sampleAddressDefaults } from "@/core/address/sample";
 import { CustomerDirectory } from "./components/CustomerDirectory";
 import { Customer360 } from "./components/Customer360";

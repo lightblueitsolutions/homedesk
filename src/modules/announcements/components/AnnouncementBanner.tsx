@@ -2,7 +2,7 @@ import Link from "next/link";
 import { t } from "@/core/i18n";
 import { bannerItems } from "../model";
 import { myAnnouncements } from "../server/data";
-import { AnnouncementCard } from "./AnnouncementList";
+import { AnnouncementCardLater } from "./AnnouncementCardLater";
 import "./announcements.css";
 
 /** Announcements shown at the top of every screen until read (at most three; the rest are on the list). */
@@ -13,7 +13,7 @@ export async function AnnouncementBanner({ listPath }: { listPath: string }) {
   return (
     <section className="ann-banner" aria-label={t("announcements.banner")}>
       {shown.map((a) => (
-        <AnnouncementCard key={a.id} item={a} compact />
+        <AnnouncementCardLater key={a.id} item={a} compact />
       ))}
       {waiting.length > shown.length ? (
         <p className="ann-more">

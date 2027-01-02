@@ -9,7 +9,6 @@ import { useMakingPhoto } from "@/core/files/use-making-photo";
 import { t } from "@/core/i18n";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { ExistingCustomerCard, MobileLookup } from "@/modules/customers/components/MobileLookup";
-import { OpenOrders } from "@/modules/customers/components/OpenOrders";
 import {
   AddressFields,
   addressProblems,
@@ -17,7 +16,7 @@ import {
   emptyAddress,
   isBlankAddress,
 } from "@/modules/customers/components/AddressFields";
-import { useAddressSetup } from "@/core/address/AddressForm";
+import { useAddressSetup } from "@/core/address/AddressSetup";
 import { Field } from "@/modules/customers/components/Field";
 import { isCompleteMobile, normalisePhone } from "@/modules/customers/lib/phone";
 import { isMapLink } from "@/modules/customers/lib/mapLink";
@@ -36,21 +35,10 @@ import {
   type WorkspaceOption,
 } from "../model";
 import { closedReason, type BranchCalendar } from "@/modules/branch-hours/model";
-import { ClosedDayNote } from "@/modules/branch-hours/ui/BranchHoursPanel";
-import { DuplicateWarning } from "./DuplicateWarning";
-import { OutsideAreaWarning } from "@/modules/field-extras/ui/OutsideAreaWarning";
+import { ClosedDayNote } from "@/modules/branch-hours/ui/ClosedDayNote";
 import type { FieldExtrasResult, PinState } from "@/modules/field-extras/model";
 import { ErrorList } from "./ErrorList";
-import {
-  DeferFields,
-  EntryLocationSection,
-  EntryOwnDetails,
-  HOLDER,
-  NEW_PERSON,
-  Step,
-  TripWarning,
-  WhoFor,
-} from "./EntryFormParts";
+import { HOLDER, NEW_PERSON, Step, WhoFor } from "./EntryFormParts";
 import {
   fieldProblem,
   photoRoom,
@@ -59,11 +47,43 @@ import {
   type EntryExtras,
   type MissedKind,
 } from "../entry-extras";
-import { ReferredByPicker } from "@/modules/referrals/components/ReferredByPicker";
 import type { ReferrerMatch } from "@/modules/referrals/model";
-import { PaymentChoice } from "@/modules/money/components/CollectDialog";
-import { AdvanceNow, advanceModes, advanceProblem } from "@/modules/money/components/AdvanceNow";
+import { PaymentChoice } from "@/modules/money/components/MoneyFields";
+import { advanceModes, advanceProblem } from "@/modules/money/advance";
+import { laterPart } from "@/core/ui/later";
+import "@/core/phone/phone.css";
+import "@/modules/booking/components/booking.css";
+import "@/modules/field-extras/ui/field-extras.css";
+import "@/modules/locate/components/locate.css";
+import "@/modules/referrals/components/referrals.css";
 import type { PanelMode } from "@/modules/money/model";
+
+// Parts that a choice brings up, or that stand further down: their code comes after the page (DL-6240).
+const rest = () => import("./EntryFormLater");
+const EntryLocationSection = laterPart(() => rest().then((m) => m.EntryLocationSection), true);
+const EntryOwnDetails = laterPart(() => rest().then((m) => m.EntryOwnDetails), true);
+const DeferFields = laterPart(() => rest().then((m) => m.DeferFields), true);
+const TripWarning = laterPart(() => rest().then((m) => m.TripWarning), true);
+const DuplicateWarning = laterPart(
+  () => import("./DuplicateWarning").then((m) => m.DuplicateWarning),
+  true,
+);
+const OpenOrders = laterPart(
+  () => import("@/modules/customers/components/OpenOrders").then((m) => m.OpenOrders),
+  true,
+);
+const AdvanceNow = laterPart(
+  () => import("@/modules/money/components/AdvanceNow").then((m) => m.AdvanceNow),
+  true,
+);
+const ReferredByPicker = laterPart(
+  () => import("@/modules/referrals/components/ReferredByPicker").then((m) => m.ReferredByPicker),
+  true,
+);
+const OutsideAreaWarning = laterPart(
+  () => import("@/modules/field-extras/ui/OutsideAreaWarning").then((m) => m.OutsideAreaWarning),
+  true,
+);
 
 export interface EntryPayload {
   branchId: string;

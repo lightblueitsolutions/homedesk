@@ -1,4 +1,5 @@
 "use client";
+import { dropShell } from "./leave";
 import { partKeyOf } from "@/core/idempotency/key";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -33,11 +34,6 @@ import {
 // simply stops the run: everything not yet answered stays queued and is sent next time. A photo
 // whose sending broke off stays too, and its order is not completed before it has arrived (DL-6217);
 // what does not depend on it, such as a payment, goes on.
-
-/** Cache Storage name of the offline screen and its scripts (no personal data in it). */
-export const SHELL_CACHE = "homedesk-offline-shell";
-/** The app's own versioned scripts, styles and fonts kept for it (no personal data either). */
-export const STATIC_CACHE = "homedesk-offline-static";
 
 export interface PhotoSender {
   prepare: WithKey<(meta: FileMeta) => Promise<TicketResult>>;
@@ -95,17 +91,6 @@ export async function warmShell(): Promise<void> {
     worker?.postMessage({ type: "homedesk-offline-warm" });
   } catch {
     /* page scripts blocked: offline screen not kept */
-  }
-}
-
-export async function dropShell(): Promise<void> {
-  try {
-    if (typeof caches !== "undefined") {
-      await caches.delete(SHELL_CACHE);
-      await caches.delete(STATIC_CACHE);
-    }
-  } catch {
-    /* nothing kept */
   }
 }
 

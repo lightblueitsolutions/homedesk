@@ -85,6 +85,7 @@
   },
   "feel": {
     "loading": "Loading…",
+    "notArrived": "This part has not arrived. Check your connection, or load the page again.",
     "saving": "Saving…",
     "sending": "Sending…",
     "working": "Working…",

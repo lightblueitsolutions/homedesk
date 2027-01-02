@@ -1,4 +1,5 @@
-import { Skeleton, SkeletonArea, SkeletonTile } from "@/core/ui/skeleton";
+import { Skeleton, SkeletonArea } from "@/core/ui/skeleton";
+import { SkeletonTile } from "@/core/ui/page-skeleton";
 import "./today.css";
 
 /** One home panel while it loads: its title line and a few rows, in the panel's own frame. */

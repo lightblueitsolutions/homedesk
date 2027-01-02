@@ -30,17 +30,11 @@ import {
 import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
 import { FlagChips } from "@/modules/customers/components/FlagChips";
 import { showExtraCharge, type JobExtras } from "../extras";
-import { JobHistory } from "./JobHistory";
-import { JobNotesPanel } from "./JobNotesPanel";
-import { RemoveDialog } from "./RemoveDialog";
-import { DecideCancelDialog, ReasonDialog, RejectDialog } from "./SheetDialogs";
 import {
   CustomerPanel,
-  FilesPanel,
   Panel,
   RequestPanel,
   SheetNotices,
-  UploadForm,
   VerificationBox,
   photoState,
   stageState,
@@ -48,19 +42,35 @@ import {
 import type { JobSheetActions, SheetCollect, SheetPermissions } from "./sheet-actions";
 import { OrderTimers, ServerClock } from "./LiveTimer";
 import type { MissedKind } from "../entry-extras";
-import {
-  EditRequestDialog,
-  type RequestParts,
-  type RequestPatch,
-  type SavedAddress,
-} from "./EditRequest";
+import type { RequestParts, RequestPatch, SavedAddress } from "./EditRequest";
 import { ORDER_PHOTO_MAX, savePhotoDetail, uploadForm } from "../direct-upload";
-import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
-import {
-  CodeCancelDialog,
-  type CodeCancelActions,
-} from "@/modules/sms-options/ui/CodeCancelDialog";
-import { CollectDialog } from "@/modules/money/components/CollectDialog";
+import type { CodeCancelActions } from "@/modules/sms-options/ui/CodeCancelDialog";
+import "@/modules/sms-options/ui/sms-options.css";
+import "@/core/address/address.css";
+import { laterPart, laterWindow } from "@/core/ui/later";
+
+// The windows that open on a press come after the page (DL-6240).
+const sheet = () => import("./SheetDialogs");
+const JobHistory = laterPart(() => import("./JobHistory").then((m) => m.JobHistory));
+const JobNotesPanel = laterPart(() => import("./JobNotesPanel").then((m) => m.JobNotesPanel));
+const FilesPanel = laterPart(() => import("./SheetFiles").then((m) => m.FilesPanel));
+const UploadForm = laterPart(() => import("./SheetFiles").then((m) => m.UploadForm));
+const DecideCancelDialog = laterWindow(() => sheet().then((m) => m.DecideCancelDialog));
+const ReasonDialog = laterWindow(() => sheet().then((m) => m.ReasonDialog));
+const RejectDialog = laterWindow(() => sheet().then((m) => m.RejectDialog));
+const RemoveDialog = laterWindow(() => import("./RemoveDialog").then((m) => m.RemoveDialog));
+const EditRequestDialog = laterWindow(() =>
+  import("./EditRequest").then((m) => m.EditRequestDialog),
+);
+const CategoryCancelDialog = laterWindow(() =>
+  import("./PendingLeadCard").then((m) => m.CancelDialog),
+);
+const CodeCancelDialog = laterWindow(() =>
+  import("@/modules/sms-options/ui/CodeCancelDialog").then((m) => m.CodeCancelDialog),
+);
+const CollectDialog = laterWindow(() =>
+  import("@/modules/money/components/CollectDialog").then((m) => m.CollectDialog),
+);
 
 type Done = JobsResult<unknown>;
 

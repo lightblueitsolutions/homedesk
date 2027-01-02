@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { startTransition, useSyncExternalStore } from "react";
 import { AppShell } from "@/core/shell/AppShell";
+import { staffMenu } from "@/core/shell/staff-menu";
 import { customerLabelVars } from "@/modules/customers/lib/label";
 
 // A router whose next page takes as long as the test says, as a slow phone line does.
@@ -43,7 +44,9 @@ afterEach(cleanup);
 
 const shell = () =>
   render(
-    <AppShell labelVars={customerLabelVars({ singular: "Client", plural: "Clients" })}>
+    <AppShell
+      menu={staffMenu({ labelVars: customerLabelVars({ singular: "Client", plural: "Clients" }) })}
+    >
       <p>{"body"}</p>
     </AppShell>,
   );

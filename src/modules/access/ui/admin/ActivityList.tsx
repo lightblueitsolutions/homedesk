@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { t } from "@/core/i18n";
-import { changedFields, splitAction } from "../../admin-model";
+import { splitAction } from "../../admin-model";
+import { changedFields } from "../../activity-changes";
 import { labelOr, viaAiText } from "../../activity-model";
 import type { LogRow } from "../../server/admin-data";
 import type { Formats } from "@/core/regional/bound";

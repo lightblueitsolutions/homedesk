@@ -1,7 +1,8 @@
 // The activity log screens (standard 10.2, 10.3): filters read from the address bar, the area
 // (module) list, and the download file. Framework-free so it can be tested without a browser.
 import { t, textOr } from "@/core/i18n";
-import { ACTION_PREFIX_RE, DATE_RE, changedFields, splitAction } from "./admin-model";
+import { ACTION_PREFIX_RE, DATE_RE, splitAction } from "./admin-model";
+import { changedFields } from "./activity-changes";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RECORD_TYPE_RE = /^[a-z_]{1,40}$/;

@@ -2,9 +2,6 @@ import { t } from "@/core/i18n";
 // Shapes and pure helpers for the company admin screens (staff, roles, branches, company
 // settings, activity log). Framework-free so they can be tested without a browser.
 
-import { scopesOf, type Scope } from "@/core/permissions/catalogue";
-import { permissionLabel } from "./permission-label";
-export type { Scope };
 export type StaffStatus = "active" | "locked" | "suspended" | "disabled";
 
 export const ADMIN_ERRORS = [
@@ -145,22 +142,6 @@ export function adminErrorText(key: AdminErrorKey): string {
     : t(`access.admin.errors.${name}`);
 }
 
-/** Scopes a role may give a permission (the catalogue's list, also app.permission_scopes). */
-export function permissionScopes(key: string): Scope[] {
-  return [...scopesOf(key)];
-}
-
-/** Permission keys grouped by module, in catalogue order. */
-export function groupPermissions(
-  keys: Array<{ key: string; module: string; sort_order: number }>,
-): Array<{ module: string; keys: string[] }> {
-  const groups = new Map<string, string[]>();
-  for (const k of [...keys].sort((a, b) => a.sort_order - b.sort_order)) {
-    groups.set(k.module, [...(groups.get(k.module) ?? []), k.key]);
-  }
-  return [...groups].map(([module, ks]) => ({ module, keys: ks }));
-}
-
 /** A username suggestion from a full name: lowercase letters and numbers joined by dots, 3-30. */
 export function suggestUsername(fullName: string): string {
   const parts = fullName
@@ -262,26 +243,6 @@ export function describeValue(v: unknown): string {
   if (v === null || v === undefined) return "-";
   const s = typeof v === "string" ? v : JSON.stringify(v);
   return s.length > 120 ? `${s.slice(0, 117)}...` : s;
-}
-
-/** The fields a log row changed, with old and new value. */
-export function changedFields(
-  oldValues: Record<string, unknown> | null,
-  newValues: Record<string, unknown> | null,
-): Array<{ field: string; from: string | null; to: string }> {
-  const keys = [...new Set([...Object.keys(oldValues ?? {}), ...Object.keys(newValues ?? {})])];
-  return keys
-    .filter((k) => !["tenant_id", "id", "created_by"].includes(k))
-    .map((k) => {
-      // A permission reads by its name on the role page, not by its key.
-      const words = (v: unknown) =>
-        k === "permission_key" && typeof v === "string" ? permissionLabel(v) : describeValue(v);
-      return {
-        field: k,
-        from: oldValues ? words(oldValues[k]) : null,
-        to: words(newValues?.[k]),
-      };
-    });
 }
 
 export const ACTION_PREFIX_RE = /^[a-z_]{2,30}(\.[a-z_]{1,40}){0,2}$/;

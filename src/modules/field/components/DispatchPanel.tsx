@@ -20,15 +20,22 @@ import { trackingMessage, whatsappUrl, type DispatchOptions, type FieldErrorKey 
 import type { SmsOptionResult } from "@/modules/sms-options/model";
 import { LinkSmsButton } from "@/modules/sms-options/ui/LinkSmsButton";
 import { postField } from "./client";
-import { AddDriverDialog } from "./AddDriverDialog";
 import { LiveMap } from "./LiveMap";
-import { DriverLimitDialog } from "@/modules/money/components/BillDialogs";
+import { laterWindow } from "@/core/ui/later";
+import "@/core/phone/phone.css";
 import type { PaymentPanelActions } from "@/modules/money/components/payment-actions";
 import type { DriverLimitInfo } from "@/modules/money/model";
 import { fillFirst } from "@/modules/jobs/components/CustomField";
 import { fieldBoxId, type SheetField } from "@/modules/jobs/model";
 import "@/modules/jobs/components/jobs.css";
 import "./field.css";
+
+const AddDriverDialog = laterWindow(() =>
+  import("./AddDriverDialog").then((m) => m.AddDriverDialog),
+);
+const DriverLimitDialog = laterWindow(() =>
+  import("@/modules/money/components/BillDialogs").then((m) => m.DriverLimitDialog),
+);
 
 /**
  * The dispatch panel (Phase 1 section 8.2) for one job: staff, accompanying staff, lead worker,
