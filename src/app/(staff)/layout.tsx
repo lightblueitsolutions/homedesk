@@ -68,7 +68,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
       .from("staff_profiles")
       .select(
         mayPick
-          ? "rail_tone, tenants!staff_profiles_tenant_id_fkey(branches!branches_tenant_id_fkey(id, name, is_active))"
+          ? "rail_tone, tenants!staff_profiles_tenant_id_fkey(branches!branches_tenant_id_fkey(id, name, short_name, is_active))"
           : "rail_tone",
       )
       .eq("id", me.staffId)

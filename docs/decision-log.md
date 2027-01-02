@@ -9790,3 +9790,10 @@ Question: The settings lists and the customer page read whole rows, also the col
 Decision: The columns their screens use, named in the code. A column added to a table later does not reach the browser by itself any more, and a test refuses a read of a whole row anywhere in the product. An older settings reader that nothing used is taken out. No screen changes.
 Decided by: Builder (standard 13.3)
 Tier: B · Affects: settings lists, customer page · Supersedes: none
+
+## DL-5864 · 27 Dec 2026
+
+Question: A location's full name does not fit the top bar. What is its short name, and where does it show (standard 3.3)?
+Decision: 1 to 15 characters, one of a kind in the company whatever the capital letters. The form fills it from the first 15 characters of the name; when that is taken and nobody typed one, a number is put behind it. Only the Owner changes it, as with the name. The location list of the top bar shows it now; the other tight places follow with the final screens. Locations saved before keep no stored short name and go by the first 15 characters of their name until somebody gives them one, also when they are renamed, so no stored row was changed.
+Decided by: the standard; the number behind it: Builder
+Tier: C (database) · Card: TC-P22M13-22 · Affects: location form, top bar · Supersedes: none

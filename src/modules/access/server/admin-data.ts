@@ -6,6 +6,7 @@ import { areaOf, EXCLUDABLE_AREAS, type ExcludableArea } from "@/core/permission
 import { type ApproverChoices, type StaffRow, type StaffStatus } from "../admin-model";
 import { isBuiltPermission } from "@/core/modules/built";
 import { fetchAllRows } from "@/core/data/fetch-all";
+import { shortNameOf } from "@/core/branch/names";
 
 // Reads for the company admin screens. All run as the signed-in person: row level security
 // decides which staff, branches and log rows they see (a branch manager: their branches only;
@@ -367,6 +368,7 @@ export async function loadRoleGrants(roleId: string): Promise<Record<string, str
 export interface BranchDetail {
   id: string;
   name: string;
+  shortName: string;
   tradeName: string;
   typeLabel: string;
   parentBranchId: string | null;
@@ -412,7 +414,7 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     db
       .from("branches")
       .select(
-        "id, name, trade_name, type_label, parent_branch_id, address, address_line1, address_line2, address_line3, city, state_code, country_code, map_link, latitude, longitude, location_source, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
+        "id, name, short_name, trade_name, type_label, parent_branch_id, address, address_line1, address_line2, address_line3, city, state_code, country_code, map_link, latitude, longitude, location_source, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
       )
       .eq("id", branchId)
       .maybeSingle(),
@@ -432,6 +434,7 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
   return {
     id: r.id as string,
     name: r.name as string,
+    shortName: shortNameOf(r as { name: string; short_name?: string | null }),
     tradeName: r.trade_name as string,
     typeLabel: r.type_label as string,
     parentBranchId: (r.parent_branch_id as string | null) ?? null,

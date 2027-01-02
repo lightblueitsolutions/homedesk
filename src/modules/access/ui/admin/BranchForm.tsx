@@ -28,6 +28,7 @@ import {
   type AddressParts,
   type AddressProblem,
 } from "@/core/address/model";
+import { SHORT_NAME_MAX, shortNameFrom } from "@/core/branch/names";
 import { Errors } from "./Errors";
 import { Field } from "./Field";
 import "./admin.css";
@@ -79,7 +80,10 @@ export function BranchForm({
     branchCode: initial?.branchCode ?? "",
     contactEmail: initial?.contactEmail ?? "",
     headStaffId: initial?.headStaffId ?? "",
+    shortName: initial?.shortName ?? "",
   });
+  // A new location's short name follows its name until somebody types one (standard 3.3).
+  const [shortTyped, setShortTyped] = useState(!isNew);
   const setup = useAddressSetup();
   const [addr, setAddr] = useState<AddressParts>(
     () => initial?.addressParts ?? emptyAddress(setup.defaults),
@@ -123,8 +127,12 @@ export function BranchForm({
       comparisonManagerIds: cmp.filter((c) => mgrs.includes(c)),
       inChargeCan: isChild ? can : [],
       ...(owner
-        ? { headStaffId: v.headStaffId || null }
-        : { headStaffId: undefined, branchCode: undefined }),
+        ? {
+            headStaffId: v.headStaffId || null,
+            // A new one that nobody typed: the database fills it in, with a number when it is taken.
+            shortName: isNew && !shortTyped ? "" : v.shortName,
+          }
+        : { headStaffId: undefined, branchCode: undefined, shortName: undefined }),
     });
     setBusy(false);
     if (!r.ok) {
@@ -177,7 +185,31 @@ export function BranchForm({
       <section className="adm-panel">
         <h2 className="adm-panel__title">{t("access.admin.branches.detailsTitle")}</h2>
         <div className="adm-grid">
-          {text("name", t("access.admin.branches.name"), { owner: true, max: 80 })}
+          <Field label={t("access.admin.branches.name")}>
+            <Input
+              value={v.name}
+              maxLength={80}
+              disabled={!owner}
+              onChange={(e) => {
+                const name = e.target.value;
+                setV({ ...v, name, ...(shortTyped ? {} : { shortName: shortNameFrom(name) }) });
+              }}
+            />
+          </Field>
+          <Field
+            label={t("access.admin.branches.shortName")}
+            hint={t("access.admin.branches.shortNameHint")}
+          >
+            <Input
+              value={v.shortName}
+              maxLength={SHORT_NAME_MAX}
+              disabled={!owner}
+              onChange={(e) => {
+                setShortTyped(e.target.value !== "");
+                setV({ ...v, shortName: e.target.value });
+              }}
+            />
+          </Field>
           {text("tradeName", t("access.admin.branches.tradeName"), {
             owner: true,
             max: 120,
