@@ -19,6 +19,7 @@ const job = (n: number, over: Partial<BatchJob> = {}): BatchJob => ({
   latitude: null,
   longitude: null,
   requestedWindow: null,
+  laterDay: null,
   ...over,
 });
 
@@ -83,6 +84,21 @@ describe("route batching", () => {
     const batches = suggestBatches([job(1, at(10)), job(2, at(10.02)), job(3, at(10.04))]);
     expect(batches).toHaveLength(2);
     expect(batches[0]!.jobs.map((j) => j.id)).toEqual([job(1).id, job(2).id]);
+  });
+
+  it("never mixes orders of different days (DL-5950)", () => {
+    const batches = suggestBatches([
+      job(1, at(10)),
+      job(2, at(10)),
+      job(3, { ...at(10), laterDay: "2026-12-30" }),
+      job(4, { ...at(10), laterDay: "2026-12-31" }),
+      job(5, { ...at(10), laterDay: "2026-12-30" }),
+    ]);
+    expect(batches.map((b) => [b.laterDay, b.jobs.length])).toEqual([
+      [null, 2],
+      ["2026-12-30", 2],
+      ["2026-12-31", 1],
+    ]);
   });
 
   it("groups a job with no location by pin code, and keeps different pin codes apart", () => {

@@ -1,4 +1,4 @@
-import { t } from "@/core/i18n";
+import { t, textOr } from "@/core/i18n";
 import { formatPhone } from "@/core/phone";
 import type { Formats } from "@/core/regional/bound";
 import { cellText, isNumeric, type Cell, type ValueType } from "./files/document";
@@ -144,9 +144,7 @@ export const isWholeColumn = (c: ReportColumn): boolean =>
 export function choiceText(choice: string, value: string, w: Words): string {
   // A company's own cancel reason arrives as its name.
   if (!/^[a-z0-9_]+$/.test(value)) return value;
-  const key = `reports.choices.${choice}.${value}`;
-  const text = t(key, w);
-  return text === key ? value : text;
+  return textOr(`reports.choices.${choice}.${value}`, value, w);
 }
 
 /** A value as the files take it: chosen words in words, phones as people write them, numbers as numbers. */

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download, LogOut } from "lucide-react";
 import { ActionButton, Button, Field, Input } from "@/core/ui";
-import { t } from "@/core/i18n";
+import { t, textOr, usesWords } from "@/core/i18n";
 import { takeKey } from "@/core/idempotency/keyed";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { PasswordInput } from "@/modules/access/ui/PasswordInput";
@@ -14,11 +14,9 @@ import "./export.css";
 
 const URL = "/api/export/company";
 const LOOK_AGAIN_MS = 5_000;
-const says = (group: "errors" | "failures", key: string, other: string) => {
-  const path = `companyExport.${group}.${key}`;
-  const text = t(path as "companyExport.title");
-  return text === path ? t(`companyExport.${group}.${other}` as "companyExport.title") : text;
-};
+usesWords("companyExport.errors", "companyExport.failures");
+const says = (group: "errors" | "failures", key: string, other: string) =>
+  textOr(`companyExport.${group}.${key}`, t(`companyExport.${group}.${other}`));
 
 /**
  * The full download for a Super Admin, and (for a company scheduled for removal) the only screen

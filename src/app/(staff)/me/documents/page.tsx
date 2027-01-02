@@ -54,7 +54,7 @@ export default async function MyDocumentsPage() {
           isDesk={mine?.is_desk ?? false}
           isOwner={mine?.is_owner ?? false}
           actions={actions}
-          emptyKey="staffDocuments.mine.empty"
+          empty={t("staffDocuments.mine.empty")}
         />
       </section>
     </div>

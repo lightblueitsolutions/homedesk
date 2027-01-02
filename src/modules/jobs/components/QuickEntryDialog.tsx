@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { keyedAnswer, type WithKey } from "@/core/idempotency/keyed";
 import { ActionButton, Button, Dialog, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -51,7 +51,15 @@ export function QuickEntryDialog({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
-  const [duplicates, setDuplicates] = useState<DuplicateJob[] | null>(null);
+  // The warning is about this number, in this branch: with another one it is asked again (DL-5952).
+  const asked = `${branch}|${numberPending ? "" : mobile}`;
+  const [warning, setWarning] = useState<{ asked: string; list: DuplicateJob[] } | null>(null);
+  const duplicates = warning?.asked === asked ? warning.list : null;
+  // What the form says now: an answer that comes back after a change is about something else.
+  const current = useRef(asked);
+  useEffect(() => {
+    current.current = asked;
+  }, [asked]);
   const chooseBranch = !branchId && (branches?.length ?? 0) > 1;
   const send = async (duplicateReason: string | null = null) => {
     if (!branch) {
@@ -73,7 +81,8 @@ export function QuickEntryDialog({
     });
     setBusy(false);
     if (r.ok) onDone(r.data.jobs[0]?.job_number ?? "");
-    else if (r.duplicates) setDuplicates(r.duplicates);
+    else if (r.duplicates && current.current !== asked) setErrors(["entry_changed"]);
+    else if (r.duplicates) setWarning({ asked, list: r.duplicates });
     else setErrors(r.errors);
   };
   return (
@@ -137,7 +146,7 @@ export function QuickEntryDialog({
           <DuplicateWarning
             duplicates={duplicates}
             busy={busy}
-            onBack={() => setDuplicates(null)}
+            onBack={() => setWarning(null)}
             onContinue={(reason) => void send(reason)}
           />
         ) : null}

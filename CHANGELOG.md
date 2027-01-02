@@ -1,5 +1,16 @@
 # Change log
 
+## Route batches know the day, and the calendar keeps its bookings (2 Jan 2027)
+
+- A route batch says when an order is for a later day, and keeps it apart from those that go now. An order whose cancellation waits for an answer is not offered (DL-5950).
+- The Appointments calendar keeps a booking when its day becomes a holiday or the opening hours get shorter, marked "Outside the opening hours" (DL-5951).
+- New entry and Quick Entry: the "already open" warning goes away with the number, place or work it was about, and saving asks again; the question about an address outside the area does the same. When the location link or the reason for going outside the area could not be kept, the order page says so. A note with an approval or a rejection takes 300 letters, as many as the order keeps (DL-5952).
+
+## On hold keeps the order's place (2 Jan 2027)
+
+- An order on hold goes back to the stage it was held at, with one button ("Back to Ready"), wherever the company has put On hold in its list. The stages on the order page show how far it really was. The person on the road can go on with a held order from the phone (DL-5948).
+- An order kept for later stops counting as kept for later when it goes on. It then counts for that day, unless a later day was agreed, so the alerts for late orders and the nightly close include it again (DL-5949).
+
 ## The open rules of standard 8.1 (27 Dec 2026)
 
 - Settings has the page Holidays: the days on which the whole company is closed, once or every year, typed, copied from last year or read from a file (DL-5868).
@@ -43,6 +54,11 @@
 ## A Super Admin's email stays (27 Dec 2026)
 
 - Nobody in the company changes a Super Admin's email in the app. A new email is a new person and "Make Owner", confirmed by both. When the old email is gone, the Product Admin moves it in the console on a support request, with a reason that the company can read (DL-5941).
+
+## Pages load less code (27 Dec 2026)
+
+- A page loads only the words it uses instead of the whole language file. Home loads 281 KB instead of 351, the new order page 313 instead of 371 (DL-5750).
+- An address shared from the customer's phone or placed on the map by hand says so, and an order from the booking link says "Booking link": all three showed a code before (DL-5754).
 
 ## Money pages say when they could not be read (27 Dec 2026)
 
