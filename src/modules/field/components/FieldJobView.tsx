@@ -36,6 +36,7 @@ import {
   type FieldJobData,
 } from "../model";
 import { photoWaits, sendWaiting } from "@/modules/offline/sync";
+import { fitPhoto } from "@/core/files/fit-photo";
 import { postField } from "./client";
 import {
   metaOf,
@@ -65,8 +66,11 @@ export function FieldJobView({
   notes,
   extras = null,
   collect,
+  money = { bill: false, tip: false },
   details,
 }: {
+  /** What this person may open on the order's sheet: its bill, and recording a tip (DL-6239). */
+  money?: { bill: boolean; tip: boolean };
   /** The customer's flags, and whether they already pay for the delivery (DL-5903, DL-5906). */
   extras?: JobExtras | null;
   notes?: ReactNode;
@@ -98,6 +102,7 @@ export function FieldJobView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FieldErrorKey | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [link, setLink] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [collecting, setCollecting] = useState(false);
   // A van already out on another job: Start needs a reason, which is logged (re-review B3).
@@ -218,7 +223,17 @@ export function FieldJobView({
       setConfirming(false);
     }
   };
+  const copyLink = async () => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success(t("field.dispatch.copied"));
+    } catch {
+      /* the link stays on screen to copy by hand */
+    }
+  };
   const sendLink = async () => {
+    setLink(null);
     const d = await run("tracking_link");
     if (!d?.url) return;
     const text = trackingMessage(
@@ -227,23 +242,28 @@ export function FieldJobView({
       `${t("field.tracking.title")}: {tracking link}`,
     );
     const wa = whatsappUrl(d.whatsappNumber ?? null, text);
+    // Without a WhatsApp number the link itself is given, to copy and send another way (DL-6238).
+    if (!wa) return setLink(d.url);
     setNotice(t("field.job.linkSent"));
-    if (wa) window.location.href = wa;
+    window.location.href = wa;
   };
-  const addProof = async (file: File | undefined) => {
-    if (!file) return;
+  const addProof = async (taken: File | undefined) => {
+    if (!taken) return;
     setBusy(true);
     setError(null);
+    const file = await fitPhoto(taken);
     const r = await uploadDirect(
       prepareProof,
       abandonProof,
       metaOf(job.id, file, "proof_of_delivery"),
       file,
-    ).catch(() => ({ ok: false, errors: ["failed"] }));
+    ).catch(() => ({ ok: false as const, errors: ["failed" as const] }));
     if (fileInput.current) fileInput.current.value = "";
     if (!r.ok) {
       setBusy(false);
-      setError("failed");
+      // Only an answer that did not come is about the connection; any other one says why (DL-6230).
+      if (r.errors.every((e) => e === "failed")) setError("failed");
+      else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
       return;
     }
     await refreshAndWait();
@@ -372,7 +392,10 @@ export function FieldJobView({
               ) : null}
             </div>
           ) : (
-            <p className="field-hint">{t("field.job.numberHidden")}</p>
+            <p className="field-hint">
+              {/* No number at all is not the same as a number the company keeps back (DL-6238). */}
+              {t(job.contact_sharing ? "field.job.numberMissing" : "field.job.numberHidden")}
+            </p>
           )}
         </section>
 
@@ -470,13 +493,17 @@ export function FieldJobView({
 
         {job.is_open ? (
           <div className="field-buttons field-buttons--stack">
-            {/* Bill and payments live on the job sheet; the database decides what this person may record. */}
-            <Link href={`/jobs/${job.id}#money-panel-title`} className="field-button">
-              {t("field.job.payment")}
-            </Link>
-            <Link href={`/jobs/${job.id}#driver-pay-title`} className="field-button">
-              {t("driverPay.job.addTipField")}
-            </Link>
+            {/* Bill and payments live on the job sheet; only what this person may open is offered. */}
+            {money.bill ? (
+              <Link href={`/jobs/${job.id}#money-panel-title`} className="field-button">
+                {t("field.job.payment")}
+              </Link>
+            ) : null}
+            {money.tip ? (
+              <Link href={`/jobs/${job.id}#driver-pay-title`} className="field-button">
+                {t("driverPay.job.addTipField")}
+              </Link>
+            ) : null}
             {job.can.send_link ? (
               <button
                 data-acts-at-once=""
@@ -487,6 +514,15 @@ export function FieldJobView({
               >
                 {t("field.job.sendLink")}
               </button>
+            ) : null}
+            {link ? (
+              <div className="field-note" role="status">
+                <p>{t("field.job.linkReady")}</p>
+                <p className="field-link">{link}</p>
+                <button type="button" className="field-button" onClick={() => void copyLink()}>
+                  {t("field.dispatch.copyLink")}
+                </button>
+              </div>
             ) : null}
             {job.can.add_proof && job.workspace.proof_of_delivery !== "none" ? (
               <>

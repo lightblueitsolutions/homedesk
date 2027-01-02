@@ -5,6 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
 import { t } from "@/core/i18n";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { ExistingCustomerCard, MobileLookup } from "@/modules/customers/components/MobileLookup";
@@ -56,6 +57,7 @@ import {
   saveExtras,
   type EntryExtraActions,
   type EntryExtras,
+  type MissedKind,
 } from "../entry-extras";
 import { ReferredByPicker } from "@/modules/referrals/components/ReferredByPicker";
 import type { ReferrerMatch } from "@/modules/referrals/model";
@@ -245,10 +247,11 @@ function EntryForm({
   const [callBack, setCallBack] = useState(today);
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
+  const isMaking = useMakingPhoto();
   const [tripWarning, setTripWarning] = useState(false);
-  const [duplicates, setDuplicates] = useState<DuplicateJob[] | null>(null);
+  const [warning, setWarning] = useState<{ asked: string; list: DuplicateJob[] } | null>(null);
   // Outside the branch's served pin codes: the pin code, and the reason given to go on (DL-957).
-  const [outside, setOutside] = useState<string | null>(null);
+  const [outsideArea, setOutsideArea] = useState<{ place: string; pin: string } | null>(null);
   const areaReason = useRef<{ pin: string; reason: string } | null>(null);
   const [showProblems, setShowProblems] = useState(false);
   // Save sits at the foot of a long form: a refused save brings the first problem into view.
@@ -415,6 +418,18 @@ function EntryForm({
     locationKind: kind ?? "none",
     locationLink: kind === "map_link" ? linkTyped || null : null,
   });
+  // The "already open" warning is about this number, place and work: when one of them changes it goes,
+  // with its reason, and saving asks again (DL-5952).
+  const place = JSON.stringify([branchId, usingNewAddress ? address.pin_code : addressId]);
+  const asked = JSON.stringify([place, chosen, numberPending ? null : mobile]);
+  const duplicates = warning?.asked === asked ? warning.list : null;
+  // So is the question about an address outside the area.
+  const outside = outsideArea?.place === place ? outsideArea.pin : null;
+  // What the form says now: an answer that comes back after a change is about something else.
+  const current = useRef(asked);
+  useEffect(() => {
+    current.current = asked;
+  }, [asked]);
   const send = async (duplicateReason: string | null = null) => {
     setTripWarning(false);
     setBusy(true);
@@ -424,14 +439,17 @@ function EntryForm({
     if (!r.ok) {
       setBusy(false);
       // Duplicate guard: show the open job(s) and let staff continue with a reason.
-      if (r.duplicates) setDuplicates(r.duplicates);
+      if (r.duplicates && current.current !== asked) setErrors(["entry_changed"]);
+      else if (r.duplicates) setWarning({ asked, list: r.duplicates });
       else setErrors(r.errors);
       return;
     }
-    setDuplicates(null);
+    setWarning(null);
+    let areaSaved = true;
     if (areaReason.current && logOutsideArea && r.data.jobs.length) {
-      // The reason is kept in each new order's history; a failure here never undoes the orders.
-      await keyed(
+      // The reason is kept in each new order's history; a failure here never undoes the orders, the
+      // order page says that it is missing.
+      const saved = await keyed(
         logOutsideArea,
         "EntryForm.logOutsideArea",
       )({
@@ -439,6 +457,7 @@ function EntryForm({
         pinCode: areaReason.current.pin,
         reason: areaReason.current.reason,
       }).catch(() => null);
+      areaSaved = Boolean(saved?.ok);
     }
     // A changed choice is saved on the orders; the database skips any order already paid that
     // way, so a workspace default is never copied needlessly (DL-852).
@@ -479,13 +498,16 @@ function EntryForm({
       urgentSaved = Boolean(saved?.ok);
     }
     // The location link sent during the entry now belongs to its orders; a point the customer
-    // already gave goes on the address. If this fails, the order still saved: a new link can be
-    // sent from the job sheet.
-    if (kind === "location_link" && locateRequest && r.data.jobs.length)
-      await postLocate("attach", {
+    // already gave goes on the address. If this fails, the order still saved: the order page says so,
+    // and a new link can be sent there.
+    let linkSaved = true;
+    if (kind === "location_link" && locateRequest && r.data.jobs.length) {
+      const saved = await postLocate("attach", {
         requestId: locateRequest,
         jobIds: r.data.jobs.map((j) => j.id),
       }).catch(() => null);
+      linkSaved = Boolean(saved?.ok);
+    }
     const first = r.data.jobs[0];
     // "Referred by" is recorded on the first order once it exists (DL-1402). A refusal does not
     // undo the order: the job sheet says so and offers to add it there.
@@ -502,7 +524,7 @@ function EntryForm({
       referralSaved = Boolean(saved?.ok);
     }
     // The workspace's own details, the photos and the slot, on the orders that now exist.
-    const missed = extras
+    const extra = extras
       ? await saveExtras(
           extras,
           r.data.jobs.map((j) => ({ ...j, workspace_id: j.workspace_id ?? chosenWs[0]?.id })),
@@ -510,6 +532,11 @@ function EntryForm({
           { ...filled, slots },
         )
       : { kinds: [], jobId: null };
+    const kinds: MissedKind[] = [
+      ...extra.kinds,
+      ...(linkSaved ? [] : (["location"] as const)),
+      ...(areaSaved ? [] : (["area"] as const)),
+    ];
     // Anything refused after the orders saved (urgent, referral, payment choice) goes to the job
     // sheet, which says so for each (DL-863, DL-1425); otherwise a lead conversion returns to
     // where it came from.
@@ -519,9 +546,9 @@ function EntryForm({
       choiceSaved ? "" : "&payment=not_saved",
       advanceSaved ? "" : "&advance=not_saved",
     ].join("");
-    const missedNote = missed.kinds.length ? `&missed=${missed.kinds.join(",")}` : "";
+    const missedNote = kinds.length ? `&missed=${kinds.join(",")}` : "";
     // With only details, photos or a slot missing, the order they are missing on opens.
-    const openId = notSaved ? first?.id : missed.jobId;
+    const openId = notSaved ? first?.id : (extra.jobId ?? (kinds.length ? first?.id : null));
     // A lead that could not be linked to its order (DL-603) is said there too.
     const from = r.data.next ? `&from=${encodeURIComponent(r.data.next)}` : "";
     if (openId)
@@ -564,6 +591,11 @@ function EntryForm({
         pinCode: usingNewAddress ? address.pin_code : "",
       }).catch(() => null);
       setBusy(false);
+      if (current.current !== asked) {
+        setTripWarning(false);
+        setErrors(["entry_changed"]);
+        return;
+      }
       // A reason given for another pin code, branch or address no longer counts.
       if (
         areaReason.current &&
@@ -573,7 +605,7 @@ function EntryForm({
       }
       if (area?.state === "outside" && area.pin && !areaReason.current) {
         setTripWarning(false);
-        setOutside(area.pin);
+        setOutsideArea({ place, pin: area.pin });
         return;
       }
     }
@@ -892,7 +924,7 @@ function EntryForm({
           <DuplicateWarning
             duplicates={duplicates}
             busy={busy}
-            onBack={() => setDuplicates(null)}
+            onBack={() => setWarning(null)}
             onContinue={(reason) => void send(reason)}
           />
         ) : null}
@@ -900,7 +932,13 @@ function EntryForm({
           <Button variant="ghost" onClick={() => router.back()}>
             {t("jobs.common.cancel")}
           </Button>
-          <ActionButton variant="primary" type="submit" busy={busy} doneLabel={false}>
+          <ActionButton
+            variant="primary"
+            type="submit"
+            busy={busy}
+            disabled={isMaking}
+            doneLabel={false}
+          >
             {t("jobs.entry.save")}
           </ActionButton>
         </div>
@@ -917,10 +955,10 @@ function EntryForm({
         <OutsideAreaWarning
           pin={outside}
           busy={busy}
-          onBack={() => setOutside(null)}
+          onBack={() => setOutsideArea(null)}
           onContinue={(reason) => {
             areaReason.current = { pin: outside, reason };
-            setOutside(null);
+            setOutsideArea(null);
             void send();
           }}
         />

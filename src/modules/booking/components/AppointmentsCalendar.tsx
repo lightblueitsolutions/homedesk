@@ -92,33 +92,35 @@ export function AppointmentsCalendar({
           {days.map((d) => (
             <section key={d.day} className="bk-cal__day" aria-label={formats.weekday(d.day)}>
               <p className="bk-cal__dayname">{formats.weekday(d.day)}</p>
-              {d.slots.length === 0 ? (
+              {d.slots.every((s) => s.is_outside) ? (
                 <p className="bk-muted">{t("booking.calendar.closed")}</p>
-              ) : (
-                d.slots.map((s) => (
-                  <div
-                    key={s.starts_at}
-                    className="bk-cal__slot"
-                    data-full={s.booked >= s.capacity}
-                  >
-                    <div className="bk-cal__slothead">
-                      <span>{formats.time(s.starts_at)}</span>
-                      <span>
-                        {t("booking.calendar.booked", { booked: s.booked, capacity: s.capacity })}
-                      </span>
-                    </div>
-                    {s.jobs.length ? (
-                      <div className="bk-cal__jobs">
-                        {s.jobs.map((j) => (
-                          <Link key={j.id} href={`/jobs/${j.id}`}>
-                            {j.job_number}
-                          </Link>
-                        ))}
-                      </div>
-                    ) : null}
+              ) : null}
+              {d.slots.map((s) => (
+                <div
+                  key={s.starts_at}
+                  className="bk-cal__slot"
+                  data-full={s.booked >= s.capacity}
+                  data-outside={s.is_outside || undefined}
+                >
+                  <div className="bk-cal__slothead">
+                    <span>{formats.time(s.starts_at)}</span>
+                    <span>
+                      {s.is_outside
+                        ? t("booking.calendar.outside")
+                        : t("booking.calendar.booked", { booked: s.booked, capacity: s.capacity })}
+                    </span>
                   </div>
-                ))
-              )}
+                  {s.jobs.length ? (
+                    <div className="bk-cal__jobs">
+                      {s.jobs.map((j) => (
+                        <Link key={j.id} href={`/jobs/${j.id}`}>
+                          {j.job_number}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
             </section>
           ))}
         </div>

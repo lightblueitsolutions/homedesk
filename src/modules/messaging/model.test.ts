@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { bellText } from "./bell-text";
 import {
   ALERT_EVENTS,
   PUSH_EVENTS,
   fieldLink,
   pushEventsFor,
   agoKey,
-  bellText,
   errorKeysFrom,
   fillLinks,
   isLinkCode,

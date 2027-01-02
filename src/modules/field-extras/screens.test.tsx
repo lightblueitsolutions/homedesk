@@ -8,6 +8,7 @@ const { PincodePanel } = await import("./ui/PincodePanel");
 const { OutsideAreaWarning } = await import("./ui/OutsideAreaWarning");
 const { PhotoChecklistPanel } = await import("./ui/PhotoChecklistPanel");
 const { ChecklistSettingsScreen } = await import("./ui/ChecklistSettingsScreen");
+const { suggestBatches } = await import("./model");
 const { BatchesScreen } = await import("./ui/BatchesScreen");
 const { TechnicianCard } = await import("./ui/TechnicianCard");
 const { StaffPhotoPanel } = await import("./ui/StaffPhotoPanel");
@@ -229,6 +230,7 @@ const batchJob = (n: number, pin: string) => ({
   latitude: null,
   longitude: null,
   requestedWindow: null,
+  laterDay: null,
 });
 const options = {
   staff: [{ id: "st1", name: "Asha", is_driver: false }],
@@ -256,6 +258,7 @@ describe("route batches", () => {
       pinCodes: ["682001"],
       spreadKm: null,
       isUnlocated: true,
+      laterDay: null,
     };
     render(
       <BatchesScreen
@@ -280,11 +283,59 @@ describe("route batches", () => {
     vi.unstubAllGlobals();
   });
 
+  it("says for which later day a batch is, and nothing for one that goes now (DL-5950)", () => {
+    const of = (n: number, laterDay: string | null) => ({
+      ...suggestBatches([
+        {
+          id: `d1d00000-0000-4000-8000-00000000000${n}`,
+          jobNumber: `PD-00000${n}`,
+          workspaceName: "Deliveries",
+          address: null,
+          pinCode: "682001",
+          latitude: null,
+          longitude: null,
+          requestedWindow: null,
+          laterDay,
+        },
+      ])[0]!,
+    });
+    render(
+      <BatchesScreen
+        branches={[{ id: BRANCH, name: "Main" }]}
+        branchId={BRANCH}
+        entries={[
+          { batch: of(1, null), options: null },
+          { batch: of(2, "2026-12-30"), options: null },
+        ]}
+      />,
+    );
+    const [now, later] = screen.getAllByTestId("route-batch");
+    expect(now!.textContent).not.toContain("For ");
+    expect(later!.textContent).toMatch(/For .*30/);
+  });
+
   it("says so when no job is ready", () => {
     render(
       <BatchesScreen branches={[{ id: BRANCH, name: "Main" }]} branchId={BRANCH} entries={[]} />,
     );
     expect(screen.getByText("No jobs are ready to go at this branch.")).toBeTruthy();
+  });
+
+  it("says how many batches wait behind those on the page", () => {
+    const page = (more: number) => (
+      <BatchesScreen
+        branches={[{ id: BRANCH, name: "Main" }]}
+        branchId={BRANCH}
+        entries={[]}
+        more={more}
+      />
+    );
+    const { rerender } = render(page(1));
+    expect(screen.getByText(/^1 more batch\./)).toBeTruthy();
+    rerender(page(3));
+    expect(screen.getByText(/^3 more batches\./)).toBeTruthy();
+    rerender(page(0));
+    expect(screen.queryByText(/more batch/)).toBeNull();
   });
 });
 

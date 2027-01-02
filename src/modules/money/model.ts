@@ -28,6 +28,7 @@ export const ERROR_KEYS = [
   "edit_window_closed",
   "has_invoice",
   "invoice_number_required",
+  "invoice_number_used",
   "job_ended",
   "mode_inactive",
   "mode_invalid",

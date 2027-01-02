@@ -1,6 +1,5 @@
 // The jobs module's shared shapes and small pure helpers. No framework and no database here, so
 // the screens, the server actions and the unit tests all use the same rules.
-import { displayPhone, telHref as coreTelHref } from "@/core/phone";
 import { errorCodesFrom } from "@/core/errors/codes";
 import { t } from "@/core/i18n";
 import type { AddressLabel } from "@/modules/customers/types";
@@ -248,6 +247,8 @@ export interface Sheet {
   files: SheetFile[];
   trip_jobs: Array<{ id: string; job_number: string }>;
   completion_blockers: string[];
+  /** On an order on hold: the stage it was held at, where it goes back to (DL-5948). */
+  held_from_stage_id?: string | null;
   can_edit: boolean;
 }
 
@@ -296,6 +297,7 @@ export const ERROR_KEYS = [
   "driver_required",
   "duplicate_open_job",
   "edit_closed",
+  "entry_changed",
   "erased",
   "external_driver_required",
   "field_invalid",
@@ -524,23 +526,28 @@ export function groupBoard(board: Board): { pending: BoardJob[]; columns: BoardC
 export function stageMoves(
   stages: SheetStage[],
   currentId: string | null,
+  heldFromId: string | null = null,
 ): { forward: SheetStage[]; back: SheetStage | null; onHold: SheetStage | null } {
   const visible = stages.filter((s) => !s.is_hidden).sort((a, b) => a.sort_order - b.sort_order);
-  const idx = visible.findIndex((s) => s.id === currentId);
-  if (idx < 0) return { forward: [], back: null, onHold: null };
-  const current = visible[idx]!;
-  const forward: SheetStage[] = [];
-  for (const s of visible.slice(idx + 1)) {
+  const current = visible.find((s) => s.id === currentId);
+  if (!current) return { forward: [], back: null, onHold: null };
+  // An order on hold keeps its place (DL-5948): the way counts from the stage it was held at.
+  const held =
+    current.tag === "on_hold" ? (visible.find((s) => s.id === heldFromId) ?? null) : null;
+  const from = held ?? current;
+  const forward: SheetStage[] = held ? [held] : [];
+  for (const s of visible.filter((x) => x.sort_order > from.sort_order)) {
+    if (held?.tag === "verification") break;
     if (s.tag === "cancelled" || s.tag === "on_hold") continue;
     forward.push(s);
     // Verification cannot be skipped, and nothing is offered past it until it is approved.
-    if (s.tag === "verification") break;
-    if (current.tag === "verification") break;
+    if (s.tag === "verification" || from.tag === "verification") break;
   }
-  const back = idx > 0 && visible[idx - 1]!.tag !== "cancelled" ? visible[idx - 1]! : null;
+  const back =
+    visible.findLast((s) => s.sort_order < from.sort_order && s.tag !== "on_hold") ?? null;
   const onHold =
     current.tag !== "on_hold" ? (visible.find((s) => s.tag === "on_hold") ?? null) : null;
-  return { forward, back, onHold };
+  return { forward, back: back?.tag === "cancelled" ? null : back, onHold };
 }
 
 /**
@@ -596,20 +603,6 @@ export function slipPayment(
   if (!(total > 0)) return { kind: "not_entered" };
   if (balance > 0) return { kind: "collect", total, paid, balance };
   return { kind: "paid", total };
-}
-
-/**
- * A mobile number written for reading aloud and dialling by hand: "98470 12345", or its last four
- * digits when the company hides numbers on screen (standard 6.1 section 12.6). The tel: link
- * (telHref) always keeps the full number.
- */
-export function formatDialNumber(mobile: string): string {
-  return displayPhone(mobile);
-}
-
-/** The tel: link for a stored +country number (an older national value takes the company's code). */
-export function telHref(mobile: string, countryCode: string): string {
-  return coreTelHref(mobile, countryCode);
 }
 
 /** The two filters above the board (both off by default). */

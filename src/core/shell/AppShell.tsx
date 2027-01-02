@@ -5,10 +5,11 @@ import {
   useMemo,
   useState,
   useSyncExternalStore,
+  useTransition,
   type FormEvent,
   type ReactNode,
 } from "react";
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
@@ -179,6 +180,10 @@ export function AppShell({
   const search = useSearchParams();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // The menu row that was clicked is lit until its page, or that page's loading screen, is there: on a
+  // slow line that takes a trip (DL-5753).
+  const [isMoving, startMoving] = useTransition();
+  const [movingTo, setMovingTo] = useState<string>();
 
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -285,7 +290,7 @@ export function AppShell({
                 aria-label={t("shell.topbar.logoHome")}
                 onClick={() => setOpen(false)}
               >
-                <Image src="/brand/homedesk-mark.svg" alt="" width={26} height={26} />
+                <BrandMark size={26} />
               </Link>
             ),
           }}
@@ -342,10 +347,17 @@ export function AppShell({
           }
           signOut={<RailSignOut signInPath="/sign-in" />}
           activeId={activeId}
+          movingId={isMoving ? movingTo : undefined}
+          onAim={(id) => {
+            const href = navHref.get(id);
+            if (href) router.prefetch(href);
+          }}
           onNavigate={(id) => {
             const href = navHref.get(id);
             setOpen(false);
-            if (href) router.push(href);
+            if (!href) return;
+            setMovingTo(id);
+            startMoving(() => router.push(href));
           }}
         />
       </div>

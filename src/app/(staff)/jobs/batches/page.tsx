@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: `${t("fieldExtras.batches.title")} · ${t("shell.product.name")}`,
 };
 
+/** So many batches stand on the page; the rest follow when these are sent out. */
+const SHOWN = 20;
+
 /** Route batches (Phase 3 section 12): the branch's Ready jobs grouped for one driver. */
 export default async function BatchesPage({
   searchParams,
@@ -36,10 +39,17 @@ export default async function BatchesPage({
   const batches = (await loadBatches(db, chosen.id)) ?? [];
   // The dispatch choices of each batch come from its first job (people, transport, vehicles).
   const entries: BatchWithOptions[] = await Promise.all(
-    batches.slice(0, 20).map(async (batch) => ({
+    batches.slice(0, SHOWN).map(async (batch) => ({
       batch,
       options: await loadDispatchOptions(db, batch.jobs[0]!.id),
     })),
   );
-  return <BatchesScreen branches={branches} branchId={chosen.id} entries={entries} />;
+  return (
+    <BatchesScreen
+      branches={branches}
+      branchId={chosen.id}
+      entries={entries}
+      more={Math.max(0, batches.length - SHOWN)}
+    />
+  );
 }

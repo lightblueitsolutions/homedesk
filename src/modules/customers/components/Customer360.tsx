@@ -1,4 +1,6 @@
 "use client";
+import { fitPhoto } from "@/core/files/fit-photo";
+import { openStored } from "@/core/ui/no-connection";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -824,10 +826,13 @@ function PhotosCard({
               className="cust-file"
               type="file"
               accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
+              onChange={async (e) => {
+                const picked = e.target.files?.[0];
                 e.target.value = "";
-                if (!f) return;
+                if (!picked) return;
+                setSending(true);
+                const f = await fitPhoto(picked);
+                setSending(false);
                 if (f.size > 5 * 1024 * 1024) {
                   setProblem(t("customers.photos.tooBig"));
                   return;
@@ -865,12 +870,7 @@ function PhotosCard({
                   busyLabel={t("core.feel.working")}
                   variant="ghost"
                   size="sm"
-                  onAction={() =>
-                    onOpen(p).then((url) => {
-                      if (url) window.open(url, "_blank", "noopener");
-                      else setProblem(t("customers.photos.cannotOpen"));
-                    })
-                  }
+                  onAction={() => openStored(() => onOpen(p))}
                 >
                   {t("customers.photos.open")}
                 </ActionButton>

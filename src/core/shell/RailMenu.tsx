@@ -39,7 +39,9 @@ export function RailMenu({
   product,
   groups,
   activeId,
+  movingId,
   onNavigate,
+  onAim,
   create,
   footer,
   search,
@@ -50,7 +52,11 @@ export function RailMenu({
   product: { name: string; mark: ReactNode; sub?: string };
   groups: RailGroup[];
   activeId?: string;
+  /** The row just clicked, while its page is on the way: lit at once (DL-5753). */
+  movingId?: string;
   onNavigate: (id: string) => void;
+  /** The pointer or the keyboard has come to a row: its page may be asked for ahead of the click. */
+  onAim?: (id: string) => void;
   /** The big button at the top. Omitted when the person may not make first entries. */
   create?: { label: string; onClick: () => void };
   footer: RailItem[];
@@ -62,6 +68,7 @@ export function RailMenu({
   /** Sign Out, pinned under the person at the foot of the menu (standard 6.1 section 9.3). */
   signOut?: ReactNode;
 }) {
+  const lit = movingId ?? activeId;
   // A group the open page sits in is never folded at the start, so the current row is always seen.
   const holdsActive = (g: RailGroup) =>
     g.items.some((i) => i.id === activeId || i.children?.some((k) => k.id === activeId));
@@ -91,8 +98,10 @@ export function RailMenu({
       <button
         type="button"
         className="rail-menu__item rail-menu__item--sub hd-focusable"
-        data-active={i.id === activeId ? "true" : undefined}
+        data-active={i.id === lit ? "true" : undefined}
         aria-current={i.id === activeId ? "page" : undefined}
+        onPointerEnter={() => onAim?.(i.id)}
+        onFocus={() => onAim?.(i.id)}
         onClick={() => onNavigate(i.id)}
       >
         <span className="rail-menu__branch" aria-hidden="true" />
@@ -108,7 +117,7 @@ export function RailMenu({
 
   const parentRow = (i: RailItem, kids: RailItem[]) => {
     const isFolded = subFolded.has(i.id);
-    const holds = i.id === activeId || kids.some((k) => k.id === activeId);
+    const holds = i.id === lit || kids.some((k) => k.id === lit);
     return (
       <li key={i.id} className="rail-menu__parent" data-folded={isFolded ? "true" : undefined}>
         <button
@@ -142,8 +151,10 @@ export function RailMenu({
         <button
           type="button"
           className="rail-menu__item hd-focusable"
-          data-active={i.id === activeId ? "true" : undefined}
+          data-active={i.id === lit ? "true" : undefined}
           aria-current={i.id === activeId ? "page" : undefined}
+          onPointerEnter={() => onAim?.(i.id)}
+          onFocus={() => onAim?.(i.id)}
           onClick={() => onNavigate(i.id)}
         >
           <span className="rail-menu__icon" aria-hidden="true">

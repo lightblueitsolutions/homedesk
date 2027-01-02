@@ -249,13 +249,14 @@ describe("the shared wallet page", () => {
       expect(wallet.rpc).not.toHaveBeenCalled();
     },
   );
-  it("says not found for a refused or empty answer, whatever the reason", async () => {
-    // Plain tables leave the answer to the row rules, so they never send rows beside an error.
+  it("says not found only when the database says so; no answer stops the page (DL-6231)", async () => {
+    wallet.rpc.mockResolvedValue(found({ state: "not_found" }));
+    expect(await memberships.loadWalletPage(code)).toEqual({ state: "not_found" });
+    expect(wallet.rpc).toHaveBeenCalledWith("wallet_shared", { p_token: code });
     for (const answer of [refused, found(null)]) {
       wallet.rpc.mockResolvedValue(answer);
-      expect(await memberships.loadWalletPage(code)).toEqual({ state: "not_found" });
+      await expect(memberships.loadWalletPage(code)).rejects.toThrow("could not be read");
     }
-    expect(wallet.rpc).toHaveBeenCalledWith("wallet_shared", { p_token: code });
   });
   it("shows what the database gives for the code", async () => {
     wallet.rpc.mockResolvedValue(found({ state: "expired" }));

@@ -498,9 +498,9 @@
       "desk": "Front desk"
     },
     "hints": {
-      "location": "A place your company works from, for example Store or Clinic. Not Brand.",
+      "location": "A place your company works from, for example Store or Depot. Not Brand.",
       "head": "The person who runs one.",
-      "customer": "The people you serve, for example Patient or Member.",
+      "customer": "The people you serve, for example Client or Member.",
       "desk": "The desk where first entries are made."
     },
     "noMany": "Only one form",

@@ -229,6 +229,25 @@ describe("customer screens", () => {
     );
   });
 
+  it("customer 360: every way a location was found has its own words (DL-5754)", async () => {
+    const { store, unmount } = wrap(<Customer360 id={C1} />);
+    const own = store.addresses.filter((a) => a.customer_id === C1)[0]!;
+    unmount();
+    for (const [source, words] of [
+      ["customer_link", "Location shared by the customer"],
+      ["map_link", "Location from the map link"],
+      ["pin", "Location placed on the map by hand"],
+      ["pincode_centre", "Location from the pin code centre"],
+    ] as const) {
+      Object.assign(own, { latitude: 9.5, longitude: 76.5, location_source: source });
+      const view = wrap(<Customer360 id={C1} />, undefined, store);
+      await screen.findByRole("heading", { name: "Sample Customer One" });
+      fireEvent.click(screen.getByRole("tab", { name: /Address/ }));
+      expect(screen.getByText(words, { exact: false })).toBeTruthy();
+      view.unmount();
+    }
+  });
+
   it("customer 360: the map opens the pinned place, never the middle of a pin code area (DL-6215)", async () => {
     const { store, unmount } = wrap(<Customer360 id={C1} />);
     const own = store.addresses.filter((a) => a.customer_id === C1)[0]!;

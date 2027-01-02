@@ -3,8 +3,7 @@
 import { Bot, LogOut, UserRound } from "lucide-react";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { postJson } from "./post";
-import { prepareSignOut } from "@/modules/offline/sync";
+import { signOutHere } from "./sign-out";
 
 /**
  * Top-bar account controls: My profile, AI Assistant (only when the company and the person's role
@@ -21,12 +20,6 @@ export function UserMenu({
   aiHref?: string;
   signInPath: string;
 }) {
-  async function signOut() {
-    // Offline mode: send what waits, then remove saved jobs from this phone (DL-1579).
-    await prepareSignOut();
-    await postJson("/api/auth/sign-out", { reason: "signed_out" });
-    window.location.replace(`${signInPath}?reason=signed_out`);
-  }
   return (
     <span className="app-user" title={t("access.session.signedInAs", { name })}>
       {profileHref ? (
@@ -52,7 +45,7 @@ export function UserMenu({
         variant="ghost"
         title={t("access.session.signOut")}
         icon={<LogOut size={18} />}
-        onClick={signOut}
+        onClick={() => void signOutHere(signInPath)}
       />
     </span>
   );

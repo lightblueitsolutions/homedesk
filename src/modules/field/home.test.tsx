@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { FieldHome } from "./components/FieldHome";
 import type { FieldHomeData } from "./model";
 
@@ -69,4 +69,19 @@ it("offers a long route in parts, says which stop a card is, and which job is no
   expect(screen.getByRole("link", { name: "Open route in maps" })).toBeTruthy();
   expect(screen.getByRole("link", { name: /PD-9.*Not on the route/ })).toBeTruthy();
   expect(screen.queryByText("Stop 1")).toBeNull();
+});
+
+it("leads to My earnings only for a person who may see them (DL-6239)", () => {
+  const data = {
+    server_time: "2026-11-23T10:00:00Z",
+    upcoming: [],
+    completed_today: [],
+  } as unknown as FieldHomeData;
+  const { rerender } = render(<FieldHome data={data} />);
+  fireEvent.click(screen.getByRole("tab", { name: /Cash/ }));
+  expect(screen.queryByRole("link", { name: "My earnings" })).toBeNull();
+  rerender(<FieldHome data={data} earnings />);
+  expect(screen.getByRole("link", { name: "My earnings" }).getAttribute("href")).toBe(
+    "/field/earnings",
+  );
 });

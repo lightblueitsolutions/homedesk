@@ -121,5 +121,35 @@ is up to half as fast again at another moment.
 | Layout shift, all three                  | 0.1      | 0.02     | 0.02     |
 | Tap to response, slowest, fast line      | 100 ms   | 72 ms    | 80 ms    |
 
-Two limits are still not met on these pages: Home asks the database about 37 times for a full load
-(limit 20), and each page loads about 351 KB of code (limit 200 KB, the build stops at 430).
+First sign after a click on the left menu (limit 100 ms), slow 4G, middle of six clicks, DL-5753:
+
+| Click on  | Before | After |
+| --------- | ------ | ----- |
+| Customers | 225 ms | 8 ms  |
+| Settings  | 198 ms | 8 ms  |
+| Home      | 37 ms  | 6 ms  |
+
+Trips to the database for a full load (limit 20), DL-5752:
+
+| Page                                        | Before | After |
+| ------------------------------------------- | ------ | ----- |
+| Home                                        | 37     | 7     |
+| Order list                                  | 24     | 13    |
+| Customers                                   | 22     | 11    |
+| Reports                                     | 19     | 8     |
+| One order (20 parts, each with its own ask) | 45     | 35    |
+| A new order                                 | 32     | 22    |
+| Office pages within the limit, of 108       | -      | 104   |
+
+Still over it: one order, delivery batches (26: one ask for each order), a new order, one customer (21).
+
+Code per page (limit 200 KB, `npm run build`, then `node scripts/check-bundle-size.mjs`), DL-5750 and DL-5751:
+
+| Page                     | Before | After  |
+| ------------------------ | ------ | ------ |
+| Home                     | 351 KB | 212 KB |
+| Field staff's own home   | 323 KB | 205 KB |
+| New order                | 371 KB | 275 KB |
+| One order (the heaviest) | 397 KB | 318 KB |
+| The page in the middle   | 340 KB | 200 KB |
+| Pages under the limit    | 0      | 52     |

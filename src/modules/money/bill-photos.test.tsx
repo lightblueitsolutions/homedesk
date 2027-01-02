@@ -80,14 +80,14 @@ describe("photos of the bill (DL-5730 to DL-5741)", () => {
     expect(screen.queryByRole("button", { name: /remove/i })).toBeNull();
     expect(document.querySelector('input[type="file"]')).toBeNull();
   });
-  it("refuses a file above 5 MB or of another kind before anything is sent", () => {
+  it("refuses a file above 5 MB or of another kind before anything is sent", async () => {
     const a = show(data());
     const big = new File(["x"], "b.jpg", { type: "image/jpeg" });
     Object.defineProperty(big, "size", { value: 5 * 1024 * 1024 + 1 });
     pick(big);
-    expect(screen.getByRole("alert").textContent).toMatch(/5 MB/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/5 MB/);
     pick(new File(["x"], "b.svg", { type: "image/svg+xml" }));
-    expect(screen.getByRole("alert").textContent).toMatch(/type of file/i);
+    await vi.waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/type of file/i));
     expect(a.prepare).not.toHaveBeenCalled();
   });
   it("adds a photo and reads nothing while the check is off", async () => {

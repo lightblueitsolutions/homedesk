@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { wordVars, type CompanyWords } from "@/core/i18n";
 import { fillTemplate } from "@/core/notifications/catalogue";
 import type { Formats } from "@/core/regional/bound";
-import { PUSH_EVENTS, bellText } from "../model";
+import { bellText } from "../bell-text";
+import { PUSH_EVENTS } from "../model";
 
 /**
  * A company's own in-app texts (standard 6.1 §11.4; DL-3525) and its per-event push switches

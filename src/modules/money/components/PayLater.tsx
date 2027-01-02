@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Badge, Button, Dialog, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { readOrSay } from "@/core/ui/no-connection";
 import { HeldFields } from "@/core/ui/held-fields";
 import { useChoice } from "@/core/ui/use-choice";
 import { Field } from "@/modules/customers/components/Field";
@@ -97,10 +98,16 @@ export function PayLaterListScreen({
     if (!payOff || opening) return;
     setOpening(customerId);
     setRefused(false);
-    const customer = await payOff.open(customerId).catch(() => null);
+    let isLost = false;
+    const customer = await readOrSay(
+      payOff.open(customerId).catch((failure: unknown) => {
+        isLost = true;
+        throw failure;
+      }),
+    );
     setOpening(null);
     if (customer?.can.settle) setSettling(customer);
-    else setRefused(true);
+    else setRefused(!isLost);
   };
 
   const reload = async (nextSearch: string, nextOwing: boolean) => {

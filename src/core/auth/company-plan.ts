@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { userClient } from "./supabase";
 
 export type CompanyStatus =
@@ -15,14 +16,15 @@ export interface CompanyPlan {
 
 /**
  * The signed-in company's plan state (Phase 4 sections 6 and 7): for the menu, the read-only
- * banner and the setup wizard. The database decides it; this only reads it as the person.
+ * banner and the setup wizard. The database decides it; this only reads it as the person, once in a
+ * request.
  */
-export async function companyPlan(): Promise<CompanyPlan | null> {
+export const companyPlan = cache(async (): Promise<CompanyPlan | null> => {
   const db = await userClient();
   const { data, error } = await db.rpc("my_company_plan");
   if (error || !data) return null;
   return parseCompanyPlan(data);
-}
+});
 
 export function parseCompanyPlan(data: unknown): CompanyPlan | null {
   if (!data || typeof data !== "object") return null;

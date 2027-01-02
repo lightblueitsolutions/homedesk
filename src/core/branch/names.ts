@@ -19,14 +19,15 @@ export const shortNameOf = (b: { name: string; short_name?: string | null }): st
   b.short_name || shortNameFrom(b.name);
 
 /**
- * The branches the top-bar picker lists by their short names, from the person's own staff row read with its company's
- * branches: only active ones they work in, by name. Anything missing gives an empty list, and the
+ * The branches the top-bar picker lists by their short names, from the company's branches the person
+ * may see: only active ones they work in, by name. Anything missing gives an empty list, and the
  * picker is then not shown.
  */
-export function pickerBranches(profile: unknown, branchIds: readonly string[]): PickerBranch[] {
-  const company = (profile as { tenants?: { branches?: BranchRow[] | null } | null } | null)
-    ?.tenants;
-  return (company?.branches ?? [])
+export function pickerBranches(
+  rows: readonly BranchRow[] | null | undefined,
+  branchIds: readonly string[],
+): PickerBranch[] {
+  return (rows ?? [])
     .filter((b) => b.is_active && branchIds.includes(b.id))
     .map((b) => ({ id: b.id, name: shortNameOf(b) }))
     .sort((a, b) => a.name.localeCompare(b.name));

@@ -1,6 +1,7 @@
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { Suspense } from "react";
 import { getAccess } from "@/core/auth/access";
+import { hasSignInCookie } from "@/core/auth/supabase";
 import { t } from "@/core/i18n";
 import "@/core/ui/page-missing.css";
 
@@ -15,8 +16,9 @@ const Way = ({ href, label }: { href: string; label: string }) => (
  * Today for the office, the field home for field staff, the console for its own people, sign-in for
  * everybody else.
  */
-async function WayOn() {
-  const me = await getAccess();
+export async function WayOn() {
+  // A stranger at an address that is not there: the database is not asked who they are (DL-6241).
+  const me = (await hasSignInCookie()) ? await getAccess() : null;
   if (!me) return <Way href="/sign-in" label="shell.missing.signIn" />;
   if (me.kind === "platform") return <Way href="/platform" label="shell.missing.console" />;
   if (me.landing === "field") return <Way href="/field" label="shell.missing.field" />;
@@ -31,9 +33,7 @@ export function PageMissing({ framed = false }: { framed?: boolean }) {
   const Frame = framed ? "div" : "main";
   return (
     <Frame className={framed ? "page-missing" : "page-missing page-missing--alone"}>
-      {framed ? null : (
-        <Image src="/brand/homedesk-mark.svg" alt="HomeDesk" width={40} height={40} />
-      )}
+      {framed ? null : <BrandMark size={40} alt="HomeDesk" />}
       <h1>{t("shell.missing.title")}</h1>
       <p>{t("shell.missing.body")}</p>
       <Suspense fallback={<span className="page-missing__wait" aria-hidden="true" />}>

@@ -43,17 +43,17 @@ async function stillFor(ms: number, deadline: number): Promise<number | null> {
 }
 
 /**
- * Each main page and the most data API trips one render of it may make: the count on 11 Dec 2026
- * plus two. A change that needs more trips raises its limit here on purpose, in review.
- * 19 Dec 2026 (DL-5100): the top bar's Quick Entry buttons add one read to every page for people
- * who may make first entries; /customers was at its limit, so it gets that one trip.
+ * Each main page and the most data API trips one render of it may make: the count on 27 Dec 2026
+ * plus two, after the page frame and Home became one read each (DL-5752; before, Home made 37). The
+ * standard's own limit is 20. A change that needs more trips raises its limit here on purpose, in
+ * review.
  */
 const LIMITS: { path: string; as: "demo.owner" | "demo.manager" | "demo.field1"; max: number }[] = [
-  { path: "/", as: "demo.owner", max: 37 },
-  { path: "/jobs", as: "demo.manager", max: 25 },
-  { path: "/customers", as: "demo.owner", max: 18 },
-  { path: "/money/statement", as: "demo.manager", max: 18 },
-  { path: "/field", as: "demo.field1", max: 10 },
+  { path: "/", as: "demo.owner", max: 9 },
+  { path: "/jobs", as: "demo.manager", max: 15 },
+  { path: "/customers", as: "demo.owner", max: 13 },
+  { path: "/money/statement", as: "demo.manager", max: 8 },
+  { path: "/field", as: "demo.field1", max: 9 },
 ];
 
 /** Standard 13.5: a main screen's server time stays under 500 ms at p95. */

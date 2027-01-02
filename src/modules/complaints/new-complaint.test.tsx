@@ -77,10 +77,11 @@ describe("photos on a new complaint (DL-6421)", () => {
     ]);
   });
 
-  it("says at once what cannot be added", () => {
+  it("says what cannot be added", async () => {
     open();
     pick(photo("big.jpg", { size: 6 * 1024 * 1024 }));
-    expect(screen.getByRole("alert").textContent).toContain("6.0 MB");
+    // A big photo is first made smaller; only one that cannot be is refused (DL-6230).
+    expect((await screen.findByRole("alert")).textContent).toContain("6.0 MB");
     pick(photo("note.pdf", { type: "application/pdf" }));
     expect(screen.queryByText("note.pdf")).toBeNull();
     expect(screen.getByRole("alert")).toBeTruthy();
@@ -106,5 +107,19 @@ describe("photos on a new complaint (DL-6421)", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/complaints/c9"));
     expect(uploadDirect.mock.calls.map((c) => c[2].fileName)).toEqual(["a.jpg", "b.jpg", "b.jpg"]);
     expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it("waits with saving until a big photo is made smaller, so it is never left out (DL-6230)", async () => {
+    let give!: (b: ImageBitmap) => void;
+    vi.stubGlobal("createImageBitmap", () => new Promise<ImageBitmap>((r) => (give = r)));
+    open();
+    pick(photo("big.jpg", { size: 6 * 1024 * 1024 }));
+    const saveButton = () =>
+      screen.getByRole<HTMLButtonElement>("button", { name: "Save complaint" });
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Making the photo smaller…" })).toBeTruthy();
+    give({ width: 0, height: 0, close: () => undefined } as ImageBitmap);
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    vi.unstubAllGlobals();
   });
 });
