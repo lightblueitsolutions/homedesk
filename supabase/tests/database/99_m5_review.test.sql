@@ -240,7 +240,7 @@ select is((pg_temp.section(pg_temp.k(:a_manager, 'customer_360', jsonb_build_obj
 from unnest(array['orders', 'complaints']) k where :'cb' = :a_branch_parent;
 select pg_temp.off(:a_manager, :a_branch_parent, 'loyalty');
 select is(pg_temp.k(:a_manager, k, :parent), null, 'loyalty off there: no ' || k || ' of that location') from unnest(array['points', 'vouchers', 'campaigns']) k;
-select is(pg_temp.read_as(:a_manager, format('select public.%I(null, null, %L)', 'report_' || k, :a_branch_parent)), null, 'nor from the older reader of ' || k)
+select is(pg_temp.read_as(:a_manager, format('select public.%I(null, null, %L, null)', 'report_' || k, :a_branch_parent)), null, 'nor from the older reader of ' || k)
 from unnest(array['points', 'vouchers', 'campaigns']) k;
 select pg_temp.off(:a_manager, :a_branch_parent, 'leads');
 select is(pg_temp.more(:a_manager, :a_branch_parent) -> 'groups' -> 0 -> 'leads' ->> 'entered', null, 'leads off: none on the dashboard');
@@ -454,19 +454,21 @@ select is_empty($$ select p.oid::regprocedure from pg_proc p join pg_namespace n
     and has_function_privilege(r.role, p.oid, 'execute') $$, 'no signed-in person can call the pieces the reports are made of');
 select is(pg_temp.read_as(:b_owner, format('select public.report_points(null, null, %L, null)', :a_branch_parent)), null, 'another company''s location answers nothing');
 
--- The pages of before ask without a type and say "all" above the answer: they get all, until they are gone (DL-5854).
+-- The form of before, without a type, is gone, and a star for the type counts nothing more than any unknown word (DL-5860).
 savepoint s;
 insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, reason, business_date, request_key, created_by)
 select e.tenant_id, :a_branch_child, e.customer_id, 'correction_plus', 11, 'made up', e.business_date, gen_random_uuid(), e.created_by
 from public.point_entries e where e.tenant_id = :tenant_a and e.branch_id = :a_branch_parent and e.signed_points > 0 limit 1;
-create function pg_temp.balance(p_args text) returns numeric language sql as $$
-  select (pg_temp.read_as('d1c00000-0000-4000-8000-000000000001', format('select public.report_points(null, null, %s)', p_args)) -> 'totals' ->> 'balance')::numeric $$;
-select is(pg_temp.balance('null'), (select sum(signed_points) from public.point_entries where tenant_id = :tenant_a), 'a page of before still gets the points of every location');
-select is((select sum(pg_temp.balance(format('null, %L', t))) from (select distinct type_label as t from public.branches where tenant_id = :tenant_a) x), pg_temp.balance('null'), 'the new one gets one type at a time');
-select ok(pg_temp.balance('null, null') < pg_temp.balance('null'), 'and never all of them unasked');
+create function pg_temp.balance(p_type text) returns numeric language sql as $$
+  select (pg_temp.read_as('d1c00000-0000-4000-8000-000000000001', format('select public.report_points(null, null, null, %L)', p_type)) -> 'totals' ->> 'balance')::numeric $$;
+select is((select sum(pg_temp.balance(t)) from (select distinct type_label as t from public.branches where tenant_id = :tenant_a) x), (select sum(signed_points) from public.point_entries where tenant_id = :tenant_a),
+  'one type at a time, the points of every location are there once');
+select is(pg_temp.balance('*'), pg_temp.balance('a word no location has'), 'a star for the type is a word like any other');
 rollback to s;
-select is_empty($$ select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('report_points', 'report_vouchers', 'report_campaigns') and p.pronargs = 4 and p.pronargdefaults > 0 $$,
-  'the new form is asked for with its type, so the two are never mixed up');
+select is_empty($$ select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('report_points', 'report_vouchers', 'report_campaigns') and p.pronargs <> 4 $$,
+  'each of the three reports has one form, asked for with its type');
+select is_empty($$ select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('report_points', 'report_vouchers', 'report_campaigns') and p.pronargdefaults > 0 $$,
+  'and never without saying the type');
 
 select * from finish();
 rollback;
