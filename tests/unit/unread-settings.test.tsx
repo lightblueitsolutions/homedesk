@@ -10,13 +10,26 @@ const state = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ notFound: vi.fn(), redirect: vi.fn() }));
 vi.mock("@/core/auth/supabase", () => ({ userClient: async () => state.db }));
-vi.mock("@/core/regional/server", () => ({ getRegionalSettings: async () => null }));
+vi.mock("@/core/regional/server", () => ({
+  getRegionalSettings: async () => null,
+  getRegionCatalogue: async () => ({ countries: [], currencies: [], timeZones: [] }),
+}));
+vi.mock("@/modules/access/server/admin-data", () => ({
+  loadCompanySettings: async () => ({}),
+  loadSuperAdmins: async () => [],
+}));
 vi.mock("@/modules/settings/server/frame", () => ({
+  requireSetting: async () => ({ kind: "staff", tenantId: "t1", isOwner: true, permissions: {} }),
   requireScreen: async () => ({ kind: "staff", tenantId: "t1", isOwner: true, permissions: {} }),
 }));
 
+import CalculatorSettingsPage from "@/app/(staff)/settings/incentive-calculator/page";
+import CompanySettingsPage from "@/app/(staff)/settings/company/page";
+import OfflineSettingsPage from "@/app/(staff)/settings/offline-mode/page";
 import ReferralSettingsPage from "@/app/(staff)/settings/referrals/page";
+import { loadBriefingSettings } from "@/modules/briefing/server/data";
 import { loadSettings, loadSettingsToChange } from "@/modules/jobs/server/data";
+import { loadRatingSettings } from "@/modules/messaging/server/data";
 import { loadOrderMoneyRules } from "@/modules/money/server/data";
 import { loadMaxMonths } from "@/modules/recurring/server/data";
 import { loadVipAmount } from "@/modules/vouchers/server/data";
@@ -69,3 +82,39 @@ it("the two pages that change the rules for orders read them so", () => {
     expect(text).not.toContain("loadSettings(");
   }
 });
+
+it("the company's switches for the clock and for phone numbers", async () => {
+  state.db = fakeDb({ tenant_settings: refused }).db;
+  await expect(CompanySettingsPage()).rejects.toMatchObject({ code: "42501" });
+  state.db = fakeDb({ tenant_settings: found({}) }).db;
+  await expect(CompanySettingsPage()).resolves.toBeTruthy();
+});
+
+it("the switches for the calculator and for working without a connection", async () => {
+  state.db = fakeDb({ tenant_settings: refused }).db;
+  await expect(CalculatorSettingsPage()).rejects.toMatchObject({ code: "42501" });
+  await expect(OfflineSettingsPage()).rejects.toMatchObject({ code: "42501" });
+  state.db = fakeDb({ tenant_settings: found({}) }).db;
+  await expect(CalculatorSettingsPage()).resolves.toBeTruthy();
+  await expect(OfflineSettingsPage()).resolves.toBeTruthy();
+});
+
+it("the morning briefing", async () => {
+  await expect(
+    loadBriefingSettings(fakeDb({ tenant_settings: refused }).db, "t1"),
+  ).rejects.toMatchObject({ code: "42501" });
+  expect(await loadBriefingSettings(fakeDb().db, "t1")).toEqual({ isOn: true, at: "08:00" });
+});
+
+it.each(["tenant_settings", "staff_profiles", "rating_viewers", "branches"])(
+  "the rules for ratings, when %s gives no answer",
+  async (table) => {
+    await expect(
+      loadRatingSettings(fakeDb({ [table]: refused }).db, "t1", []),
+    ).rejects.toMatchObject({ code: "42501" });
+    expect(await loadRatingSettings(fakeDb().db, "t1", [])).toMatchObject({
+      isRatingRequestSent: true,
+      staff: [],
+    });
+  },
+);
