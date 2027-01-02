@@ -340,7 +340,7 @@ begin
 end;
 $$;
 
--- "@job" and the like from the table above, "@today", "@tomorrow", "@new" (a fresh id), and "@<table>": that
+-- "@job" and the like from the table above, "@today", "@tomorrow", "@in_two_years", "@new" (a fresh id), and "@<table>": that
 -- company's first row of a table.
 create function pg_temp.fill(p_tenant uuid, p_text text) returns text language plpgsql as $$
 declare
@@ -349,6 +349,7 @@ declare
 begin
   for m in select distinct x[1] from regexp_matches(p_text, '(?<![a-z0-9])@([a-z_0-9]+)', 'g') x order by 1 desc loop
     v := case m when 'today' then app.tenant_today(p_tenant)::text when 'tomorrow' then (app.tenant_today(p_tenant) + 1)::text
+                when 'in_two_years' then (app.tenant_today(p_tenant) + 730)::text
                 when 'new' then gen_random_uuid()::text else (select w.val from world w where w.tenant = p_tenant and w.name = m) end;
     if v is null then
       execute format('select id::text from public.%I where tenant_id = $1 order by created_at, id limit 1', m) into v using p_tenant;
@@ -553,7 +554,7 @@ memberships_action|save_package|{"id":"@membership_packages","name":"Door pack",
 memberships_action|sell|{"branch_id":"@branch","customer_id":"@customer","package_id":"@pack","lines":[{"payment_mode_id":"@mode_cash","amount":"500"}],"request_key":"@new"}
 memberships_action|use_visit|{"job_id":"@job_done","membership_id":"@member","request_key":"@new"}
 memberships_action|return_visit|{"job_id":"@job_used","membership_id":"@member","reason":"Door","request_key":"@new"}
-memberships_action|extend|{"membership_id":"@customer_memberships","new_ends_on":"2027-12-31","reason":"Door","request_key":"@new"}
+memberships_action|extend|{"membership_id":"@customer_memberships","new_ends_on":"@in_two_years","reason":"Door","request_key":"@new"}
 memberships_action|share_wallet|{"customer_id":"@customer","request_key":"@new"}
 messaging_action|open_template|{"job_id":"@job_done","template_id":"@template"}
 messaging_action|send_rating_link|{"job_id":"@job_done"}
@@ -586,7 +587,7 @@ money_action|bill_photo_looked_at|{"attachment_id":"@photo_bill"}
 money_action|set_day_close_alert|{"at":"22:00"}
 month_statement_action|save_left|{"is_shown":true}
 offers_action|set_urgent|{"job_id":"@job","is_urgent":true,"request_key":"@new"}
-offers_action|add_free_delivery|{"customer_id":"@customer","ends_at":"2027-06-30","reason":"Door","workspace_ids":["@workspace"],"request_key":"@new"}
+offers_action|add_free_delivery|{"customer_id":"@customer","ends_at":"@in_two_years","reason":"Door","workspace_ids":["@workspace"],"request_key":"@new"}
 offers_action|remove_free_delivery|{"entitlement_id":"@free_delivery_entitlements","reason":"Door"}
 offers_action|approve_compensation|{"compensation_id":"@compensations","reason":"Door"}
 offers_action|decline_compensation|{"compensation_id":"@compensations","reason":"Door"}
@@ -670,12 +671,12 @@ sms_options_action|change_mobile|{"customer_id":"@customer","new_mobile":"900000
 sms_options_action|rating_sms|{"job_id":"@job_done","request_key":"@new","link_base":"https://homedesk.test"}
 sms_options_action|tracking_sms|{"job_id":"@job_road","request_key":"@new","link_base":"https://homedesk.test"}
 sms_options_action|save_settings|{"is_mobile_change_otp":true,"is_rating_link_by_sms":true,"is_tracking_link_by_sms":true}
-staff_documents_action|add|{"staff_id":"@field","document_type_id":"@doc_type","document_number":"D1","expires_on":"2028-01-01","mime_type":"image/jpeg","size_bytes":1000}
-staff_documents_action|update|{"document_id":"@doc_there","document_type_id":"@doc_type","document_number":"D2","expires_on":"2028-01-01"}
+staff_documents_action|add|{"staff_id":"@field","document_type_id":"@doc_type","document_number":"D1","expires_on":"@in_two_years","mime_type":"image/jpeg","size_bytes":1000}
+staff_documents_action|update|{"document_id":"@doc_there","document_type_id":"@doc_type","document_number":"D2","expires_on":"@in_two_years"}
 staff_documents_action|remove|{"document_id":"@doc_there","reason":"Door"}
 staff_documents_action|open|{"document_id":"@doc_there"}
 staff_documents_action|type_save|{"label":"Door type","is_active":true,"sort_order":90}
-vouchers_action|save|{"id":"@voucher_unused","name":"Door voucher","kind":"flat_off","value":"10","how_applied":"staff_picks","valid_from":"2026-01-01T00:00:00Z","valid_to":"2027-12-31T00:00:00Z","workspace_ids":["@workspace"],"branch_ids":["@branch"],"apply_role_ids":["@role"],"audience":"named","named_customer_ids":["@customer"]}
+vouchers_action|save|{"id":"@voucher_unused","name":"Door voucher","kind":"flat_off","value":"10","how_applied":"staff_picks","valid_from":"2026-01-01T00:00:00Z","valid_to":"@in_two_yearsT00:00:00Z","workspace_ids":["@workspace"],"branch_ids":["@branch"],"apply_role_ids":["@role"],"audience":"named","named_customer_ids":["@customer"]}
 vouchers_action|switch|{"id":"@vouchers","is_active":false}
 vouchers_action|make_coupons|{"voucher_id":"@voucher_coupon","count":3}
 vouchers_action|apply|{"job_id":"@job","voucher_id":"@voucher_unused","bill_amount":"500","request_key":"@new"}
