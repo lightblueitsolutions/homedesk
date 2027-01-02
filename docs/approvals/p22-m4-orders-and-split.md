@@ -1,0 +1,7 @@
+# Approvals: the split of the payment panel, and repairs to orders (P22-M4)
+
+No card was pressed for these, and Ibrahim has not looked at the changes themselves. They touch files that need a line here (the money screens, the database), but they change no rule about money, sign-in, privacy or who may see what. They rest on two things he wrote: his brief of 26 December 2026 ("Repair, complete and finish HomeDesk" and, for everything outside money, sign-in, permission and privacy, "go ahead without me"), and his standing rule of 27 December 2026 (message cmsg_018iPxArNKZrka8CPzWioQG18aF7RMwG6c2UkFCCvZ9j1X: "if the clear decision is already provided and no change to that. then merge when ready"). Each line names the earlier decision. No stored row changes when they go in. A fresh reader checks each change before it is merged.
+
+TC-P22M4-40 · Approved · 2 Jan 2027 · standing rule, DL-5308 (Ibrahim, 25 Dec 2026: split when next changed): the payment panel, the order page and the new entry form are divided into smaller files; parts moved, nothing else
+TC-P22M4-41 · Approved · 2 Jan 2027 · his brief, Phase 1 order stages (forward any number of steps, back one step): an order on hold goes back to the stage it was held at, and an order kept for later stops counting as kept for later once it goes on
+TC-P22M4-42 · Approved · 2 Jan 2027 · his brief, Phase 3 route batching and Appointments: a route batch says when an order is for a later day and leaves out one whose cancellation waits, and the calendar keeps a booking that falls outside the opening hours
