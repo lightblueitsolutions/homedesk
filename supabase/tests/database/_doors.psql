@@ -80,6 +80,11 @@ begin
              case when s.name <> 'item_call' then (select val::uuid from world w where w.tenant = c.t and w.name = 'plan_active') end, now(), 'door-' || v_id, c.owner;
       insert into world values (c.t, s.name, v_id::text);
     end loop;
+    -- A holiday of the whole company, and which of the others is meant by @branch_holidays.
+    v_id := gen_random_uuid();
+    insert into public.branch_holidays (id, tenant_id, branch_id, holiday_on, name, created_by) values (v_id, c.t, null, app.tenant_today(c.t) + 30, 'Door holiday', c.owner);
+    insert into world values (c.t, 'company_holiday', v_id::text);
+    insert into world select c.t, 'branch_holidays', id::text from public.branch_holidays where tenant_id = c.t and branch_id is not null order by created_at, id limit 1;
     -- Somebody who left.
     v_id := gen_random_uuid();
     insert into public.staff_profiles select (jsonb_populate_record(sp, jsonb_build_object('id', v_id, 'user_number', null, 'username', 'door.gone' || v_n, 'mobile', '+9190000008' || v_n,
@@ -477,6 +482,8 @@ booking_action|free_slot|{"job_id":"@job_slot"}
 branch_hours_action|save_week|{"branch_id":"@branch","days":[{"weekday":1,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":2,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":3,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":4,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":5,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":6,"is_open":true,"opens_at":"08:30","closes_at":"18:00"},{"weekday":7,"is_open":true,"opens_at":"08:30","closes_at":"18:00"}]}
 branch_hours_action|add_holiday|{"branch_id":"@branch","holiday_on":"@tomorrow","name":"Door day"}
 branch_hours_action|remove_holiday|{"branch_id":"@branch","holiday_id":"@branch_holidays"}
+branch_hours_action|add_company_holidays|{"holidays":[{"holiday_on":"@tomorrow","name":"Door day of all"}]}
+branch_hours_action|remove_company_holiday|{"holiday_id":"@company_holiday"}
 briefing_action|save|{"is_on":true,"at":"08:15"}
 complaint_photos_action|add|{"complaint_id":"@complaints","file_name":"a.jpg","mime_type":"image/jpeg","size_bytes":1000,"storage_path":"@tenant/customers/@complaint_customer/complaints/@complaints/@new.jpg"}
 complaint_photos_action|remove|{"attachment_id":"@photo_complaint","reason":"Wrong"}

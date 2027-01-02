@@ -13,6 +13,7 @@ import {
   type BranchHoursResult,
   type DayHours,
 } from "../model";
+import type { HolidayDraft } from "../holidays";
 import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for branch hours and holidays. Same design as the admin screens: each checks who
@@ -106,4 +107,32 @@ export async function removeHoliday(
   const a = rec(input);
   if (!a || !isUuid(a.branchId) || !isUuid(a.holidayId)) return invalid();
   return call("remove_holiday", { branch_id: a.branchId, holiday_id: a.holidayId }, requestKey);
+}
+
+/** Adds holidays of the whole company, all or none (standard 8.11, DL-5868). Owner only. */
+export async function addCompanyHolidays(
+  input: HolidayDraft[],
+  requestKey: string,
+): Promise<BranchHoursResult<{ added: number; booked: number }>> {
+  if (!Array.isArray(input) || !input.length || input.length > 100) return invalid();
+  const holidays: Array<Record<string, unknown>> = [];
+  for (const raw of input as unknown[]) {
+    const h = rec(raw);
+    if (!h || typeof h.isYearly !== "boolean") return invalid();
+    if (!isIsoDate(h.on)) return { ok: false, errors: ["date_invalid"] };
+    if (typeof h.name !== "string" || !h.name.trim() || h.name.trim().length > 80) {
+      return { ok: false, errors: ["holiday_name_invalid"] };
+    }
+    holidays.push({ holiday_on: h.on, name: h.name.trim(), is_yearly: h.isYearly });
+  }
+  return call("add_company_holidays", { holidays }, requestKey);
+}
+
+export async function removeCompanyHoliday(
+  input: { holidayId: string },
+  requestKey: string,
+): Promise<BranchHoursResult<{ holiday_id: string }>> {
+  const a = rec(input);
+  if (!a || !isUuid(a.holidayId)) return invalid();
+  return call("remove_company_holiday", { holiday_id: a.holidayId }, requestKey);
 }

@@ -74,8 +74,8 @@ select is((select string_agg(f, ' ' order by f) from (
 -- ================================================================================ 2. what stays with the Super Admin
 select is((select string_agg(door || ' ' || action, ', ' order by door, action) from tried where who = 'every right' and a not like 'did %'),
           'access_action reenable, access_action sign_out_everywhere, admin_action change_branch_code_format, admin_action copy_role, admin_action save_branch, '
-          || 'admin_action save_branch_words, admin_action save_company_settings, admin_action save_role, auto_close_action save, branch_hours_action add_holiday, '
-          || 'branch_hours_action remove_holiday, branch_hours_action save_week, briefing_action save, company_download_action ask, company_download_action open, company_download_action send_code, complaints_action save_settings, '
+          || 'admin_action save_branch_words, admin_action save_company_settings, admin_action save_role, auto_close_action save, branch_hours_action add_company_holidays, '
+          || 'branch_hours_action add_holiday, branch_hours_action remove_company_holiday, branch_hours_action remove_holiday, branch_hours_action save_week, briefing_action save, company_download_action ask, company_download_action open, company_download_action send_code, complaints_action save_settings, '
           || 'dashboard_action create_viewer_role, dashboard_action set_role_key, direct save_terminology, direct set_company_display, direct set_role_ai_assistant, '
           || 'direct set_workspace_delivered_column, earnings_action continue_plan, earnings_action correct_team, field_action history_setting, '
           || 'field_extras_action save_pincodes, incentive_calculator_action save_settings, jobs_action save_cancel_category, jobs_action save_job_settings, '

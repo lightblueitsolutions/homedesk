@@ -26,7 +26,20 @@ function setup() {
       branchId={BRANCH}
       initialWeek={initial}
       holidays={[
-        { id: "00000000-0000-4000-8000-000000000009", on: "2030-01-07", name: "Festival" },
+        {
+          id: "00000000-0000-4000-8000-000000000009",
+          on: "2030-01-07",
+          name: "Festival",
+          branchId: BRANCH,
+          isYearly: false,
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000010",
+          on: "2030-01-26",
+          name: "National day",
+          branchId: null,
+          isYearly: true,
+        },
       ]}
       today="2030-01-01"
       lastHolidayDay="2032-01-02"
@@ -71,6 +84,14 @@ describe("branch hours panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save hours" }));
     expect(await screen.findByText("Keep at least one day open.")).toBeTruthy();
     expect(saveWeek).not.toHaveBeenCalled();
+  });
+
+  it("shows a holiday of the whole company, but changes only the location's own", () => {
+    setup();
+    const row = screen.getByText("National day").closest("li")!;
+    expect(row.textContent).toContain("Whole company");
+    expect(row.querySelector("button")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
   });
 
   it("adds and removes holidays", async () => {

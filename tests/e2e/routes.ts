@@ -202,6 +202,7 @@ export const routes: RouteEntry[] = [
   { path: "/follow-ups/win-back", kind: "staff", as: "staff" },
   { path: "/follow-ups/win-back?state=done", kind: "staff", as: "owner" },
   { path: "/settings/win-back", kind: "staff", as: "owner" },
+  { path: "/settings/holidays", kind: "staff", as: "owner" },
   { path: "/scorecards", kind: "staff", as: "staff" },
   { path: "/scorecards?period=week", kind: "staff", as: "owner" },
   { path: "/scorecards/team", kind: "staff", as: "owner" },

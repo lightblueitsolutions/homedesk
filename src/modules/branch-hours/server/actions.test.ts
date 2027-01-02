@@ -13,7 +13,8 @@ vi.mock("@/core/auth/request", () => ({ visitorIp: () => "198.18.0.1" }));
 vi.mock("@/core/auth/sign-in", () => ({ currentSessionId: async () => "session" }));
 vi.mock("@/core/auth/supabase", () => ({ serverKeyClient: () => ({ rpc }) }));
 
-const { addHoliday, removeHoliday, saveWeek } = await import("./actions");
+const { addCompanyHolidays, addHoliday, removeCompanyHoliday, removeHoliday, saveWeek } =
+  await import("./actions");
 
 const BRANCH = "d1b00000-0000-4000-8000-000000000001";
 const days = ([1, 2, 3, 4, 5, 6, 7] as const).map((w) => ({
@@ -71,6 +72,21 @@ describe("branch hours server actions", () => {
     expect((await keyed(removeHoliday, "test")({ branchId: BRANCH, holidayId: "x" })).ok).toBe(
       false,
     );
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("sends the company's holidays in one call, and only whole rows", async () => {
+    const row = { on: "2031-02-03", name: " Festival ", isYearly: true };
+    expect((await keyed(addCompanyHolidays, "test")([row])).ok).toBe(true);
+    const [, args] = rpc.mock.calls[0] as unknown as [string, Record<string, unknown>];
+    expect(args.p_action).toBe("add_company_holidays");
+    expect(args.p_args).toEqual({
+      holidays: [{ holiday_on: "2031-02-03", name: "Festival", is_yearly: true }],
+    });
+    rpc.mockClear();
+    for (const wrong of [[], null, Array(101).fill(row), [{ ...row, isYearly: "yes" }], [3]])
+      expect((await keyed(addCompanyHolidays, "test")(wrong as never)).ok).toBe(false);
+    expect((await keyed(removeCompanyHoliday, "test")({ holidayId: "x" })).ok).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
   });
 

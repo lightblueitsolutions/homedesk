@@ -415,6 +415,7 @@ export const SETTINGS_LEGACY: Readonly<Record<string, string | null>> = {
   roles: null,
   terminology: null,
   templates: "access.manage_settings",
+  holidays: null,
   payment_modes: "access.manage_settings",
   staff_document_types: "access.manage_settings",
   workspaces: "access.manage_settings",

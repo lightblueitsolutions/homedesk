@@ -59,7 +59,10 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
       ? await managesBranch(branch.parentBranchId, me.staffId)
       : false;
   const today = companyDay(basics.timeZone);
-  const hours = manages ? await loadBranchHours(await userClient(), id, today) : null;
+  const lastHolidayDay = companyDay(basics.timeZone, HOLIDAY_DAYS_AHEAD);
+  const hours = manages
+    ? await loadBranchHours(await userClient(), id, today, lastHolidayDay)
+    : null;
   const pincodes = manages ? await loadPincodes(await userClient(), id) : null;
   const bmRoles = new Set(roles.filter((r) => r.isBranchManager).map((r) => r.id));
   const live = staff.filter((s) => s.status !== "disabled");
@@ -95,7 +98,7 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
           initialWeek={hours.week}
           holidays={hours.holidays}
           today={today}
-          lastHolidayDay={companyDay(basics.timeZone, HOLIDAY_DAYS_AHEAD)}
+          lastHolidayDay={lastHolidayDay}
           saveWeek={saveWeek}
           addHoliday={addHoliday}
           removeHoliday={removeHoliday}
