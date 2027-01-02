@@ -2,7 +2,7 @@
 
 import { Phone } from "lucide-react";
 import { t } from "@/core/i18n";
-import { formatDialNumber, telHref } from "@/modules/jobs/model";
+import { formatDialNumber, telHref } from "@/modules/jobs/dial";
 
 /** The number in large print to dial from any phone; on a phone, tapping it dials (as pending leads). */
 export function DialNumber({ mobile, countryCode }: { mobile: string; countryCode: string }) {

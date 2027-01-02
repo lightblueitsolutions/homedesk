@@ -164,6 +164,8 @@ export interface BatchJob {
   latitude: number | null;
   longitude: number | null;
   requestedWindow: string | null;
+  /** The day it was asked for, when that day is still to come (DL-5950). Null: it goes now. */
+  laterDay: string | null;
 }
 
 export interface Batch {
@@ -174,6 +176,8 @@ export interface Batch {
   spreadKm: number | null;
   /** True when no job in it has a location (no distance can be drawn). */
   isUnlocated: boolean;
+  /** The later day all its jobs are for. Null: they go now. */
+  laterDay: string | null;
 }
 
 /** Straight-line distance between two points on the earth, in kilometres. */
@@ -197,7 +201,7 @@ const located = (j: BatchJob): j is BatchJob & { latitude: number; longitude: nu
  * "Suggest batches" (Phase 3 section 12): Ready jobs, oldest first, grouped for one driver. A job
  * joins the first batch whose every job is within the radius (so a batch never stretches wider than
  * the radius), the batch has room, and, for a job with no location, whose jobs share its pin code.
- * Jobs with neither location nor pin code each stand alone. Only a suggestion: staff accept or
+ * Jobs of different days never share a batch. Jobs with neither location nor pin code each stand alone. Only a suggestion: staff accept or
  * change it, and the driver still chooses the order.
  */
 export function suggestBatches(
@@ -209,7 +213,7 @@ export function suggestBatches(
   for (const job of jobs) {
     const pin = normPin(job.pinCode);
     const fits = (g: BatchJob[]) => {
-      if (g.length >= maxJobs) return false;
+      if (g.length >= maxJobs || g[0]!.laterDay !== job.laterDay) return false;
       if (located(job)) {
         // Every located member must be near; unlocated members must at least share the pin code.
         return g.every((m) =>
@@ -236,6 +240,7 @@ export function suggestBatches(
       pinCodes: pins,
       spreadKm: pts.length > 1 ? Math.round(spread * 10) / 10 : null,
       isUnlocated: pts.length === 0,
+      laterDay: g[0]!.laterDay,
     };
   });
 }

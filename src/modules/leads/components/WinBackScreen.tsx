@@ -9,7 +9,7 @@ import { useOnce } from "@/core/idempotency/use-once";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
-import { formatDialNumber, telHref } from "@/modules/jobs/model";
+import { formatDialNumber, telHref } from "@/modules/jobs/dial";
 import {
   WIN_BACK_PAGE,
   WIN_BACK_STATES,

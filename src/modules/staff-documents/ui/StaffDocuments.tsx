@@ -420,7 +420,7 @@ export function DocumentList({
   isDesk,
   isOwner,
   actions,
-  emptyKey,
+  empty,
 }: {
   docs: StaffDocument[];
   types: DocumentType[];
@@ -428,9 +428,10 @@ export function DocumentList({
   isDesk: boolean;
   isOwner: boolean;
   actions: WithKey<StaffDocActions>;
-  emptyKey: string;
+  /** What it says when there is nothing: the text itself, not its key. */
+  empty: string;
 }) {
-  if (!docs.length) return <p className="sdoc-muted">{t(emptyKey)}</p>;
+  if (!docs.length) return <p className="sdoc-muted">{empty}</p>;
   return (
     <ul className="sdoc-list">
       {byUrgency(docs).map((d) => (

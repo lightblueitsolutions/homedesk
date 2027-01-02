@@ -67,10 +67,14 @@ export interface SupportContact {
 }
 
 export const getSupportContact = cache(async (tenantId: string): Promise<SupportContact | null> => {
-  const row = await companyRow(tenantId);
+  return supportFrom(await companyRow(tenantId));
+});
+
+/** The support contact from the company's settings row. */
+export function supportFrom(row: Partial<CompanyRow> | null | undefined): SupportContact | null {
   if (!row?.support_name || !row.support_email || !row.support_phone) return null;
   return { name: row.support_name, email: row.support_email, phone: row.support_phone };
-});
+}
 
 /** The country and state lists (the same for every company), for forms that pick a country or state. */
 export const getRegionCatalogue = cache(
@@ -116,6 +120,14 @@ export const getRegionCatalogue = cache(
   },
 );
 
+/**
+ * The same settings from rows that were read already, together with others (the staff frame's own
+ * read, DL-5752): the company's row, and the picked location's when there is one.
+ */
+export function regionalFrom(row: unknown, branch: unknown): RegionalSettings | null {
+  return row ? resolveRegional(row as CompanyRegionalRow, overridesFrom(branch)) : null;
+}
+
 interface CompanyRow {
   country_code: string;
   state_code: string | null;
@@ -148,18 +160,7 @@ const branchOverrides = cache(
       .eq("tenant_id", tenantId)
       .eq("id", branchId)
       .maybeSingle();
-    const r = data as Record<string, string | boolean | null> | null;
-    if (!r?.uses_own_format) return null;
-    const v = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : null);
-    return {
-      country_code: v("override_country_code"),
-      state_code: v("override_state_code"),
-      phone_country_code: v("override_phone_country_code"),
-      time_zone: v("override_time_zone"),
-      time_format: v("override_time_format"),
-      date_format: v("override_date_format"),
-      number_format: v("override_number_format"),
-    };
+    return overridesFrom(data);
   },
 );
 
@@ -170,6 +171,21 @@ const branchOverrides = cache(
  */
 export const getCompanyLook = (tenantId: string): Promise<CompanyRow | null> =>
   companyRow(tenantId);
+
+function overridesFrom(row: unknown): BranchOverrides | null {
+  const r = row as Record<string, string | boolean | null> | null | undefined;
+  if (!r?.uses_own_format) return null;
+  const v = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : null);
+  return {
+    country_code: v("override_country_code"),
+    state_code: v("override_state_code"),
+    phone_country_code: v("override_phone_country_code"),
+    time_zone: v("override_time_zone"),
+    time_format: v("override_time_format"),
+    date_format: v("override_date_format"),
+    number_format: v("override_number_format"),
+  };
+}
 
 // One read of the company's row per request, shared by the helpers above.
 const companyRow = cache(async (tenantId: string): Promise<CompanyRow | null> => {

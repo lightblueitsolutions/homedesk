@@ -8,7 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
@@ -285,7 +285,7 @@ export function AppShell({
                 aria-label={t("shell.topbar.logoHome")}
                 onClick={() => setOpen(false)}
               >
-                <Image src="/brand/homedesk-mark.svg" alt="" width={26} height={26} />
+                <BrandMark size={26} />
               </Link>
             ),
           }}

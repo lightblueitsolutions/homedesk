@@ -68,7 +68,8 @@ create temp table stranger as select c.f, c.arg, c.q, pg_temp.answer(:a_verifier
 select is((select string_agg(f, ' ' order by f) from (
              select distinct s.f from stranger s cross join lateral pg_temp.words(s.a) u join ids i on i.id = u and i.tenant = :tenant_a
              where position(u in s.q) = 0 and u <> :a_verifier::text) x),
-          'announcements_for_me field_offline_pack my_access my_ai_state my_sessions staff_directory staff_document_types workspace_board',
+          -- staff_frame and home_page put the same lists together (DL-5752; 99_m3_home_trips.test.sql compares them).
+          'announcements_for_me field_offline_pack home_page my_access my_ai_state my_sessions staff_directory staff_document_types staff_frame workspace_board',
           'and reads only their own access, news for them, colleagues'' names, and the lists that the screens need');
 
 -- ================================================================================ 2. what stays with the Super Admin

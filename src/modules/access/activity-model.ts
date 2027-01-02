@@ -1,6 +1,6 @@
 // The activity log screens (standard 10.2, 10.3): filters read from the address bar, the area
 // (module) list, and the download file. Framework-free so it can be tested without a browser.
-import { t } from "@/core/i18n";
+import { t, textOr } from "@/core/i18n";
 import { ACTION_PREFIX_RE, DATE_RE, changedFields, splitAction } from "./admin-model";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -95,8 +95,7 @@ export function filterParams(f: ActivityFilters): URLSearchParams {
 
 /** A language label, or the key itself made readable when no label exists. */
 export function labelOr(prefix: string, key: string): string {
-  const v = t(`${prefix}.${key}`);
-  return v === `${prefix}.${key}` ? key.replace(/_/g, " ") : v;
+  return textOr(`${prefix}.${key}`, key.replace(/_/g, " "));
 }
 
 export interface ExportRow {

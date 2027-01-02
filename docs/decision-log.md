@@ -7821,6 +7821,34 @@ Decision: To count yesterday's cancelled orders, the database went through every
 Decided by: Builder (finish plan of 26 Dec 2026: the speed limits stay, what is slow is repaired)
 Tier: C (database, read only) · Card: TC-P22M3-11 · Affects: app.briefing_orders · Supersedes: none
 
+## DL-5750 · 27 Dec 2026
+
+Question: Every page loads the whole language file, 120 KB of the 351 KB of code on Home. How does a page get only the words it uses?
+Decision: While the app is built for the browser, each file gets the texts it names, and the full list stays on the server (src/core/i18n/page-words.cjs). Nobody has to list words by hand: a key, the start of a key (`jobs.status.${status}`) and a section are found in the code. Where a key comes from the server, the screen names the section with usesWords(). If a text were missing all the same, the page fetches the whole list once and draws itself again, and it says so in the browser's console, where the walks over every page and button fail on it. A value that may have no text of its own, such as a company's own reason, is asked for with textOr(). Splitting the file by hand per page was the other way: 164 pages to keep right by hand, and a forgotten one shows a key to the user.
+Decided by: Builder (plan item M13.6, the standard's limit of 200 KB)
+Tier: C (three files of the permission names, the activity log and the full download, only how they look up a text) · Card: TC-P22M3-15 · Affects: every page · Supersedes: the part of DL-3624 that says every page carries the language file
+
+## DL-5754 · 2 Jan 2027
+
+Question: On a customer's page the tab "Addresses" jumped back to "Profile" by itself. Why, and what stops it?
+Decision: An address whose point came from the customer's own phone, or was placed on the map by hand, had no text for where it came from, so the screen showed the key, and since DL-5750 the page then fetched the whole list and drew itself again, which forgot the tab. Both get a text, and so does the source of an order from the booking link, which had the same gap. A test now compares these lists with the values the database takes. And the page draws itself again only when the whole list brings the missing text: a text that is in no list changes nothing on the screen.
+Decided by: Builder (found by the browser tests of 2 Jan)
+Tier: B · Affects: customer page, order page, every page with a missing text · Supersedes: nothing
+
+## DL-5751 · 27 Dec 2026
+
+Question: What else does every page load that most people on it do not need at that moment?
+Decision: Four things now come after the page or not at all. (1) The number rules of all countries, 28 KB: they came to every page through the switch that hides phone numbers; now only pages that show or take a number load them. (2) The Quick Entry window in the top bar: fetched a moment after the page stands, or at once on a press, with its title and grey lines in the meantime and a plain message when there is no connection. (3) The wording of every notification: fetched with the first notification. (4) next/image, 10 KB: it was there for one drawing, the HomeDesk mark, for which it can do nothing; the mark is a plain picture now (BrandMark). The card of a waiting lead on Home brings its own code only when a lead waits; the server still draws it with the page. A window that comes later uses useLater() (src/core/ui/use-later.ts), so that all of them behave the same. With DL-5750 Home went from 351 to 212 KB and the page in the middle of the list is at 200. 52 of 164 pages meet the goal; the order page (318), and the pages that show phone numbers (about 235), do not. The build now stops at 330 KB instead of 430.
+Decided by: Builder (plan item M13.6, the standard's limit of 200 KB)
+Tier: C (the build's limit in .github and scripts, made stricter) · Card: TC-P22M3-13 · Affects: every staff page · Supersedes: none
+
+## DL-5752 · 27 Dec 2026
+
+Question: Home asks the database 37 times for a full load and every other page at least 13 times for its frame; the standard allows 20. How is that brought down with the same rights?
+Decision: Two functions that only read answer the questions together: `public.staff_frame` for the menu, the badges and the top bar of every page, and `public.home_page` for what Home shows beside the Today board. Both run as the signed-in person, so each table's own row rules decide every row as before; the screen keeps its own permission checks too. The cards of several workspaces come from `app.board_rows`, the text of `app.board_jobs` for a list of workspaces, so that what a person may see is worked out once and not once for every workspace; `app.board_jobs` now reads from it. The announcements are read once in a request, for the banner and for Home. A live refresh counts only today's orders again; the first one after midnight counts all eight days. If the frame cannot be read, the page still opens, with no numbers in the menu and with phone numbers hidden. Home goes from 37 trips to 7, the order list from 24 to 13, the customer list from 22 to 11, one order from 45 to 35. Of 108 office pages 104 make at most 20; one order (35), delivery batches (26), a new order (22) and one customer (21) do not yet. The speed gate's limits come down to today's counts plus two.
+Decided by: Builder (finish plan of 26 Dec 2026, item M13.6: HomeDesk meets the standard's limits for speed)
+Tier: C (database, read only) · Card: TC-P22M3-14 · Affects: every staff page, app.board_jobs · Supersedes: the single reads of DL-2837 and DL-5746
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?
@@ -9902,3 +9930,52 @@ Question: Does the right "Customer flags" open its page for somebody who may not
 Decision: Yes. Each Settings screen opens with its own right (standard 6.1 section 8.5). This one stands at an address inside the customers area, and the area asked for "see customers" first. The area now also lets in people with this right (or the older "manage settings" right that contains it). Every page in it asks for its own right, and a test holds them to it, so somebody with this right alone sees the kinds of flags and no customer. Bringing in a list asks for "see customers" as well as its own right, as before.
 Decided by: Builder, from the document named
 Tier: B (a page's door; nothing in the database changes) · Affects: customers area · Supersedes: none
+
+## DL-6050 · 2 Jan 2027
+
+Question: May somebody do with a direct request what the page refuses them?
+Decision: No. Which locations a person works at follows the rule of the staff page in every way in: only the Owner changes it for a person in a manager-level or higher role, and nobody changes their own. The list of vouchers is read only by a person who may open the vouchers or the referrals page, and the shared code, the budget and the named customers come only from the vouchers page itself.
+Decided by: Builder, from Phase 1 section 4.2 (who may change whom) and the right that opens the vouchers page, on Ibrahim's standing rule of 27 Dec 2026, no card pressed
+Tier: C (permissions) · Card: TC-P22M13-32 · Affects: public.staff_branches, public.vouchers · Supersedes: none
+
+## DL-6051 · 2 Jan 2027
+
+Question: Can one invoice number stand twice on an order, and is an advance that was kept as points "paid with points"?
+Decision: No to both. A number that already stands on the order is refused, however it is typed (capitals and spaces do not matter), also when another line is renamed to it or a line that was taken down to nothing is raised again; what was typed wrong is corrected on its own line. A line that was taken down to nothing does not count, and the same number on another order is allowed, because one invoice can cover two orders. Lines that exist stay as they are. In the month-end statement "paid with points" counts what customers paid with points; an advance that was given back as points is money given back, and stays in the list of payment modes as it was.
+Decided by: Ibrahim for the invoice number, 2 Jan 2027, "Refuse it" (decision card cmsg_018iPxArNKZrka8CPzWioQG1S3nxeXbeWGKfLBrKVxQzDX); the points follow DL-6044
+Tier: C (money) · Card: TC-P22M13-33 · Affects: app.money_add_invoice_row, app.money_set_invoice_number, public.report_month_statement · Supersedes: none
+
+## DL-5948 · 2 Jan 2027
+
+Question: Where does an order on hold go from there, and what may be skipped on the way?
+Decision: It keeps its place. It goes back to the stage it was held at, by whoever may move it, or by the person assigned to it when that stage is the work itself. Every other rule counts from that stage and not from where On hold stands in the company's list: one step back for the branch manager or the Owner, Verification not skipped, a person and a transport before it leaves. Putting an order on hold asks for the right to move it and a reason, never for the steps in between. If the stage it was held at is hidden since then, the last one before it that is used takes its place, and what the hidden stage gave (the approval, the time it was sent out) goes, as with a step back. The payment, the required photo or file, the checklist, the crew of an order that left, the last photo that must stay and the nightly close count from the same stage: they ask nothing for the way back and everything for the way on. Dispatch on the phone and in a route batch takes the order off hold. A trip leaves an order on hold where it is.
+Decided by: Builder, from the Phase 1 order stages (forward any number of steps, back one step)
+Tier: C · Affects: moving an order, Dispatch, the phone, trips, the order page, the rules that wait at a stage, the nightly close · Supersedes: none · Card TC-P22M4-41
+
+## DL-5949 · 2 Jan 2027
+
+Question: When does "kept for later" end?
+Decision: With the first step out of New; On hold and back is no step. What was agreed (reason, call-back day, offer) stays on the order. The order then counts for the day it goes on, unless a later day was agreed, and its time to be sent out runs from the moment it goes on, because it would otherwise be late at once. An order that went on before this change loses the mark with its next step and keeps its day; no stored row is changed by the change itself.
+Decided by: Builder, from the rules for late orders and the nightly close
+Tier: C · Affects: moving an order, alerts for late orders, the nightly close · Supersedes: none · Card TC-P22M4-41
+
+## DL-5950 · 2 Jan 2027
+
+Question: Which orders does a route batch offer, when some are asked for a later day?
+Decision: All orders that are ready, each later day in batches of its own that carry the day, after the batches that go now. They stay on the page, because a company may send tomorrow's round out the evening before. The page shows 20 batches and says how many wait behind them. An order whose cancellation waits for an answer is not offered, because it cannot leave.
+Decided by: Builder, from Phase 3 section 12 (route batching)
+Tier: C (database function) · Affects: route batches · Supersedes: none · Card TC-P22M4-42
+
+## DL-5951 · 2 Jan 2027
+
+Question: What does the Appointments calendar show when a day is closed, or its hours get shorter, after something was booked?
+Decision: The booking stays, in its place of the day, marked "Outside the opening hours", also when only a part of it is outside. In a slot that it reaches into it still takes its place, but is not named twice. The customer still expects somebody; what to do about it is for the branch. Nothing new can be booked there, as before.
+Decided by: Builder, from Phase 3 section 9.2 (Appointments)
+Tier: C (database function) · Affects: the Appointments calendar · Supersedes: none · Card TC-P22M4-42
+
+## DL-5952 · 2 Jan 2027
+
+Question: What does an entry form say when something around the order changes or cannot be kept?
+Decision: The "already open" warning belongs to the number, place and work it was asked about: when one of them changes it goes, with its reason, and saving asks again. So does the question about an address outside the area. When something changes while the answer is on its way, the form says that nothing was saved. When the location link or the reason for going outside the area could not be kept, the order is still saved and its page says what is missing. The note of an approval or a rejection takes 300 letters, the length that the order keeps.
+Decided by: Builder, from the rule that a save never fails without a word
+Tier: B · Affects: New entry, Quick Entry, order page · Supersedes: none

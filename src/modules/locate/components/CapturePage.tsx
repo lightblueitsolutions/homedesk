@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/core/i18n";
 import { LegalLinks } from "@/modules/legal/LegalLinks";
@@ -195,7 +195,7 @@ export function CapturePage({
       </main>
 
       <footer className="locate-page__foot">
-        <Image src="/brand/homedesk-mark.svg" alt="" width={20} height={20} />
+        <BrandMark size={20} />
         <span>{t("locate.page.poweredBy")}</span>
       </footer>
     </div>

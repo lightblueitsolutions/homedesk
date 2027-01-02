@@ -83,7 +83,7 @@ export default async function StaffDocumentsPage({
             isDesk
             isOwner={person.is_owner}
             actions={actions}
-            emptyKey="staffDocuments.list.empty"
+            empty={t("staffDocuments.list.empty")}
           />
         </section>
         <section className="sdoc-panel">
@@ -128,10 +128,10 @@ export default async function StaffDocumentsPage({
           isDesk
           isOwner={overview?.is_owner ?? false}
           actions={actions}
-          emptyKey={
+          empty={
             filter === "expiring"
-              ? "staffDocuments.list.noneExpiring"
-              : "staffDocuments.list.emptyAll"
+              ? t("staffDocuments.list.noneExpiring")
+              : t("staffDocuments.list.emptyAll")
           }
         />
       </section>
