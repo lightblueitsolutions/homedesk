@@ -125,6 +125,9 @@ describe("the choices of a page", () => {
       period: "last_7",
     });
     expect(filtersFromQuery({ period: "forever" })).toEqual({});
+    expect(filtersFromQuery({ period: "this_financial_year" })).toEqual({
+      period: "this_financial_year",
+    });
   });
   it("gives the same choices back from its own address", () => {
     const chosen = {

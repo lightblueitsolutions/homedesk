@@ -9797,3 +9797,10 @@ Question: A location's full name does not fit the top bar. What is its short nam
 Decision: 1 to 15 characters, one of a kind in the company whatever the capital letters. The form fills it from the first 15 characters of the name; when that is taken and nobody typed one, a number is put behind it. Only the Owner changes it, as with the name. The location list of the top bar shows it now; the other tight places follow with the final screens. Locations saved before keep no stored short name and go by the first 15 characters of their name until somebody gives them one, also when they are renamed, so no stored row was changed.
 Decided by: the standard; the number behind it: Builder
 Tier: C (database) · Card: TC-P22M13-22 · Affects: location form, top bar · Supersedes: none
+
+## DL-5865 · 27 Dec 2026
+
+Question: When does a company's financial year start, and what uses it (standard 2.3)?
+Decision: The company profile has the start month under "Country and formats". Until the Owner chooses one, the usual month of the country counts (India, Sri Lanka, the United Kingdom and New Zealand April, South Africa March, Australia, Bangladesh, Nepal and Pakistan July, all others January), and choosing another country offers that country's month. No company's row was changed. The reports get the period "This financial year"; day close, month statements and pay periods stay on calendar months.
+Decided by: the standard; the usual months: Builder (only what is offered first)
+Tier: C (database) · Card: TC-P22M13-23 · Affects: company profile, reports · Supersedes: none
