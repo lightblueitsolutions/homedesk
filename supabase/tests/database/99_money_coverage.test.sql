@@ -164,7 +164,7 @@ select pg_temp.ended('LS-997001', 'completed');
 select isnt((select completed_at from public.jobs where job_number = 'LS-997001'), null, 'and the order completed');
 select is(pg_temp.m(:a_reception, 'add_invoice_row', pg_temp.bill('LS-997001', '5')), 'not_allowed', 'the front desk adds nothing to it now');
 select is(pg_temp.m(:a_owner, 'add_invoice_row', pg_temp.bill('LS-997001', '5')), 'reason_required', 'the Super Admin gives a reason');
-select is(pg_temp.m(:a_owner, 'add_invoice_row', pg_temp.bill('LS-997001', '5') || '{"reason": "Part forgotten"}'), 'ok', 'and then may');
+select is(pg_temp.m(:a_owner, 'add_invoice_row', pg_temp.bill('LS-997001', '5') || '{"reason": "Part forgotten", "invoice_number": "INV-LS-997001-2"}'), 'ok', 'and then may');
 select is(pg_temp.m(:a_reception, 'set_delivery_fee',
     jsonb_build_object('job_id', pg_temp.job('LS-997001'), 'is_customer_paying', true, 'amount', '70', 'reason', 'Far away')), 'not_allowed',
   'the front desk does not change its delivery fee either');
