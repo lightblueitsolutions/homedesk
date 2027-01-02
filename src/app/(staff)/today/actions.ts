@@ -6,7 +6,7 @@ import { isUuid, parseDay, type HomePanels, type TodayBoard } from "@/modules/to
 import { loadToday } from "@/modules/today/server/data";
 import type { Briefing } from "@/modules/briefing/model";
 import { loadBriefingCard } from "@/modules/briefing/server/data";
-import { loadHomePanels } from "@/modules/today/server/home";
+import { loadHomePanels, startHomePanels } from "@/modules/today/server/home";
 
 /** The board again, for the live refresh. A read only: it runs as the signed-in person. */
 export async function refreshToday(input: unknown): Promise<TodayBoard | null> {
@@ -32,11 +32,13 @@ export async function refreshHome(
   const branchId = a.branchId ?? null;
   if (branchId !== null && !isUuid(branchId)) return null;
   const db = await userClient();
+  const started = startHomePanels(db, me, branchId);
+  const briefingRead = loadBriefingCard(db);
   const board = await loadToday(db, branchId);
   if (!board) return null;
   const [panels, briefing] = await Promise.all([
-    loadHomePanels(db, me, branchId, board, knownOrders(a.knownOrders)),
-    loadBriefingCard(db),
+    loadHomePanels(db, me, branchId, board, knownOrders(a.knownOrders), started),
+    briefingRead,
   ]);
   return { board, panels, briefing };
 }

@@ -127,6 +127,10 @@ interface CompanyRow {
   support_name: string | null;
   support_email: string | null;
   support_phone: string | null;
+  customer_label_singular: string;
+  customer_label_plural: string;
+  clock_show_date: boolean;
+  mask_phones: boolean;
 }
 
 // One read of a branch's own formats per request (row level security: a branch the person cannot
@@ -157,13 +161,20 @@ const branchOverrides = cache(
   },
 );
 
-// One read of the company's row per request, shared by both helpers above.
+/**
+ * The company's own words and screen choices, from the same one read as its formats: the customer
+ * word, the date on the clock and whether phone numbers are hidden. Null when it cannot be read.
+ */
+export const getCompanyLook = (tenantId: string): Promise<CompanyRow | null> =>
+  companyRow(tenantId);
+
+// One read of the company's row per request, shared by the helpers above.
 const companyRow = cache(async (tenantId: string): Promise<CompanyRow | null> => {
   const db = await userClient();
   const { data } = await db
     .from("tenant_settings")
     .select(
-      "country_code, state_code, phone_country_code, time_zone, currency_code, time_format, date_format, number_format, support_name, support_email, support_phone",
+      "country_code, state_code, phone_country_code, time_zone, currency_code, time_format, date_format, number_format, support_name, support_email, support_phone, customer_label_singular, customer_label_plural, clock_show_date, mask_phones",
     )
     .eq("tenant_id", tenantId)
     .maybeSingle();

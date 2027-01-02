@@ -22,7 +22,10 @@ vi.mock("@/core/auth/company-plan", () => ({
 vi.mock("@/modules/setup/server/data", () => ({ loadSetup: async () => null }));
 vi.mock("@/modules/today/model", () => ({ hasAnyTile: () => tiles, isUuid: () => false }));
 vi.mock("@/modules/today/server/data", () => ({ loadToday: async () => ({ branches: [] }) }));
-vi.mock("@/modules/today/server/home", () => ({ loadHomePanels: async () => ({}) }));
+vi.mock("@/modules/today/server/home", () => ({
+  loadHomePanels: async () => ({}),
+  startHomePanels: () => null,
+}));
 vi.mock("@/modules/today/components/TodayBoard", () => ({ TodayBoard: () => <p>{"board"}</p> }));
 vi.mock("../today/actions", () => ({ refreshHome: vi.fn(), refreshToday: vi.fn() }));
 vi.mock("../jobs/actions", () => ({

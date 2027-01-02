@@ -28,20 +28,28 @@ const MAX_WORKSPACES = 12;
 /** Eight days, so today can be set beside the same weekday last week. */
 const ORDER_DAYS = 8;
 
-export async function loadHomePanels(
+/** The panels that do not need the Today board's answer, already being read. */
+export interface StartedPanels {
+  branchId: string | null;
+  boards: ReturnType<typeof loadBoards>;
+  announcements: Promise<HomePanels["announcements"]>;
+}
+
+/**
+ * Starts the workspace boards and the announcements beside the Today board instead of after it
+ * (DL-5746). Neither promise ever fails: a read that goes wrong gives null, as before.
+ */
+export function startHomePanels(
   db: SupabaseClient,
   me: StaffAccess,
   branchId: string | null,
-  board: TodayBoard,
-  /** The last answer's day counts: on a live refresh only today is counted again. */
-  known: HomePanels["orders"] = null,
-): Promise<HomePanels> {
-  const [boards, orders, announcements] = await Promise.all([
-    can(me, "jobs.view_queue") ? loadBoards(db, me, branchId) : Promise.resolve(null),
-    board.can.stages
-      ? loadOrderDays(db, me.tenantId, branchId, board, known)
+): StartedPanels {
+  return {
+    branchId,
+    boards: can(me, "jobs.view_queue")
+      ? loadBoards(db, me, branchId).catch(() => null)
       : Promise.resolve(null),
-    loadMine(db)
+    announcements: loadMine(db)
       .then((list) =>
         list
           .filter((a) => a.isShowing)
@@ -50,6 +58,26 @@ export async function loadHomePanels(
           .map((a) => ({ id: a.id, title: a.title, showFrom: a.showFrom, isRead: !!a.readAt })),
       )
       .catch(() => null),
+  };
+}
+
+export async function loadHomePanels(
+  db: SupabaseClient,
+  me: StaffAccess,
+  branchId: string | null,
+  board: TodayBoard,
+  /** The last answer's day counts: on a live refresh only today is counted again. */
+  known: HomePanels["orders"] = null,
+  /** What the page already started, used only when it was asked for the same location. */
+  started: StartedPanels | null = null,
+): Promise<HomePanels> {
+  const now = started?.branchId === branchId ? started : startHomePanels(db, me, branchId);
+  const [boards, orders, announcements] = await Promise.all([
+    now.boards,
+    board.can.stages
+      ? loadOrderDays(db, me.tenantId, branchId, board, known)
+      : Promise.resolve(null),
+    now.announcements,
   ]);
   if (!boards) return { ...NO_PANELS, orders, announcements };
   return { ...boards, orders, announcements };

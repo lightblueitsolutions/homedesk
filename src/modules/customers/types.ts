@@ -137,6 +137,14 @@ export interface CustomerListExtras {
   rows: CustomerListExtra[];
 }
 
+/** The directory as it opens: its first page, and the lists its filters offer (DL-5744). */
+export interface DirectoryStart {
+  rows: CustomerListRow[];
+  extras: CustomerListExtras;
+  branches: BranchOption[];
+  flagTypes: FlagType[];
+}
+
 /** The card shown when a mobile is typed (first-entry form and quick create). */
 export interface CustomerCard {
   id: string;
