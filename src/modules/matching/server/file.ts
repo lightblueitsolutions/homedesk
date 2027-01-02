@@ -44,7 +44,7 @@ export function resultDocument(
       ...(u.withdrawn_count
         ? [t("matching.result.withdrawn", { count: f.count(u.withdrawn_count) })]
         : []),
-      t("reports.file.made", { time: f.dateTime(from.at), name: from.by }),
+      t("reports.file.made", { time: f.zoned(from.at), name: from.by }),
     ],
     note: t("matching.result.frozen"),
     sections: [

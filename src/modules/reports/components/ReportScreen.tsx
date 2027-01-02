@@ -198,7 +198,7 @@ export function ReportRows({
               ? null
               : t("reports.rows", { count: formats.count(page.count) })}
           {heat ? null : " · "}
-          {t("reports.asOf", { time: formats.dateTime(page.as_of) })}
+          {t("reports.asOf", { time: formats.zoned(page.as_of) })}
         </p>
         {last > 1 ? (
           <nav className="rp-pager__links" aria-label={t("reports.pages")}>

@@ -105,6 +105,8 @@ export function ReportFilterBar({
         {t("campaignReports.common.showing", {
           from: formats.day(report.from),
           to: formats.day(report.to),
+          // The days are the company's, also for a location that writes its times in a zone of its own.
+          zone: report.time_zone,
           branch:
             (report.branches.find((b) => b.id === report.branch_id)?.name ||
               places.find((x) => x.value === place)?.label) ??

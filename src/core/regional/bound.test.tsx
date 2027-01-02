@@ -15,6 +15,12 @@ const germany: RegionalSettings = {
   numberFormat: "dot_comma",
 };
 const berlin = bindFormats(germany);
+
+it("names the time zone beside a moment that is read in several places", () => {
+  expect(india.zoned("2026-12-24T06:00:00Z")).toBe("24/12/2026, 11:30 AM (Asia/Kolkata)");
+  expect(berlin.zoned("2026-12-24T06:00:00Z")).toMatch(/\(Europe\/Berlin\)$/);
+  expect(india.zoned(null)).toBe("");
+});
 const at = "2026-11-23T20:05:00Z";
 
 describe("bindFormats", () => {

@@ -66,9 +66,16 @@ describe("what stands on top of a file", () => {
       "1 Dec 2026 to 24 Dec 2026",
       "Stores: Central, North",
       "Payment mode: Cash",
-      "Made on 24 Dec 2026, 11:30 AM by Asha",
+      "Made on 24 Dec 2026, 11:30 AM (Asia/Kolkata) by Asha",
     ]);
     expect(d.note).toContain("Tips are never part of");
+  });
+  it("names the company's time zone, whichever it is", () => {
+    const dubai = bindFormats({ ...FALLBACK_REGIONAL, timeZone: "Asia/Dubai" });
+    const asked = buildDocument(start(), chunks, dubai);
+    expect(asked.lines.at(-1)).toBe("Made on 24 Dec 2026, 10:00 AM (Asia/Dubai) by Asha");
+    const own = buildDocument(start({ asked_by: null }), chunks, dubai);
+    expect(own.lines.at(-1)).toBe("Made on 24 Dec 2026, 10:00 AM (Asia/Dubai)");
   });
   it("says which type was counted when no place was chosen", () => {
     const d = buildDocument(

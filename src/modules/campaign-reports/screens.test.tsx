@@ -130,6 +130,15 @@ describe("points report", () => {
     expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
   });
 
+  it("says in which time zone its days are counted", () => {
+    render(<PointsScreen report={points()} filters={filters} formats={formats} />);
+    expect(screen.getByText(/^Showing .* · Asia\/Kolkata time$/)).toBeTruthy();
+  });
+  it("names the company's zone also for a location that writes its times in its own", () => {
+    const own = bindFormats({ ...FALLBACK_REGIONAL, timeZone: "Asia/Dubai" });
+    render(<PointsScreen report={points()} filters={filters} formats={own} />);
+    expect(screen.getByText(/^Showing .* · Asia\/Kolkata time$/)).toBeTruthy();
+  });
   it("lists the other two reports and marks this one", () => {
     render(<PointsScreen report={points()} filters={filters} formats={formats} />);
     const tabs = screen.getByRole("navigation", { name: "Reports on points and offers" });
