@@ -133,6 +133,18 @@ export const writableColumns: Record<Exclude<SettingsTable, ReadOnlyTable>, read
   ],
 };
 
+/** What a list shows: the columns a person may send, and what the database alone fills in. */
+const listColumns = (table: SettingsTable): string =>
+  table === "branches"
+    ? "id, name, is_active"
+    : table === "branch_workspaces"
+      ? "id, branch_id, workspace_id, is_enabled"
+      : [
+          "id",
+          ...(table === "workspace_upload_rules" ? ["workspace_id", "order_kind"] : []),
+          ...writableColumns[table],
+        ].join(", ");
+
 const filterColumns = ["workspace_id", "button_id", "vehicle_id", "driver_id"];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -300,13 +312,7 @@ export async function handleSettings(
       body.filter && typeof body.filter === "object" && !Array.isArray(body.filter)
         ? (body.filter as Record<string, unknown>)
         : {};
-    const cols =
-      table === "branches"
-        ? "id, name, is_active"
-        : table === "branch_workspaces"
-          ? "id, branch_id, workspace_id, is_enabled"
-          : "*";
-    let q = db.from(table).select(cols);
+    let q = db.from(table).select(listColumns(table));
     for (const [k, v] of Object.entries(filter)) {
       if (!filterColumns.includes(k) || typeof v !== "string" || !(uuid.test(v) || v === "none"))
         return out(400, { error: "bad_request" });

@@ -8,7 +8,9 @@ import {
   type Address,
   type AddressInput,
   type Attachment,
+  type Customer,
   type CustomerDetail,
+  type CustomerFlag,
   type CustomerListRow,
   type CustomerListExtras,
   type FileRemoval,
@@ -126,6 +128,87 @@ export interface CustomersServer extends Omit<CustomersRepository, "addPhoto" | 
 }
 
 /**
+ * What the customer page shows of each table, and nothing more. A column missing here, or one that
+ * is in no type, does not compile.
+ */
+const named = <T>(columns: Record<keyof T, true>) => Object.keys(columns).join(", ");
+const CUSTOMER = named<Customer>({
+  id: true,
+  name: true,
+  mobile: true,
+  alternate_phone: true,
+  gender: true,
+  date_of_birth: true,
+  preferred_branch_id: true,
+  source: true,
+  status: true,
+  merged_into_customer_id: true,
+  last_job_at: true,
+  created_at: true,
+  created_by: true,
+});
+const ADDRESS = named<Address>({
+  id: true,
+  customer_id: true,
+  label: true,
+  label_text: true,
+  address_text: true,
+  address_line1: true,
+  address_line2: true,
+  address_line3: true,
+  city: true,
+  state_code: true,
+  country_code: true,
+  map_link: true,
+  landmark: true,
+  pin_code: true,
+  latitude: true,
+  longitude: true,
+  location_source: true,
+  is_default: true,
+  deleted_at: true,
+  erased_at: true,
+  created_at: true,
+});
+const NOTE = named<Note>({
+  id: true,
+  customer_id: true,
+  body: true,
+  created_at: true,
+  created_by: true,
+  deleted_at: true,
+  erased_at: true,
+});
+const FLAG = named<CustomerFlag>({
+  id: true,
+  customer_id: true,
+  flag_type_id: true,
+  created_at: true,
+  removed_at: true,
+  remove_reason: true,
+});
+const PHOTO = named<Attachment>({
+  id: true,
+  customer_id: true,
+  file_name: true,
+  mime_type: true,
+  size_bytes: true,
+  storage_path: true,
+  created_at: true,
+  created_by: true,
+  deleted_at: true,
+  erased_at: true,
+});
+const FLAG_TYPE = named<FlagType>({
+  id: true,
+  name: true,
+  tone: true,
+  is_active: true,
+  stops_contact: true,
+  sort_order: true,
+});
+
+/**
  * Short links are expanded on the server to the full Google Maps link (DL-060). The database
  * reads the coordinates from that link; coordinates sent by anyone are never used (S4).
  */
@@ -228,19 +311,21 @@ export function createSupabaseCustomersRepository(
       return rpc("customer_history", { p_customer_id: id, p_limit: limit });
     },
     async get(id) {
-      const customer = ok(await client.from("customers").select("*").eq("id", id).maybeSingle());
+      const customer = ok(
+        await client.from("customers").select(CUSTOMER).eq("id", id).maybeSingle(),
+      );
       if (!customer) return null;
       const [addresses, notes, flags, attachments] = await Promise.all([
-        client.from("customer_addresses").select("*").eq("customer_id", id).order("created_at"),
+        client.from("customer_addresses").select(ADDRESS).eq("customer_id", id).order("created_at"),
         client
           .from("customer_notes")
-          .select("*")
+          .select(NOTE)
           .eq("customer_id", id)
           .order("created_at", { ascending: false }),
-        client.from("customer_flags").select("*").eq("customer_id", id).order("created_at"),
+        client.from("customer_flags").select(FLAG).eq("customer_id", id).order("created_at"),
         client
           .from("attachments")
-          .select("*")
+          .select(PHOTO)
           .eq("customer_id", id)
           .order("created_at", { ascending: false }),
       ]);
@@ -363,7 +448,7 @@ export function createSupabaseCustomersRepository(
     },
     async flagTypes() {
       return ok(
-        await client.from("flag_types").select("*").order("sort_order"),
+        await client.from("flag_types").select(FLAG_TYPE).order("sort_order"),
       ) as unknown as FlagType[];
     },
     async saveFlagType(input) {
