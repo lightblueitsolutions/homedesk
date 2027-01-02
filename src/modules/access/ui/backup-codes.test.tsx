@@ -32,6 +32,7 @@ async function makeThem() {
       start={vi.fn()}
       confirm={vi.fn()}
       makeCodes={() => Promise.resolve({ ok: true as const, data: { codes: CODES } })}
+      freshStep={{ start: vi.fn(), give: vi.fn() }}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Make new backup codes" }));

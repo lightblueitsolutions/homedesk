@@ -13,7 +13,11 @@ import { RoleEditor } from "@/modules/access/ui/admin/RoleEditor";
 import { isEmailConfigured } from "@/core/auth/email";
 import { getFormats } from "@/core/regional/server";
 import { RoleTwoFactor, type RoleTwoFactorValues } from "@/modules/access/ui/TwoFactorPanels";
-import { saveRoleTwoFactor } from "@/modules/access/server/two-factor-actions";
+import {
+  giveFreshStep,
+  saveRoleTwoFactor,
+  startFreshStep,
+} from "@/modules/access/server/two-factor-actions";
 import "@/modules/access/ui/admin/admin.css";
 import { RoleAiAssistant } from "@/modules/ai-assistant/components/RoleAiAssistant";
 import "@/modules/ai-assistant/components/ai-assistant.css";
@@ -105,6 +109,7 @@ export default async function RolePage({
             }
             emailReady={isEmailConfigured()}
             save={saveRoleTwoFactor}
+            freshStep={{ start: startFreshStep, give: giveFreshStep }}
           />
         </section>
       ) : null}
