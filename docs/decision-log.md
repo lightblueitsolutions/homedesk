@@ -8235,6 +8235,13 @@ Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho
 Decided by: Builder
 Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852
 
+## DL-6502 · 2 Jan 2027
+
+Question: DL-6500 keeps the Resend key and account until a real email has arrived through Zoho. Has one arrived, and what is left of Resend?
+Decision: One has. A customer location link, sent from the live demo company at 16:01 India time on 2 January 2027, reached Ibrahim's inbox and not the spam folder, by his own word. It was sent to a mailbox at Zoho's own mail service, so it proves the key, the sender and the live site, and not yet how Gmail or Outlook treat HomeDesk's emails. The sign-in code email will be proven by his first sign-in to the Product Admin Console. RESEND_API_KEY stays in Vercel until that code has arrived; then he deletes it, and the Resend account can go. HomeDesk's code does not read it. Resend is named now only where the past is recorded (this log, the change log, approved cards and approvals, which are never rewritten) and in one test, which proves that a Resend key left behind sends nothing.
+Decided by: Ibrahim (the email arrived, 2 Jan 2027); details by the builder
+Tier: A (documents only) · Affects: docs/email-setup.md · Supersedes: none
+
 ## DL-6424 · 26 Dec 2026
 
 Question: A second person read the photo on the public booking page before it went live. What was made more exact?

@@ -3,6 +3,7 @@
 Draft cards from the login thread, for the lead's P1-M1 review pack. Pull request: #5 (built on #3). Not merged.
 Decisions: DL-022 to DL-030. Tests: 989 database tests (170 of them for sign-in), 38 unit tests and 84 browser and route tests, all passing.
 Independent review (22 Nov 2026): 3 blockers and 5 should-fix items, all fixed (DL-030); the changes are folded into the cards below and marked "Review fix".
+Since 26 December 2026 Zoho CPaaS sends the emails, not Resend (card TC-P61M36-03). The cards below stay as they were approved.
 
 ```
 TC-P1M1-06  ·  How staff and the super admin sign in, and the demo account

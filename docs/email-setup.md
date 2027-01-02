@@ -1,6 +1,6 @@
 # Email (Zoho CPaaS), standard §11.6
 
-All HomeDesk email goes out through Zoho CPaaS (called ZeptoMail until September 2026), from HomeDesk's own domain. Ibrahim chose it on 26 December 2026 in place of Resend (DL-6500). The app asks Zoho to send a message, Zoho sends it from `homedesk.in`, and the receiving inbox checks the domain's DNS records to trust it. Until the first two settings below exist, HomeDesk sends nothing and treats email as not set up: ways to sign in with an email code are hidden, and a person whose only second step is an email code signs in with the password alone (DL-3125, noted in the activity log). So never remove these settings from the live site without a reason.
+All HomeDesk email goes out through Zoho CPaaS (called ZeptoMail until September 2026), from HomeDesk's own domain. Ibrahim chose it on 26 December 2026 (DL-6500), and it is the only email service HomeDesk uses. The app asks Zoho to send a message, Zoho sends it from `homedesk.in`, and the receiving inbox checks the domain's DNS records to trust it. Until the first two settings below exist, HomeDesk sends nothing and treats email as not set up: ways to sign in with an email code are hidden, and a person whose only second step is an email code signs in with the password alone (DL-3125, noted in the activity log). So never remove these settings from the live site without a reason.
 
 Never paste a key or the hook secret into chat, git, a document or a screenshot. They go only into Vercel's settings.
 
@@ -17,7 +17,7 @@ All in Vercel, project **homedesk** → Settings → Environment Variables, for 
 ## Setting it up
 
 1. **Zoho.** Open [cpaas.zoho.in](https://cpaas.zoho.in) (the India site; a key from another Zoho site does not work here). Under **Domains**, `homedesk.in` must say **Verified**. If not, add the DKIM and CNAME records Zoho shows at GoDaddy, where the domain's DNS is managed. Keep a DMARC record there too: TXT, name `_dmarc`, `v=DMARC1; p=none;` at first, `p=quarantine` once the reports are clean.
-2. **Account review.** Zoho reviews a new account (about 2 working days). Until then it refuses what the app sends.
+2. **Account review.** Zoho reviews a new account (about 2 working days). Until then it refuses what the app sends. HomeDesk's account is past this: a live email arrived on 2 January 2027 (DL-6502).
 3. **Key.** Agents → the agent with `homedesk.in` → SMTP/API → API → copy the **Send Mail Token**, and save it in Vercel as `ZOHO_CPAAS_API_KEY`. This is the only key: it is never kept in Supabase.
 4. **Leave IP restriction off** for that agent. Vercel's servers have no fixed address.
 5. **Supabase hook.** Authentication → Hooks → Send Email hook: on, HTTPS, `https://www.homedesk.in/api/auth/send-email`, its secret in Vercel as `SEND_EMAIL_HOOK_SECRET`.
@@ -31,6 +31,8 @@ Send each email to an outside Gmail and an outside Outlook inbox. Confirm that i
 - a sign-in code, a two-step code, an Owner handover code, a customer location link,
 - a staff alert email, once a company switches email alerts on,
 - from Supabase: password reset and confirm email. HomeDesk accounts use hidden sign-in addresses, so Supabase's own emails never reach staff (the hook drops them on purpose). To check the hook end to end, send a signed test call to it for an outside address.
+
+Seen to arrive so far: a customer location link, sent from the live site on 2 January 2027, in an inbox and not in spam (DL-6502). That inbox is at Zoho's own mail service. Not seen yet: any sign-in or two-step code, and any email to Gmail or Outlook.
 
 ## When the hook or Vercel is down (no automatic backup)
 
