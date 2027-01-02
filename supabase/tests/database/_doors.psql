@@ -289,6 +289,14 @@ begin
     insert into public.promoter_pay_lines select (jsonb_populate_record(l, jsonb_build_object('id', v_id, 'referral_id', v_nobody, 'status', 'pending_approval', 'job_id', (select val from world w where w.tenant = c.t and w.name = 'job_rated'),
       'decided_at', null, 'decided_by', null))).* from public.promoter_pay_lines l, world w where w.tenant = c.t and w.name = 'promoter_approved' and l.id = w.val::uuid;
     insert into world values (c.t, 'promoter_pending', v_id::text);
+    -- Somebody who left with cash of this location.
+    v_id := gen_random_uuid();
+    insert into public.staff_profiles (id, tenant_id, full_name, role_id, mobile, email, status, disabled_at, username_released_at, joined_on)
+    select v_id, c.t, 'Door Gone', sp.role_id, '+919000000998', 'gone.' || left(c.t::text, 2) || '@example.test', 'disabled', now(), now(), current_date from public.staff_profiles sp where sp.id = c.field;
+    insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+    select c.t, v_base.branch_id, w.val::uuid, w.val::uuid, 'advance', m.id, true, 40, v_id, false, app.money_open_date(c.t, v_base.branch_id), gen_random_uuid(), c.owner
+    from world w, public.payment_modes m where w.tenant = c.t and w.name = 'job_sent' and m.tenant_id = c.t and m.base_key = 'cash';
+    insert into world values (c.t, 'field_gone', v_id::text);
     -- Somebody without orders, a payment kind nobody used, a file that waits to be removed.
     v_id := gen_random_uuid();
     insert into public.customers (id, tenant_id, mobile, name, source) values (v_id, c.t, '+919000000999', 'Door Free ' || left(c.t::text, 2), 'phone');
@@ -575,6 +583,7 @@ money_action|start_handover|{"branch_id":"@branch","from_staff_id":"@field","cou
 money_action|confirm_handover|{"attempt_id":"@handover_mine","code":"123456"}
 money_action|cancel_handover|{"attempt_id":"@handover_wait"}
 money_action|record_driver_handover|{"branch_id":"@branch","external_driver_id":"@external_drivers","amount":"10","request_key":"@new"}
+money_action|receive_left_staff|{"branch_id":"@branch","from_staff_id":"@field_gone","counted_amount":"10","reason":"Door","request_key":"@new"}
 money_action|reverse_handover|{"handover_id":"@cash_handovers","amount":"1","reason":"Door","request_key":"@new"}
 money_action|close_day|{"branch_id":"@branch","business_date":"@today","counted_amount":"0","difference_reason":"Door","groups":{"orders":{"ok":true},"billed":{"ok":true},"received":{"ok":true},"tips":{"ok":true},"handed_over":{"ok":true},"held":{"ok":true},"receivables":{"ok":true}},"figures":"@figures","request_key":"@new"}
 money_action|override_driver_limit|{"job_id":"@job","external_driver_id":"@external_drivers","reason":"Door"}

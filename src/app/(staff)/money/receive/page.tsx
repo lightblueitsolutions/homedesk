@@ -10,6 +10,7 @@ import {
   loadAttempt,
   loadHolderDetail,
   loadReceiveList,
+  receiveLeftStaff,
   recordDriverHandover,
   startHandover,
 } from "../actions";
@@ -45,6 +46,7 @@ export default async function ReceiveCashPage() {
         attempt: loadAttempt,
         cancel: cancelHandover,
         driver: recordDriverHandover,
+        left: receiveLeftStaff,
       }}
     />
   );

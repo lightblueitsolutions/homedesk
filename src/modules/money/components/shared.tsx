@@ -3,6 +3,7 @@ import { answered } from "@/core/idempotency/keyed";
 
 import { useCallback, useId, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
+import { Badge, Icon } from "@/core/ui";
 import { useHeld } from "@/core/ui/held-fields";
 import { useRefreshAndWait } from "@/core/ui/refresh-and-wait";
 import type { MoneyErrorKey, MoneyResult } from "../model";
@@ -96,5 +97,25 @@ export function MoneyLine({
       <span className="money-line__label">{label}</span>
       <span className="money-line__value">{value}</span>
     </div>
+  );
+}
+
+/** On a handover of somebody who had left: nobody confirmed it, and what was missing (DL-6049). */
+export function WithoutCode({
+  amount,
+  expected,
+  money,
+}: {
+  amount: number;
+  expected?: number | null;
+  money: (n: number) => string;
+}) {
+  const missing = Math.round(((expected ?? amount) - amount) * 100) / 100;
+  return (
+    <Badge tone="warn" glyph={<Icon name="alert" size={12} />}>
+      {missing > 0
+        ? t("money.statement.withoutCodeShort", { missing: money(missing) })
+        : t("money.statement.withoutCode")}
+    </Badge>
   );
 }

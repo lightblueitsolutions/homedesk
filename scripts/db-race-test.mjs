@@ -1898,6 +1898,32 @@ try {
     await state50(c50b),
   );
   for (const c of [a, b]) await c.send("select set_config('request.jwt.claims', '', false);");
+
+  // Race 51 (DL-6049): two managers take in the cash of the same person who left.
+  const gone51 = await one(`select collected_by_staff_id from public.payments
+      where tenant_id = '${tenantA}' and is_cash_like and not is_desk_collection and collected_by_staff_id is not null
+        and branch_id = 'd1b00000-0000-4000-8000-000000000001'
+      group by 1 having (app.money_staff_cash('${tenantA}', collected_by_staff_id)).cash_in_hand_amount > 1 limit 1;`);
+  await main.send(
+    `update public.staff_profiles set status = 'disabled', disabled_at = now() where id = '${gone51}';`,
+  );
+  const held51 = () =>
+    one(`select cash_in_hand_amount from app.money_staff_cash('${tenantA}', '${gone51}');`);
+  const all51 = await held51();
+  const take51 = (amount) =>
+    money49("receive_left_staff", {
+      branch_id: "d1b00000-0000-4000-8000-000000000001",
+      from_staff_id: gone51,
+      counted_amount: amount,
+      reason: "Left suddenly",
+    });
+  const r51 = await hold(take51(all51), take51(all51));
+  check(
+    r51.blocked && /no cash to hand over/.test(r51.bErr?.message ?? ""),
+    "race 51: the second manager waits, and finds nothing left to take in",
+    r51.bErr?.message ?? "",
+  );
+  check(Number(await held51()) === 0, "the cash was taken in once", await held51());
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);
