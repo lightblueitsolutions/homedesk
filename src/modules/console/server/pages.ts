@@ -4,7 +4,7 @@ import { SMS_EVENTS } from "@/modules/sms/model";
 import { MODULE_KEYS } from "@/modules/platform/model";
 import { toE164 } from "@/core/phone/phone";
 import { addressProblems, cleanAddress, type AddressCatalogue } from "@/core/address/model";
-import type { Field, FormSpec, Option } from "../forms";
+import type { Field, FormSpec, Option, Typed } from "../forms";
 import { html, type Html } from "../html";
 import { dayText, daysLeft, money, newBackupCodes, normaliseCode, termLength } from "../model";
 import { camel, copy, facts, moment, orNotSet, say, table, word } from "../view";
@@ -1070,6 +1070,24 @@ const HELP = [
 const support: Loader = async ({ visitor, query, site }) => {
   const d = await read(visitor, "none");
   const U = (k: string) => t(`console.support.${k}`);
+  const org = (v: Typed) => v.org ?? "";
+  // No list of people: the Organisation ID and the User ID that the person reads out.
+  const person: Field[] = [
+    {
+      name: "org",
+      label: t("console.home.organisationId"),
+      inputmode: "numeric",
+      max: 14,
+      value: (query.get("org") ?? "").slice(0, 14),
+    },
+    {
+      name: "user_number",
+      label: U("userId"),
+      hint: U("userIdHint"),
+      inputmode: "numeric",
+      max: 12,
+    },
+  ];
   return {
     title: U("title"),
     data: d,
@@ -1078,29 +1096,38 @@ const support: Loader = async ({ visitor, query, site }) => {
       {
         id: "support",
         action: "support",
-        org: (v) => v.org ?? "",
+        org,
         title: U("form"),
         submit: U("submit"),
         fields: [
-          {
-            name: "org",
-            label: t("console.home.organisationId"),
-            inputmode: "numeric",
-            max: 14,
-            value: (query.get("org") ?? "").slice(0, 14),
-          },
-          {
-            name: "user_number",
-            label: U("userId"),
-            hint: U("userIdHint"),
-            inputmode: "numeric",
-            max: 12,
-          },
+          ...person,
           { name: "do", label: U("do"), type: "select", options: choose(pick("help", HELP)) },
           reason(U("reasonHint")),
         ],
         result: (o) =>
           typeof o.token === "string" ? linkOnce(`${site}/link/${o.token}`, o.expires_at) : null,
+      },
+      // Standard 8.1 §5.6: nobody in the company can do this.
+      {
+        id: "move_email",
+        action: "support",
+        org,
+        title: U("moveTitle"),
+        intro: U("moveIntro"),
+        submit: U("moveSubmit"),
+        fields: [
+          ...person,
+          {
+            name: "new_email",
+            label: U("newEmail"),
+            hint: U("newEmailHint"),
+            type: "email",
+            max: 254,
+            autocomplete: "off",
+          },
+          reason(U("moveReasonHint")),
+        ],
+        values: (v) => ({ ...v, do: "change_email" }),
       },
     ],
   };

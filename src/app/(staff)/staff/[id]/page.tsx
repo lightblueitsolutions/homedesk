@@ -271,7 +271,7 @@ export default async function StaffDetailPage({
           isOwner={me.isOwner}
           canChangeEmail={
             isOwnerLikeRole(staff.roleId, roles)
-              ? isSelf
+              ? isSelf && !staff.email
               : me.isOwner || can(me, "access.issue_reset_links")
           }
           phoneCountryCode={basics.phoneCountryCode}

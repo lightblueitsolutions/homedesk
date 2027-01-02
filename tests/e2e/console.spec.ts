@@ -571,6 +571,39 @@ test("support access: Organisation ID, User ID and a reason; the company sees it
   ).toBe("2");
 });
 
+// Standard 8.1 §5.6 (DL-5941): the one place where a Super Admin's email moves.
+test("a Super Admin's email moves on a support request, and nobody else's", async () => {
+  const [company, num, old] = sql(
+    `select t.id || '|' || s.user_number || '|' || s.email from public.staff_profiles s join public.tenants t on t.id = s.tenant_id where t.organisation_id = '${org}'`,
+  ).split("|");
+  const [demoOrg, demoNum] = sql(
+    "select t.organisation_id || '|' || s.user_number from public.staff_profiles s join public.tenants t on t.id = s.tenant_id where s.username = 'demo.field1'",
+  ).split("|");
+  const reason = `Letterhead checked, ticket ${Date.now()}`;
+  const next = `moved.${Date.now()}@test.invalid`;
+  const move = async (at: string, user: string, email: string, answer?: string) => {
+    await page.goto(`/support?org=${at}`);
+    await send(
+      "Move a Super Admin's email",
+      { "User ID": user, "New email": email, Reason: reason },
+      answer,
+    );
+  };
+  await move(demoOrg!, demoNum!, next, "not a Super Admin");
+  await move(org, num!, old!, "already their email");
+  await move(org, num!, next);
+  expect(await page.locator("main").innerText()).not.toContain(next);
+  expect(sql(`select email from public.staff_profiles where tenant_id = '${company}'`)).toBe(next);
+  expect(
+    sql(
+      `select count(*) from public.activity_log where tenant_id = '${company}' and new_values ->> 'reason' = '${reason}'`,
+    ),
+  ).toBe("1");
+  await page.goto("/activity");
+  await expect(page.locator("tbody tr").first()).toContainText("Move the Super Admin's email");
+  expect(await page.locator("main").innerText()).not.toContain(next);
+});
+
 test("every old platform function works here", async () => {
   test.setTimeout(120_000);
   await page.goto(`/company/${org}/plan`);
