@@ -1807,6 +1807,123 @@ try {
     `select string_agg(amount || ' ' || (calc ->> 'place'), ', ' order by amount desc) from public.incentive_lines where job_id = any (array['${made48.join("','")}']::uuid[]);`,
   );
   check(sum48 === "50.00 first, 20.00 later", "and only one of them is the first", sum48);
+
+  // Race 49 (DL-6043): a driver's payment is corrected while the desk receives all the cash the driver holds.
+  const owner49 = await session("d1c00000-0000-4000-8000-000000000001");
+  const driver49 = "d1f10000-0000-4000-8000-000000000001";
+  const money49 = (action, args) =>
+    `select set_config('role', 'service_role', true);
+     select public.money_action('${owner49}'::uuid, '198.51.100.9'::inet, '${action}',
+       jsonb_build_object('request_key', gen_random_uuid()) || '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const held49 = () => one(`select app.money_driver_cash('${tenantA}', '${driver49}');`);
+  const pay49 = async (num) => {
+    await main.send(`insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, requested_on, needs_text, is_pending_lead,
+        stage_id, external_driver_id, first_entry_by, created_by)
+      select tenant_id, branch_id, workspace_id, '${num}', customer_id, requested_on, 'Cash race', false, stage_id, null, created_by, created_by
+      from public.jobs where id = '${j1}';`);
+    return one(`insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+        collected_by_external_driver_id, is_desk_collection, business_date, request_key, created_by)
+      select j.tenant_id, j.branch_id, j.id, j.id, 'advance', m.id, true, 1000, '${driver49}', false, current_date, gen_random_uuid(), j.created_by
+      from public.jobs j join public.payment_modes m on m.tenant_id = j.tenant_id and m.base_key = 'cash'
+      where j.job_number = '${num}' returning id;`);
+  };
+  const p49 = await pay49("IV-790049");
+  const all49 = await held49();
+  const receive49 = (amount) =>
+    money49("record_driver_handover", {
+      branch_id: "d1b00000-0000-4000-8000-000000000001",
+      external_driver_id: driver49,
+      amount,
+    });
+  const less49 = (id) =>
+    money49("correct_payment", {
+      payment_id: id,
+      direction: "minus",
+      amount: "1000",
+      reason: "Typed twice",
+    });
+  const r49 = await hold(less49(p49), receive49(all49));
+  check(
+    r49.blocked && /more_than_in_hand|not that much|more than/.test(r49.bErr?.message ?? ""),
+    "race 49: the desk waits for the correction, and does not receive cash that is not there",
+    r49.bErr?.message ?? "",
+  );
+  const p49b = await pay49("IV-790050");
+  const r49b = await hold(receive49(await held49()), less49(p49b));
+  check(
+    r49b.blocked && !!r49b.bErr,
+    "a correction waits for the desk, and is refused",
+    r49b.bErr?.message ?? "",
+  );
+  check(Number(await held49()) === 0, "a driver's cash never goes below zero", await held49());
+
+  // Race 50 (DL-6048): the details of a customer are removed while an order of that customer is being saved.
+  const claims50 = JSON.stringify({
+    sub: "d1c00000-0000-4000-8000-000000000001",
+    role: "authenticated",
+    session_id: owner49,
+  });
+  const customer50 = (mobile) =>
+    one(`insert into public.customers (tenant_id, mobile, name, preferred_branch_id)
+      values ('${tenantA}', '${mobile}', 'Race Fifty', 'd1b00000-0000-4000-8000-000000000001') returning id;`);
+  const order50 = (num, customer) =>
+    `reset role; insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, requested_on, needs_text, is_pending_lead,
+        stage_id, first_entry_by, created_by)
+      select tenant_id, branch_id, workspace_id, '${num}', '${customer}', requested_on, 'Two boxes', false, stage_id, created_by, created_by
+      from public.jobs where id = '${j1}';`;
+  const remove50 = (customer) =>
+    `select set_config('role', 'authenticated', true), set_config('request.jwt.claims', '${claims50}', false);
+     select public.anonymise_customer('${customer}', 'Asked to be forgotten', 'REMOVE') is not null;`;
+  const state50 = (customer) =>
+    one(`select c.status || ' ' || count(j.id) from public.customers c left join public.jobs j on j.customer_id = c.id
+      where c.id = '${customer}' group by c.status;`);
+  const c50 = await customer50("+919822350001");
+  const r50 = await hold(order50("IV-790051", c50), remove50(c50));
+  check(
+    r50.blocked && /open work: IV-790051/.test(r50.bErr?.message ?? ""),
+    "race 50: the removal waits for an order that is being saved, and is then refused",
+    r50.bErr?.message ?? "",
+  );
+  check((await state50(c50)) === "active 1", "the customer stays", await state50(c50));
+  const c50b = await customer50("+919822350002");
+  const r50b = await hold(remove50(c50b), order50("IV-790052", c50b));
+  check(
+    r50b.blocked && /customer was removed/.test(r50b.bErr?.message ?? ""),
+    "an order waits for the removal, and is then refused",
+    r50b.bErr?.message ?? "",
+  );
+  check(
+    (await state50(c50b)) === "anonymised 0",
+    "a removed customer has no new order",
+    await state50(c50b),
+  );
+  for (const c of [a, b]) await c.send("select set_config('request.jwt.claims', '', false);");
+
+  // Race 51 (DL-6049): two managers take in the cash of the same person who left.
+  const gone51 = await one(`select collected_by_staff_id from public.payments
+      where tenant_id = '${tenantA}' and is_cash_like and not is_desk_collection and collected_by_staff_id is not null
+        and branch_id = 'd1b00000-0000-4000-8000-000000000001'
+      group by 1 having (app.money_staff_cash('${tenantA}', collected_by_staff_id)).cash_in_hand_amount > 1 limit 1;`);
+  await main.send(
+    `update public.staff_profiles set status = 'disabled', disabled_at = now() where id = '${gone51}';`,
+  );
+  const held51 = () =>
+    one(`select cash_in_hand_amount from app.money_staff_cash('${tenantA}', '${gone51}');`);
+  const all51 = await held51();
+  const take51 = (amount) =>
+    money49("receive_left_staff", {
+      branch_id: "d1b00000-0000-4000-8000-000000000001",
+      from_staff_id: gone51,
+      counted_amount: amount,
+      reason: "Left suddenly",
+    });
+  const r51 = await hold(take51(all51), take51(all51));
+  check(
+    r51.blocked && /no cash to hand over/.test(r51.bErr?.message ?? ""),
+    "race 51: the second manager waits, and finds nothing left to take in",
+    r51.bErr?.message ?? "",
+  );
+  check(Number(await held51()) === 0, "the cash was taken in once", await held51());
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

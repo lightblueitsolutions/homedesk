@@ -294,6 +294,51 @@ describe("customer screens", () => {
     expect(store.customers.find((c) => c.id === C1)?.name).toBe("Removed Customer");
     expect(store.addresses.find((a) => a.customer_id === C1)?.address_text).toBe("Removed");
   });
+
+  it("customer 360: the details stay while an order or a lead is open, and the page names them (DL-6048)", async () => {
+    const store = sampleCustomersStore();
+    store.openWork.work = [
+      {
+        kind: "order",
+        id: "d1",
+        number: "PD-000041",
+        branch_name: "Main branch",
+        since: "2026-12-20T05:00:00Z",
+        can_open: true,
+      },
+      {
+        kind: "lead",
+        id: "l1",
+        number: null,
+        branch_name: "Second branch",
+        since: "2026-12-21T05:00:00Z",
+        can_open: false,
+      },
+    ];
+    wrap(<Customer360 id={C1} />, sampleViewer, store);
+    await screen.findByRole("heading", { name: "Sample Customer One" });
+    fireEvent.click(screen.getByRole("button", { name: "Remove personal details" }));
+    const order = await screen.findByRole("link", { name: "PD-000041" });
+    expect(order.getAttribute("href")).toBe("/jobs/d1");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("There is still open work");
+    expect(dialog.textContent).toContain("Second branch");
+    expect(within(dialog).queryByRole("link", { name: "Lead" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Remove for good" })).toBeNull();
+    expect(store.customers.find((c) => c.id === C1)?.status).toBe("active");
+  });
+
+  it("customer 360: open work that the person may not see is only counted (DL-6048)", async () => {
+    const store = sampleCustomersStore();
+    store.openWork.not_shown = 2;
+    wrap(<Customer360 id={C1} />, sampleViewer, store);
+    await screen.findByRole("heading", { name: "Sample Customer One" });
+    fireEvent.click(screen.getByRole("button", { name: "Remove personal details" }));
+    await screen.findByText(/^2 more orders or leads are open that you cannot see/);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).queryAllByRole("listitem")).toHaveLength(0);
+    expect(within(dialog).queryByRole("button", { name: "Remove for good" })).toBeNull();
+  });
 });
 
 describe("file import", () => {

@@ -82,6 +82,7 @@
   "messages": {
     "title": "Latest SMS",
     "empty": "No SMS sent yet.",
+    "removed": "Personal details removed",
     "credits": "{count} {count|credit|credits}",
     "status": {
       "queued": "Sending",

@@ -84,6 +84,7 @@ select is(pg_temp.err(format('update public.location_changes set customer_id = %
 update public.customer_addresses set map_link = 'https://maps.google.com/?q=9.950000,76.280000' where id = (select id from ad);
 select is((select count(*) from public.location_changes where address_id = (select id from ad) and customer_id = :keep), 1::bigint,
   'a later move of the point belongs to the kept customer');
+select pg_temp.end_open_work(:keep);
 select matches(pg_temp.try_as(:a_owner, format('select public.anonymise_customer(%L, %L, %L)', :keep, 'Asked to be forgotten', 'REMOVE')), '^\{',
   'the kept customer can be removed');
 select is((select count(*) from public.location_changes where address_id = (select id from ad)

@@ -150,6 +150,9 @@ export function createHttpCustomersRepository(): CustomersRepository {
     async merge(keepId, mergeId, reason) {
       return (await call<{ moved: never }>({ op: "merge", keepId, mergeId, reason })).moved;
     },
+    async openWork(customerId) {
+      return (await call<{ open: never }>({ op: "openWork", customerId })).open;
+    },
     async anonymise(id, reason, confirm) {
       await call({ op: "anonymise", id, reason, confirm });
     },

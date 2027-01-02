@@ -12,7 +12,7 @@ import { MoneyChartsPanel } from "./MoneyCharts";
 import { MoneyTilesRow } from "./MoneyTiles";
 import type { PayLaterTile } from "../tiles";
 import { AmountField } from "./MoneyFields";
-import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
+import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction, WithoutCode } from "./shared";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Handover = CashOverview["handovers"][number];
@@ -224,6 +224,9 @@ export function CashOverviewScreen({
                     <Badge tone="warn" glyph={<Icon name="truck" size={12} />}>
                       {t("money.statement.driverUnverified")}
                     </Badge>
+                  ) : null}
+                  {h.is_without_code ? (
+                    <WithoutCode amount={h.amount} expected={h.expected_amount} money={money} />
                   ) : null}
                   {h.reversed > 0 ? (
                     <span className="money-muted">

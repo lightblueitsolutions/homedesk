@@ -119,6 +119,43 @@ const panelActions = (over: Partial<PaymentPanelActions> = {}): PaymentPanelActi
   ...over,
 });
 
+describe("a refund that is corrected (DL-6043)", () => {
+  const refund = {
+    ...panel().payments[0]!,
+    id: id(21),
+    kind: "refund" as const,
+    amount: 200,
+    signed_amount: -200,
+  };
+  const less = {
+    ...refund,
+    id: id(22),
+    kind: "correction_plus" as const,
+    amount: 50,
+    signed_amount: 50,
+    corrects_payment_id: id(21),
+  };
+
+  it("says what less and more mean, and names the line that was added", () => {
+    render(
+      <PaymentPanel
+        panel={panel({
+          payments: [panel().payments[0]!, refund, less],
+          can: { ...panel().can, correct: true },
+        })}
+        currency="INR"
+        actions={panelActions()}
+      />,
+    );
+    expect(screen.getByText("Refund correction (less given back)")).toBeTruthy();
+    expect(screen.queryByText("Correction (more)")).toBeNull();
+    const buttons = screen.getAllByRole("button", { name: "Correct" });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]!);
+    expect(screen.getByText(/Choose less if less was given back/)).toBeTruthy();
+  });
+});
+
 describe("who may enter the bill (DL-5701, DL-5702)", () => {
   const show = (can: Partial<JobPanel["can"]>, over: Partial<JobPanel> = {}) =>
     render(
@@ -584,6 +621,7 @@ describe("desk: receive cash", () => {
         attempt: vi.fn(async () => null),
         cancel: vi.fn(),
         driver: vi.fn(),
+        left: vi.fn(),
         ...over,
       }}
     />
@@ -663,6 +701,56 @@ describe("desk: receive cash", () => {
     expect(said()).toBe("₹300.00 received from Auto Driver.");
   });
 
+  describe("somebody who left with cash (DL-6049)", () => {
+    const left = (can: boolean) => ({
+      ...cashList,
+      staff: [{ ...cashList.staff[0]!, name: "Gone Person", has_left: true }],
+      can_receive_left: can,
+    });
+    const deskWith = (list: ReturnType<typeof left>, take = vi.fn()) => (
+      <ReceiveCashScreen
+        {...desk({
+          left: take,
+          list: vi.fn(async () => list),
+          detail: vi.fn(async () => ({ cash_in_hand: 450, overdue: 0, held: [] })),
+        }).props}
+        initialList={list}
+      />
+    );
+
+    it("is received without a code, with a reason, and the page says what is still missing", async () => {
+      const take = vi.fn(async () => ok({ id: id(63), left_in_hand: 50 }));
+      render(deskWith(left(true), take));
+      fireEvent.click(screen.getByRole("button", { name: /Gone Person/ }));
+      await waitFor(() => expect(screen.getByText("Expected: ₹450.00")).toBeTruthy());
+      expect(screen.queryByRole("button", { name: "Show code" })).toBeNull();
+      const save = screen.getByRole("button", { name: "Record cash received" });
+      expect((save as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.change(screen.getByLabelText(/Cash counted/), { target: { value: "400" } });
+      expect(screen.getByText("₹50.00 stays open under their name.")).toBeTruthy();
+      fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "Left suddenly" } });
+      await act(async () => {
+        fireEvent.click(save);
+      });
+      expect(take).toHaveBeenCalledWith(
+        expect.objectContaining({
+          fromStaffId: id(40),
+          countedAmount: "400",
+          reason: "Left suddenly",
+        }),
+      );
+      expect(said()).toContain("without a code");
+      expect(said()).toContain("₹50.00 stays open");
+    });
+
+    it("names who can do it to a person who may not", () => {
+      render(deskWith(left(false)));
+      const row = screen.getByRole("button", { name: /Gone Person/ }) as HTMLButtonElement;
+      expect(row.disabled).toBe(true);
+      expect(row.textContent).toContain("A Branch Manager or Super Admin can receive this");
+    });
+  });
+
   it("counts the cash, then shows the 6-digit code for the field person", async () => {
     const start = vi.fn(async () =>
       ok({
@@ -700,6 +788,7 @@ describe("desk: receive cash", () => {
           attempt: vi.fn(async () => null),
           cancel: vi.fn(),
           driver: vi.fn(),
+          left: vi.fn(),
         }}
       />,
     );
@@ -755,6 +844,7 @@ describe("desk: receive cash", () => {
             attempt,
             cancel: vi.fn(),
             driver: vi.fn(),
+            left: vi.fn(),
           }}
         />,
       );

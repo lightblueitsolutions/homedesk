@@ -136,6 +136,27 @@ describe("owner SMS screen", () => {
     expect(screen.getAllByText("50").length).toBeGreaterThan(0);
   });
 
+  it("a message to a person whose details were removed shows no number (DL-6046)", () => {
+    render(
+      <OwnerSmsScreen
+        credits={credits(50)}
+        messages={[
+          {
+            id: id(5),
+            event: "otp_points_redeem",
+            toMobile: null,
+            bodyShown: "Removed",
+            credits: 1,
+            status: "sent",
+            createdAt: "2026-11-23T06:00:00Z",
+          },
+        ]}
+      />,
+    );
+    expect(document.body.textContent).toContain("Personal details removed");
+    expect(document.body.textContent).not.toContain("null");
+  });
+
   it("says only the Owner sees the numbers when there are none", () => {
     render(<OwnerSmsScreen credits={null} messages={[]} />);
     expect(document.body.textContent).toMatch(/Only the Owner/);

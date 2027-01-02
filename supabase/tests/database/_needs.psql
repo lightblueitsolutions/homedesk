@@ -90,6 +90,7 @@ money_action|complete_and_collect|all|money.record_payment
 money_action|correct_invoice_row|all|money.make_correction
 money_action|correct_payment|all|money.make_correction
 money_action|mark_no_invoice|all|money.record_payment
+money_action|receive_left_staff|all|money.receive_handover
 money_action|record_driver_handover|all|money.receive_handover
 money_action|record_payment|all|money.record_payment
 money_action|remove_bill_photo|all|money.record_payment

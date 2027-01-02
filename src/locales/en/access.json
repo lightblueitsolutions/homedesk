@@ -726,6 +726,7 @@
         "signed_out_everywhere": "signed out everywhere",
         "issued": "link issued",
         "password_changed": "password changed",
+        "without_code": "received without a code",
         "succeeded": "signed in",
         "signed_out": "signed out",
         "failed": "sign-in failed",

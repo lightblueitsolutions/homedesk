@@ -9701,6 +9701,55 @@ Decision: They stay on the phone, in order, and are sent as they were made as so
 Decided by: Builder, inside the approved card TC-P3M15-03
 Tier: B (no database change) · Affects: src/modules/offline, the refusal words of field, orders, money, photo checklist and customer location · Supersedes: none
 
+## DL-6043 · 27 Dec 2026
+
+Question: What does "less" and "more" mean on a refund, may a driver's cash fall below zero while two people work at once, and can the pay of somebody who is not a driver any more be put right?
+Decision: A refund is money given back. "Less" of it is money that was not given back: a line above zero, never more than is left of the refund. "More" of it is one more refund, with the limits of every refund, out of the same hands as the first: the desk, or the person who gave it back, also when who is on the order has changed since. Before, both had the opposite effect. Taking a driver's cash out of the books waits for a handover of that driver that is under way, as it already did for staff. Only a new line of driver pay asks that the person is a driver; a correction of an earlier line, or of its tip, does not. Lines that were written before stay as they are.
+Decided by: Builder, from Phase 1 sections 9.4 and 9.5 and DL-5708 (nobody gives back more than was paid; nobody hands over more than they hold), on Ibrahim's standing rule of 27 Dec 2026, no card pressed
+Tier: C (money) · Card: TC-P22M13-11 · Affects: app.money_correct_payment, app.money_insert_payment_at, app.tg_driver_payouts_guard, payment panel · Supersedes: none
+
+## DL-6044 · 27 Dec 2026
+
+Question: Which figure is right when two pages answer the same question differently?
+Decision: The one that follows the rule written down first. An unpaid order is counted at its own location only; Pay Later that is paid off at another location, and a correction of that, belong to the customer's account and not to the order's bill (DL-703). The dashboard and the Pay Later report name the oldest unpaid day as the Pay Later list does (DL-5709). A customer's Pay Later page lists Pay Later only: the prepaid balance has its own page and is not offered to pay off a debt, because it is refused. Points are earned on what was not paid with points; an advance that was turned into points was given back. Only reading changes; points that were earned before stay as they are.
+Decided by: Builder, from DL-703, DL-5709 and Phase 3 (points), on Ibrahim's standing rule of 27 Dec 2026, no card pressed
+Tier: C (money) · Card: TC-P22M13-12 · Affects: app.money_open_balances, app.fig_pay_later, public.pay_later_customer, app.points_earn_base · Supersedes: none
+
+## DL-6045 · 27 Dec 2026
+
+Question: What happens with the dates of a recurring order that stood still, after its last date was made?
+Decision: Nothing. A date in the time it was paused is not made later, not when the order is resumed and not after its last date (DL-6100 to DL-6114: a paused order makes nothing, and goes on from the day it is resumed). "No next date" was read as "from the first day", so those dates came back as orders for today or as missed ones; now it means that there is none.
+Decided by: Builder, from the approved card TC-P22M7-01, on Ibrahim's standing rule of 27 Dec 2026, no card pressed
+Tier: C (orders are made by the system) · Card: TC-P22M13-13 · Affects: app.recurring_point · Supersedes: none
+
+## DL-6046 · 27 Dec 2026
+
+Question: What does "Remove personal details" reach?
+Decision: Every place that holds the person's name, number or words about them: also leads and calls, bookings and codes, messages that were sent, complaints, ratings, reasons in own words, recurring orders, and what was asked for in an order that is over. The record stays, with its number, dates, stars, status and amounts; the words go. An open lead of that person ends, because there is nobody to call. An order that is still open keeps what the work needs. Money and points stay word for word, because they are only ever added to. A record of another customer with the same number is not touched. Their second number counts like the first, unless another customer has it too. When an order without a number gets the number of a customer we know, the record that was made for it is from now on merged into that customer, so a removal reaches it and the files of that order; a record that holds more than that order (another order, a note, a flag) stays for a person to merge by hand; records that were left behind before this are not changed. A rating link that was not used yet is closed, and what a phone sends late for such an order is kept without its words. The activity log says that words were taken away, not which. A record that "never changes" can lose its words in this way and in no other. A test lists every table that can hold such words, so a new one cannot be forgotten.
+Decided by: Builder, from Phase 1 section 6.4 and the words on the page ("removed for good"), DL-053 and the approved card TC-P22M7-01 (what a removed customer asked for already goes from their recurring orders), on Ibrahim's standing rule of 27 Dec 2026, no card pressed
+Tier: C (personal data) · Card: TC-P22M13-14 · Affects: public.anonymise_customer, app.erase_customer_words, public.set_job_mobile, leads, bookings, SMS, complaints, ratings, orders · Supersedes: DL-053 where it left the words on orders
+
+## DL-6047 · 27 Dec 2026
+
+Question: What may the activity log say about a rating, and about words in a record?
+Decision: That a rating came in, for which order and when; not its stars or its comment, because the company chose by name or by role who reads ratings, and the activity log has other readers. Lines about ratings that were written before are shown only to those same people; reasons and answers that were copied into the log before stay there, because nobody can change the log. The words and answers of the redo reason, the company's own fields, a cancelled referral and a late change from a phone are left out as all other words are (DL-052). The three reasons that DL-052 writes out on purpose stay.
+Decided by: Builder, from DL-052 and the company's rating setting (Phase 1 section 9, DL-242), on Ibrahim's standing rule of 27 Dec 2026, no card pressed
+Tier: C (personal data) · Card: TC-P22M13-15 · Affects: activity log, ratings, orders, own fields, referrals, offline changes · Supersedes: none
+
+## DL-6048 · 27 Dec 2026
+
+Question: May a customer's personal details be removed while there is open work for them?
+Decision: No. The removal is refused while the customer, or a record merged into it, has an order that is not completed or cancelled, or a lead that is still open. The page names them, so that a Super Admin can finish or cancel them first. Somebody else with the right to remove details is told the numbers only of work at the locations they may open; of the rest only how much there is, without numbers or names. A lead with only the customer's number counts as theirs. While leads are switched off for the company nobody can close one, so it does not hold the removal up; the removal ends it. An order that is saved at the same moment waits, and is refused once the details are gone; a lead is kept as the lead of somebody new. A redo visit is not offered for a removed customer.
+Decided by: Ibrahim, 27 Dec 2026, decision card cmsg_018iPxArNKZrka8CPzWioQG1FQSkFGr6GagPLkjbo56njT, option "Approve both". The two details (leads switched off, the same moment) by the builder
+Tier: C (personal data) · Card: TC-P22M13-16 · Affects: public.anonymise_customer, public.customer_open_work, new orders, the customer's page · Supersedes: DL-6046 where it kept an open order's words
+
+## DL-6049 · 27 Dec 2026
+
+Question: How does cash come in that a staff member still held when they left?
+Decision: Without their code, because nobody can type one any more. Only for a person whose account is deactivated, not for one who is locked or suspended. Only by a Branch Manager of that location or the Super Admin, and only with the right to receive cash there. When every location the person worked at or took cash at is closed, the Super Admin receives it at any other. A reason is needed. The amount counted and the amount expected are both kept; what is missing stays open under the person's name and can be taken in later. The handover carries a mark that can never be taken off, the activity log has its own line for it, and the Cash overview, the desk statement and, if they are switched on again, the person's own list show it.
+Decided by: Ibrahim, 27 Dec 2026, decision card cmsg_018iPxArNKZrka8CPzWioQG1FQSkFGr6GagPLkjbo56njT, option "Approve both". That it means a deactivated account, and that what is missing stays open, and the case of closed locations, by the builder
+Tier: C (money) · Card: TC-P22M13-17 · Affects: public.cash_handovers, app.money_receive_left_staff, Receive cash, Cash overview, desk statement · Supersedes: none
+
 ## DL-5269 · 2 Jan 2027
 
 Each night, right after a good backup, the same job opens the copy it just saved and loads it into temporary tables. They are made after the real tables (columns, required fields, checks, unique values), only that one connection sees them, and they end with it. Every table is counted against the list of the copy, and every link between two tables is followed. No real row is written; the only thing kept is one line in `app.backup_runs` with the place `restore-test/<night>`.

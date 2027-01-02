@@ -121,6 +121,16 @@ select is((select count(*) from found f join load_paid p using (customer_id)
            where f.balance is distinct from x.owed or f.oldest_at is distinct from x.since),
   0::bigint, 'each with what it owes and the date of its oldest unpaid order');
 
+-- The dashboard and the Pay Later report ask for every customer at once (DL-6044): the same days, as quickly.
+create temp table figures as select clock_timestamp() as began, null::timestamptz as ended;
+create temp table fig as select * from app.fig_pay_later(:tenant_a);
+update figures set ended = clock_timestamp();
+select cmp_ok((select extract(epoch from ended - began) * 1000 from figures), '<', 500::numeric,
+  format('the same for the reports takes under 0.5 s (took %s ms)', (select round(extract(epoch from ended - began) * 1000) from figures)));
+select is((select count(*) from fig f join load_customers c on c.id = f.customer_id where c.n <= 700
+           and f.oldest_unpaid is distinct from (select min(l.charged_at) from app.money_pay_later_lines(:tenant_a, c.id) l where l.unpaid > 0)),
+  0::bigint, 'and names the same oldest unpaid day as the account itself');
+
 -- The kept plan must stay quick whatever else the company has. Where accounts are large and many payments were
 -- corrected, the database would rather read every correction of the company, again for each customer. Told here to prefer
 -- that, it must still look up one entry at a time: 20 accounts of 6 entries read 120 payments, not 20 times all 500.

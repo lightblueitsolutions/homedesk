@@ -340,8 +340,13 @@
   },
   "anonymise": {
     "title": "Remove personal details",
-    "description": "{name}: name, phone numbers, addresses, notes and photos are removed for good.",
+    "description": "{name}: name, phone numbers, addresses, notes, photos and what was written about them in leads, messages, complaints, ratings and finished orders are removed for good.",
     "warning": "This cannot be undone. Jobs, payments and incentive records stay.",
+    "openTitle": "There is still open work",
+    "openText": "Finish or cancel it first. After that the details can be removed.",
+    "openLead": "Lead",
+    "openSince": "{branch} · since {date}",
+    "openOthers": "{count} more {count|order or lead is|orders or leads are} open that you cannot see. Ask the Super Admin to finish or cancel {count|it|them}.",
     "typeWord": "Type REMOVE to confirm",
     "confirm": "Remove for good"
   },

@@ -213,6 +213,7 @@ select ok(pg_get_functiondef('public.field_job(uuid)'::regprocedure) ~ 'v_job.lo
 select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls, '9822200031',
   jsonb_build_object('location_kind', 'map_link', 'location_link', :link, 'person_name', 'Child Person'))), 'ok',
   'a job with a link, for a person under the number');
+select pg_temp.end_open_work((select id from public.customers where mobile = '+919822200031'));
 do $$ begin
   perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000001');
   perform public.anonymise_customer((select id from public.customers where mobile = '+919822200031'), 'Asked to be forgotten', 'REMOVE');

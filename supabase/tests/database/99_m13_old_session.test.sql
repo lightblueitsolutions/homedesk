@@ -63,9 +63,25 @@ begin
   from signed s, asked k, lateral (select pg_temp.ask(s.which, k.as_role, k.q) as a) x;
 end;
 $$;
+-- A list whose order nobody asked for can come in another order the next time: what is in it has to be the same.
+create function pg_temp.unordered(p jsonb) returns jsonb language plpgsql immutable as $$
+begin
+  return case jsonb_typeof(p)
+    when 'array' then (select coalesce(jsonb_agg(pg_temp.unordered(x) order by pg_temp.unordered(x)), '[]') from jsonb_array_elements(p) x)
+    when 'object' then (select coalesce(jsonb_object_agg(k, pg_temp.unordered(x)), '{}') from jsonb_each(p) e(k, x))
+    else p end;
+end;
+$$;
+create function pg_temp.same(p_old text, p_new text) returns boolean language plpgsql as $$
+begin
+  return p_old is not distinct from p_new or pg_temp.unordered(substr(p_old, 2)::jsonb) = pg_temp.unordered(substr(p_new, 2)::jsonb) and left(p_old, 1) = left(p_new, 1);
+exception when others then
+  return false;
+end;
+$$;
 create function pg_temp.differ(p_after text) returns text language sql as $$
   select string_agg(o.what || ': old ' || left(o.a, 90) || ' / new ' || left(n.a, 90), e'\n' order by o.what) from heard o join heard n using (after, what)
-  where o.after = p_after and o.which = 'old' and n.which = 'new' and o.a is distinct from n.a and o.what !~ '^read (my_sessions|my_sign_ins) ' and o.what <> 'table activity_log' $$;
+  where o.after = p_after and o.which = 'old' and n.which = 'new' and not pg_temp.same(o.a, n.a) and o.what !~ '^read (my_sessions|my_sign_ins) ' and o.what <> 'table activity_log' $$;
 create function pg_temp.worked(p_after text) returns bigint language sql as $$
   select count(*) from heard where after = p_after and which = 'old' and (a like 'did %' or (a like '|%' and a !~ '^\|(0 |false|\[\]|\{\}|)$')) $$;
 create function pg_temp.of(p_after text, p_what text) returns text language sql as $$ select a from heard where after = p_after and which = 'old' and what = p_what $$;

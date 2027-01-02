@@ -66,6 +66,7 @@ export const ERROR_KEYS = [
   "request_key_invalid",
   "request_key_used",
   "staff_invalid",
+  "code_needed",
   "start_again",
   "value_invalid",
   "invoice_missing",
@@ -375,7 +376,16 @@ export interface MyCash {
     desk_name: string;
     branch_name: string;
   } | null;
-  recent: Array<{ id: string; kind: string; amount: number; at: string; to_name: string }>;
+  recent: Array<{
+    id: string;
+    kind: string;
+    amount: number;
+    at: string;
+    to_name: string;
+    /** Received after the person had left, without their code (DL-6049). */
+    is_without_code?: boolean;
+    expected_amount?: number | null;
+  }>;
   /** Still with this person when a day was closed and not received since (DL-5724). */
   day_closed?: Array<{ branch: string; day: string; amount: number }>;
   server_time: string;
@@ -420,8 +430,12 @@ export interface ReceiveList {
   staff: Array<
     Required<Pick<Holder, "staff_id" | "name" | "cash_in_hand" | "overdue">> & {
       oldest_collected_at: string | null;
+      /** Their account is deactivated: nobody can type a code for this cash (DL-6049). */
+      has_left?: boolean;
     }
   >;
+  /** May this person take in the cash of somebody who left? */
+  can_receive_left?: boolean;
   drivers: Array<{ driver_id: string; name: string; pending: number }>;
   server_time: string;
 }
@@ -473,6 +487,14 @@ export interface DriverHandover {
   to_name?: string;
 }
 
+/** The cash of somebody who left, taken in without a code; a repeated save gives the id alone. */
+export interface LeftHandover {
+  id: string;
+  left_in_hand?: number;
+  received_at?: string;
+  to_name?: string;
+}
+
 export interface DeskStatement {
   staff_id: string;
   name: string;
@@ -484,6 +506,8 @@ export interface DeskStatement {
     signed_amount: number;
     from_name: string | null;
     is_driver_unverified: boolean;
+    is_without_code?: boolean;
+    expected_amount?: number | null;
     branch_name: string;
     reason: string | null;
     at: string;
@@ -527,6 +551,8 @@ export interface CashOverview {
     at: string;
     reversed: number;
     reason: string | null;
+    is_without_code?: boolean;
+    expected_amount?: number | null;
   }>;
   server_time: string;
 }

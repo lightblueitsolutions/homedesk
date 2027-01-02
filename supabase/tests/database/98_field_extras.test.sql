@@ -333,6 +333,7 @@ select is(pg_temp.value_as(:a_owner, format($$select public.staff_photo(%L) ->> 
   'the Owner reads it');
 
 -- The pin code never enters the activity log (Phase 1 rule): remove the customer and look for it.
+select pg_temp.end_open_work((select customer_id from j));
 select is(pg_temp.try_as(:a_owner, format($$select public.anonymise_customer(%L, 'Asked to be forgotten', 'REMOVE')$$, (select customer_id from j))),
   'ok', 'the customer of the outside order is removed');
 select is((select count(*)::int from public.activity_log where old_values::text like '%682999%' or new_values::text like '%682999%'), 0,

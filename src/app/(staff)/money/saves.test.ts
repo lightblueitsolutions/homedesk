@@ -233,6 +233,31 @@ describeSaves(
         [{ amount: "" }, "amount_invalid"],
       ],
     },
+    receiveLeftStaff: {
+      run: m.receiveLeftStaff,
+      door: "money_action",
+      action: "receive_left_staff",
+      good: {
+        branchId: id(1),
+        fromStaffId: id(2),
+        countedAmount: "900",
+        reason: "Left the company",
+        requestKey: KEY,
+      },
+      sends: {
+        branch_id: id(1),
+        from_staff_id: id(2),
+        counted_amount: "900",
+        reason: "Left the company",
+        request_key: KEY,
+      },
+      refuses: [
+        [{ fromStaffId: "" }, "value_invalid"],
+        [{ countedAmount: "0" }, "amount_invalid"],
+        [{ reason: LONG }, "value_invalid"],
+        [{ reason: "" }, "reason_required"],
+      ],
+    },
     reverseHandover: {
       run: m.reverseHandover,
       door: "money_action",
