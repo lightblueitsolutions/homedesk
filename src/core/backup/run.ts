@@ -1,7 +1,6 @@
 import "server-only";
 // The nightly backup (audit DATA-01, DL-5230..5234): the whole database as one locked file, and every
 // stored file that has no copy yet. Everything is locked before it leaves this server.
-import { buffer } from "node:stream/consumers";
 import { PassThrough, Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -9,14 +8,15 @@ import { createGzip } from "node:zlib";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { DATABASE_ROOTS } from "./ca";
+import { contentsPlace, readContents } from "./contents";
 import { countRows, differences } from "./count";
 import { dumpDatabase, listFiles, type Contents, type StoredFile } from "./dump";
-import { Keyring, makeSealer, openStream, type Openers, type Sealer } from "./seal";
+import { Keyring, makeSealer, type Openers, type Sealer } from "./seal";
 import type { BackupStore } from "./store";
 
 export const KEEP_DAYS = 30;
 /** Longer than a run can last (maxDuration of the route), so whoever is older was stopped half-way. */
-const STALE_MINUTES = 15;
+export const STALE_MINUTES = 15;
 // Two locks in the database: one for the whole run, one for the long read.
 const RUNNER: [number, number] = [5230, 1];
 const READER: [number, number] = [5230, 2];
@@ -116,40 +116,34 @@ const saveBytes = (box: Box, place: string, data: Buffer, days?: number) =>
 export const fileCopyPlace = (f: Pick<StoredFile, "bucket" | "id" | "version">) =>
   `files/${f.bucket}/${f.id}.${f.version}.hdb`;
 
-/** Takes the run's lock. A run that was stopped half-way must not keep it, or its long read. */
-async function takeLock(log: Client, staleMinutes: number): Promise<void> {
-  const end = (lock: [number, number], minutes: number) =>
-    log.query(
-      `select pg_terminate_backend(l.pid) from pg_locks l join pg_stat_activity a on a.pid = l.pid
-       where l.locktype = 'advisory' and l.classid = $1 and l.objid = $2 and l.pid <> pg_backend_pid()
-         and l.database = (select oid from pg_database where datname = current_database())
-         and a.state_change <= now() - make_interval(mins => $3)`,
-      [...lock, minutes],
-    );
+/** Ends the session that holds a lock and did nothing for so many minutes: its run was stopped. */
+export const endHolder = (log: Client, lock: [number, number], minutes: number) =>
+  log.query(
+    `select pg_terminate_backend(l.pid) from pg_locks l join pg_stat_activity a on a.pid = l.pid
+     where l.locktype = 'advisory' and l.classid = $1 and l.objid = $2 and l.pid <> pg_backend_pid()
+       and l.database = (select oid from pg_database where datname = current_database())
+       and a.state_change <= clock_timestamp() - make_interval(mins => $3)`,
+    [...lock, minutes],
+  );
+
+/** Takes a run's lock. A run that was stopped half-way must not keep it. */
+export async function takeLock(
+  log: Client,
+  lock: [number, number],
+  staleMinutes: number,
+): Promise<void> {
   const take = async () =>
-    (await log.query<{ mine: boolean }>("select pg_try_advisory_lock($1, $2) as mine", RUNNER))
+    (await log.query<{ mine: boolean }>("select pg_try_advisory_lock($1, $2) as mine", lock))
       .rows[0]!.mine;
   let mine = await take();
   if (!mine) {
-    const ended = await end(RUNNER, staleMinutes);
+    const ended = await endHolder(log, lock, staleMinutes);
     for (let i = 0; i < 20 && !mine && ended.rows.length > 0; i++) {
       await new Promise((ok) => setTimeout(ok, 250));
       mine = await take();
     }
     if (!mine) throw new Error("backup_already_running");
   }
-  // Only the holder of the first lock reads, so any reader left now belongs to a stopped run.
-  await end(READER, 0);
-}
-
-const contentsPlace = (folder: string) => `${folder}/contents.json.hdb`;
-
-async function readContents(box: Box, folder: string): Promise<Contents> {
-  const place = contentsPlace(folder);
-  const text = await pipeline(await box.store.open(place), openStream(box.keys, place), (s) =>
-    buffer(s),
-  );
-  return JSON.parse(text.toString()) as Contents;
 }
 
 /** The database, saved, then read back and opened: a copy that cannot be opened is not a backup. */
@@ -187,7 +181,7 @@ async function saveDatabase(p: Parts, box: Box, folder: string) {
       Buffer.from(JSON.stringify(contents)),
       KEEP_DAYS,
     );
-    if (!isDeepStrictEqual(await readContents(box, folder), contents))
+    if (!isDeepStrictEqual(await readContents(box.store, box.keys, folder), contents))
       throw new Error("backup_does_not_match");
     return { contents, bytes: dataBytes + listBytes };
   } finally {
@@ -201,15 +195,17 @@ export async function runBackup(p: Parts): Promise<BackupResult | null> {
   let run: string | null = null;
   try {
     await log.connect();
-    await takeLock(log, p.staleMinutes ?? STALE_MINUTES);
+    await takeLock(log, RUNNER, p.staleMinutes ?? STALE_MINUTES);
+    // Only the holder of the first lock reads, so any reader left now belongs to a stopped run.
+    await endHolder(log, READER, 0);
     // A run the hosting service stopped could not write its own end.
     await log.query(
-      "update app.backup_runs set finished_at = clock_timestamp(), error_code = 'stopped_half_way' where finished_at is null",
+      "update app.backup_runs set finished_at = clock_timestamp(), error_code = 'stopped_half_way' where finished_at is null and place like 'database/%'",
     );
     const before = p.tonight
       ? (
           await log.query<{ ok: boolean; place: string }>(
-            "select ok, place from app.backup_runs where (ok or database_saved) and started_at >= $1 order by ok desc, started_at desc limit 1",
+            "select ok, place from app.backup_runs where (ok or database_saved) and place like 'database/%' and started_at >= $1 order by ok desc, started_at desc limit 1",
             [p.tonight],
           )
         ).rows[0]
@@ -311,7 +307,7 @@ async function withCopy(box: Box, log: Client, places: string[]): Promise<Set<st
  * database is saved again, so that a good night never lists a file without a copy.
  */
 async function filesOfTonight(box: Box, log: Client, folder: string): Promise<StoredFile[] | null> {
-  const listed = (await readContents(box, folder)).files.map(fileCopyPlace);
+  const listed = (await readContents(box.store, box.keys, folder)).files.map(fileCopyPlace);
   const now = await listFiles(log);
   const there = new Set(now.map(fileCopyPlace));
   const removed = listed.filter((x) => !there.has(x));
