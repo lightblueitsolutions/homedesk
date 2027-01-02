@@ -45,11 +45,15 @@ const options: CalcOptions = {
   is_manager: false,
   departments: [{ id: id(10), name: "Lab", plans: [plan, second] }],
 };
-const show = (loadMonth = vi.fn(), over: Partial<CalcOptions> = {}) => {
+const show = (
+  loadMonth = vi.fn(),
+  over: Partial<CalcOptions> = {},
+  first: Month | null = month(),
+) => {
   render(
     <CalculatorScreen
       options={{ ...options, ...over }}
-      initialMonth={month()}
+      initialMonth={first}
       currency="INR"
       dayOfMonth={1}
       daysInMonth={30}
@@ -172,6 +176,39 @@ describe("the average sale", () => {
       workspaceId: id(10),
       avgSale: "5000.5",
     });
+  });
+
+  it("a plan that cannot be opened shows no figures: not those of the plan before, and no zero", async () => {
+    const ask = show(
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, errors: ["failed"] })
+        .mockResolvedValueOnce({
+          ok: true,
+          data: month({ rule_id: id(2), curve: [0, 5, 10, 15, 20] }),
+        }),
+    );
+    fireEvent.change(slider(), { target: { value: "4" } });
+    const second = screen.getByRole("button", { name: "Second plan" });
+    fireEvent.click(second);
+    await wait(1000);
+    expect(screen.getByRole("alert").textContent).toBe("Something went wrong. Try again.");
+    expect(screen.queryByText(/₹/)).toBeNull();
+    // Pressed once more it is asked again, and its figures stand there.
+    fireEvent.click(second);
+    await wait(1000);
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(slider(), { target: { value: "4" } });
+    await wait(1000);
+    expect(screen.getByTestId("ic-incentive").textContent).toBe("₹20");
+  });
+
+  it("says so when the first plan could not be opened with the page", () => {
+    show(vi.fn(), {}, null);
+    expect(screen.getByRole("alert").textContent).toBe("Something went wrong. Try again.");
+    expect(screen.queryByText(/₹/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Share of sales" })).toBeTruthy();
   });
 
   it("changes the figures and not the number of jobs that was chosen", async () => {

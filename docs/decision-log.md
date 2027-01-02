@@ -8970,6 +8970,13 @@ Decision: That it could not be opened, and never a zero or "off" in its place. C
 Decided by: Builder, from the tests of the money pages
 Tier: B · Affects: src/app/(field)/field/cash/page.tsx, src/app/(staff)/settings/referrals/page.tsx, loadVipAmount, loadOrderMoneyRules · Supersedes: none
 
+## DL-6433 · 2 Jan 2027
+
+Question: DL-6432 says what a money page shows when the database gives no answer. Which other pages follow it?
+Decision: The two pages that change the rules for orders (Settings, Orders, and a workspace) open the "could not be opened" page, so standard rules are never saved over the company's own. Pages that only read those rules, such as an order, still open. The incentive calculator shows its plans and the reason, and no figures at all, when a plan's month could not be read: not those of the plan before and no zero.
+Decided by: Builder, from the second reading of the money pages
+Tier: B · Affects: loadSettingsToChange, loadMaxMonths, src/modules/incentive-calculator/components/CalculatorScreen.tsx · Supersedes: none
+
 ## DL-6010 · 26 Dec 2026
 
 Question: When does the morning briefing go out, who gets it, and how is it never sent twice?

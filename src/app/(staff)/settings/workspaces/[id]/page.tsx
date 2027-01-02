@@ -4,7 +4,7 @@ import { maySetting } from "@/core/permissions/settings-access";
 import { requireScreen } from "@/modules/settings/server/frame";
 
 import { userClient } from "@/core/auth/supabase";
-import { loadSettings } from "@/modules/jobs/server/data";
+import { loadSettingsToChange } from "@/modules/jobs/server/data";
 import { WorkspaceScreen } from "@/modules/settings/components/WorkspaceScreen";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,7 +17,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const me = await requireScreen("workspaces", "/settings/workspaces");
   const { id } = await params;
   if (!uuid.test(id)) notFound();
-  const s = await loadSettings(await userClient(), me.tenantId);
+  const s = await loadSettingsToChange(await userClient(), me.tenantId);
   return (
     <MayChange ok={maySetting(me, "workspaces", "manage")}>
       <WorkspaceScreen
