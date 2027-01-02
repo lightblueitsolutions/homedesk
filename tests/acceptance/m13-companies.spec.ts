@@ -289,6 +289,22 @@ function fingerprints(tenant: string): Record<string, string> {
   );
 }
 
+/**
+ * Waits for the quiet part of a minute. The system's own timed jobs start on the full minute and write
+ * alerts and reminders for every company; a comparison of all records across it finds those.
+ */
+async function quietMinute(): Promise<void> {
+  await expect
+    .poll(
+      () => {
+        const second = Number(sql("select floor(extract(second from clock_timestamp()))"));
+        return second >= 10 && second <= 40;
+      },
+      { timeout: 60_000, intervals: [1_000] },
+    )
+    .toBe(true);
+}
+
 type Call = { path: string; get?: true; body?: Record<string, unknown>; sent?: string[] };
 const NOBODY = "00000000-0000-4000-8000-0000000000ff";
 /** Addresses that answer anyone the same and hold nothing of a company. */
@@ -555,6 +571,7 @@ for (const { who, own, other } of companies) {
     // The company's own log and its one-time keys keep what these requests asked for, so its two
     // downloads hold the ids that were sent, and only those.
     const everSent = JSON.stringify(all).match(UUID) ?? [];
+    await quietMinute();
     const before = fingerprints(other);
     for (const [route, list] of Object.entries(all))
       for (const { path, get, body, sent = [] } of list) {
