@@ -1856,6 +1856,48 @@ try {
     r49b.bErr?.message ?? "",
   );
   check(Number(await held49()) === 0, "a driver's cash never goes below zero", await held49());
+
+  // Race 50 (DL-6048): the details of a customer are removed while an order of that customer is being saved.
+  const claims50 = JSON.stringify({
+    sub: "d1c00000-0000-4000-8000-000000000001",
+    role: "authenticated",
+    session_id: owner49,
+  });
+  const customer50 = (mobile) =>
+    one(`insert into public.customers (tenant_id, mobile, name, preferred_branch_id)
+      values ('${tenantA}', '${mobile}', 'Race Fifty', 'd1b00000-0000-4000-8000-000000000001') returning id;`);
+  const order50 = (num, customer) =>
+    `reset role; insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, requested_on, needs_text, is_pending_lead,
+        stage_id, first_entry_by, created_by)
+      select tenant_id, branch_id, workspace_id, '${num}', '${customer}', requested_on, 'Two boxes', false, stage_id, created_by, created_by
+      from public.jobs where id = '${j1}';`;
+  const remove50 = (customer) =>
+    `select set_config('role', 'authenticated', true), set_config('request.jwt.claims', '${claims50}', false);
+     select public.anonymise_customer('${customer}', 'Asked to be forgotten', 'REMOVE') is not null;`;
+  const state50 = (customer) =>
+    one(`select c.status || ' ' || count(j.id) from public.customers c left join public.jobs j on j.customer_id = c.id
+      where c.id = '${customer}' group by c.status;`);
+  const c50 = await customer50("+919822350001");
+  const r50 = await hold(order50("IV-790051", c50), remove50(c50));
+  check(
+    r50.blocked && /open work: IV-790051/.test(r50.bErr?.message ?? ""),
+    "race 50: the removal waits for an order that is being saved, and is then refused",
+    r50.bErr?.message ?? "",
+  );
+  check((await state50(c50)) === "active 1", "the customer stays", await state50(c50));
+  const c50b = await customer50("+919822350002");
+  const r50b = await hold(remove50(c50b), order50("IV-790052", c50b));
+  check(
+    r50b.blocked && /customer was removed/.test(r50b.bErr?.message ?? ""),
+    "an order waits for the removal, and is then refused",
+    r50b.bErr?.message ?? "",
+  );
+  check(
+    (await state50(c50b)) === "anonymised 0",
+    "a removed customer has no new order",
+    await state50(c50b),
+  );
+  for (const c of [a, b]) await c.send("select set_config('request.jwt.claims', '', false);");
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

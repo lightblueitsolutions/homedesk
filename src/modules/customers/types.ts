@@ -243,6 +243,23 @@ export interface MergePreview {
   stays_linked?: Record<string, number>;
 }
 
+/** An order or a lead that must be finished before a customer's details can be removed (DL-6048). */
+export interface OpenWork {
+  kind: "order" | "lead";
+  id: string;
+  /** The order number; a lead has none. */
+  number: string | null;
+  branch_name: string;
+  since: string;
+  can_open: boolean;
+}
+
+export interface OpenWorkAnswer {
+  work: OpenWork[];
+  /** How much more is open that this person may not see: no numbers and no names. */
+  not_shown: number;
+}
+
 /** A stored file still waiting to be deleted after a customer's details were removed (DL-053). */
 export interface FileRemoval {
   id: string;

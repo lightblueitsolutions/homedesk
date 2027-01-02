@@ -4,7 +4,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(44);
+select plan(45);
 
 -- ======================================================================== the list
 create temp table words as
@@ -216,9 +216,11 @@ select is(left(pg_temp.remove(:a_reception, :cust), 5), '42501', 'the front desk
 insert into public.tenant_module_overrides (tenant_id, module_key, override_state, reason, created_by)
 select :tenant_a, k, 'off', 'Test', :super_admin from unnest(array['leads', 'loyalty', 'recurring_orders']) k
 on conflict (tenant_id, module_key) do update set override_state = 'off';
+select matches(pg_temp.remove(:a_owner, :cust), 'open work: PD-996003\. Finish', 'refused while an order is open (DL-6048); a lead cannot hold it up while leads are switched off');
+update public.jobs set cancelled_at = now(), cancelled_by = :a_owner, cancel_reason = 'other', cancel_reason_text = 'Zyxmark called' where id = :'still_open';
 select is(pg_temp.remove(:a_owner, :cust), 'ok', 'the Super Admin removes the personal details, also of parts that are switched off');
-select is(pg_temp.still_there(), 'jobs.needs_text leads.mobile payments.reason', 'after: nowhere, except in the payment, in the order that is still open, and the number in the lead of somebody else');
-select is((select string_agg(job_number, ' ' order by job_number) from public.jobs where needs_text ~ 'Zyxmark'), 'PD-996003 PD-996004', 'the order that is still open keeps what the work needs, and so does the order of somebody else');
+select is(pg_temp.still_there(), 'jobs.needs_text leads.mobile payments.reason', 'after: nowhere, except in the payment, and in the order and the lead of somebody else');
+select is((select string_agg(job_number, ' ' order by job_number) from public.jobs where needs_text ~ 'Zyxmark'), 'PD-996004', 'the order of somebody else keeps its words');
 
 select is((select concat_ws(' ', (select count(pin_code) + count(ip_address) from public.booking_requests where id = :'booking'), (select count(pin_code) from public.leads where id = :'lead'),
   (select count(pin_code) + count(state_code) from public.customer_addresses where customer_id = :cust))), '0 0 0', 'the code of the area is gone too');

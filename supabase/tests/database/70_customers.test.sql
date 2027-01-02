@@ -265,6 +265,7 @@ select is(pg_temp.try_as(:a_manager, $$select public.anonymise_customer('d1d0000
   '42501', 'a branch manager cannot anonymise');
 select is(pg_temp.try_as(:a_owner, $$select public.anonymise_customer('d1d00000-0000-4000-8000-000000000001', 'Asked to be forgotten', 'remove')$$),
   '23514', 'anonymise needs the word REMOVE typed exactly');
+select pg_temp.end_open_work(:c1);
 create temp table before_anon as select app.customer_reference_counts(:tenant_a, :c1) as counts;
 select is(pg_temp.value_as(:a_owner, $$select jsonb_array_length(public.anonymise_customer('d1d00000-0000-4000-8000-000000000001', 'Asked to be forgotten', 'REMOVE') -> 'storage_paths')::text$$),
   '3', 'the Owner anonymises; all three stored photos, the one of a bill too, are handed back for removal from the bucket');

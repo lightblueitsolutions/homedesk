@@ -453,6 +453,7 @@ function calls(own: string, other: string): Record<string, Call[]> {
         { op: "merge", keepId: mine, mergeId: customer, reason },
         { op: "merge", keepId: customer, mergeId: mine, reason },
         { op: "anonymise", id: customer, reason, confirm: "ANONYMISE" },
+        { op: "openWork", customerId: customer },
         { op: "fileRemovals", customerId: customer },
         { op: "saveFlagType", input: { id: flag, name: "M13 walk" } },
       ],

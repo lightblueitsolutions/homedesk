@@ -10,6 +10,7 @@ import type {
   CustomerListRow,
   CustomerListExtras,
   FileRemoval,
+  OpenWorkAnswer,
   FindParams,
   FlagType,
   ImportResult,
@@ -58,6 +59,8 @@ export interface CustomersRepository {
   changeMobile(id: string, newMobile: string, reason: string): Promise<void>;
   mergePreview(keepId: string, mergeId: string): Promise<MergePreview>;
   merge(keepId: string, mergeId: string, reason: string): Promise<Record<string, number>>;
+  /** Orders and leads that are still open: the details can be removed only when there are none. */
+  openWork(customerId: string): Promise<OpenWorkAnswer>;
   /** Removes personal details; the server then deletes the stored files and confirms each one. */
   anonymise(id: string, reason: string, confirm: string): Promise<void>;
   /** Files of this customer still waiting to be deleted from storage (empty when all are gone). */

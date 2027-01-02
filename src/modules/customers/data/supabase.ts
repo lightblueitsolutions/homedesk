@@ -392,6 +392,9 @@ export function createSupabaseCustomersRepository(
         p_reason: reason,
       });
     },
+    async openWork(customerId) {
+      return rpc("customer_open_work", { p_customer_id: customerId });
+    },
     async anonymise(id, reason, confirm) {
       // The erase and the queue of files to delete are one database change. Then the files are
       // deleted right away; anything that fails stays queued, visible and retried (DL-053).

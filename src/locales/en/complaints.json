@@ -173,6 +173,7 @@
     "last_category": "At least one category must stay in use.",
     "redo_not_completed": "Only a completed job can have a redo visit.",
     "redo_already_open": "A redo visit of this job is already open.",
+    "customer_removed": "The details of this customer were removed, so a redo visit cannot be made.",
     "workspace_invalid": "That workspace cannot be used.",
     "date_invalid": "That date cannot be used.",
     "file_type_invalid": "Only photos can be added (JPG, PNG, WebP or HEIC).",

@@ -162,6 +162,7 @@ export const COMPLAINT_ERRORS = [
   "last_category",
   "redo_not_completed",
   "redo_already_open",
+  "customer_removed",
   "workspace_invalid",
   "date_invalid",
   "file_type_invalid",

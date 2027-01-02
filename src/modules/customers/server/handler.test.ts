@@ -48,6 +48,7 @@ function fakeRepo(): CustomersServer {
     "mergePreview",
     "merge",
     "anonymise",
+    "openWork",
     "fileRemovals",
     "retryFileRemovals",
     "importRows",
@@ -80,6 +81,7 @@ describe("customers route handler", () => {
       { op: "importRows", rows: [], dryRun: true },
       { op: "removeFlag", id: C1, reason: "x" },
       { op: "saveFlagType", input: { name: "VIP" } },
+      { op: "openWork", customerId: C1 },
       { op: "fileRemovals", customerId: C1 },
     ])
       expect((await handleCustomers(reception, repo, body)).status).toBe(403);

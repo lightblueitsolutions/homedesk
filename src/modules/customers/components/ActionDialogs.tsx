@@ -1,6 +1,7 @@
 "use client";
 import { answered, isUnanswered, keyedAnswer } from "@/core/idempotency/keyed";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Dialog, Input } from "@/core/ui";
 import { Field } from "./Field";
@@ -9,8 +10,15 @@ import { Segmented } from "./Segmented";
 import { errorText } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { isCompleteMobile, normalisePhone } from "../lib/phone";
-import { CustomersError, type Customer, type CustomerListRow, type MergePreview } from "../types";
+import {
+  CustomersError,
+  type Customer,
+  type CustomerListRow,
+  type MergePreview,
+  type OpenWorkAnswer,
+} from "../types";
 import { displayPhone } from "@/core/phone";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /** Change mobile (Branch Manager, Owner): reason required; an existing number offers Merge. */
 type ChangeMobileProps = {
@@ -382,7 +390,10 @@ function MergeBody({ open, customer, presetOtherId, onClose, onMerged }: MergePr
   );
 }
 
-/** Anonymise (Owner): reason, and the word REMOVE typed to confirm. Cannot be undone. */
+/**
+ * Anonymise (Owner): reason, and the word REMOVE typed to confirm. Cannot be undone. While an order
+ * or a lead is still open there is nothing to confirm: the dialog names them instead (DL-6048).
+ */
 type AnonymiseProps = {
   open: boolean;
   customer: Customer;
@@ -401,6 +412,20 @@ function AnonymiseBody({ open, customer, onClose, onDone }: AnonymiseProps) {
   const [word, setWord] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [work, setWork] = useState<OpenWorkAnswer | null>(null);
+  useEffect(() => {
+    let live = true;
+    repo
+      .openWork(customer.id)
+      .then((answer) => live && setWork(answer))
+      // The list could not be read: the removal itself still refuses and names the open work.
+      .catch(() => live && setWork({ work: [], not_shown: 0 }));
+    return () => {
+      live = false;
+    };
+  }, [repo, customer.id]);
+  if (work && work.work.length + work.not_shown > 0)
+    return <OpenWorkDialog open={open} answer={work} onClose={onClose} />;
   return (
     <Dialog
       open={open}
@@ -460,6 +485,62 @@ function AnonymiseBody({ open, customer, onClose, onDone }: AnonymiseProps) {
           </p>
         ) : null}
       </div>
+    </Dialog>
+  );
+}
+
+function OpenWorkDialog({
+  open,
+  answer,
+  onClose,
+}: {
+  open: boolean;
+  answer: OpenWorkAnswer;
+  onClose: () => void;
+}) {
+  const t = useLabelled();
+  const formats = useFormats();
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={t("customers.anonymise.openTitle")}
+      description={t("customers.anonymise.openText")}
+      footer={
+        <div className="cust-actions">
+          <Button variant="ghost" onClick={onClose}>
+            {t("customers.common.back")}
+          </Button>
+        </div>
+      }
+    >
+      <ul className="cust-list">
+        {answer.work.map((w) => {
+          const name = w.number ?? t("customers.anonymise.openLead");
+          return (
+            <li key={w.id} className="cust-list__item">
+              <div className="cust-list__main">
+                {w.can_open ? (
+                  <Link href={w.kind === "order" ? `/jobs/${w.id}` : `/leads/${w.id}`}>{name}</Link>
+                ) : (
+                  <span>{name}</span>
+                )}
+                <span className="cust-muted">
+                  {t("customers.anonymise.openSince", {
+                    branch: w.branch_name,
+                    date: formats.date(w.since),
+                  })}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {answer.not_shown > 0 ? (
+        <p className="cust-muted">
+          {t("customers.anonymise.openOthers", { count: answer.not_shown })}
+        </p>
+      ) : null}
     </Dialog>
   );
 }

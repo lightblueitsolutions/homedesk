@@ -206,6 +206,7 @@ select pg_temp.act(:a_reception, 'skip_date', jsonb_build_object('plan_id', :'e1
 select pg_temp.act(:a_reception, 'call', jsonb_build_object('plan_id', :'g1', 'outcome', 'declined', 'declined_reason', 'other', 'reason', 'Private words two'));
 select is((select count(*)::int from public.recurring_plan_changes where plan_id = :'g1' and to_jsonb(recurring_plan_changes)::text like '%Private words%'), 0, 'the history does not repeat why the customer said no');
 select ok(pg_temp.read(:a_reception, 'public.recurring_plan_page(' || quote_literal(:'g1') || ')')::text like '%Private words two%', 'the plan and its call show it');
+select pg_temp.end_open_work(:cust);
 select pg_temp.login_as(:a_owner);
 select public.anonymise_customer(:cust, 'Asked for it', 'REMOVE') is not null as gone \gset
 select set_config('request.jwt.claims', '', true);

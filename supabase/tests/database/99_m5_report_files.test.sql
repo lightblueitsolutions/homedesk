@@ -369,6 +369,7 @@ select pg_temp.made(:a_owner, 'customer_360', jsonb_build_object('customer_id', 
 select pg_temp.save(:a_owner, '{"name": "Contacts", "base": "customers", "columns": ["customer", "phone"]}') as rid2 \gset
 select pg_temp.made(:a_owner, 'own_report', jsonb_build_object('saved_report_id', :'rid2')) as f4 \gset
 select pg_temp.made(:a_owner, 'jobs_by_stage', :parent) as f5 \gset
+select pg_temp.end_open_work(:c1);
 select pg_temp.login_as(:a_owner);
 set local role service_role;
 select public.anonymise_customer(:c1, 'Asked to be removed', 'REMOVE') is not null as x \gset

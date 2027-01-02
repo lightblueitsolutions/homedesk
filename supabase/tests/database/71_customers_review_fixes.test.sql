@@ -348,6 +348,7 @@ select is((select count(*)::text from public.open_file_removals()), '2',
 select is(pg_temp.try_as(:a_reception, $$insert into public.customer_addresses (tenant_id, customer_id, address_text, pin_code)
   values ('d1000000-0000-4000-8000-000000000000', 'd1d00000-0000-4000-8000-000000000001', 'Pin test', '682031')$$), 'ok',
   'an address with pin code 682031 is added');
+select pg_temp.end_open_work('d1d00000-0000-4000-8000-000000000001');
 select is(pg_temp.try_as(:a_owner, $$select public.anonymise_customer('d1d00000-0000-4000-8000-000000000001', 'Asked to be forgotten', 'REMOVE')$$),
   'ok', 'and the customer is removed');
 -- Record ids and parts of a second are random: one can hold these six digits by chance, so they are taken out first.
