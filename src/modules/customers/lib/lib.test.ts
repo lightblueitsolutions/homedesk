@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { mayOpenCustomersArea } from "./area";
 import { formatPhone, isCompleteMobile, maskPhone, normalisePhone } from "./phone";
 import { coordsFromMapLink, expandShortMapLink, isMapLink, isShortMapLink } from "./mapLink";
 import {
@@ -194,5 +195,22 @@ describe("directory last order words (DL-2204)", () => {
     expect(formatLastOrder("2026-11-20T10:00:00+05:30", india, now)).toBe("20 Nov 2026");
     expect(formatLastOrder(null, india, now)).toBe("Never");
     expect(initials("  Meera   Krishnan Nair ")).toBe("MK");
+  });
+});
+
+describe("who comes into the customers area", () => {
+  const who = (...keys: string[]) => ({
+    isOwner: false,
+    permissions: Object.fromEntries(keys.map((k) => [k, "full"])),
+  });
+  it("lets in people who see customers, and people whose right is the flags screen alone", () => {
+    expect(mayOpenCustomersArea({ isOwner: true, permissions: {} })).toBe(true);
+    expect(mayOpenCustomersArea(who("customers.view"))).toBe(true);
+    expect(mayOpenCustomersArea(who("settings.customer_flags.view"))).toBe(true);
+    expect(mayOpenCustomersArea(who("settings.customer_flags.manage"))).toBe(true);
+  });
+  it("lets nobody else in", () => {
+    expect(mayOpenCustomersArea(who())).toBe(false);
+    expect(mayOpenCustomersArea(who("settings.stages.view", "jobs.view"))).toBe(false);
   });
 });
