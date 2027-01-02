@@ -9860,3 +9860,10 @@ Question: Where does a company see who has set up two-step sign-in?
 Decision: In two places, as standard 8.1 §7.2 and §5.7 say. The staff list has a column and a filter: Not required, Set up, Not set up, Overdue (the days that were given are over). The role page counts, for example "12 of 15 people have set it up", with a link to those who have not. Both are worked out when the page is read, never kept. Not required also stands for a person of an Optional role whose switch is off, and for a deactivated person. An authenticator app counts as set up at once, an email code once one was used at the present address. Who has never signed in is not late: they are asked at the first sign-in. An email code counts only while HomeDesk can send one, in both places. The Super Admin reads it for everybody, whoever may manage staff for the people whom they see, but not for a Super Admin.
 Decided by: standard 8.1 §7.2 and §5.7 (Ibrahim's document), on his standing rule of 27 Dec 2026, no card pressed
 Tier: C (who may read sign-in facts) · Card TC-P22M13-31 · Affects: public.staff_two_factor_states (new), app.two_factor_status (new, internal), public.access_role_two_factor, staff list, role page · Supersedes: none
+
+## DL-5874 · 27 Dec 2026
+
+Question: Three rules of standard 8.1 add work or trouble here without making HomeDesk safer. Are they followed word for word?
+Decision: No, they are written exceptions, listed in docs/pre-pilot-checklist.md. (1) §8.12 to §8.14: no settings lists for number series, reasons and letterheads until a company asks for one. Order numbers already run without gaps, and staff type their reasons. (2) §1.3: no single checking library. Every save is checked on the server and once more in the database. (3) §1.4: 600 requests a minute for each internet address, not 100, because a whole office shares one address. The limit of 30 sign-in tries stays.
+Decided by: Ibrahim, 27 Dec 2026, 9:38 AM IST, option "Accept all three" on decision card cmsg_018iPxArNKZrka8CPzWioQG1Vmxhs4cpwo717BAH9EjLiG
+Tier: A · Affects: docs/pre-pilot-checklist.md · Supersedes: none
