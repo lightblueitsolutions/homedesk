@@ -54,10 +54,12 @@ export async function loadCall(db: SupabaseClient, id: string): Promise<CallPage
 
 /** How many months a recurring order of this company may run at most. */
 export async function loadMaxMonths(db: SupabaseClient, tenantId: string): Promise<number> {
-  const { data } = await db
+  const { data, error } = await db
     .from("tenant_settings")
     .select("recurring_max_months")
     .eq("tenant_id", tenantId)
     .maybeSingle();
+  // Never the standard number in place of the company's own: the page would offer to save it.
+  if (error) throw error;
   return (data as { recurring_max_months?: number } | null)?.recurring_max_months ?? 12;
 }

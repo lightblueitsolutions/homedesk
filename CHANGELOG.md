@@ -48,6 +48,7 @@
 
 - Cash in hand on the phone says that it could not be opened when no answer came, instead of showing an amount of zero. The settings for referrals, automatic VIP and the day-end alert do the same, so standard values are never saved over the company's own (DL-6432).
 - Incentive calculator: the figures always belong to the average sale in the box, also when it is changed quickly (DL-6431).
+- The settings for orders, workspaces, display, the calculator, working without a connection, the morning briefing and ratings say that they could not be opened when no answer came, and the calculator shows no figures for a plan that could not be read (DL-6433).
 
 ## Home stays quick as a company grows (27 Dec 2026)
 

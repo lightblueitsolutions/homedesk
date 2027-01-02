@@ -21,11 +21,13 @@ export async function loadBriefingCard(db: SupabaseClient): Promise<Briefing | n
 }
 
 export async function loadBriefingSettings(db: SupabaseClient, tenantId: string) {
-  const { data } = await db
+  const { data, error } = await db
     .from("tenant_settings")
     .select("is_morning_briefing_on, morning_briefing_at")
     .eq("tenant_id", tenantId)
     .maybeSingle();
+  // Never the standard values in place of the company's own: the page would offer to save them.
+  if (error) throw error;
   const r = data as { is_morning_briefing_on?: boolean; morning_briefing_at?: string } | null;
   return {
     isOn: r?.is_morning_briefing_on ?? true,

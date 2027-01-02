@@ -41,6 +41,8 @@ export default async function CompanySettingsPage() {
       : Promise.resolve(null),
   ]);
   if (!s) notFound();
+  // Never the standard switches in place of the company's own.
+  if (display?.error) throw display.error;
   return (
     <div className="app-stack">
       <PageHeader title={t("access.admin.company.title")} breadcrumbs={[t("settings.nav.group")]} />

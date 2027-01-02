@@ -15,13 +15,15 @@ export const metadata: Metadata = {
 /** The incentive calculator switch. Rule managers see it; only the Owner changes it (DL-1110). */
 export default async function IncentiveCalculatorSettingsPage() {
   const me = await requireSetting("earnings.manage_rules", "/settings/incentive-calculator");
-  const { data } = await (
+  const { data, error } = await (
     await userClient()
   )
     .from("tenant_settings")
     .select("is_incentive_calculator_on")
     .eq("tenant_id", me.tenantId)
     .maybeSingle();
+  // Never the standard value in place of the company's own.
+  if (error) throw error;
   const on =
     (data as { is_incentive_calculator_on?: boolean } | null)?.is_incentive_calculator_on ?? true;
   return (

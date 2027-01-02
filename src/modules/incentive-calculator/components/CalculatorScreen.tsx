@@ -93,7 +93,7 @@ export function CalculatorScreen({
       ? startingJobs(plan, initialMonth.max, initialMonth.levels, dayOfMonth, daysInMonth)
       : 0,
   );
-  const [errors, setErrors] = useState<CalcErrorKey[]>([]);
+  const [errors, setErrors] = useState<CalcErrorKey[]>(plan && !initialMonth ? ["failed"] : []);
   const [busy, setBusy] = useState(false);
   const lastPlan = useRef(
     initialMonth ? `${initialMonth.rule_id}:${initialMonth.workspace_id}` : "",
@@ -118,6 +118,8 @@ export function CalculatorScreen({
       setBusy(false);
       if (!r.ok) {
         setErrors(r.errors);
+        // The figures of the same plan may stay; another plan's never do.
+        setMonth((m) => (m?.rule_id === p.rule_id && m.workspace_id === workspaceId ? m : null));
         return;
       }
       setErrors([]);
@@ -288,191 +290,193 @@ export function CalculatorScreen({
             </div>
           </section>
 
-          <section className="ic-hero" aria-live="polite" aria-atomic="true">
-            <p className="ic-hero__label">{t("incentiveCalculator.heroLabel", { jobs })}</p>
-            <p className="ic-hero__amount" data-testid="ic-incentive">
-              {money(Math.round(shownIncentive))}
-            </p>
-            <p className="ic-hero__sub">
-              {jobs > 0
-                ? t("incentiveCalculator.perJobNow", { amount: money(perJobNow) })
-                : t("incentiveCalculator.slideToStart")}
-              {hasLevels && level ? (
-                <span className="ic-level">
-                  {t("incentiveCalculator.level", { n: levelNumber(level) })}
-                </span>
-              ) : null}
-            </p>
-
-            <div className="ic-slider">
-              <label htmlFor={ids.slider} className="ic-slider__label">
-                {t("incentiveCalculator.jobsLabel")}
-                <strong className="ic-slider__value">{jobs}</strong>
-              </label>
-              {salesText ? (
-                <p className="ic-slider__sales" data-testid="ic-sales">
-                  {salesText}
+          {/* No figures at all when the plan's month could not be read, and never a zero instead. */}
+          {month ? (
+            <>
+              <section className="ic-hero" aria-live="polite" aria-atomic="true">
+                <p className="ic-hero__label">{t("incentiveCalculator.heroLabel", { jobs })}</p>
+                <p className="ic-hero__amount" data-testid="ic-incentive">
+                  {money(Math.round(shownIncentive))}
                 </p>
-              ) : null}
-              <div className="ic-slider__row">
-                <button
-                  type="button"
-                  className="ic-step"
-                  aria-label={t("incentiveCalculator.fewer")}
-                  disabled={!month || jobs <= 0}
-                  onClick={() => setJobs((j) => Math.max(0, j - 1))}
-                >
-                  {"−"}
-                </button>
-                <div className="ic-track">
-                  <input
-                    id={ids.slider}
-                    type="range"
-                    min={0}
-                    max={month?.max ?? 30}
-                    step={1}
-                    value={jobs}
-                    disabled={!month}
-                    onChange={(e) => setJobs(Number(e.target.value))}
-                    style={{ ["--ic-fill" as string]: `${fill}%` }}
-                    aria-valuetext={[
-                      t("incentiveCalculator.sliderValue", {
-                        jobs,
-                        amount: money(Number(incentive)),
-                      }),
-                      salesText,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                  />
-                  {month && hasLevels ? (
-                    <div className="ic-ticks" aria-hidden="true">
-                      {month.levels.slice(1).map((l) => (
-                        <span
-                          key={l.from_job}
-                          className="ic-tick"
-                          data-reached={jobs >= l.from_job}
-                          style={{ left: `${(l.from_job / month.max) * 100}%` }}
-                        >
-                          <span className="ic-tick__mark" />
-                          <span className="ic-tick__text">{l.from_job}</span>
-                        </span>
-                      ))}
+                <p className="ic-hero__sub">
+                  {jobs > 0
+                    ? t("incentiveCalculator.perJobNow", { amount: money(perJobNow) })
+                    : t("incentiveCalculator.slideToStart")}
+                  {hasLevels && level ? (
+                    <span className="ic-level">
+                      {t("incentiveCalculator.level", { n: levelNumber(level) })}
+                    </span>
+                  ) : null}
+                </p>
+
+                <div className="ic-slider">
+                  <label htmlFor={ids.slider} className="ic-slider__label">
+                    {t("incentiveCalculator.jobsLabel")}
+                    <strong className="ic-slider__value">{jobs}</strong>
+                  </label>
+                  {salesText ? (
+                    <p className="ic-slider__sales" data-testid="ic-sales">
+                      {salesText}
+                    </p>
+                  ) : null}
+                  <div className="ic-slider__row">
+                    <button
+                      type="button"
+                      className="ic-step"
+                      aria-label={t("incentiveCalculator.fewer")}
+                      disabled={jobs <= 0}
+                      onClick={() => setJobs((j) => Math.max(0, j - 1))}
+                    >
+                      {"−"}
+                    </button>
+                    <div className="ic-track">
+                      <input
+                        id={ids.slider}
+                        type="range"
+                        min={0}
+                        max={month.max}
+                        step={1}
+                        value={jobs}
+                        onChange={(e) => setJobs(Number(e.target.value))}
+                        style={{ ["--ic-fill" as string]: `${fill}%` }}
+                        aria-valuetext={[
+                          t("incentiveCalculator.sliderValue", {
+                            jobs,
+                            amount: money(Number(incentive)),
+                          }),
+                          salesText,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      />
+                      {hasLevels ? (
+                        <div className="ic-ticks" aria-hidden="true">
+                          {month.levels.slice(1).map((l) => (
+                            <span
+                              key={l.from_job}
+                              className="ic-tick"
+                              data-reached={jobs >= l.from_job}
+                              style={{ left: `${(l.from_job / month.max) * 100}%` }}
+                            >
+                              <span className="ic-tick__mark" />
+                              <span className="ic-tick__text">{l.from_job}</span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
+                    <button
+                      type="button"
+                      className="ic-step"
+                      aria-label={t("incentiveCalculator.more")}
+                      disabled={jobs >= month.max}
+                      onClick={() => setJobs((j) => Math.min(month.max, j + 1))}
+                    >
+                      {"+"}
+                    </button>
+                  </div>
+                  {month.jobs_this_month ? (
+                    <p className="ic-hero__sofar">
+                      {t("incentiveCalculator.soFar", { jobs: month.jobs_this_month })}
+                    </p>
                   ) : null}
                 </div>
-                <button
-                  type="button"
-                  className="ic-step"
-                  aria-label={t("incentiveCalculator.more")}
-                  disabled={!month || jobs >= month.max}
-                  onClick={() => setJobs((j) => Math.min(month?.max ?? j, j + 1))}
-                >
-                  {"+"}
-                </button>
-              </div>
-              {month?.jobs_this_month ? (
-                <p className="ic-hero__sofar">
-                  {t("incentiveCalculator.soFar", { jobs: month.jobs_this_month })}
-                </p>
-              ) : null}
-            </div>
-          </section>
+              </section>
 
-          <section className={next ? "ic-next" : "ic-next ic-next--top"} aria-live="polite">
-            <Icon name={next ? "spark" : "check"} size={22} />
-            {next ? (
-              <div>
-                <p className="ic-next__head">
-                  {t("incentiveCalculator.nextAway", {
-                    jobs: next.jobsAway,
-                    n: levelNumber(next.level),
-                  })}
-                </p>
-                <p>
-                  {t("incentiveCalculator.nextGain", {
-                    amount: money(next.gain),
-                    perJob: money(next.perJob),
-                  })}
-                </p>
-                <button type="button" className="ic-link" onClick={() => setJobs(next.atJob)}>
-                  {t("incentiveCalculator.showMe", { jobs: next.atJob })}
-                </button>
-              </div>
-            ) : (
-              <div>
-                <p className="ic-next__head">
-                  {hasLevels
-                    ? t("incentiveCalculator.topLevel")
-                    : t("incentiveCalculator.everyJob")}
-                </p>
-                <p>
-                  {t("incentiveCalculator.everyExtra", {
-                    amount: money(month?.per_job[Math.max(0, jobs - 1)] ?? perJobNow),
-                  })}
-                </p>
-              </div>
-            )}
-          </section>
+              <section className={next ? "ic-next" : "ic-next ic-next--top"} aria-live="polite">
+                <Icon name={next ? "spark" : "check"} size={22} />
+                {next ? (
+                  <div>
+                    <p className="ic-next__head">
+                      {t("incentiveCalculator.nextAway", {
+                        jobs: next.jobsAway,
+                        n: levelNumber(next.level),
+                      })}
+                    </p>
+                    <p>
+                      {t("incentiveCalculator.nextGain", {
+                        amount: money(next.gain),
+                        perJob: money(next.perJob),
+                      })}
+                    </p>
+                    <button type="button" className="ic-link" onClick={() => setJobs(next.atJob)}>
+                      {t("incentiveCalculator.showMe", { jobs: next.atJob })}
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="ic-next__head">
+                      {hasLevels
+                        ? t("incentiveCalculator.topLevel")
+                        : t("incentiveCalculator.everyJob")}
+                    </p>
+                    <p>
+                      {t("incentiveCalculator.everyExtra", {
+                        amount: money(month.per_job[Math.max(0, jobs - 1)] ?? perJobNow),
+                      })}
+                    </p>
+                  </div>
+                )}
+              </section>
 
-          <section className="ic-inputs">
-            {month?.needs_sale ? (
-              <div className="ic-field">
-                <label htmlFor={ids.avg}>{t("incentiveCalculator.avgSale")}</label>
-                <input
-                  id={ids.avg}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={avgSale}
-                  placeholder="0"
-                  onChange={(e) => changeAvg(e.target.value)}
-                  aria-invalid={!avgValid}
-                />
-                <span className="ic-muted ic-small">
-                  {avgValid
-                    ? t("incentiveCalculator.avgSaleHint")
-                    : t("incentiveCalculator.errors.amount_invalid")}
-                </span>
-              </div>
-            ) : null}
-            <div className="ic-field">
-              <label htmlFor={ids.base}>{t("incentiveCalculator.basePay")}</label>
-              <input
-                id={ids.base}
-                inputMode="decimal"
-                autoComplete="off"
-                value={basePay}
-                placeholder="0"
-                onChange={(e) => setBasePay(e.target.value)}
-                aria-invalid={!baseValid}
-              />
-              <span className="ic-muted ic-small">
-                {baseValid
-                  ? t("incentiveCalculator.basePayHint")
-                  : t("incentiveCalculator.errors.amount_invalid")}
-              </span>
-            </div>
-            <div className="ic-total" aria-live="polite">
-              <span className="ic-total__label">
-                {t("incentiveCalculator.totalLabel", { jobs })}
-              </span>
-              <span className="ic-total__amount" data-testid="ic-total">
-                {money(Math.round(shownTotal))}
-              </span>
-              <span className="ic-total__parts">
-                {t("incentiveCalculator.totalParts", {
-                  base: money(Number(cleanAmount(basePay) || 0)),
-                  incentive: money(Number(incentive)),
-                })}
-              </span>
-            </div>
-          </section>
+              <section className="ic-inputs">
+                {month.needs_sale ? (
+                  <div className="ic-field">
+                    <label htmlFor={ids.avg}>{t("incentiveCalculator.avgSale")}</label>
+                    <input
+                      id={ids.avg}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={avgSale}
+                      placeholder="0"
+                      onChange={(e) => changeAvg(e.target.value)}
+                      aria-invalid={!avgValid}
+                    />
+                    <span className="ic-muted ic-small">
+                      {avgValid
+                        ? t("incentiveCalculator.avgSaleHint")
+                        : t("incentiveCalculator.errors.amount_invalid")}
+                    </span>
+                  </div>
+                ) : null}
+                <div className="ic-field">
+                  <label htmlFor={ids.base}>{t("incentiveCalculator.basePay")}</label>
+                  <input
+                    id={ids.base}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={basePay}
+                    placeholder="0"
+                    onChange={(e) => setBasePay(e.target.value)}
+                    aria-invalid={!baseValid}
+                  />
+                  <span className="ic-muted ic-small">
+                    {baseValid
+                      ? t("incentiveCalculator.basePayHint")
+                      : t("incentiveCalculator.errors.amount_invalid")}
+                  </span>
+                </div>
+                <div className="ic-total" aria-live="polite">
+                  <span className="ic-total__label">
+                    {t("incentiveCalculator.totalLabel", { jobs })}
+                  </span>
+                  <span className="ic-total__amount" data-testid="ic-total">
+                    {money(Math.round(shownTotal))}
+                  </span>
+                  <span className="ic-total__parts">
+                    {t("incentiveCalculator.totalParts", {
+                      base: money(Number(cleanAmount(basePay) || 0)),
+                      incentive: money(Number(incentive)),
+                    })}
+                  </span>
+                </div>
+              </section>
 
-          {month ? (
-            <section className="ic-chart">
-              <h2 className="ic-chart__title">{t("incentiveCalculator.chartTitle")}</h2>
-              <PayChart month={month} jobs={jobs} onPick={setJobs} money={money} />
-            </section>
+              <section className="ic-chart">
+                <h2 className="ic-chart__title">{t("incentiveCalculator.chartTitle")}</h2>
+                <PayChart month={month} jobs={jobs} onPick={setJobs} money={money} />
+              </section>
+            </>
           ) : null}
         </div>
       )}

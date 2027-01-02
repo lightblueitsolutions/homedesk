@@ -15,13 +15,15 @@ export const metadata: Metadata = {
 /** The company's offline mode switch (Phase 3 section 15). Settings managers see it; the Owner changes it. */
 export default async function OfflineModeSettingsPage() {
   const me = await requireSetting("access.manage_settings", "/settings/offline-mode");
-  const { data } = await (
+  const { data, error } = await (
     await userClient()
   )
     .from("tenant_settings")
     .select("is_offline_mode_on")
     .eq("tenant_id", me.tenantId)
     .maybeSingle();
+  // Never the standard value in place of the company's own.
+  if (error) throw error;
   const on = (data as { is_offline_mode_on?: boolean } | null)?.is_offline_mode_on ?? false;
   return (
     <div className="app-stack">

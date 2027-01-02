@@ -40,14 +40,16 @@ export interface JobsContext {
 type Row = Record<string, unknown>;
 const rows = (r: { data: unknown }): Row[] => (Array.isArray(r.data) ? (r.data as Row[]) : []);
 
-export async function loadSettings(db: SupabaseClient, tenantId: string): Promise<JobsSettings> {
-  const { data } = await db
+const askSettings = (db: SupabaseClient, tenantId: string) =>
+  db
     .from("tenant_settings")
     .select(
       "time_zone, phone_country_code, customer_label_singular, customer_label_plural, pending_auto_cancel_at, is_completion_assigned_only, is_auto_close_on, auto_close_at",
     )
     .eq("tenant_id", tenantId)
     .maybeSingle();
+
+const asSettings = (data: unknown): JobsSettings => {
   const s = (data ?? {}) as Row;
   return {
     timeZone: (s.time_zone as string) ?? "Asia/Kolkata",
@@ -59,6 +61,19 @@ export async function loadSettings(db: SupabaseClient, tenantId: string): Promis
     isAutoCloseOn: Boolean(s.is_auto_close_on),
     autoCloseAt: (s.auto_close_at as string) ?? "23:59:00",
   };
+};
+
+export const loadSettings = async (db: SupabaseClient, tenantId: string): Promise<JobsSettings> =>
+  asSettings((await askSettings(db, tenantId)).data);
+
+/** For a page that changes them: a failed read throws, so standard values are never saved over the company's own. */
+export async function loadSettingsToChange(
+  db: SupabaseClient,
+  tenantId: string,
+): Promise<JobsSettings> {
+  const { data, error } = await askSettings(db, tenantId);
+  if (error) throw error;
+  return asSettings(data);
 }
 
 /** Branches, workspaces and Quick Entry buttons the person can use, plus the company settings. */

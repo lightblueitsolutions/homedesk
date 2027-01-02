@@ -118,6 +118,8 @@ export async function loadRatingSettings(
     db.from("rating_viewers").select("staff_id, is_enabled"),
     db.from("branches").select("id, name, google_review_link, is_active").order("name"),
   ]);
+  // Never the standard rules or an empty list in place of the company's own: the page would offer to save them.
+  for (const r of [s, staff, viewers, branches]) if (r.error) throw r.error;
   const st = (s.data ?? {}) as Row;
   const on = new Set(
     ((viewers.data ?? []) as Row[]).filter((v) => v.is_enabled).map((v) => v.staff_id as string),
