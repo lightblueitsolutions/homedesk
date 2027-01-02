@@ -23,6 +23,9 @@ const sold = (over: Partial<SoldMembership> = {}): SoldMembership => ({
   prepaid_amount: null,
   prepaid_left: null,
   price: 2500,
+  cancelled_at: null,
+  cancel_reason: null,
+  is_unused: false,
   workspaces: ["Laundry"],
   ...over,
 });
@@ -40,6 +43,7 @@ const customer = (over: Partial<CustomerMemberships> = {}): CustomerMemberships 
   memberships: [],
   may_sell: true,
   may_extend: true,
+  may_cancel: false,
   may_share: true,
   packages: [gold, { ...gold, id: id(4), name: "Welcome", price: 0 }],
   modes: [
@@ -61,7 +65,7 @@ const show = (data: CustomerMemberships, over: Partial<MembershipActions> = {}) 
       customerId={id(1)}
       data={data}
       currency="INR"
-      actions={{ sell: null, extend: null, share: null, ...over }}
+      actions={{ sell: null, extend: null, cancelSale: null, share: null, ...over }}
     />,
   );
 const press = (name: string | RegExp) =>

@@ -79,7 +79,7 @@ select is((select string_agg(door || ' ' || action, ', ' order by door, action) 
           || 'dashboard_action create_viewer_role, dashboard_action set_role_key, direct save_terminology, direct set_company_display, direct set_role_ai_assistant, '
           || 'direct set_workspace_delivered_column, earnings_action continue_plan, earnings_action correct_team, field_action history_setting, '
           || 'field_extras_action save_pincodes, incentive_calculator_action save_settings, jobs_action save_cancel_category, jobs_action save_job_settings, '
-          || 'leads_action save_win_back, locate_action attach, locate_action save_settings, memberships_action extend, messaging_action save_channels, messaging_action save_rating_settings, '
+          || 'leads_action save_win_back, locate_action attach, locate_action save_settings, memberships_action cancel_sale, memberships_action extend, messaging_action save_channels, messaging_action save_rating_settings, '
           || 'messaging_action set_review_link, money_action override_driver_limit, money_action receive_left_staff, money_action set_day_close_alert, month_statement_action save_left, '
           || 'next_step_action save_rule, offline_action review_conflict, offline_action save_settings, order_action remove_note, owner_handover_action confirm_from, '
           || 'owner_handover_action confirm_to, owner_handover_action send_to, owner_handover_action start, pay_later_action save_settings, '

@@ -27,6 +27,9 @@ const sold = (over: Partial<SoldMembership> = {}): SoldMembership => ({
   prepaid_amount: 2000,
   prepaid_left: 1500,
   price: 2500,
+  cancelled_at: null,
+  cancel_reason: null,
+  is_unused: false,
   workspaces: ["Laundry"],
   ...over,
 });
@@ -35,6 +38,7 @@ const customer = (over: Partial<CustomerMemberships> = {}): CustomerMemberships 
   memberships: [sold()],
   may_sell: true,
   may_extend: true,
+  may_cancel: true,
   may_share: true,
   packages: [
     {
@@ -91,7 +95,7 @@ describe("Customer 360 memberships", () => {
         customerId={id(1)}
         data={customer()}
         currency="INR"
-        actions={{ sell: null, extend: null, share: null }}
+        actions={{ sell: null, extend: null, cancelSale: null, share: null }}
       />,
     );
     expect(screen.getByText("3 of 5")).toBeTruthy();
@@ -108,7 +112,7 @@ describe("Customer 360 memberships", () => {
         customerId={id(1)}
         data={customer()}
         currency="INR"
-        actions={{ sell, extend: null, share: null }}
+        actions={{ sell, extend: null, cancelSale: null, share: null }}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Sell membership" }));
@@ -128,6 +132,61 @@ describe("Customer 360 memberships", () => {
       }),
     );
   });
+  it("cancels an unused sale with a reason, and says what is given back", async () => {
+    const cancelSale = vi.fn(async () => ({ ok: true as const, data: { given_back: 2500 } }));
+    const card = (m: SoldMembership, action: typeof cancelSale | null) => (
+      <MembershipsCard
+        customerId={id(1)}
+        data={customer({ memberships: [m] })}
+        currency="INR"
+        actions={{ sell: null, extend: null, cancelSale: action, share: null }}
+      />
+    );
+    const { rerender } = render(card(sold(), cancelSale));
+    // Partly used: the step is not offered.
+    expect(screen.queryByRole("button", { name: "Cancel this sale" })).toBeNull();
+    rerender(card(sold({ is_unused: true }), null));
+    expect(screen.queryByRole("button", { name: "Cancel this sale" })).toBeNull();
+    rerender(
+      card(
+        sold({ is_unused: true, branch: "Main", paid: [{ mode: "Cash", amount: 2500 }] }),
+        cancelSale,
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel this sale" }));
+    expect(screen.getByText(/2,500.* is recorded as given back today/)).toBeTruthy();
+    expect(screen.getByText(/^Paid at Main: Cash .*2,500/)).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Cancel the sale" })));
+    expect(cancelSale).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toMatch(/Give the reason/);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Wrong person" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Cancel the sale" })));
+    expect(cancelSale).toHaveBeenCalledWith(
+      expect.objectContaining({ membershipId: id(10), reason: "Wrong person" }),
+    );
+  });
+  it("shows a cancelled sale with its reason and offers nothing more on it", () => {
+    render(
+      <MembershipsCard
+        customerId={id(1)}
+        data={customer({
+          memberships: [
+            sold({
+              is_live: false,
+              is_unused: false,
+              cancelled_at: "2026-12-27T06:00:00Z",
+              cancel_reason: "Wrong person",
+            }),
+          ],
+        })}
+        currency="INR"
+        actions={{ sell: null, extend: vi.fn(), cancelSale: vi.fn(), share: null }}
+      />,
+    );
+    expect(screen.getByText("Sale cancelled")).toBeTruthy();
+    expect(screen.getByText(/^Cancelled .*: Wrong person$/)).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
   it("makes a wallet link the person sends themselves", async () => {
     const share = vi.fn(async () => ({
       ok: true as const,
@@ -138,7 +197,7 @@ describe("Customer 360 memberships", () => {
         customerId={id(1)}
         data={customer()}
         currency="INR"
-        actions={{ sell: null, extend: null, share }}
+        actions={{ sell: null, extend: null, cancelSale: null, share }}
       />,
     );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Share wallet" })));

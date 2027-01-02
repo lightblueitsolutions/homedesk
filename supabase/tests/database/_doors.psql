@@ -16,6 +16,7 @@ declare
   s record;
   v_n int := 0;
   v_nobody uuid;
+  v_nobody2 uuid;
 begin
   set local session_replication_role = replica;
   for c in select * from (values
@@ -171,6 +172,9 @@ begin
     insert into public.customer_memberships (id, tenant_id, branch_id, customer_id, package_id, visit_workspace_ids, visits, price_amount, starts_on, ends_on, request_key, created_by)
     values (v_nobody, c.t, v_base.branch_id, v_base.customer_id, v_id, array[v_base.workspace_id], 5, 500, app.tenant_today(c.t), app.tenant_today(c.t) + 90, gen_random_uuid(), c.owner);
     insert into world values (c.t, 'member', v_nobody::text);
+    v_nobody2 := gen_random_uuid();
+    insert into public.customer_memberships select (jsonb_populate_record(m, jsonb_build_object('id', v_nobody2, 'request_key', gen_random_uuid()))).* from public.customer_memberships m where m.id = v_nobody;
+    insert into world values (c.t, 'member_unused', v_nobody2::text);
     insert into public.membership_entries (tenant_id, branch_id, membership_id, entry_kind, visits, job_id, request_key, created_by)
     select c.t, v_base.branch_id, v_nobody, 'visit_used', 1, w.val::uuid, gen_random_uuid(), c.owner from world w where w.tenant = c.t and w.name = 'job_used';
     insert into world select c.t, 'template', id::text from public.message_templates where workspace_id = v_base.workspace_id and is_active and when_used = 'completed_rating' limit 1;
@@ -570,6 +574,7 @@ memberships_action|sell|{"branch_id":"@branch","customer_id":"@customer","packag
 memberships_action|use_visit|{"job_id":"@job_done","membership_id":"@member","request_key":"@new"}
 memberships_action|return_visit|{"job_id":"@job_used","membership_id":"@member","reason":"Door","request_key":"@new"}
 memberships_action|extend|{"membership_id":"@customer_memberships","new_ends_on":"@in_two_years","reason":"Door","request_key":"@new"}
+memberships_action|cancel_sale|{"membership_id":"@member_unused","reason":"Door","request_key":"@new"}
 memberships_action|share_wallet|{"customer_id":"@customer","request_key":"@new"}
 messaging_action|open_template|{"job_id":"@job_done","template_id":"@template"}
 messaging_action|send_rating_link|{"job_id":"@job_done"}

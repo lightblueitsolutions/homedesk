@@ -258,7 +258,7 @@ export function DayCloseScreen({
                     <li key={i}>
                       {[
                         t(`money.kind.${x.kind}`),
-                        x.job_number,
+                        x.job_number ?? x.package,
                         money(x.amount),
                         formats.dateTime(x.at),
                       ]

@@ -136,6 +136,21 @@ export async function membershipVisit(input: unknown): Promise<MembershipResult<
   });
 }
 
+/** The Owner cancels a package sold by mistake, while nothing of it is used (DL-6040). */
+export async function cancelMembershipSale(
+  input: unknown,
+): Promise<MembershipResult<{ given_back: number }>> {
+  const a = rec(input);
+  if (!a || !isUuid(a.membershipId) || !isUuid(a.requestKey)) return invalid();
+  const reason = text(a.reason, 300);
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  return call("cancel_sale", {
+    membership_id: a.membershipId,
+    reason,
+    request_key: a.requestKey,
+  });
+}
+
 /** Moves a live package's end date later, with a reason (the Owner). */
 export async function extendMembership(
   input: unknown,

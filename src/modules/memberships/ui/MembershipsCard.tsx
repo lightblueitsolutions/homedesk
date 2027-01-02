@@ -22,6 +22,7 @@ type Action<T> = (input: unknown) => Promise<MembershipResult<T>>;
 export interface MembershipActions {
   sell: Action<{ id: string; ends_on: string }> | null;
   extend: Action<{ ends_on: string }> | null;
+  cancelSale: Action<{ given_back: number }> | null;
   share: Action<{ url: string; whatsApp: string | null }> | null;
 }
 
@@ -265,6 +266,77 @@ function ExtendForm({
   );
 }
 
+/** "Cancel this sale" (the Owner): what was paid is recorded as given back, and the package stops. */
+function CancelSaleForm({
+  m,
+  currency,
+  cancelSale,
+}: {
+  m: SoldMembership;
+  currency: string;
+  cancelSale: NonNullable<MembershipActions["cancelSale"]>;
+}) {
+  const formats = useFormats();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const once = useOnce();
+  const [errors, setErrors] = useState<MembershipErrorKey[]>([]);
+  const [busy, setBusy] = useState(false);
+  if (!open)
+    return (
+      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+        {t("memberships.cancelSale.open")}
+      </Button>
+    );
+  const submit = async () => {
+    if (!reason.trim()) return setErrors(["reason_required"]);
+    setBusy(true);
+    const r = await once(cancelSale, { membershipId: m.id, reason });
+    setBusy(false);
+    if (!r.ok) return setErrors(r.errors);
+    setErrors([]);
+    setOpen(false);
+    router.refresh();
+  };
+  return (
+    <form
+      className="mbr-form"
+      aria-label={t("memberships.cancelSale.title")}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <p className="mbr-muted">
+        {Number(m.price) > 0
+          ? t("memberships.cancelSale.explain", { amount: formats.money(m.price, currency) })
+          : t("memberships.cancelSale.explainFree")}
+      </p>
+      {m.paid?.length ? (
+        <p>
+          {t("memberships.cancelSale.paid", {
+            lines: m.paid.map((l) => `${l.mode} ${formats.money(l.amount, currency)}`).join(", "),
+            place: m.branch ?? "",
+          })}
+        </p>
+      ) : null}
+      <Field label={t("memberships.common.reason")}>
+        <Input maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </Field>
+      <div className="mbr-actions">
+        <Button type="submit" variant="danger" size="sm" disabled={busy}>
+          {t("memberships.cancelSale.save")}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+          {t("memberships.cancelSale.keep")}
+        </Button>
+      </div>
+      <MembershipErrors errors={errors} />
+    </form>
+  );
+}
+
 /** "Share wallet": a 7-day link to a read-only page the customer opens; sent by the person. */
 function ShareWallet({
   customerId,
@@ -362,7 +434,11 @@ export function MembershipsCard({
               <div className="mbr-row">
                 <strong>{m.name}</strong>
                 <Badge tone={m.is_live ? "brand" : "neutral"}>
-                  {m.is_live ? t("memberships.card.live") : t("memberships.card.ended")}
+                  {m.is_live
+                    ? t("memberships.card.live")
+                    : m.cancelled_at
+                      ? t("memberships.card.cancelled")
+                      : t("memberships.card.ended")}
                 </Badge>
               </div>
               <dl className="mbr-facts">
@@ -393,7 +469,18 @@ export function MembershipsCard({
                   {t("memberships.card.covers", { list: m.workspaces.join(", ") })}
                 </p>
               ) : null}
+              {m.cancelled_at ? (
+                <p className="mbr-muted">
+                  {t("memberships.card.cancelledOn", {
+                    date: formats.dateTime(m.cancelled_at),
+                    reason: m.cancel_reason ?? "",
+                  })}
+                </p>
+              ) : null}
               {actions.extend && m.is_live ? <ExtendForm m={m} extend={actions.extend} /> : null}
+              {actions.cancelSale && m.is_live && m.is_unused ? (
+                <CancelSaleForm m={m} currency={currency} cancelSale={actions.cancelSale} />
+              ) : null}
             </li>
           ))}
         </ul>

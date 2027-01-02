@@ -48,6 +48,8 @@
     "list": "Packages bought",
     "live": "Active",
     "ended": "Ended",
+    "cancelled": "Sale cancelled",
+    "cancelledOn": "Cancelled {date}: {reason}",
     "visitsLeft": "Visits left",
     "ofVisits": "{left} of {all}",
     "balanceLeft": "Balance left",
@@ -72,6 +74,15 @@
     "title": "Extend membership",
     "to": "New end date",
     "save": "Extend"
+  },
+  "cancelSale": {
+    "open": "Cancel this sale",
+    "title": "Cancel this sale",
+    "explain": "For a package sold by mistake. The whole {amount} is recorded as given back today, or the next day if today is closed. Give the money back yourself. The package stops at once and cannot be started again.",
+    "paid": "Paid at {place}: {lines}.",
+    "explainFree": "For a package given by mistake. It stops at once and cannot be started again.",
+    "save": "Cancel the sale",
+    "keep": "Keep it"
   },
   "share": {
     "open": "Share wallet",
@@ -136,6 +147,9 @@
     "visit_already_used": "A visit is already used on this job.",
     "visit_none_left": "No visits are left on this package.",
     "visit_not_used": "No membership visit is used on this job.",
-    "extend_date_invalid": "Choose a later end date, within 10 years of the start."
+    "extend_date_invalid": "Choose a later end date, within 10 years of the start.",
+    "membership_used": "Something of this package is already used, so the sale stays. Give the visit or the amount back first.",
+    "membership_cancelled": "This sale is already cancelled.",
+    "membership_mode_off": "A payment mode of this sale is switched off. Switch it on in Settings, then cancel the sale."
   }
 }

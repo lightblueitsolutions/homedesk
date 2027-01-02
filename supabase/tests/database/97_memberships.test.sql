@@ -582,6 +582,169 @@ select is((pg_temp.read_as(:a_reception, format('select public.memberships_for_j
 select is(pg_temp.read_as(:b_owner, format('select public.memberships_for_job(%L)', pg_temp.job('LS-975012'))), null,
   'another company learns nothing about the job');
 
+-- ======================================================================== a sale cancelled (DL-6040)
+set constraints all deferred;
+create temp table cc as
+  with a as (insert into public.customers (tenant_id, mobile, name, source)
+             values (:tenant_a, '9811100078', 'Third Member', 'phone') returning id)
+  select a.id as c3 from a;
+create function pg_temp.sold(p_name text) returns uuid
+language sql as $$
+  select cm.id from public.customer_memberships cm join public.membership_packages p on p.id = cm.package_id
+  where cm.customer_id = (select c3 from cc) and p.name = p_name
+$$;
+create function pg_temp.undo(p_membership uuid, p_extra jsonb default '{}') returns jsonb
+language sql as $$
+  select jsonb_build_object('membership_id', p_membership, 'reason', 'Sold to the wrong person', 'request_key', pg_temp.k()) || p_extra
+$$;
+create function pg_temp.desk() returns numeric
+language sql as $$
+  select app.money_expected_desk_cash('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001',
+           app.money_open_date('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001'))
+$$;
+select is(pg_temp.ms(:a_owner, 'save_package', pg_temp.pkgargs('Visits and 1000', '{"kind": "both", "prepaid_amount": "1000", "price": "900"}')),
+  'ok', 'a package with three visits and 1,000 to spend, for 900');
+create temp table desk0 as select pg_temp.desk() as c,
+  app.money_open_date(:tenant_a, :a_branch_parent) as d;
+select is(pg_temp.ms(:a_reception, 'sell', pg_temp.sale((select c3 from cc), 'Visits and 1000',
+  jsonb_build_array(pg_temp.line('cash', '600'), pg_temp.line('upi', '300')))), 'ok', 'reception sells it: 600 cash and 300 UPI');
+
+select is(pg_temp.ms(:a_reception, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'))), 'not_allowed',
+  'the person who sold it cannot cancel the sale');
+select is(pg_temp.ms(:a_manager, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'))), 'not_allowed', 'nor can a branch manager');
+select is(pg_temp.ms(:b_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'))), 'not_found',
+  'for another company''s Owner it does not exist');
+select is(pg_temp.ms(:a_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'), '{"reason": " "}')), 'reason_required',
+  'a reason is needed');
+
+-- Something of it is used: the balance, then a visit.
+select pg_temp.new_job('LS-975040', (select c3 from cc), '100');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975040', 'final', 'prepaid_balance', '100')), 'ok', '100 is spent from it');
+select is(pg_temp.ms(:a_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'))), 'membership_used',
+  'a package that is partly spent cannot be cancelled');
+select is((pg_temp.read_as(:a_owner, format('select public.customer_memberships_read(%L)', (select c3 from cc)))
+           -> 'memberships' -> 0 ->> 'is_unused')::boolean, false, 'and the page knows it');
+select pg_temp.login_as(:a_owner);
+select public.cancel_job(pg_temp.job('LS-975040'), 'customer_cancelled', 'Customer cancelled');
+select pg_temp.new_job('LS-975041', (select c3 from cc), '100');
+select pg_temp.done(pg_temp.job('LS-975041'));
+select is(pg_temp.ms(:a_reception, 'use_visit', jsonb_build_object('job_id', pg_temp.job('LS-975041'), 'request_key', pg_temp.k())), 'ok',
+  'the 100 came back; now a visit is used');
+select is(pg_temp.ms(:a_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'))), 'membership_used', 'which also stands in the way');
+select is(pg_temp.ms(:a_reception, 'return_visit', jsonb_build_object('job_id', pg_temp.job('LS-975041'), 'reason', 'Wrong job',
+  'request_key', pg_temp.k())), 'ok', 'the visit is given back, so nothing is used');
+
+-- A payment mode of the sale is switched off: said plainly, and nothing is written.
+select is((pg_temp.read_as(:a_owner, format('select public.customer_list_extras(array[%L]::uuid[])', (select c3 from cc))) -> 'rows' -> 0 ->> 'is_member')::boolean,
+  true, 'until then the customer is a member');
+create temp table sold0 as select (x ->> 'sold')::int as n from jsonb_array_elements(pg_temp.read_as(:a_owner, 'select public.membership_packages_list()') -> 'packages') x
+  where x ->> 'name' = 'Visits and 1000';
+update public.payment_modes set is_active = false where tenant_id = :tenant_a and base_key = 'upi';
+select is(pg_temp.ms(:a_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'))), 'membership_mode_off',
+  'a way it was paid is switched off: the Owner is told so');
+update public.payment_modes set is_active = true where tenant_id = :tenant_a and base_key = 'upi';
+select is((pg_temp.read_as(:a_owner, format('select public.customer_memberships_read(%L)', (select c3 from cc))) -> 'memberships' -> 0 -> 'paid')::jsonb,
+  (select jsonb_agg(jsonb_build_object('mode', m.name, 'amount', p.amount) order by p.created_at, p.id) from public.payments p
+   join public.payment_modes m on m.id = p.payment_mode_id where p.customer_membership_id = pg_temp.sold('Visits and 1000')),
+  'the Owner sees how it was paid');
+select is(pg_temp.read_as(:a_reception, format('select public.customer_memberships_read(%L)', (select c3 from cc))) -> 'memberships' -> 0 -> 'paid', null,
+  'and nobody else does');
+
+create temp table uk as select gen_random_uuid()::text as k;
+select is(pg_temp.ms_do(:a_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'), jsonb_build_object('request_key', (select k from uk))))
+  ->> 'given_back', '900.00', 'the Owner cancels the sale: 900 goes back');
+select is((select array_agg(row(c.kind, m.base_key, c.amount, c.is_desk_collection, c.reason, c.business_date = (select d from desk0))::text order by c.amount)
+           from public.payments c join public.payments o on o.id = c.corrects_payment_id
+           join public.payment_modes m on m.id = c.payment_mode_id
+           where o.customer_membership_id = pg_temp.sold('Visits and 1000')),
+  array[row('correction_minus', 'upi', 300.00, true, 'Sold to the wrong person', true)::text,
+        row('correction_minus', 'cash', 600.00, true, 'Sold to the wrong person', true)::text],
+  'each line that was paid has its own correction in the same mode; the sale lines stay as they were');
+select is((select count(*)::int from public.payments where customer_membership_id = pg_temp.sold('Visits and 1000') and kind = 'membership_sale'), 2,
+  'both sale lines are still there');
+select is(pg_temp.desk(), (select c from desk0), 'the desk is expected to hold 600 less, as before the sale');
+select is(pg_temp.prepaid((select c3 from cc)), 0.00::numeric, 'nothing is left to spend');
+select is((select row(signed_amount, reason)::text from public.wallet_entries
+           where customer_membership_id = pg_temp.sold('Visits and 1000') and entry_kind = 'prepaid_cancel'),
+  row(-1000.00::numeric(14,2), 'Sold to the wrong person')::text, 'the balance goes out with an entry of its own, with the reason');
+select is((select row(sum(received_amount), sum(correction_amount))::text from app.fig_payments
+           where customer_id = (select c3 from cc) and counts_as = 'membership_sale'),
+  row(0.00, -900.00)::text, 'in the reports the sale and its correction come to nothing');
+select is((select count(*)::int from jsonb_array_elements(app.money_day_checklist(:tenant_a, :a_branch_parent, (select d from desk0)) -> 'corrections') x
+           where x ->> 'type' = 'payment' and x ->> 'job_number' is null and x ->> 'package' = 'Visits and 1000' and (x ->> 'amount')::numeric in (600, 300)), 2,
+  'the day-end page lists both corrections, though they have no order');
+select is((pg_temp.read_as(:a_owner, format('select public.report_month_statement(%L, %L, %L, null)',
+            date_trunc('month', (select d from desk0))::date, (select d from desk0), :a_branch_parent)) -> 'received' ->> 'sold')::numeric,
+  (select coalesce(sum(received_amount), 0) from app.fig_payments p where p.tenant_id = :tenant_a and p.branch_id = :a_branch_parent
+     and p.counts_as = 'membership_sale' and p.business_date between date_trunc('month', (select d from desk0))::date and (select d from desk0)),
+  'the month-end statement counts it off what was sold');
+
+select is(pg_temp.ms_do(:a_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'), jsonb_build_object('request_key', (select k from uk))))
+  ->> 'repeated', 'true', 'the same request again is answered as a repeat');
+select is(pg_temp.ms(:a_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Visits and 1000'))), 'membership_cancelled', 'a new one is refused');
+select is(pg_temp.ms(:a_owner, 'extend', jsonb_build_object('membership_id', pg_temp.sold('Visits and 1000'), 'new_ends_on', current_date + 900,
+  'reason', 'x', 'request_key', pg_temp.k())), 'membership_expired', 'a cancelled package is not extended');
+select is(pg_temp.ms(:a_reception, 'use_visit', jsonb_build_object('job_id', pg_temp.job('LS-975041'), 'membership_id', pg_temp.sold('Visits and 1000'),
+  'request_key', pg_temp.k())), 'membership_expired', 'gives no visit');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975041', 'final', 'prepaid_balance', '10')), 'prepaid_not_enough',
+  'and pays nothing');
+select is((select row(x ->> 'is_live', x ->> 'cancel_reason', x ->> 'visits_left', x ->> 'prepaid_left', x ->> 'cancelled_at' is not null)::text
+           from (select pg_temp.read_as(:a_owner, format('select public.customer_memberships_read(%L)', (select c3 from cc))) -> 'memberships' -> 0 as x) s),
+  row('false', 'Sold to the wrong person', '0', '0.00', true)::text, 'the customer''s page says that it is cancelled, and why');
+select is((pg_temp.read_as(:a_reception, format('select public.customer_memberships_read(%L)', (select c3 from cc))) ->> 'may_cancel')::boolean,
+  false, 'reception is not offered the step');
+
+select is((pg_temp.read_as(:a_owner, format('select public.customer_list_extras(array[%L]::uuid[])', (select c3 from cc))) -> 'rows' -> 0 ->> 'is_member')::boolean,
+  false, 'in the customer list the member mark is gone');
+select is((select (x ->> 'sold')::int from jsonb_array_elements(pg_temp.read_as(:a_owner, 'select public.membership_packages_list()') -> 'packages') x
+           where x ->> 'name' = 'Visits and 1000'), (select n - 1 from sold0), 'and one less is counted as sold');
+
+-- The same doors stay shut for everything else.
+select is(pg_temp.raw(format($$insert into public.payments (tenant_id, branch_id, kind, payment_mode_id, is_cash_like, amount,
+  collected_by_staff_id, is_desk_collection, corrects_payment_id, reason, business_date, request_key, created_by, customer_membership_id)
+  select tenant_id, branch_id, 'correction_minus', payment_mode_id, is_cash_like, amount, collected_by_staff_id, is_desk_collection, id, 'x',
+         business_date, gen_random_uuid(), created_by, %L
+  from public.payments where tenant_id = 'd1000000-0000-4000-8000-000000000000' and kind = 'final' and not is_desk_collection is null limit 1$$,
+  pg_temp.sold('Visits and 1000'))), 'membership_sale_fixed', 'a package is never named to correct the payment of an order');
+select is(pg_temp.raw(format($$insert into public.payments (tenant_id, branch_id, kind, payment_mode_id, is_cash_like, amount,
+  collected_by_staff_id, is_desk_collection, corrects_payment_id, reason, business_date, request_key, created_by, customer_membership_id)
+  select tenant_id, branch_id, 'correction_minus', payment_mode_id, is_cash_like, amount, collected_by_staff_id, true, id, 'x',
+         business_date, gen_random_uuid(), created_by, customer_membership_id
+  from public.payments where kind = 'membership_sale' and amount = 600 and customer_membership_id = %L$$, pg_temp.sold('Visits and 1000'))),
+  'membership_sale_fixed', 'nobody writes a second correction beside it');
+select is(pg_temp.raw(format($$update public.customer_memberships set cancelled_at = null where id = %L$$, pg_temp.sold('Visits and 1000'))), '42501',
+  'a cancelled sale is never taken back');
+select is(pg_temp.raw(format($$update public.customer_memberships set cancelled_at = now() where customer_id = %L$$, (select c2 from mc))), '42501',
+  'and no package is marked cancelled by hand');
+
+-- A free package, and a package that has ended.
+select is(pg_temp.ms(:a_reception, 'sell', pg_temp.sale((select c3 from cc), 'Both 200', '[]'::jsonb)), 'ok', 'a free package is given');
+select is(pg_temp.ms_do(:a_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Both 200'))) ->> 'given_back', '0', 'cancelling it gives back no money');
+select is(pg_temp.prepaid((select c3 from cc)), 0.00::numeric, 'and takes its balance away');
+select is(pg_temp.ms(:a_reception, 'sell', pg_temp.sale((select c3 from cc), 'Three visits', jsonb_build_array(pg_temp.line('card', '500')))),
+  'ok', 'a visit bundle without a balance');
+-- Test setup: the packages' dates moved into the past, as above.
+set constraints all immediate;
+alter table public.customer_memberships disable trigger customer_memberships_frozen;
+alter table public.customer_memberships disable trigger customer_memberships_writer;
+update public.customer_memberships set starts_on = current_date - 40, ends_on = current_date - 2 where customer_id = (select c3 from cc);
+alter table public.customer_memberships enable trigger customer_memberships_frozen;
+alter table public.customer_memberships enable trigger customer_memberships_writer;
+select is(pg_temp.ms(:a_owner, 'cancel_sale', pg_temp.undo(pg_temp.sold('Three visits'))), 'membership_expired',
+  'a package that has ended is not cancelled');
+create temp table entries0 as select count(*)::int as n from public.membership_entries where membership_id = pg_temp.sold('Visits and 1000');
+select app.run_membership_expiry();
+select is((select count(*)::int from public.membership_entries where membership_id = pg_temp.sold('Visits and 1000')), (select n from entries0),
+  'the nightly expiry leaves a cancelled package alone');
+set constraints all deferred;
+select is(pg_temp.ms(:a_owner, 'save_package', pg_temp.pkgargs('Half a cancel', '{"kind": "both", "prepaid_amount": "100", "price": "100"}')), 'ok', 'one more package');
+select is(pg_temp.ms(:a_reception, 'sell', pg_temp.sale((select c3 from cc), 'Half a cancel', jsonb_build_array(pg_temp.line('cash', '100')))), 'ok', 'and one more sale');
+select is(pg_temp.raw(format($$select set_config('app.membership_writer', 'on', true);
+  insert into public.membership_entries (tenant_id, branch_id, membership_id, entry_kind, visits, reason, request_key, created_by)
+  select tenant_id, branch_id, id, 'cancelled', visits, 'x', gen_random_uuid(), created_by from public.customer_memberships where id = %L;
+  set constraints all immediate$$, pg_temp.sold('Half a cancel'))), 'membership_lines_total', 'half a cancel is never saved');
+select is((select string_agg(entry_kind, ',') from public.membership_entries where membership_id = pg_temp.sold('Three visits')), 'expired',
+  'and ends the one that ran out');
 -- ======================================================================== the paths nothing else runs (finding 36)
 \set nobody '''00000000-0000-4000-8000-0000000000ff'''
 select is(pg_temp.ms(:a_owner, 'give_away', '{}'), 'value_invalid', 'an unknown membership action is refused');

@@ -640,6 +640,8 @@ export interface DayChecklist {
     kind: string;
     amount: number;
     job_number: string | null;
+    /** A membership sale that was cancelled has a package instead of an order. */
+    package?: string | null;
     at: string;
   }>;
   expected_desk_cash?: number;
