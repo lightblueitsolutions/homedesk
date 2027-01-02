@@ -7828,6 +7828,13 @@ Decision: While the app is built for the browser, each file gets the texts it na
 Decided by: Builder (plan item M13.6, the standard's limit of 200 KB)
 Tier: C (three files of the permission names, the activity log and the full download, only how they look up a text) · Card: TC-P22M3-15 · Affects: every page · Supersedes: the part of DL-3624 that says every page carries the language file
 
+## DL-5754 · 2 Jan 2027
+
+Question: On a customer's page the tab "Addresses" jumped back to "Profile" by itself. Why, and what stops it?
+Decision: An address whose point came from the customer's own phone, or was placed on the map by hand, had no text for where it came from, so the screen showed the key, and since DL-5750 the page then fetched the whole list and drew itself again, which forgot the tab. Both get a text, and so does the source of an order from the booking link, which had the same gap. A test now compares these lists with the values the database takes. And the page draws itself again only when the whole list brings the missing text: a text that is in no list changes nothing on the screen.
+Decided by: Builder (found by the browser tests of 2 Jan)
+Tier: B · Affects: customer page, order page, every page with a missing text · Supersedes: nothing
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?

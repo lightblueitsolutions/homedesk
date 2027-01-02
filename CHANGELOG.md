@@ -54,9 +54,11 @@
 ## A Super Admin's email stays (27 Dec 2026)
 
 - Nobody in the company changes a Super Admin's email in the app. A new email is a new person and "Make Owner", confirmed by both. When the old email is gone, the Product Admin moves it in the console on a support request, with a reason that the company can read (DL-5941).
+
 ## Pages load less code (27 Dec 2026)
 
 - A page loads only the words it uses instead of the whole language file. Home loads 281 KB instead of 351, the new order page 313 instead of 371 (DL-5750).
+- An address shared from the customer's phone or placed on the map by hand says so, and an order from the booking link says "Booking link": all three showed a code before (DL-5754).
 
 ## Money pages say when they could not be read (27 Dec 2026)
 

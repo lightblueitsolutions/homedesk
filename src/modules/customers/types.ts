@@ -64,7 +64,7 @@ export interface Address {
   pin_code: string | null;
   latitude: number | null;
   longitude: number | null;
-  location_source: "map_link" | "pincode_centre" | null;
+  location_source: "map_link" | "pincode_centre" | "customer_link" | "pin" | null;
   is_default: boolean;
   deleted_at: string | null;
   erased_at: string | null;

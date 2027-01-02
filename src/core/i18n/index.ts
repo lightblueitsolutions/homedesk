@@ -49,7 +49,7 @@ export function translate(texts: Record<string, unknown>, key: string, vars?: Va
   else if (typeof window !== "undefined") {
     // The build did not see that this page needs it: see page-words.cjs.
     console.error(`Missing language key: ${key}`);
-    askForAllWords();
+    askForAllWords(() => find(texts, key) !== undefined);
   }
   return key;
 }

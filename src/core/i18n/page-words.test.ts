@@ -160,4 +160,26 @@ describe("a text that is missing all the same", () => {
     vi.doUnmock("./all-words");
     said.mockRestore();
   });
+
+  it("a text that is in no list does not draw the page again: that would lose what the person chose", async () => {
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "production");
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.doMock("@/locales/en/index.generated", () => ({ en: { core: { errors: {} } } }));
+    vi.doMock("./all-words", () => ({ all: { jobs: { card: { title: "Order" } } } }));
+    const { t, textOr } = await import("./index");
+    const { ALL_WORDS_EVENT } = await import("./add-words");
+    const drawn = vi.fn();
+    window.addEventListener(ALL_WORDS_EVENT, drawn);
+    const nowhere = ["jobs", "card", "nowhere"].join(".");
+    expect(t(nowhere)).toBe(nowhere);
+    await vi.waitFor(() => expect(textOr(MADE_UP, "")).toBe("Order"));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(drawn).not.toHaveBeenCalled();
+    window.removeEventListener(ALL_WORDS_EVENT, drawn);
+    vi.unstubAllEnvs();
+    vi.doUnmock("@/locales/en/index.generated");
+    vi.doUnmock("./all-words");
+    said.mockRestore();
+  });
 });

@@ -18,15 +18,22 @@ export function addWords(words: Words): void {
 /** The page has every text now, so what was drawn with a key can be drawn again. */
 export const ALL_WORDS_EVENT = "homedesk:all-words";
 let asked = false;
+let missing: (() => boolean)[] = [];
 
-/** Browser only: a text is missing. Gets the whole list, once (DL-5750). */
-export function askForAllWords(): void {
+/**
+ * Browser only: a text is missing. Gets the whole list, once (DL-5750). `isHere` says whether the
+ * text has come with it. Drawing the page again empties what the person chose on it, so that happens
+ * only when it brings a text: one that is in no list stays as it is (DL-5754).
+ */
+export function askForAllWords(isHere: () => boolean): void {
+  missing.push(isHere);
   if (asked) return;
   asked = true;
   void import("./all-words").then(
     ({ all }) => {
       addWords(all);
-      window.dispatchEvent(new Event(ALL_WORDS_EVENT));
+      if (missing.some((here) => here())) window.dispatchEvent(new Event(ALL_WORDS_EVENT));
+      missing = [];
     },
     () => {
       asked = false; // No connection: the next missing text asks again.
