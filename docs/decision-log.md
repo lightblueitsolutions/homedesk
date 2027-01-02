@@ -9902,3 +9902,10 @@ Question: Does the right "Customer flags" open its page for somebody who may not
 Decision: Yes. Each Settings screen opens with its own right (standard 6.1 section 8.5). This one stands at an address inside the customers area, and the area asked for "see customers" first. The area now also lets in people with this right (or the older "manage settings" right that contains it). Every page in it asks for its own right, and a test holds them to it, so somebody with this right alone sees the kinds of flags and no customer. Bringing in a list asks for "see customers" as well as its own right, as before.
 Decided by: Builder, from the document named
 Tier: B (a page's door; nothing in the database changes) · Affects: customers area · Supersedes: none
+
+## DL-6050 · 2 Jan 2027
+
+Question: May somebody do with a direct request what the page refuses them?
+Decision: No. Which locations a person works at follows the rule of the staff page in every way in: only the Owner changes it for a person in a manager-level or higher role, and nobody changes their own. The list of vouchers is read only by a person who may open the vouchers or the referrals page, and the shared code, the budget and the named customers come only from the vouchers page itself.
+Decided by: Builder, from Phase 1 section 4.2 (who may change whom) and the right that opens the vouchers page, on Ibrahim's standing rule of 27 Dec 2026, no card pressed
+Tier: C (permissions) · Card: TC-P22M13-32 · Affects: public.staff_branches, public.vouchers · Supersedes: none
