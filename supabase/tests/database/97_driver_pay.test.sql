@@ -521,5 +521,113 @@ select is(jsonb_array_length(pg_temp.read_as(:a_verifier, format('select public.
 select is(pg_temp.read_as(:b_owner, format('select public.driver_pay_job(%L)', pg_temp.job('PD-970001'))), null,
   'another company sees nothing of the job');
 
+-- ======================================================================== the refusals nothing else asks for (finding 36)
+\set nobody '''00000000-0000-4000-8000-0000000000ff'''
+select is(pg_temp.dp(:a_owner, 'pay_everyone', '{}'), 'value_invalid', 'an unknown driver pay action is refused');
+select is(pg_temp.dp(:a_owner, 'correct', jsonb_build_object('payout_id', 'x', 'request_key', pg_temp.k())), 'value_invalid',
+  'an id that is no id is a refusal, not a fault of the server');
+
+-- One rule of a profile, saved in a profile of its own.
+create function pg_temp.with_rule(p_rule jsonb) returns text
+language sql as $$
+  select pg_temp.dp('d1c00000-0000-4000-8000-000000000001', 'save_profile', jsonb_build_object('name', 'Rule test ' || left(gen_random_uuid()::text, 8),
+    'is_tips_pass_through', true, 'is_full_time', false, 'rules', jsonb_build_array(p_rule)))
+$$;
+select is(pg_temp.dp(:a_owner, 'save_profile', jsonb_build_object('name', 'Too many', 'is_tips_pass_through', true, 'is_full_time', false,
+    'rules', (select jsonb_agg('{"rule_type": "flat_per_delivery", "amount": "1"}'::jsonb) from generate_series(1, 31)))), 'rules_too_many',
+  'a profile has at most 30 rules');
+select is(pg_temp.dp(:a_owner, 'save_profile', jsonb_build_object('name', 'X', 'is_tips_pass_through', true, 'is_full_time', false,
+    'rules', pg_temp.rules_auto())), 'name_required', 'and a name of two letters or more');
+select is(pg_temp.with_rule('"flat"'), 'value_invalid', 'a rule that is no rule');
+select is(pg_temp.with_rule('{"rule_type": "per_smile", "amount": "5"}'), 'value_invalid', 'a rule of an unknown kind');
+select is(pg_temp.with_rule('{"rule_type": "flat_per_delivery"}'), 'rule_amount_required', 'an amount per delivery needs the amount');
+select is(pg_temp.with_rule('{"rule_type": "distance_band", "from_km": "0"}'), 'rule_band_required', 'a distance band needs its amount');
+select is(pg_temp.with_rule('{"rule_type": "order_value_band", "from_value": "0"}'), 'rule_band_required', 'an order band needs an amount or a percent');
+select is(pg_temp.with_rule('{"rule_type": "order_value_band", "from_value": "0", "amount": "5", "percent": "5"}'), 'rule_band_required', 'and not both');
+select is(pg_temp.with_rule('{"rule_type": "order_value_band", "from_value": "100", "to_value": "100", "amount": "5"}'), 'rule_band_order',
+  'an order band ends after it starts');
+select is(pg_temp.with_rule('{"rule_type": "order_value_band", "from_value": "0", "to_value": "100", "percent": "5"}'), 'ok', 'a good one is kept');
+select is(pg_temp.with_rule('{"rule_type": "delivery_fee_share"}'), 'rule_percent_required', 'a share of the delivery fee needs its percent');
+select is(pg_temp.with_rule('{"rule_type": "delivery_fee_share", "percent": "50"}'), 'ok', 'and is kept with it');
+
+-- Switching a profile off, and drivers on it.
+create temp table prof2 as
+select (pg_temp.dp_do(:a_owner, 'save_profile', jsonb_build_object('name', 'Second profile', 'is_tips_pass_through', true, 'is_full_time', false,
+  'rules', pg_temp.rules_auto())) ->> 'profile_id')::uuid as id;
+select isnt((select id from prof2), null, 'a second profile');
+select is(pg_temp.dp(:a_manager, 'set_profile_active', jsonb_build_object('profile_id', (select id from prof2), 'is_active', false)), 'not_allowed',
+  'a manager does not switch a profile off');
+select is(pg_temp.dp(:a_owner, 'set_profile_active', jsonb_build_object('profile_id', (select id from prof2), 'is_active', 'perhaps')), 'value_invalid',
+  'on or off, nothing else');
+select is(pg_temp.dp(:a_owner, 'set_profile_active', jsonb_build_object('profile_id', :nobody, 'is_active', false)), 'not_found', 'a profile that is not there');
+create function pg_temp.assign(p_profile uuid, p_on boolean default true, p_driver uuid default 'd1f10000-0000-4000-8000-000000000001') returns text
+language sql as $$
+  select pg_temp.dp('d1c00000-0000-4000-8000-000000000001', 'assign_driver', jsonb_build_object('profile_id', p_profile, 'external_driver_id', p_driver, 'on', p_on))
+$$;
+create function pg_temp.has(p_driver uuid) returns text
+language sql as $$
+  select coalesce(string_agg(p.name, ', '), 'none') from public.driver_profile_assignments a join public.payment_profiles p on p.id = a.profile_id
+  where a.is_active and a.external_driver_id = p_driver
+$$;
+select is(pg_temp.dp(:a_owner, 'assign_driver', jsonb_build_object('profile_id', (select id from prof2), 'on', true)), 'value_invalid', 'a driver has to be named');
+select is(pg_temp.assign(:nobody), 'not_found', 'no driver on a profile that is not there');
+select is(pg_temp.assign((select id from prof2)), 'ok', 'the driver moves to the second profile');
+select is(pg_temp.has(:auto), 'Second profile', 'and is on that one only');
+select is(pg_temp.assign((select id from prof2), false), 'ok', 'and can be taken off');
+select is(pg_temp.has(:auto), 'none', 'then being on none');
+select is(pg_temp.dp(:a_owner, 'set_profile_active', jsonb_build_object('profile_id', (select id from prof2), 'is_active', false)), 'ok', 'the profile is switched off');
+select is(pg_temp.assign((select id from prof2)), 'profile_paused', 'and takes no driver any more');
+
+-- Corrections of a line that was approved.
+select is(pg_temp.dp(:a_owner, 'correct', jsonb_build_object('payout_id', '', 'direction', 'plus', 'amount', '5', 'reason', 'R', 'request_key', pg_temp.k())), 'value_invalid', 'a line is named');
+select is(pg_temp.dp(:a_owner, 'correct', jsonb_build_object('payout_id', :nobody, 'direction', 'plus', 'amount', '5', 'reason', 'R', 'request_key', pg_temp.k())), 'not_found',
+  'a line that is not there');
+create temp table paid as
+select id, payout_amount from public.driver_payouts
+where tenant_id = :tenant_a and line_kind = 'payout' and status in ('approved', 'settled') and payout_amount >= 20 and external_driver_id is not null
+order by created_at limit 1;
+select isnt((select id from paid), null, 'a line that was approved');
+create function pg_temp.fix(p_id uuid, p_direction text, p_amount text, p_key text default gen_random_uuid()::text) returns jsonb
+language sql as $$ select jsonb_build_object('payout_id', p_id, 'direction', p_direction, 'amount', p_amount, 'reason', 'Counted again', 'request_key', p_key) $$;
+create function pg_temp.net(p_id uuid) returns numeric
+language sql as $$ select sum(payout_amount) from public.driver_payouts where p_id in (id, corrects_payout_id) $$;
+create temp table net0 as select pg_temp.net((select id from paid)) as amount, pg_temp.k() as key;
+select is(pg_temp.dp(:a_field1, 'correct', pg_temp.fix((select id from paid), 'plus', '5')), 'not_allowed', 'who does not settle does not correct');
+select is(pg_temp.dp(:a_owner, 'correct', pg_temp.fix((select id from paid), 'less', '5')), 'value_invalid', 'more or less, nothing else');
+select is(pg_temp.dp_do(:a_owner, 'correct', pg_temp.fix((select id from paid), 'minus', '10', (select key from net0))) ->> 'id',
+  pg_temp.dp_do(:a_owner, 'correct', pg_temp.fix((select id from paid), 'minus', '10', (select key from net0))) ->> 'id',
+  'a correction sent twice answers with the same line');
+select is(pg_temp.net((select id from paid)), (select amount - 10 from net0), 'and takes 10 off once');
+select is(pg_temp.dp(:a_owner, 'correct', pg_temp.fix((select id from public.driver_payouts where corrects_payout_id = (select id from paid) limit 1), 'plus', '5')),
+  'correct_original', 'a correction is not itself corrected');
+select is(pg_temp.dp(:a_owner, 'override', jsonb_build_object('payout_id',
+    (select id from public.driver_payouts where corrects_payout_id = (select id from paid) limit 1), 'amount', '5', 'reason', 'R')), 'correct_original',
+  'nor given another amount');
+select is(pg_temp.dp(:a_owner, 'approve', '{"payout_ids": ["x"]}'), 'value_invalid', 'a list of what is no line');
+select is(pg_temp.dp(:a_owner, 'approve', '{"payout_ids": []}'), 'payouts_required', 'approving names at least one line');
+select throws_ok(format('update public.driver_payouts set job_id = null, trip_id = null, reason = %L where id = %L', 'x', (select id from paid)), '42501',
+  'A payout line''s driver, job and calculation never change.', 'what a line is for never changes, not even inside the database');
+select throws_ok(format('update public.driver_payouts set approved_at = now() + interval %L where id = %L', '1 hour',
+    (select id from public.driver_payouts where status = 'approved' limit 1)), '42501', 'An approval cannot change.', 'nor when it was approved');
+
+-- A tip.
+create function pg_temp.tip(p_number text, p_extra jsonb default '{}') returns jsonb
+language sql as $$ select jsonb_build_object('job_id', pg_temp.job(p_number), 'amount', '15', 'payment_mode_id', pg_temp.mode('upi'), 'request_key', pg_temp.k()) || p_extra $$;
+create temp table tip0 as select count(*) as n, pg_temp.k() as key from public.payments where kind = 'tip';
+select is(pg_temp.dp_do(:a_reception, 'record_tip', pg_temp.tip('PD-970001', jsonb_build_object('reference', 'T-9', 'request_key', (select key from tip0)))) ->> 'id',
+  pg_temp.dp_do(:a_reception, 'record_tip', pg_temp.tip('PD-970001', jsonb_build_object('reference', 'T-9', 'request_key', (select key from tip0)))) ->> 'id',
+  'a tip sent twice answers with the same tip');
+select is((select count(*) from public.payments where kind = 'tip'), (select n + 1 from tip0), 'and is kept once');
+select is((select reference from public.payments where request_key = (select key::uuid from tip0)), 'T-9', 'with its reference');
+select is(pg_temp.dp(:a_reception, 'record_tip', pg_temp.tip('PD-970001', jsonb_build_object('reference', repeat('9', 81)))), 'reference_invalid',
+  'a reference that is too long');
+update public.jobs set cancelled_at = now(), cancelled_by = :a_owner, cancel_reason = 'customer_cancelled', completed_at = null, completed_by = null
+where job_number = 'PD-970001';
+select is(pg_temp.dp(:a_reception, 'record_tip', pg_temp.tip('PD-970001')), 'job_ended', 'no tip on a cancelled order');
+
+-- Who sees nothing.
+select is(pg_temp.read_as(:super_admin, 'select public.driver_pay_mine()'), null, 'a Product Admin has no driver pay');
+select is(pg_temp.read_as(:super_admin, 'select public.driver_pay_payouts(null, null, null, null)'), null, 'and no payout list');
+
 select * from finish();
 rollback;
