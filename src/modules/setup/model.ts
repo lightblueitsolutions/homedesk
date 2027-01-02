@@ -36,10 +36,13 @@ export function canFinish(s: SetupState): boolean {
   return SETUP_STEPS.filter((x) => x.required).every((x) => s.done.includes(x.key));
 }
 
-/** What the Super Admin does with a step; "open" is written down when its screen is opened. */
+/**
+ * What the Super Admin does with a step; "open" is written down when its screen is opened. "show"
+ * brings the steps back after the start and "finish" puts them away (DL-5867).
+ */
 export type Mark = (
   step: string | null,
-  action: "open" | "done" | "skip" | "finish",
+  action: "open" | "done" | "skip" | "finish" | "show",
 ) => Promise<{ ok: boolean; error?: string }>;
 
 /** What is really set for a step, read when the list is shown. */

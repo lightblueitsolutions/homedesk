@@ -13,6 +13,16 @@ export async function loadSetup(db: SupabaseClient, tenantId: string): Promise<S
   return parseSetup(r.error ? null : r.data);
 }
 
+/** Whether a company that has started shows the steps again (DL-5867). */
+export async function loadSetupShown(db: SupabaseClient, tenantId: string): Promise<boolean> {
+  const { data } = await db
+    .from("tenant_settings")
+    .select("is_setup_shown")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  return data?.is_setup_shown === true;
+}
+
 const SHOWN = 4;
 /** Up to four names, then how many more. */
 export function namesOf(names: string[]): string {

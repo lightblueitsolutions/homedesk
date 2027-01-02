@@ -18,7 +18,8 @@ export async function markSetupStep(
   if (!me || me.kind !== "staff") return { ok: false, error: "not_signed_in" };
   if (step !== null && !SETUP_STEPS.some((s) => s.key === step))
     return { ok: false, error: "invalid" };
-  if (!["open", "done", "skip", "finish"].includes(action)) return { ok: false, error: "invalid" };
+  if (!["open", "done", "skip", "finish", "show"].includes(action))
+    return { ok: false, error: "invalid" };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, error: "not_signed_in" };
   const { data, error } = await keyedDoor(

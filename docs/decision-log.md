@@ -9811,3 +9811,10 @@ Question: Where does a company see who its Super Admins are (standard 2.3)?
 Decision: On the company profile, read only: name, email and mobile number of each Super Admin who can sign in now. It is read as the signed-in person, so somebody who may not see the staff does not see the block. Details change on the person's own page.
 Decided by: the standard
 Tier: C (staff details) · Card: TC-P22M13-24 · Affects: company profile · Supersedes: none
+
+## DL-5867 · 27 Dec 2026
+
+Question: The set-up steps end for good with "Start using HomeDesk". How does a company switch them off and on (standard 2.5)?
+Decision: The company profile has the switch "Show the set-up steps", for the Super Admin. While a company is new it is on, holds the Super Admin in the steps as before, and can be switched off only when steps 1 to 3 are done, which is the same as "Start using HomeDesk". A company at work can switch the steps on again: the list opens and each step can be marked, but nobody is held in it, no other screen reminds of it, and it can be put away with steps left. A company from before the set-up steps existed can use them too.
+Decided by: the standard; not holding a company at work: Builder
+Tier: C (database) · Card: TC-P22M13-25 · Affects: set-up steps, company profile · Supersedes: none (adds to DL-3343 and DL-6423)

@@ -13,7 +13,8 @@ import "./setup.css";
 /**
  * The bar above the screen of a set-up step (Phase 4 section 5, DL-6423): which step this is, and one
  * press that marks it and goes back to the list. Opening the screen is written down, so a step cannot
- * be marked done unseen. Any other screen only gets the way back. Shown only while the set-up is not finished.
+ * be marked done unseen. Any other screen only gets the way back. Shown while the set-up is not finished,
+ * or while the Super Admin shows the steps again.
  */
 export function SetupBar({ state, mark }: { state: SetupState; mark: WithKey<Mark> }) {
   const router = useRouter();
@@ -38,6 +39,8 @@ export function SetupBar({ state, mark }: { state: SetupState; mark: WithKey<Mar
     </Link>
   );
   if (path === "/setup") return null;
+  // A company at work that shows the steps again is not reminded on its other screens (DL-5867).
+  if (!step && state.finished) return null;
   if (!step)
     return (
       <section className="setup-bar" aria-label={t("setup.title")}>
