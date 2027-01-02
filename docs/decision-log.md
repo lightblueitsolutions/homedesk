@@ -9895,3 +9895,10 @@ Question: What happens to promoter pay that was already paid when the sale is cu
 Decision: It comes off that promoter's next payment, by the rule for staff incentives (DL-6206): the paid line stays, a line below zero stands beside it, the oldest is used first, a payment is never below zero, and what is left waits as a line of its own. The line belongs to the day of the cut, so the month in which the pay was earned stays as it was; what is dropped later is dropped in the month of the cut. Nobody decides about it, because it follows the sale: when the sale is put right again, what still waits is dropped and what was already taken is paid with the next payment. It also follows while Loyalty is switched off (DL-1842). Only lines at the locations the payer looks after count. The first-entry rules apply to that order again, as after a rejection (DL-1404), and first-entry pay that was paid meanwhile comes off when the promoter pay stands again. This completes DL-1414, which took back only pay that was not paid yet; such pay, and the points of a referral, still do not come back by themselves when a sale is put right.
 Decided by: Ibrahim, 27 Dec 2026, on decision card cmsg_018iPxArNKZrka8CPzWioQG1Y3zixb89QvFx2ZdbBmMtkA, option "Approve all five"
 Tier: C (money) · Card: TC-P22M13-07 · Affects: promoter_pay_lines, month-end statement · Supersedes: none
+
+## DL-6042 · 27 Dec 2026
+
+Question: Does the right "Customer flags" open its page for somebody who may not see customers?
+Decision: Yes. Each Settings screen opens with its own right (standard 6.1 section 8.5). This one stands at an address inside the customers area, and the area asked for "see customers" first. The area now also lets in people with this right (or the older "manage settings" right that contains it). Every page in it asks for its own right, and a test holds them to it, so somebody with this right alone sees the kinds of flags and no customer. Bringing in a list asks for "see customers" as well as its own right, as before.
+Decided by: Builder, from the document named
+Tier: B (a page's door; nothing in the database changes) · Affects: customers area · Supersedes: none

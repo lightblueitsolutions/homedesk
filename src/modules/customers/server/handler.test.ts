@@ -58,6 +58,22 @@ function fakeRepo(): CustomersServer {
 }
 
 describe("customers route handler", () => {
+  it.each(["find", "get", "byMobile", "history", "listExtras", "photoUrl"])(
+    "refuses %s to somebody who may only open the customer flags",
+    async (op) => {
+      const repo = fakeRepo();
+      const flags: Who = {
+        tenantId: TENANT,
+        isOwner: false,
+        permissions: { "settings.customer_flags.view": "full" },
+      };
+      const res = await handleCustomers(flags, repo, { op, args: [C1] });
+      expect(res.status).toBe(403);
+      for (const [name, fn] of Object.entries(repo))
+        expect(fn, `${name} was called`).not.toHaveBeenCalled();
+    },
+  );
+
   it("answers that the details were removed even when the waiting list cannot be read (R5)", async () => {
     const repo = fakeRepo();
     (repo.fileRemovals as ReturnType<typeof vi.fn>).mockRejectedValueOnce(

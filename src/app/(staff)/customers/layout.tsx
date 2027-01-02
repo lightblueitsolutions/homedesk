@@ -1,15 +1,18 @@
 import { Suspense, type ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { PageLoading } from "@/core/ui/PageLoading";
 import { requireStaff } from "@/core/auth/access";
 import { AddressSetupProvider } from "@/core/address/AddressForm";
 import { getAddressSetup } from "@/core/address/server";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
+import { mayOpenCustomersArea } from "@/modules/customers/lib/area";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import { changeMobile, sendMobileCode } from "@/modules/sms-options/server/actions";
 import "@/modules/customers/components/customers.css";
 
 async function CustomersFrame({ children }: { children: ReactNode }) {
-  const me = await requireStaff("customers.view");
+  const me = await requireStaff();
+  if (!mayOpenCustomersArea(me)) redirect("/");
   return (
     <CustomersProvider
       viewer={await customersViewer(me)}
