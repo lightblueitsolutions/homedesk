@@ -9700,3 +9700,14 @@ Question: A phone comes back online while its company is read-only (overdue). Wh
 Decision: They stay on the phone, in order, and are sent as they were made as soon as the company can save again. The person sees how many wait and why. The same for every answer that is about the sign-in or the company and not about the change itself, also one with a reason the phone does not know yet. Before, the phone took such an answer for a refusal and let go of the change. On the field screens a read-only company now reads as read-only, not as a bad connection. After a sign-out, and on the page of a suspended company, the phone says how many changes it still holds, never what they are or whose.
 Decided by: Builder, inside the approved card TC-P3M15-03
 Tier: B (no database change) · Affects: src/modules/offline, the refusal words of field, orders, money, photo checklist and customer location · Supersedes: none
+
+## DL-5269 · 2 Jan 2027
+
+Each night, right after a good backup, the same job opens the copy it just saved and loads it into temporary tables. They are made after the real tables (columns, required fields, checks, unique values), only that one connection sees them, and they end with it. Every table is counted against the list of the copy, and every link between two tables is followed. No real row is written; the only thing kept is one line in `app.backup_runs` with the place `restore-test/<night>`.
+
+- Limits, so that people who work never feel it: 180 seconds in all, 30 seconds for one statement, 2 seconds for waiting on a lock, 512 MB of data. Whoever meets one is "not proven" (`not_proven_…`), never good. A failure goes to the error reports once for that night, with a code only, because the database can quote a row.
+- When the structure changed between the copy and the test, the test waits for the next night.
+- What it does not prove: a restore into a whole new project, and stored photos. The first is done on a test database on every change (tests/database-app/backup.test.ts); the live one stays in docs/runbook.md, "Practice restore".
+- Why not a second database: Ibrahim decided that there is none (25 Dec 2026), and this way no key and no copy leaves the server.
+
+Tier: B · Affects: src/core/backup, src/app/api/cron/backup · Approved as part of TC-P20M3-01 (the nightly backup) · Supersedes: nothing

@@ -1,5 +1,9 @@
 # Change log
 
+## Every night's backup is loaded once (2 Jan 2027)
+
+- After each good nightly backup the copy is opened and really loaded into a temporary place, every table is counted and every link followed. A copy that cannot be loaded is reported the same night (DL-5269). Nothing changes on the screens.
+
 ## A job done without a connection stays done (27 Dec 2026)
 
 - An order started and completed on a phone without a connection is completed once the phone is back, also when both happened before anything was sent. Before, the completion waited in the review list and the order stayed open (DL-5262).

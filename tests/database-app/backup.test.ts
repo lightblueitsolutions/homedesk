@@ -15,11 +15,14 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { gunzipSync, gzipSync } from "node:zlib";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Contents } from "@/core/backup/dump";
+import { LIMITS, testNewestBackup } from "@/core/backup/load-test";
 import { databaseClient, lastNight, runBackup } from "@/core/backup/run";
-import { Keyring, openStream, practiceKeys } from "@/core/backup/seal";
+import { Keyring, makeSealer, openStream, practiceKeys } from "@/core/backup/seal";
 import type { BackupStore } from "@/core/backup/store";
 import { throwawayDatabase } from "./guard";
 
@@ -135,7 +138,7 @@ beforeAll(async () => {
       `select format('%I.%I', schemaname, tablename) as t from pg_tables
        -- A table without a journal is a working copy, empty after a restore: the backup leaves it out too.
        where not exists (select 1 from pg_class c where c.oid = format('%I.%I', schemaname, tablename)::regclass and c.relpersistence = 'u')
-         and (tableowner = 'postgres' or schemaname = 'auth') and schemaname <> 'supabase_migrations' and tablename not in ('schema_migrations', 'backup_runs', 'backup_files') order by 1`,
+         and (tableowner = 'postgres' or schemaname = 'auth') and schemaname not in ('supabase_migrations', 'pg_catalog', 'information_schema') and tablename not in ('schema_migrations', 'backup_runs', 'backup_files') order by 1`,
     )
   ).rows.map((r) => r.t);
   await db.query("delete from app.backup_runs");
@@ -494,5 +497,181 @@ describe("the nightly backup", () => {
     expect(c.connectionParameters.ssl.rejectUnauthorized).toBe(true);
     expect(c.connectionParameters.ssl.ca).toHaveLength(2);
     expect(existsSync(place)).toBe(true);
+  });
+});
+
+describe("the practice load of each night's copy (DL-5269)", () => {
+  let night = "";
+  const practice = (over: Partial<Parameters<typeof testNewestBackup>[0]> = {}) =>
+    testNewestBackup({
+      databaseUrl: url,
+      plainConnection: true,
+      store,
+      passphrase: openers.passphrase,
+      ...over,
+    });
+  // Not with db: one test keeps a transaction open there.
+  const again = () => meta.query("delete from app.backup_runs where place like 'restore-test/%'");
+  const results = async () =>
+    (
+      await db.query(
+        "select ok, error_code, finished_at is not null as ended from app.backup_runs where place like 'restore-test/%' order by started_at",
+      )
+    ).rows;
+  /** The same night with other data in it, locked as the real one. */
+  async function changed(change: (data: string, list: Contents) => string): Promise<BackupStore> {
+    const list = JSON.parse((await open(`${night}/contents.json.hdb`)).toString()) as Contents;
+    const text = gunzipSync(await open(`${night}/data.sql.gz.hdb`)).toString("latin1");
+    const data = change(text, list);
+    expect(data).not.toBe(text);
+    const sealer = await makeSealer(openers);
+    const files: Record<string, Buffer> = {
+      [`${night}/contents.json.hdb`]: Buffer.from(JSON.stringify(list)),
+      [`${night}/data.sql.gz.hdb`]: gzipSync(Buffer.from(data, "latin1")),
+    };
+    return {
+      ...store,
+      open: async (from) => Readable.from([files[from]!]).pipe(sealer.seal(from)),
+    };
+  }
+  /** The lines of one table in the data file, for a test that spoils them. */
+  const edit = (data: string, table: string, rows: (lines: string[]) => string[]) => {
+    const start = data.indexOf("\n", data.indexOf(`\nCOPY ${table} (`) + 1) + 1;
+    const end = data.indexOf("\\.\n", start);
+    const lines = rows(data.slice(start, end).split("\n").slice(0, -1));
+    return data.slice(0, start) + lines.map((l) => `${l}\n`).join("") + data.slice(end);
+  };
+
+  beforeAll(async () => {
+    await db.query("delete from app.backup_runs");
+    night = (await back()).place;
+  });
+
+  it("loads every table, follows every link, and touches no real row", async () => {
+    const before = await fingerprints();
+    const list = JSON.parse((await open(`${night}/contents.json.hdb`)).toString()) as Contents;
+    const done = (await practice())!;
+    expect(done.place).toBe(night);
+    expect(done.tables).toBe(Object.keys(list.tables).length);
+    expect(done.rows).toBe(Object.values(list.tables).reduce((a, b) => a + b, 0));
+    expect(done.links).toBeGreaterThan(500);
+    expect(await fingerprints()).toEqual(before);
+    const run = await db.query(
+      "select ok, error_code, table_count, row_count::int from app.backup_runs where place = $1",
+      [`restore-test/${night.slice("database/".length)}`],
+    );
+    expect(run.rows).toEqual([
+      { ok: true, error_code: "", table_count: done.tables, row_count: done.rows },
+    ]);
+    const left = await db.query(
+      `select relname from pg_class where relname like 'backup\\_load\\_%'
+       union all select classid::text from pg_locks where locktype = 'advisory' and classid = 5230`,
+    );
+    expect(left.rows).toEqual([]);
+    // Once for each night, and the backup itself does not take it for a good night.
+    expect(await practice()).toBeNull();
+    const later = new Date(Date.now() - 1);
+    await db.query(
+      "update app.backup_runs set started_at = started_at - interval '1 day' where place = $1",
+      [night],
+    );
+    expect(await back({ tonight: new Date(later.getTime() - 3_600_000) })).not.toBeNull();
+    night = (
+      await db.query(
+        "select place from app.backup_runs where place like 'database/%' order by started_at desc limit 1",
+      )
+    ).rows[0].place;
+  });
+
+  it("is never good when a row is missing, broken or points to nothing", async () => {
+    const jobs = (list: Contents, by: number) => (list.tables["public.jobs"]! += by);
+    const cases: [string, BackupStore][] = [
+      ["backup_load_other_rows", await changed((d) => edit(d, "public.jobs", (l) => l.slice(1)))],
+      // Twice the same order.
+      [
+        "23505",
+        await changed((d, list) => {
+          jobs(list, 1);
+          return edit(d, "public.jobs", (l) => [...l, l[0]!]);
+        }),
+      ],
+      // A row that lost its last columns.
+      [
+        "22P04",
+        await changed((d) =>
+          edit(d, "public.jobs", ([first, ...l]) => [
+            first!.split("\t").slice(0, 3).join("\t"),
+            ...l,
+          ]),
+        ),
+      ],
+      // The company's own row is gone and the list agrees: only its links tell.
+      [
+        "backup_load_broken_links",
+        await changed((d, list) => {
+          list.tables["public.tenants"]! -= 1;
+          return edit(d, "public.tenants", (l) => l.slice(1));
+        }),
+      ],
+      ["backup_cut_short", await changed((d) => d.slice(0, -"COMMIT;\n".length))],
+    ];
+    for (const [code, spoiled] of cases) {
+      await again();
+      await expect(practice({ store: spoiled })).rejects.toThrow(`is not proven: ${code}`);
+      expect(await results()).toEqual([{ ok: false, error_code: code, ended: true }]);
+      // Reported once, not every hour.
+      expect(await practice()).toBeNull();
+    }
+    const left = await db.query(
+      "select relname from pg_class where relname like 'backup\\_load\\_%'",
+    );
+    expect(left.rows).toEqual([]);
+  });
+
+  it("stops at a limit of time, size or waiting, and then says not proven", async () => {
+    const at = async (code: string, limits: Partial<typeof LIMITS>) => {
+      await again();
+      await expect(practice({ limits: { ...LIMITS, ...limits } })).rejects.toThrow(
+        `is not proven: ${code}`,
+      );
+      expect(await results()).toEqual([{ ok: false, error_code: code, ended: true }]);
+    };
+    await at("not_proven_time_limit", { seconds: -1 });
+    await at("not_proven_time_limit", { statement: "1ms" });
+    await at("not_proven_size_limit", { bytes: 1000 });
+    await db.query("begin; lock table public.jobs in access exclusive mode");
+    try {
+      // The results are read with the same connection that holds the lock.
+      await at("not_proven_lock_limit", { lock: "200ms" });
+    } finally {
+      await db.query("rollback");
+    }
+  });
+
+  it("waits for the next night when the structure changed, and tries a stopped one once more", async () => {
+    await again();
+    await db.query(
+      "insert into supabase_migrations.schema_migrations (version) values ('29990101000000')",
+    );
+    try {
+      expect(await practice()).toBeNull();
+      expect(await results()).toEqual([]);
+    } finally {
+      await db.query(
+        "delete from supabase_migrations.schema_migrations where version = '29990101000000'",
+      );
+    }
+    const stopped = () =>
+      db.query("insert into app.backup_runs (place) values ($1)", [
+        `restore-test/${night.slice("database/".length)}`,
+      ]);
+    await stopped();
+    expect(await practice()).toMatchObject({ place: night });
+    expect(await results()).toMatchObject([{ error_code: "stopped_half_way" }, { ok: true }]);
+    await again();
+    await stopped();
+    await stopped();
+    await expect(practice()).rejects.toThrow("not_proven_stopped_twice");
+    expect(await practice()).toBeNull();
   });
 });

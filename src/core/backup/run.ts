@@ -1,7 +1,6 @@
 import "server-only";
 // The nightly backup (audit DATA-01, DL-5230..5234): the whole database as one locked file, and every
 // stored file that has no copy yet. Everything is locked before it leaves this server.
-import { buffer } from "node:stream/consumers";
 import { PassThrough, Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -9,9 +8,10 @@ import { createGzip } from "node:zlib";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { DATABASE_ROOTS } from "./ca";
+import { contentsPlace, readContents } from "./contents";
 import { countRows, differences } from "./count";
 import { dumpDatabase, listFiles, type Contents, type StoredFile } from "./dump";
-import { Keyring, makeSealer, openStream, type Openers, type Sealer } from "./seal";
+import { Keyring, makeSealer, type Openers, type Sealer } from "./seal";
 import type { BackupStore } from "./store";
 
 export const KEEP_DAYS = 30;
@@ -142,16 +142,6 @@ async function takeLock(log: Client, staleMinutes: number): Promise<void> {
   await end(READER, 0);
 }
 
-const contentsPlace = (folder: string) => `${folder}/contents.json.hdb`;
-
-async function readContents(box: Box, folder: string): Promise<Contents> {
-  const place = contentsPlace(folder);
-  const text = await pipeline(await box.store.open(place), openStream(box.keys, place), (s) =>
-    buffer(s),
-  );
-  return JSON.parse(text.toString()) as Contents;
-}
-
 /** The database, saved, then read back and opened: a copy that cannot be opened is not a backup. */
 async function saveDatabase(p: Parts, box: Box, folder: string) {
   const db = databaseClient(p.databaseUrl, p.plainConnection);
@@ -187,7 +177,7 @@ async function saveDatabase(p: Parts, box: Box, folder: string) {
       Buffer.from(JSON.stringify(contents)),
       KEEP_DAYS,
     );
-    if (!isDeepStrictEqual(await readContents(box, folder), contents))
+    if (!isDeepStrictEqual(await readContents(box.store, box.keys, folder), contents))
       throw new Error("backup_does_not_match");
     return { contents, bytes: dataBytes + listBytes };
   } finally {
@@ -209,7 +199,7 @@ export async function runBackup(p: Parts): Promise<BackupResult | null> {
     const before = p.tonight
       ? (
           await log.query<{ ok: boolean; place: string }>(
-            "select ok, place from app.backup_runs where (ok or database_saved) and started_at >= $1 order by ok desc, started_at desc limit 1",
+            "select ok, place from app.backup_runs where (ok or database_saved) and place like 'database/%' and started_at >= $1 order by ok desc, started_at desc limit 1",
             [p.tonight],
           )
         ).rows[0]
@@ -311,7 +301,7 @@ async function withCopy(box: Box, log: Client, places: string[]): Promise<Set<st
  * database is saved again, so that a good night never lists a file without a copy.
  */
 async function filesOfTonight(box: Box, log: Client, folder: string): Promise<StoredFile[] | null> {
-  const listed = (await readContents(box, folder)).files.map(fileCopyPlace);
+  const listed = (await readContents(box.store, box.keys, folder)).files.map(fileCopyPlace);
   const now = await listFiles(log);
   const there = new Set(now.map(fileCopyPlace));
   const removed = listed.filter((x) => !there.has(x));
