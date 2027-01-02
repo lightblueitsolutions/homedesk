@@ -121,5 +121,15 @@ is up to half as fast again at another moment.
 | Layout shift, all three                  | 0.1      | 0.02     | 0.02     |
 | Tap to response, slowest, fast line      | 100 ms   | 72 ms    | 80 ms    |
 
-Two limits are still not met on these pages: Home asks the database about 37 times for a full load
-(limit 20), and each page loads about 351 KB of code (limit 200 KB, the build stops at 430).
+Home asks the database about 37 times for a full load (limit 20).
+
+Code per page (limit 200 KB, `npm run build`, then `node scripts/check-bundle-size.mjs`), DL-5750 and DL-5751:
+
+| Page                     | Before | After  |
+| ------------------------ | ------ | ------ |
+| Home                     | 351 KB | 212 KB |
+| Field staff's own home   | 323 KB | 205 KB |
+| New order                | 371 KB | 275 KB |
+| One order (the heaviest) | 397 KB | 318 KB |
+| The page in the middle   | 340 KB | 200 KB |
+| Pages under the limit    | 0      | 52     |

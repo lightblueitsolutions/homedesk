@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { ALL_WORDS_EVENT } from "./add-words";
 import { setBrowserWords, WordsContext, type CompanyWords } from "./words";
 
 /** How often open screens check whether the Owner changed the words or the display switches. */
@@ -40,6 +41,16 @@ export function CompanyWordsProvider({
 }) {
   setBrowserWords(words);
   const router = useRouter();
+  // Counts up when a text was missing and the whole list has come (add-words.ts).
+  const [drawing, setDrawing] = useState(0);
+
+  useEffect(() => {
+    const draw = () => {
+      if (!isTyping()) setDrawing((n) => n + 1);
+    };
+    window.addEventListener(ALL_WORDS_EVENT, draw);
+    return () => window.removeEventListener(ALL_WORDS_EVENT, draw);
+  }, []);
 
   useEffect(() => {
     let stopped = false;
@@ -71,7 +82,9 @@ export function CompanyWordsProvider({
   const Ctx = WordsContext!;
   return (
     <Ctx.Provider value={words}>
-      <Fragment key={`${words.branch}|${words.branches}|${words.head}`}>{children}</Fragment>
+      <Fragment key={`${words.branch}|${words.branches}|${words.head}|${drawing}`}>
+        {children}
+      </Fragment>
     </Ctx.Provider>
   );
 }

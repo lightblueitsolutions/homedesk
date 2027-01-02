@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { t } from "@/core/i18n";
 import type { WalletPage } from "../model";
 import "./memberships.css";
@@ -122,8 +122,7 @@ export function WalletView({ page, formats }: { page: WalletPage; formats: Forma
           {t("memberships.wallet.linkUntil", { date: formats.date(page.expires_at) })}
         </p>
         <p className="mbr-wallet__foot">
-          <Image src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />{" "}
-          {t("messaging.rate.poweredBy")}
+          <BrandMark size={16} /> {t("messaging.rate.poweredBy")}
         </p>
       </div>
     </main>

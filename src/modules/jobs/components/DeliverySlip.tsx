@@ -1,7 +1,8 @@
 import { t } from "@/core/i18n";
 import type { Formats } from "@/core/regional/bound";
 import { formatPhone } from "@/core/phone";
-import { telHref, type LocationKind, type SlipPayment } from "../model";
+import { telHref } from "../dial";
+import { type LocationKind, type SlipPayment } from "../model";
 import { QrCode } from "./QrCode";
 
 export interface SlipData {

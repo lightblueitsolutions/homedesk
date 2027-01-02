@@ -1,12 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Icon, toast } from "@/core/ui";
+import { Dialog, Icon, toast } from "@/core/ui";
+import { SkeletonText } from "@/core/ui/skeleton";
+import { useLater } from "@/core/ui/use-later";
 import { t } from "@/core/i18n";
 import { announceSoftRefresh } from "@/core/shell/soft-refresh";
 import type { TopQuickButton } from "../top-quick";
-import { QuickEntryDialog, type QuickEntrySubmit } from "./QuickEntryDialog";
+import type { QuickEntrySubmit } from "./QuickEntryDialog";
 import { QuickIcon } from "./QuickIcon";
 import "./top-quick.css";
+
+const loadDialog = () => import("./QuickEntryDialog");
 
 /**
  * Quick Entry buttons (for example "Emergency Visit") in the top bar of every page (Ibrahim,
@@ -27,6 +31,7 @@ export function TopQuickEntry({
   const [active, setActive] = useState<TopQuickButton | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const { part: dialog, failed } = useLater(loadDialog, active !== null);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -100,8 +105,17 @@ export function TopQuickEntry({
           ))}
         </div>
       ) : null}
-      {active ? (
-        <QuickEntryDialog
+      {active && !dialog ? (
+        <Dialog open title={active.label} onClose={() => setActive(null)}>
+          {failed ? (
+            <p role="alert">{t("core.errors.noConnection")}</p>
+          ) : (
+            <SkeletonText lines={3} />
+          )}
+        </Dialog>
+      ) : null}
+      {active && dialog ? (
+        <dialog.QuickEntryDialog
           button={active}
           branchId={active.branches.length === 1 ? active.branches[0]!.id : undefined}
           branches={active.branches}

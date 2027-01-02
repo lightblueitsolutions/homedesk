@@ -312,6 +312,9 @@ select is(pg_temp.jobs((select owner from s), 'move_job_stage', jsonb_build_obje
             'stage_id', (select id from public.workspace_stages where workspace_id = :ws_lab and tag = 'on_hold'),
             'reason_text', 'Waiting for the lab')),
   'ok', 'putting it on hold is never blocked');
+-- The person who starts it is on the order: since DL-5948 nobody else gets as far as this rule.
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role)
+select jb.tenant_id, jb.id, :a_owner, 'assigned' from public.jobs jb where jb.id = (select id from h);
 select is(pg_temp.jobs((select owner from s), 'move_job_stage', jsonb_build_object('job_id', (select id from h),
             'stage_id', (select id from public.workspace_stages where workspace_id = :ws_lab and tag = 'in_progress'))),
   'upload_needed', 'leaving On hold for a stage at or past the needed one still needs the photo');

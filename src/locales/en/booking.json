@@ -154,7 +154,7 @@
   },
   "calendar": {
     "title": "Appointments",
-    "intro": "Booked time slots per {loc} and workspace. Slots follow the {loc}'s opening hours; holidays are closed.",
+    "intro": "Booked time slots per {loc} and workspace. Slots follow the {loc}'s opening hours; holidays are closed. What was already booked stays here when a day is closed later.",
     "none": "No {loc} uses time slots. The Owner switches the Appointments add-on on in Settings, then each {loc} chooses its workspaces.",
     "place": "{Loc} and workspace",
     "prev": "Previous week",
@@ -163,6 +163,7 @@
     "zone": "Times in {zone}",
     "loading": "Loading…",
     "closed": "Closed",
+    "outside": "Outside the opening hours",
     "booked": "{booked} of {capacity}"
   },
   "job": {

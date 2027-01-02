@@ -149,7 +149,8 @@ export function JobSheetScreen({
   const current = sheet.stages.find((s) => s.id === job.stage_id) ?? null;
   const ended = Boolean(job.completed_at || job.cancelled_at);
   const open = !ended && !job.cancel_requested_at;
-  const moves = stageMoves(sheet.stages, job.stage_id);
+  const held = sheet.stages.find((s) => s.id === sheet.held_from_stage_id) ?? null;
+  const moves = stageMoves(sheet.stages, job.stage_id, held?.id);
   // Something to collect or an invoice to enter: Completed opens the collect window (DL-854).
   const moneyDue = Boolean(
     collect && (Number(collect.payment.balance_due) > 0 || collect.payment.needs_invoice),
@@ -210,14 +211,15 @@ export function JobSheetScreen({
   const crewReady =
     Boolean(job.transport_option_id) &&
     (Boolean(job.external_driver_id) || sheet.team.some((m) => m.role === "assigned"));
+  const place = held ?? current;
   const isOut = sheet.stages.some(
-    (s) => s.tag === "dispatched" && current && s.sort_order <= current.sort_order,
+    (s) => s.tag === "dispatched" && place && s.sort_order <= place.sort_order,
   );
   // A company may have several stages of this kind: the first sends the order out, the later ones
   // are plain moves, open once there is a crew.
   const sendOut = isOut ? undefined : moves.forward.find((s) => s.tag === "dispatched");
   const forward = moves.forward.filter(
-    (s) => s.tag !== "dispatched" || (can.dispatch && (s === sendOut || crewReady)),
+    (s) => s === held || s.tag !== "dispatched" || (can.dispatch && (s === sendOut || crewReady)),
   );
   const panelLinkAbove = !sendOut || crewReady;
   const moveTo = (s: SheetStage) => {
@@ -362,7 +364,7 @@ export function JobSheetScreen({
                 .map((s) => ({
                   id: s.id,
                   label: s.name,
-                  state: stageState(s, current, job.completed_at !== null),
+                  state: stageState(s, current, job.completed_at !== null, held),
                 }))}
             />
             {open && current?.tag === "verification" && can.verify ? (
@@ -416,7 +418,9 @@ export function JobSheetScreen({
                         ? t("money.collect.button")
                         : s === sendOut
                           ? t("field.dispatch.open")
-                          : t("jobs.sheet.moveTo", { stage: s.name })}
+                          : t(s === held ? "jobs.sheet.moveBack" : "jobs.sheet.moveTo", {
+                              stage: s.name,
+                            })}
                     </ActionButton>
                   ),
                 )}

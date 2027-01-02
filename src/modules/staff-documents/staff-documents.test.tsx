@@ -96,7 +96,7 @@ describe("document list", () => {
         isDesk={false}
         isOwner={false}
         actions={actions()}
-        emptyKey="staffDocuments.list.empty"
+        empty="No documents yet."
       />,
     );
     noCheckbox(container);
@@ -118,7 +118,7 @@ describe("document list", () => {
         isDesk
         isOwner
         actions={a}
-        emptyKey="staffDocuments.list.empty"
+        empty="No documents yet."
       />,
     );
     expect(screen.getByText("KL07 1234")).toBeTruthy();
@@ -147,7 +147,7 @@ describe("document list", () => {
         isDesk
         isOwner={false}
         actions={actions()}
-        emptyKey="staffDocuments.list.empty"
+        empty="No documents yet."
       />,
     );
     expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();
@@ -164,7 +164,7 @@ describe("document list", () => {
         isDesk={false}
         isOwner={false}
         actions={a}
-        emptyKey="staffDocuments.list.empty"
+        empty="No documents yet."
       />,
     );
     expect(screen.getByText("Upload not finished")).toBeTruthy();

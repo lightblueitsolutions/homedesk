@@ -77,6 +77,8 @@
     "branch": "{Loc}",
     "none": "No jobs are ready to go at this {loc}.",
     "batch": "Batch {n}",
+    "later": "For {day}",
+    "more": "{n} more {n|batch|batches}. They come here when these are sent out.",
     "jobs": "{n} {n|job|jobs}",
     "oneJob": "1 job",
     "spread": "Furthest apart: {km} km",

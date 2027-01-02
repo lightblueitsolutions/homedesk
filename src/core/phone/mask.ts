@@ -5,34 +5,10 @@
 // number (the tel: link keeps it). Works like the company's words (src/core/i18n/words.ts): the staff
 // layout's PhoneMaskProvider sets it for every client component under it, in the browser and while
 // the server draws them.
-import * as React from "react";
+import { isPhoneMaskOn } from "./mask-state";
 import { formatPhone } from "./phone";
 
-const createContext = (React as unknown as Record<string, unknown>)["createContext"] as
-  (<T>(value: T) => React.Context<T>) | undefined;
-
-/** Given by PhoneMaskProvider to the client components under it. */
-export const PhoneMaskContext =
-  typeof createContext === "function" ? createContext<boolean>(false) : null;
-
-let browserMask = false;
-
-/** Browser only: called by PhoneMaskProvider before its children render. */
-export function setBrowserPhoneMask(on: boolean): void {
-  if (typeof window !== "undefined") browserMask = on;
-}
-
-/** Whether the company hides phone numbers on screen right now. */
-export function isPhoneMaskOn(): boolean {
-  if (typeof window !== "undefined") return browserMask;
-  if (!PhoneMaskContext) return false;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    return React.use(PhoneMaskContext);
-  } catch {
-    return false;
-  }
-}
+export * from "./mask-state";
 
 /** The last four digits only, for reading on screen: "•••• 2345". Empty stays empty. */
 export function maskForScreen(value: string | null | undefined): string {

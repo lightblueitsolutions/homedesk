@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { t } from "@/core/i18n";
 import Link from "next/link";
 import { BackButton } from "./BackButton";
@@ -32,12 +32,7 @@ export function FieldShell({
         <span className="field-top__start">
           <BackButton fallbackHref={homeHref} />
           <Link href={homeHref} aria-label={t("shell.topbar.logoHome")}>
-            <Image
-              src="/brand/homedesk-mark.svg"
-              alt={t("shell.product.name")}
-              width={32}
-              height={32}
-            />
+            <BrandMark size={32} alt={t("shell.product.name")} />
           </Link>
         </span>
         <span className="field-top__end">

@@ -8,7 +8,6 @@ import type { CustomerMemberships, MembershipsForJob, SoldMembership } from "./m
 import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("next/image", () => ({ default: () => null }));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const banned = ["check", "box"].join("");

@@ -192,8 +192,9 @@ describe("TopQuickEntry", () => {
     }));
     render(<TopQuickEntry buttons={[button()]} countryCode="+91" submit={submit} />);
     fireEvent.click(screen.getByRole("button", { name: "Emergency Visit (Clinic)" }));
+    const mobile = await screen.findByRole("textbox", { name: /Mobile/ });
     expect(screen.queryByLabelText(/Choose/)).toBeNull();
-    fireEvent.change(screen.getByRole("textbox", { name: /Mobile/ }), {
+    fireEvent.change(mobile, {
       target: { value: "9847012345" },
     });
     // The name stays empty: the number alone is enough (DL-5940).
@@ -228,7 +229,7 @@ describe("TopQuickEntry", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Emergency Visit (Clinic)" }));
-    const select = screen.getByRole("combobox");
+    const select = await screen.findByRole("combobox");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Add" }));
     });
