@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { fitPhoto, isBigPhoto } from "@/core/files/fit-photo";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
 import { Button, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -51,10 +53,11 @@ export function EntryFieldBox({
               type="file"
               accept={ORDER_PHOTO_TYPES.join(",")}
               className="cust-file"
-              onChange={(e) => {
-                const next = e.target.files?.[0];
+              onChange={async (e) => {
+                const picked = e.target.files?.[0];
                 e.target.value = "";
-                if (!next) return;
+                if (!picked) return;
+                const next = isBigPhoto(picked) ? await fitPhoto(picked) : picked;
                 const why = photoProblem(next);
                 setRefused(why ? photoWords(why, next) : null);
                 if (!why) onFile(next);
@@ -153,7 +156,15 @@ export function EntryPhotos({
   onChange: (photos: File[]) => void;
 }) {
   const [refused, setRefused] = useState<string | null>(null);
-  const add = (files: File[]) => {
+  const isMaking = useMakingPhoto();
+  // What is in the list now: it may have changed while a photo was being made smaller.
+  const now = useRef({ photos, room });
+  useEffect(() => {
+    now.current = { photos, room };
+  });
+  const add = async (picked: File[]) => {
+    const files = picked.some(isBigPhoto) ? await Promise.all(picked.map(fitPhoto)) : picked;
+    const { photos, room } = now.current;
     const wrong = files.map((f) => [photoProblem(f), f] as const).find(([why]) => why);
     const good = files.filter((f) => !photoProblem(f));
     setRefused(
@@ -182,14 +193,19 @@ export function EntryPhotos({
           multiple
           accept={ORDER_PHOTO_TYPES.join(",")}
           className="cust-file"
-          disabled={room <= 0}
+          disabled={room <= 0 || isMaking}
           onChange={(e) => {
             const files = [...(e.target.files ?? [])];
             e.target.value = "";
-            add(files);
+            void add(files);
           }}
         />
       </Field>
+      {isMaking ? (
+        <p className="jobs-muted" role="status">
+          {t("core.feel.photo")}
+        </p>
+      ) : null}
       {photos.map((f, i) => (
         <PhotoRow
           key={`${i}-${f.name}`}

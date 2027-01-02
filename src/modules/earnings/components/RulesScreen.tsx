@@ -7,6 +7,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import { useState } from "react";
 import { Badge, Button, Icon, PageHeader, SavedSignal, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { readOrSay } from "@/core/ui/no-connection";
 import {
   draftFromRule,
   emptyDraft,
@@ -117,7 +118,7 @@ export function RulesScreen({
   }
 
   const open = async (id: string) => {
-    const r = await actions.loadRule(id).catch(() => null);
+    const r = await readOrSay(actions.loadRule(id));
     if (r) setDraft(draftFromRule(r));
   };
 

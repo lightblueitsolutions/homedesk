@@ -1,5 +1,8 @@
-import { t } from "@/core/i18n";
+import { t, textOr, usesWords } from "@/core/i18n";
 import { SETTINGS_SCREENS } from "@/core/nav/settings-screens";
+
+usesWords("access.permissions", "aiAssistant.permissions", "insights.permissions");
+usesWords("leads.permissions");
 
 /**
  * A permission's label: from access.json, or from the owning module's own language file
@@ -15,13 +18,8 @@ export function permissionLabel(key: string): string {
       action: t(`access.roleGrid.settings.columns.${m[2]}`),
     });
   }
-  const own = `access.permissions.${key}`;
-  const fromAccess = t(own);
-  if (fromAccess !== own) return fromAccess;
   const [module = "", ...rest] = key.split(".");
   // A module key with an underscore (ai_assistant) keeps its words in its camelCase file.
   const file = module.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
-  const theirs = `${file}.permissions.${rest.join(".")}`;
-  const fromModule = t(theirs);
-  return fromModule !== theirs ? fromModule : key;
+  return textOr(`access.permissions.${key}`, textOr(`${file}.permissions.${rest.join(".")}`, key));
 }

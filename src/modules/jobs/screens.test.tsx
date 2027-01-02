@@ -10,6 +10,7 @@ import { BillPhotoCheckPanel } from "./components/BillPhotoCheckPanel";
 import { DayCloseAlertPanel } from "./components/DayCloseAlertPanel";
 import { OrdersFound } from "./components/OrdersFound";
 import { DuplicateWarning } from "./components/DuplicateWarning";
+import { QuickEntryDialog } from "./components/QuickEntryDialog";
 import type { Board, BoardJob } from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -322,6 +323,86 @@ describe("workspace home", () => {
       "New pending lead waiting (1)",
     );
     act(() => toast.clear());
+  });
+});
+
+describe("Quick Entry: a changed number is asked about again (DL-5952)", () => {
+  const start = async () => {
+    const submit = vi.fn(async (input: { mobile: string | null }) =>
+      input.mobile?.endsWith("45")
+        ? {
+            ok: false as const,
+            errors: [],
+            duplicates: [{ id: id(4), job_number: "LS-000004" }],
+          }
+        : { ok: true as const, data: { jobs: [{ id: id(5), job_number: "LS-000005" }] } },
+    );
+    render(
+      <QuickEntryDialog
+        countryCode="+91"
+        button={{ id: id(1), label: "Emergency" }}
+        branchId={id(2)}
+        onClose={() => {}}
+        onDone={() => {}}
+        submit={submit as never}
+      />,
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /mobile/i }), {
+      target: { value: "9847012345" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    });
+    fireEvent.change(screen.getByLabelText(/^Why is this a new job/), {
+      target: { value: "Second visit" },
+    });
+    return submit;
+  };
+
+  it("takes the warning and its reason away with the number they were about", async () => {
+    const submit = await start();
+    fireEvent.change(screen.getByRole("textbox", { name: /mobile/i }), {
+      target: { value: "9847012346" },
+    });
+    expect(screen.queryByText("LS-000004", { exact: false })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    });
+    expect(submit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ duplicateReason: null }),
+      expect.any(String),
+    );
+  });
+
+  it("says that nothing was saved when the number changed before the answer came", async () => {
+    let answer: (r: unknown) => void = () => {};
+    render(
+      <QuickEntryDialog
+        countryCode="+91"
+        button={{ id: id(1), label: "Emergency" }}
+        branchId={id(2)}
+        onClose={() => {}}
+        onDone={() => {}}
+        submit={(() => new Promise((done) => (answer = done))) as never}
+      />,
+    );
+    const number = screen.getByRole("textbox", { name: /mobile/i });
+    fireEvent.change(number, { target: { value: "9847012345" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    });
+    fireEvent.change(number, { target: { value: "9847012346" } });
+    await act(async () =>
+      answer({ ok: false, errors: [], duplicates: [{ id: id(4), job_number: "LS-000004" }] }),
+    );
+    expect(screen.queryByText("LS-000004", { exact: false })).toBeNull();
+    expect(screen.getByText(/^Not saved: something was changed/)).toBeTruthy();
+  });
+
+  it("also when the number is to follow", async () => {
+    await start();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.queryByText("LS-000004", { exact: false })).toBeNull();
   });
 });
 

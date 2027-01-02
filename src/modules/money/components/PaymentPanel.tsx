@@ -11,18 +11,21 @@ import {
   type PanelPayment,
 } from "../model";
 import { MoneyErrors, MoneyLine, MoneySection, useAction } from "./shared";
-import { PaymentChoice } from "./CollectDialog";
-import {
-  CorrectRowDialog,
-  DriverLimitDialog,
-  FeeDialog,
-  InvoiceRowDialog,
-  NoInvoiceDialog,
-  NumberDialog,
-} from "./BillDialogs";
-import { CorrectPaymentDialog, PayDialog } from "./PaymentDialogs";
+import { PaymentChoice } from "./MoneyFields";
 import type { PaymentPanelActions } from "./payment-actions";
 import { useFormats } from "@/core/regional/RegionalProvider";
+import { laterWindow } from "@/core/ui/later";
+
+const bill = () => import("./BillDialogs");
+const CorrectRowDialog = laterWindow(() => bill().then((m) => m.CorrectRowDialog));
+const DriverLimitDialog = laterWindow(() => bill().then((m) => m.DriverLimitDialog));
+const FeeDialog = laterWindow(() => bill().then((m) => m.FeeDialog));
+const InvoiceRowDialog = laterWindow(() => bill().then((m) => m.InvoiceRowDialog));
+const NoInvoiceDialog = laterWindow(() => bill().then((m) => m.NoInvoiceDialog));
+const NumberDialog = laterWindow(() => bill().then((m) => m.NumberDialog));
+const payment = () => import("./PaymentDialogs");
+const CorrectPaymentDialog = laterWindow(() => payment().then((m) => m.CorrectPaymentDialog));
+const PayDialog = laterWindow(() => payment().then((m) => m.PayDialog));
 
 type Open =
   | null

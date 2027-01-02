@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { AddressSetupProvider } from "@/core/address/AddressSetup";
 import { BranchForm } from "./BranchForm";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));

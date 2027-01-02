@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AddressSetupProvider } from "@/core/address/AddressSetup";
 import { FirstEntryForm, type EntryPayload } from "./components/FirstEntryForm";
 import {
   fieldProblem,
@@ -87,6 +88,23 @@ beforeEach(() => {
   };
 });
 
+const addressSetup = {
+  catalogue: {
+    countries: [
+      {
+        code: "IN",
+        name: "India",
+        dialCode: "+91",
+        postalPattern: "^[0-9]{6}$",
+        postalExample: "560001",
+        postalLabel: "pin_code",
+        hasStates: false,
+      },
+    ],
+    states: [],
+  } as never,
+  defaults: { countryCode: "IN", stateCode: "" },
+};
 const open = (over: Partial<React.ComponentProps<typeof FirstEntryForm>> = {}) => {
   const submit = vi.fn(async (input: EntryPayload) => ({
     ok: true as const,
@@ -99,21 +117,23 @@ const open = (over: Partial<React.ComponentProps<typeof FirstEntryForm>> = {}) =
     },
   }));
   render(
-    <FirstEntryForm
-      branches={[
-        { id: "b", name: "Main" },
-        { id: "c", name: "Second" },
-      ]}
-      workspaces={[repairs, parcels]}
-      initialWorkspaceId="x"
-      today="2026-11-23"
-      lastDay="2026-12-07"
-      viewer={viewer}
-      submit={submit}
-      listPeople={async () => []}
-      extras={actions as unknown as EntryExtraActions}
-      {...over}
-    />,
+    <AddressSetupProvider {...addressSetup}>
+      <FirstEntryForm
+        branches={[
+          { id: "b", name: "Main" },
+          { id: "c", name: "Second" },
+        ]}
+        workspaces={[repairs, parcels]}
+        initialWorkspaceId="x"
+        today="2026-11-23"
+        lastDay="2026-12-07"
+        viewer={viewer}
+        submit={submit}
+        listPeople={async () => []}
+        extras={actions as unknown as EntryExtraActions}
+        {...over}
+      />
+    </AddressSetupProvider>,
   );
   fireEvent.click(screen.getByRole("switch", { name: "At the customer's home" }));
   fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "9847012345" } });
@@ -127,6 +147,155 @@ const save = () =>
   });
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe("new entry: what is saved after the order (DL-5952)", () => {
+  const outside = async (log: { ok: boolean } | "lost") => {
+    open({
+      checkArea: async () => ({ state: "outside" as const, pin: "682999" }),
+      logOutsideArea: (async () => {
+        if (log === "lost") throw new Error("no connection");
+        return log.ok ? { ok: true, data: { logged: 1 } } : { ok: false, errors: ["not_allowed"] };
+      }) as never,
+    });
+    await save();
+    fireEvent.change(await screen.findByLabelText(/^Why take it/), {
+      target: { value: "Regular customer" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Take the order anyway" }));
+    });
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    return push.mock.calls[0]![0] as string;
+  };
+
+  it("says so when the reason for an address outside the area was not kept", async () => {
+    expect(await outside({ ok: false })).toBe("/jobs/j-x?created=1&missed=area");
+  });
+  it("also when the connection broke off", async () => {
+    expect(await outside("lost")).toBe("/jobs/j-x?created=1&missed=area");
+  });
+  it("says nothing when it was", async () => {
+    expect(await outside({ ok: true })).toBe("/jobs/j-x?created=1");
+  });
+
+  it("says so when the location link did not reach the order", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (!url.startsWith("/api/locate/")) throw new Error("not asked here");
+        return url === "/api/locate/new_link"
+          ? new Response(
+              JSON.stringify({
+                link: {
+                  requestId: "r",
+                  url: `https://x.test/l/${"a".repeat(43)}`,
+                  expiresAt: "2026-11-24T10:00:00Z",
+                  tradeName: "Main",
+                  countryCode: "91",
+                  mobile: null,
+                },
+              }),
+              { status: 200 },
+            )
+          : new Response(JSON.stringify({ error: "link_ended" }), { status: 409 });
+      }),
+    );
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn(async () => undefined) },
+      configurable: true,
+    });
+    // At the customer's home, so that the entry has a location at all.
+    open({ locate: { on: true, countryCode: "+91" } });
+    fireEvent.click(screen.getByRole("switch", { name: "At the customer's home" }));
+    type(/^Address line 1/, "12 Lake Road");
+    type(/^City/, "Kochi");
+    type(/^PIN code/i, "682001");
+    fireEvent.click(screen.getByRole("button", { name: /^Location link/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    });
+    await save();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/jobs/j-x?created=1&missed=location"));
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("new entry: a changed number is asked about again (DL-5952)", () => {
+  it("takes the warning and its reason away with the number they were about", async () => {
+    const submit = vi.fn(async (input: EntryPayload) =>
+      input.mobile?.endsWith("45")
+        ? { ok: false as const, errors: [], duplicates: [{ id: "d", job_number: "SV-000009" }] }
+        : { ok: true as const, data: { jobs: [{ id: "j-x", job_number: "SV-000001" }] } },
+    );
+    open({ submit: submit as never });
+    await save();
+    fireEvent.change(await screen.findByLabelText(/^Why is this a new job/), {
+      target: { value: "Second visit" },
+    });
+    fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "9847012346" } });
+    expect(screen.queryByText("Open SV-000009")).toBeNull();
+    await save();
+    expect(submit.mock.calls.at(-1)![0].duplicateReason ?? null).toBeNull();
+  });
+
+  it("says that nothing was saved when the number changed before the answer came", async () => {
+    let answer: (r: unknown) => void = () => {};
+    open({ submit: (() => new Promise((done) => (answer = done))) as never });
+    await save();
+    fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "9847012346" } });
+    await act(async () =>
+      answer({ ok: false, errors: [], duplicates: [{ id: "d", job_number: "SV-000009" }] }),
+    );
+    expect(screen.queryByText("Open SV-000009")).toBeNull();
+    expect(screen.getByText(/^Not saved: something was changed/)).toBeTruthy();
+  });
+});
+
+describe("new entry: an address outside the area (DL-5952)", () => {
+  const home = async (area: (pin: string) => unknown) => {
+    const log = vi.fn(async () => ({ ok: true, data: { logged: 1 } }));
+    open({
+      checkArea: (async (x: { pinCode: string }) => area(x.pinCode)) as never,
+      logOutsideArea: log as never,
+    });
+    fireEvent.click(screen.getByRole("switch", { name: "At the customer's home" }));
+    type(/^Address line 1/, "12 Lake Road");
+    type(/^City/, "Kochi");
+    type(/^PIN code/i, "682999");
+    fireEvent.click(screen.getByRole("button", { name: "Typed address only" }));
+    await save();
+    return log;
+  };
+
+  it("asks again when the address changes after the question", async () => {
+    const log = await home((pin) => ({ state: "outside", pin }));
+    await screen.findByLabelText(/^Why take it/);
+    type(/^Why take it/, "Regular customer");
+    type(/^PIN code/i, "695999");
+    expect(screen.queryByLabelText(/^Why take it/)).toBeNull();
+    await save();
+    expect(await screen.findByText(/695999/)).toBeTruthy();
+    type(/^Why take it/, "Asked for by the manager");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Take the order anyway" }));
+    });
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(
+      expect.objectContaining({ pinCode: "695999", reason: "Asked for by the manager" }),
+      expect.any(String),
+    );
+  });
+
+  it("saves nothing when the address changes while the area is looked up", async () => {
+    let answer: (r: unknown) => void = () => {};
+    await home(() => new Promise((done) => (answer = done)));
+    type(/^PIN code/i, "695999");
+    await act(async () => answer({ state: "inside", pin: "682999" }));
+    expect(screen.getByText(/^Not saved: something was changed/)).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+});
 
 describe("new entry: the workspace's own details", () => {
   it("shows the details of the chosen workspace only", () => {
@@ -214,12 +383,14 @@ describe("new entry: photos", () => {
     expect(upload.mock.calls[0]![2]).toMatchObject({ jobId: "j-x", purpose: "job_photo" });
   });
 
-  it("refuses a file that is no photo, or too big, by name", () => {
+  it("refuses a file that is no photo, or too big, by name", async () => {
     open();
     pick(photo("list.pdf", "application/pdf"));
     expect(document.querySelector(".hd-field__error")!.textContent).toContain("list.pdf");
     pick(photo("big.jpg", "image/jpeg", 6 * 1024 * 1024));
-    expect(document.querySelector(".hd-field__error")!.textContent).toContain("big.jpg");
+    await waitFor(() =>
+      expect(document.querySelector(".hd-field__error")!.textContent).toContain("big.jpg"),
+    );
     expect(screen.queryByRole("button", { name: /^Take off/ })).toBeNull();
   });
 

@@ -12,7 +12,7 @@ import { saveRole } from "@/modules/access/server/admin-actions";
 import { RoleEditor } from "@/modules/access/ui/admin/RoleEditor";
 import { isEmailConfigured } from "@/core/auth/email";
 import { getFormats } from "@/core/regional/server";
-import { RoleTwoFactor, type RoleTwoFactorValues } from "@/modules/access/ui/TwoFactorPanels";
+import type { RoleTwoFactorValues } from "@/modules/access/ui/TwoFactorPanels";
 import {
   giveFreshStep,
   saveRoleTwoFactor,
@@ -21,6 +21,7 @@ import {
 import "@/modules/access/ui/admin/admin.css";
 import { RoleAiAssistant } from "@/modules/ai-assistant/components/RoleAiAssistant";
 import "@/modules/ai-assistant/components/ai-assistant.css";
+import { RoleTwoFactor } from "./parts";
 
 export const metadata: Metadata = {
   title: `${t("access.admin.roles.editTitle")} · ${t("shell.product.name")}`,

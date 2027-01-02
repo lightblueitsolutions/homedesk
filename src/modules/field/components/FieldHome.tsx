@@ -18,10 +18,13 @@ import "./field.css";
 export function FieldHome({
   data,
   scorecard = false,
+  earnings = false,
 }: {
   data: FieldHomeData;
   /** The company's plan has the scorecards (Phase 2 section 9). */
   scorecard?: boolean;
+  /** This person may see their own earnings (DL-6239). */
+  earnings?: boolean;
 }) {
   const formats = useFormats();
   const [tab, setTab] = useState("upcoming");
@@ -129,6 +132,13 @@ export function FieldHome({
                 {t("driverPay.mine.open")}
               </Link>
             </p>
+            {earnings ? (
+              <p>
+                <Link className="field-button" href="/field/earnings">
+                  {t("earnings.mine.title")}
+                </Link>
+              </p>
+            ) : null}
             {scorecard ? (
               <p>
                 <Link className="field-button" href="/field/scorecard">

@@ -16,6 +16,7 @@ import {
   ToggleList,
 } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { loadPhoneRules } from "@/core/phone";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -126,6 +127,8 @@ export function LeadImportScreen({
     setProblem(null);
     if (f.size > MAX_FILE_MB * 1024 * 1024)
       return setProblem(t("leads.import.tooLarge", { max: String(MAX_FILE_MB) }));
+    // Every row is checked against the number plan of its country, so the plans come first.
+    if (!(await loadPhoneRules())) return setProblem(t("core.errors.noAnswerRead"));
     let rows: string[][];
     try {
       rows = await readSheet(f);

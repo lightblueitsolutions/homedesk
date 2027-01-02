@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { flattenTopQuick, pickTopQuickButtons, type TopQuickButton } from "./top-quick";
+import { pickTopQuickButtons, type TopQuickButton } from "./top-quick";
 import { TopQuickEntry } from "./components/TopQuickEntry";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -132,35 +132,6 @@ describe("pickTopQuickButtons (DL-5100)", () => {
   });
 });
 
-describe("flattenTopQuick", () => {
-  it("reads the one embedded answer the same as the separate lists", () => {
-    const embedded = [
-      {
-        ...base.buttons[0]!,
-        workspaces: base.workspaces[0],
-        quick_entry_button_branches: [
-          {
-            button_id: id(100),
-            branch_id: MYLAPORE,
-            is_enabled: true,
-            branches: {
-              id: MYLAPORE,
-              name: "Mylapore",
-              is_active: true,
-              branch_workspaces: [{ branch_id: MYLAPORE, workspace_id: CLINIC, is_enabled: true }],
-            },
-          },
-          // A branch the person cannot read comes back empty.
-          { button_id: id(100), branch_id: OTHER, is_enabled: true, branches: null },
-        ],
-      },
-    ];
-    expect(
-      pickTopQuickButtons({ myBranchIds: [MYLAPORE, OTHER], ...flattenTopQuick(embedded) }),
-    ).toEqual(pickTopQuickButtons(base));
-  });
-});
-
 const button = (over: Partial<TopQuickButton> = {}): TopQuickButton => ({
   id: id(100),
   workspaceId: CLINIC,
@@ -192,8 +163,9 @@ describe("TopQuickEntry", () => {
     }));
     render(<TopQuickEntry buttons={[button()]} countryCode="+91" submit={submit} />);
     fireEvent.click(screen.getByRole("button", { name: "Emergency Visit (Clinic)" }));
+    const mobile = await screen.findByRole("textbox", { name: /Mobile/ });
     expect(screen.queryByLabelText(/Choose/)).toBeNull();
-    fireEvent.change(screen.getByRole("textbox", { name: /Mobile/ }), {
+    fireEvent.change(mobile, {
       target: { value: "9847012345" },
     });
     // The name stays empty: the number alone is enough (DL-5940).
@@ -228,7 +200,7 @@ describe("TopQuickEntry", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Emergency Visit (Clinic)" }));
-    const select = screen.getByRole("combobox");
+    const select = await screen.findByRole("combobox");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Add" }));
     });

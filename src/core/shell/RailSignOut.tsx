@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { t } from "@/core/i18n";
-import { postJson } from "@/modules/access/ui/post";
-import { prepareSignOut } from "@/modules/offline/sync";
+import { signOutHere } from "@/modules/access/ui/sign-out";
 
 /**
  * The one-click Sign Out pinned at the foot of the left menu, always in sight without scrolling
@@ -16,9 +15,8 @@ export function RailSignOut({ signInPath }: { signInPath: string }) {
   async function signOut() {
     if (busy) return;
     setBusy(true);
-    await prepareSignOut();
-    await postJson("/api/auth/sign-out", { reason: "signed_out" });
-    window.location.replace(`${signInPath}?reason=signed_out`);
+    // Still signed in when it did not get through: the button can be pressed again.
+    if (!(await signOutHere(signInPath))) setBusy(false);
   }
   return (
     <button

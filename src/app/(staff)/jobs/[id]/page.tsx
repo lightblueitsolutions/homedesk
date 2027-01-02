@@ -4,7 +4,7 @@ import { t } from "@/core/i18n";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { moduleOn } from "@/core/auth/company-plan";
-import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { AddressSetupProvider } from "@/core/address/AddressSetup";
 import { getAddressSetup } from "@/core/address/server";
 import { BranchFormats } from "@/core/regional/BranchFormats";
 import { dayIn } from "@/core/regional/days";
@@ -19,12 +19,9 @@ import {
 } from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
 import { loadPanel } from "@/modules/messaging/server/data";
-import { MessagesPanel } from "@/modules/messaging/components/MessagesPanel";
 import { openGoogleReview, openTemplate, sendRatingLink } from "@/modules/messaging/server/actions";
-import { PaymentPanel } from "@/modules/money/components/PaymentPanel";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import { oneBillOf, type BillPhotos, type JobPanel, type JobPayment } from "@/modules/money/model";
-import { BillPhotosPanel } from "@/modules/money/components/BillPhotosPanel";
 import {
   abandonBillPhoto,
   prepareBillPhoto,
@@ -32,10 +29,8 @@ import {
   sendBillPhotoCheck,
 } from "@/app/(staff)/money/bill-photos";
 import "@/modules/money/components/money.css";
-import { EarningsJobPanel } from "@/modules/earnings/components/EarningsJobPanel";
 import type { JobEarnings } from "@/modules/earnings/model";
 import "@/modules/earnings/components/earnings.css";
-import { DriverPayJobCard } from "@/modules/driver-pay/components/DriverPayJobCard";
 import type { JobDriverPay } from "@/modules/driver-pay/model";
 import "@/modules/driver-pay/components/driver-pay.css";
 import { enterPayout, overridePayout, recordTip } from "@/app/(staff)/earnings/driver-pay-actions";
@@ -68,8 +63,6 @@ import {
 import { correctTeam, setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { addJobNote, removeJobFile, removeJobNote } from "../order-actions";
-import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
-import { JobOffersCard } from "@/modules/delivery-offers/ui/JobOffersCard";
 import { loadJobOffers } from "@/modules/delivery-offers/server/data";
 import { decideCompensation, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { loadJobChecklist } from "@/modules/field-extras/server/data";
@@ -78,7 +71,6 @@ import {
   prepareChecklistPhoto,
   removeChecklistPhoto,
 } from "@/modules/field-extras/server/actions";
-import { PhotoChecklistPanel } from "@/modules/field-extras/ui/PhotoChecklistPanel";
 import { loadPointsForJob } from "@/modules/loyalty/server/data";
 import {
   advanceToPoints,
@@ -86,14 +78,11 @@ import {
   redeemPoints,
   sendPointsCode,
 } from "@/modules/loyalty/server/actions";
-import { PointsJobCard } from "@/modules/loyalty/ui/PointsJobCard";
 import { loadVouchersForJob } from "@/modules/vouchers/server/data";
 import { applyVoucher, removeVoucher } from "@/modules/vouchers/server/actions";
 import { whatsAppDigits } from "@/core/phone";
-import { VoucherJobCard } from "@/modules/vouchers/ui/VoucherJobCard";
 import { loadMembershipsForJob } from "@/modules/memberships/server/data";
 import { membershipVisit } from "@/modules/memberships/server/actions";
-import { VisitJobCard } from "@/modules/memberships/ui/VisitJobCard";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { loadSmsOptions } from "@/modules/sms-options/server/data";
 import {
@@ -101,23 +90,36 @@ import {
   sendCancelCode,
   sendRatingSms,
 } from "@/modules/sms-options/server/actions";
-import { ReferralJobCard } from "@/modules/referrals/components/ReferralJobCard";
 import type { JobReferral } from "@/modules/referrals/model";
 import { cancelReferral, findReferrer, recordReferral } from "../../referrals/actions";
 import { Card } from "@/core/ui";
 import { missedKinds, unlinkedFrom } from "@/modules/jobs/entry-extras";
-import { JobSlotPanel } from "@/modules/booking/components/JobSlotPanel";
 import { loadJobAppointment } from "@/modules/booking/server/data";
 import { todayIn } from "@/modules/booking/model";
 import { loadJobPanel } from "@/modules/complaints/server/data";
-import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
 import { createRedoVisit } from "@/modules/complaints/server/actions";
-import { NextStepPanel } from "@/modules/next-steps/ui/NextStepPanel";
 import { answerStep } from "@/modules/next-steps/server/actions";
 import { loadNextSteps } from "@/modules/next-steps/server/data";
-import { JobRecurringPanel } from "@/modules/recurring/ui/JobRecurringPanel";
-import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
 import { loadJobLocation } from "@/modules/locate/server/data";
+import {
+  NextStepPanel,
+  JobLocationPanel,
+  OrderUploadsPanel,
+  PhotoChecklistPanel,
+  JobOffersCard,
+  BillPhotosPanel,
+  VoucherJobCard,
+  VisitJobCard,
+  PointsJobCard,
+  EarningsJobPanel,
+  ReferralJobCard,
+  DriverPayJobCard,
+  JobSlotPanel,
+  MessagesPanel,
+  JobComplaintsPanel,
+  JobRecurringPanel,
+  PaymentPanel,
+} from "./parts";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,

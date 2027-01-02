@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { AppShell, searchHref } from "@/core/shell/AppShell";
+import { staffMenu } from "@/core/shell/staff-menu";
 import { customerLabelVars } from "@/modules/customers/lib/label";
 
 const push = vi.fn();
@@ -25,7 +26,11 @@ window.matchMedia ??= ((query: string) => ({
 describe("app shell", () => {
   it("names the customers menu with the tenant's own word", () => {
     render(
-      <AppShell labelVars={customerLabelVars({ singular: "Patient", plural: "Patients" })}>
+      <AppShell
+        menu={staffMenu({
+          labelVars: customerLabelVars({ singular: "Patient", plural: "Patients" }),
+        })}
+      >
         <p>body</p>
       </AppShell>,
     );
@@ -36,7 +41,11 @@ describe("app shell", () => {
   it("sends the top bar search to the search page", () => {
     push.mockClear();
     render(
-      <AppShell labelVars={customerLabelVars({ singular: "Customer", plural: "Customers" })}>
+      <AppShell
+        menu={staffMenu({
+          labelVars: customerLabelVars({ singular: "Customer", plural: "Customers" }),
+        })}
+      >
         <p>body</p>
       </AppShell>,
     );

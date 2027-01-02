@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { AddressForm, AddressSetupProvider } from "./AddressForm";
+import { AddressForm } from "./AddressForm";
+import { AddressSetupProvider } from "./AddressSetup";
 import {
   addressProblems,
   cleanAddress,

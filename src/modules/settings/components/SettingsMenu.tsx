@@ -18,10 +18,13 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { t } from "@/core/i18n";
+import { t, usesWords } from "@/core/i18n";
 import type { SettingsIcon } from "@/core/nav/settings-screens";
 import type { SettingsTreeHead } from "@/core/nav/visible";
 import "./settings-frame.css";
+
+// The server picks the screens and hands over the key of each name.
+usesWords("settings.screens6.names");
 
 const ICONS: Record<SettingsIcon, LucideIcon> = {
   building: Building2,

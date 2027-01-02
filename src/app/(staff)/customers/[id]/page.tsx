@@ -6,7 +6,6 @@ import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { moduleOn } from "@/core/auth/company-plan";
 import { Customer360 } from "@/modules/customers/components/Customer360";
-import { PayLaterCard } from "@/modules/money/components/PayLater";
 import { isUuid, type PayLaterCustomer } from "@/modules/money/model";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import "@/modules/money/components/money.css";
@@ -16,16 +15,12 @@ import {
   setPayLaterLimit,
   writeOffPayLater,
 } from "../../money/actions";
-import { FreeDeliveryCard } from "@/modules/delivery-offers/ui/FreeDeliveryCard";
 import { loadCustomerOffers } from "@/modules/delivery-offers/server/data";
 import { addFreeDelivery, removeFreeDelivery } from "@/modules/delivery-offers/server/actions";
 import { loadPointsCustomer } from "@/modules/loyalty/server/data";
 import { correctPoints, noteExpiryReminder } from "@/modules/loyalty/server/actions";
-import { PointsCard } from "@/modules/loyalty/ui/PointsCard";
 import { loadCustomerGifts, loadCustomerVip } from "@/modules/vouchers/server/data";
 import { setVip } from "@/modules/vouchers/server/actions";
-import { GiftsCard } from "@/modules/vouchers/ui/Gifts";
-import { VipCard } from "@/modules/vouchers/ui/Vip";
 import { loadCustomerMemberships } from "@/modules/memberships/server/data";
 import {
   cancelMembershipSale,
@@ -33,9 +28,16 @@ import {
   sellMembership,
   shareWallet,
 } from "@/modules/memberships/server/actions";
-import { MembershipsCard } from "@/modules/memberships/ui/MembershipsCard";
 import { loadPlans } from "@/modules/recurring/server/data";
-import { CustomerRecurringCard } from "@/modules/recurring/ui/CustomerRecurringCard";
+import {
+  CustomerRecurringCard,
+  PayLaterCard,
+  FreeDeliveryCard,
+  PointsCard,
+  GiftsCard,
+  VipCard,
+  MembershipsCard,
+} from "./parts";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   // Checked here too, not only in the customers frame: since the frame waits inside Suspense, the

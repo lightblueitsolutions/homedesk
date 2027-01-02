@@ -1,4 +1,6 @@
 import "server-only";
+import { cache } from "react";
+import { userClient } from "@/core/auth/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   parseAudience,
@@ -20,6 +22,9 @@ export async function loadMine(db: SupabaseClient): Promise<MyAnnouncement[]> {
   const { data, error } = await db.rpc("announcements_for_me");
   return error ? [] : parseMine(data);
 }
+
+/** The same, read once in a request: the banner and Home's panel both show them (DL-5752). */
+export const myAnnouncements = cache(async () => loadMine(await userClient()));
 
 /** Announcements the signed-in person may follow, with how many have read them. */
 export async function loadSent(db: SupabaseClient): Promise<SentAnnouncement[]> {

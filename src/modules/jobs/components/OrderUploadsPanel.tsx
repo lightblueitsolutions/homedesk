@@ -1,5 +1,7 @@
 "use client";
-import { sayNoConnection } from "@/core/ui/no-connection";
+import { fitPhoto } from "@/core/files/fit-photo";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
+import { openStored } from "@/core/ui/no-connection";
 import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -43,7 +45,9 @@ export function OrderUploadsPanel({
 }) {
   const [, refreshAndWait] = useRefreshAndWait();
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const isMaking = useMakingPhoto();
+  const busy = sending || isMaking;
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [tooBig, setTooBig] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -67,10 +71,11 @@ export function OrderUploadsPanel({
     return true;
   };
 
-  const add = (file: File | undefined) => {
+  const add = async (picked: File | undefined) => {
     if (input.current) input.current.value = "";
-    if (!file) return;
+    if (!picked) return;
     setTooBig(null);
+    const file = await fitPhoto(picked);
     if (file.size > maxBytesFor(data.max_file_mb)) {
       // Said before anything is sent, with both sizes, so the person knows what to do (DL-409).
       setErrors([]);
@@ -89,10 +94,7 @@ export function OrderUploadsPanel({
     void run(() => uploadDirect(actions.prepare, actions.abandon, metaOf(jobId, file), file));
   };
 
-  const view = (path: string) =>
-    void actions.fileLink(path).then((url) => {
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
-    }, sayNoConnection);
+  const view = (path: string) => void openStored(() => actions.fileLink(path));
 
   const titleId = `order-uploads-${jobId}`;
   return (
@@ -190,7 +192,7 @@ export function OrderUploadsPanel({
             capture={phone && data.file_kind === "photo" ? "environment" : undefined}
             hidden
             aria-label={t(`jobs.uploads.add.${data.file_kind}`)}
-            onChange={(e) => add(e.target.files?.[0])}
+            onChange={(e) => void add(e.target.files?.[0])}
           />
           <p className="jobs-muted">
             {t(`jobs.uploads.hint.${data.file_kind}`, { n: data.max_files, mb: data.max_file_mb })}

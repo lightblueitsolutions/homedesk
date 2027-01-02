@@ -13,7 +13,7 @@ import {
 } from "@/modules/access/server/admin-data";
 import { saveBranch } from "@/modules/access/server/admin-actions";
 import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
-import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { AddressSetupProvider } from "@/core/address/AddressSetup";
 import { getAddressSetup } from "@/core/address/server";
 
 // The title carries the company's word for a branch, known once the person is (standard 3.2).

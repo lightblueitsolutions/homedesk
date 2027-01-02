@@ -41,7 +41,6 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/core/ui";
-import { RAIL_ICON } from "@/core/nav/rail";
 
 const ICONS: Record<string, LucideIcon> = {
   Banknote,
@@ -84,9 +83,9 @@ const ICONS: Record<string, LucideIcon> = {
   Wallet,
 };
 
-/** The menu row's icon: the rail's own pick when it has one, else the module's. */
-export function railIcon(itemId: string, moduleIcon: string): ReactNode {
-  const Lucide = ICONS[RAIL_ICON[itemId] ?? ""];
+/** A menu row's icon by its name: one of the rail's own, else one of the design system. */
+export function railIcon(name: string): ReactNode {
+  const Lucide = ICONS[name];
   if (Lucide) return <Lucide size={20} strokeWidth={1.9} aria-hidden="true" />;
-  return <Icon name={moduleIcon as IconName} />;
+  return <Icon name={name as IconName} />;
 }

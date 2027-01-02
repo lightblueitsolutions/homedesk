@@ -19,36 +19,38 @@ import {
   removeOrderFile,
 } from "@/app/(staff)/jobs/order-uploads";
 import { loadExtras, loadSheet } from "@/modules/jobs/server/data";
-import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import { addJobNote, removeJobNote } from "@/app/(staff)/jobs/order-actions";
-import { JobNotesPanel } from "@/modules/jobs/components/JobNotesPanel";
 import { loadJobChecklist } from "@/modules/field-extras/server/data";
 import {
   abandonChecklistPhoto,
   prepareChecklistPhoto,
   removeChecklistPhoto,
 } from "@/modules/field-extras/server/actions";
-import { PhotoChecklistPanel } from "@/modules/field-extras/ui/PhotoChecklistPanel";
 import "@/modules/field-extras/ui/field-extras.css";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
-import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
 import { loadJobLocation } from "@/modules/locate/server/data";
 import "@/modules/customers/components/customers.css";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/money/components/money.css";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import { oneBillOf, type BillPhotos, type JobPanel, type JobPayment } from "@/modules/money/model";
-import { BillPhotosPanel } from "@/modules/money/components/BillPhotosPanel";
 import {
   abandonBillPhoto,
   prepareBillPhoto,
   removeBillPhoto,
   sendBillPhotoCheck,
 } from "@/app/(staff)/money/bill-photos";
-import { NextStepPanel } from "@/modules/next-steps/ui/NextStepPanel";
 import { answerStep } from "@/modules/next-steps/server/actions";
 import { loadNextSteps } from "@/modules/next-steps/server/data";
 import { completeAndCollect } from "@/app/(staff)/money/actions";
+import {
+  NextStepPanel,
+  JobLocationPanel,
+  OrderUploadsPanel,
+  PhotoChecklistPanel,
+  BillPhotosPanel,
+  JobNotesPanel,
+} from "./parts";
 
 export const metadata: Metadata = {
   title: `${t("field.home.title")} · ${t("shell.product.name")}`,
@@ -117,6 +119,11 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         prepareProof={prepareJobFile}
         abandonProof={abandonJobFile}
         collect={collect}
+        // When the bill could not be read the way to it stays: the sheet itself says what is wrong.
+        money={{
+          bill: bill !== null || Boolean(panel.error),
+          tip: bill?.can.record ?? Boolean(panel.error),
+        }}
         details={
           sheet
             ? {

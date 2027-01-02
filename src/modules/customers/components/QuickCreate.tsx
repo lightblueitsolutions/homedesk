@@ -12,7 +12,7 @@ import {
   emptyAddress,
   isBlankAddress,
 } from "./AddressFields";
-import { useAddressSetup } from "@/core/address/AddressForm";
+import { useAddressSetup } from "@/core/address/AddressSetup";
 import { errorText } from "./format";
 import { isCompleteMobile, normalisePhone } from "../lib/phone";
 import {

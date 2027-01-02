@@ -3,8 +3,14 @@
 // Every phone number is stored and sent as a +country number (E.164), for example +919847012345.
 // The database refuses anything else (CHECK on every phone column). These helpers are pure, so the
 // phone box, server actions and tests all use the same rules.
-import { parsePhoneNumberFromString, getCountryCallingCode, getCountries } from "libphonenumber-js";
-import type { CountryCode } from "libphonenumber-js";
+//
+// The number plans of all countries are big, so a browser gets them after the page itself (DL-6240):
+// until then a number is checked by its shape. The server always has them and has the last word.
+import { loadPhoneLibrary, phoneLibrary } from "#phone-library";
+import { codeOf, groupNational, hasWholeShape } from "./grouping";
+
+/** Fetches the number plans, for a page that is about to check numbers. False without a connection. */
+export const loadPhoneRules = (): Promise<boolean> => loadPhoneLibrary();
 
 /** The same rule as the database CHECK. */
 export const E164_PATTERN = /^\+[1-9][0-9]{6,14}$/;
@@ -38,9 +44,11 @@ export function toE164(raw: string | null | undefined, defaultCode: string): str
   // Any other country: a number that already starts with its code (a spreadsheet dropped the +,
   // 971501234567) is kept as it is when that reading is a real number and the doubled one is not.
   if (digits.startsWith(cc) && digits.length > cc.length) {
-    const asIs = parsePhoneNumberFromString(`+${digits}`);
-    const doubled = parsePhoneNumberFromString(`+${cc}${digits}`);
-    if (asIs?.isValid() && !doubled?.isValid()) return `+${digits}`;
+    const plans = phoneLibrary();
+    const isWhole = plans
+      ? plans.isReal(`+${digits}`) && !plans.isReal(`+${cc}${digits}`)
+      : digits.length >= 11;
+    if (isWhole) return `+${digits}`;
   }
   if (cc !== "39" && digits.startsWith("0")) digits = digits.slice(1);
   if (!digits) return null;
@@ -60,18 +68,15 @@ export function isValidPhone(
   if (!isE164(value)) return false;
   if (kind === "mobile" && value.startsWith("+91") && !/^\+91[6-9][0-9]{9}$/.test(value))
     return false;
-  const parsed = parsePhoneNumberFromString(value);
-  return !!parsed && parsed.isValid();
+  const plans = phoneLibrary();
+  if (plans) return plans.isReal(value);
+  const code = codeOf(value.slice(1));
+  return hasWholeShape(code, value.slice(1 + code.length));
 }
 
 /** The country calling code a +number starts with (calling codes never prefix one another). */
 export function callingCodeOf(value: string | null | undefined): string {
-  const digits = (value ?? "").replace(/\D/g, "");
-  const known = new Set(phoneCountries().map((c) => c.code.slice(1)));
-  for (let n = 1; n <= 3 && n <= digits.length; n++) {
-    if (known.has(digits.slice(0, n))) return `+${digits.slice(0, n)}`;
-  }
-  return "";
+  return cleanCode(codeOf((value ?? "").replace(/\D/g, "")));
 }
 
 /**
@@ -91,9 +96,6 @@ export function splitPhone(
     if (preferred && digits.startsWith(preferred.slice(1))) {
       return { code: preferred, national: digits.slice(preferred.length - 1) };
     }
-    const parsed = parsePhoneNumberFromString(v);
-    if (parsed)
-      return { code: `+${parsed.countryCallingCode}`, national: String(parsed.nationalNumber) };
     const code = callingCodeOf(v) || cleanCode(defaultCode);
     if (code && digits.startsWith(code.slice(1))) {
       return { code, national: digits.slice(code.length - 1) };
@@ -107,8 +109,10 @@ export function splitPhone(
 export function formatPhone(value: string | null | undefined): string {
   if (!value) return "";
   if (value.startsWith("+")) {
-    const parsed = parsePhoneNumberFromString(value);
-    return parsed ? parsed.formatInternational() : value;
+    const digits = value.replace(/\D/g, "");
+    const code = codeOf(digits);
+    const national = digits.slice(code.length);
+    return code && national.length > 3 ? `+${code} ${groupNational(code, national)}` : value;
   }
   return value.length === 10 ? `${value.slice(0, 5)} ${value.slice(5)}` : value;
 }
@@ -144,15 +148,10 @@ export interface PhoneCountry {
   code: string;
 }
 
-let countriesCache: PhoneCountry[] | null = null;
-
-/** Every country with its calling code, for "Change country". Names come from the browser. */
+/**
+ * Every country with its calling code, for "Change country". Names come from the browser. Empty
+ * until the number plans are there: ask loadPhoneRules first.
+ */
 export function phoneCountries(): PhoneCountry[] {
-  if (!countriesCache) {
-    countriesCache = getCountries().map((iso: CountryCode) => ({
-      iso,
-      code: `+${getCountryCallingCode(iso)}`,
-    }));
-  }
-  return countriesCache;
+  return phoneLibrary()?.countries() ?? [];
 }

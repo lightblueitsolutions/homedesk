@@ -121,5 +121,55 @@ is up to half as fast again at another moment.
 | Layout shift, all three                  | 0.1      | 0.02     | 0.02     |
 | Tap to response, slowest, fast line      | 100 ms   | 72 ms    | 80 ms    |
 
-Two limits are still not met on these pages: Home asks the database about 37 times for a full load
-(limit 20), and each page loads about 351 KB of code (limit 200 KB, the build stops at 430).
+First sign after a click on the left menu (limit 100 ms), slow 4G, middle of six clicks, DL-5753:
+
+| Click on  | Before | After |
+| --------- | ------ | ----- |
+| Customers | 225 ms | 8 ms  |
+| Settings  | 198 ms | 8 ms  |
+| Home      | 37 ms  | 6 ms  |
+
+Trips to the database for a full load (limit 20), DL-5752:
+
+| Page                                        | Before | After |
+| ------------------------------------------- | ------ | ----- |
+| Home                                        | 37     | 7     |
+| Order list                                  | 24     | 13    |
+| Customers                                   | 22     | 11    |
+| Reports                                     | 19     | 8     |
+| One order (20 parts, each with its own ask) | 45     | 35    |
+| A new order                                 | 32     | 22    |
+| Office pages within the limit, of 108       | -      | 104   |
+
+Still over it: one order, delivery batches (26: one ask for each order), a new order, one customer (21).
+
+Code per page (limit 200 KB, `npm run build`, then `node scripts/check-bundle-size.mjs`). First DL-5750 and
+DL-5751, then DL-6240:
+
+| Page                     | 26 Dec | DL-5751 | DL-6240 |
+| ------------------------ | ------ | ------- | ------- |
+| Home                     | 351 KB | 212 KB  | 190 KB  |
+| Field staff's own home   | 323 KB | 205 KB  | 178 KB  |
+| New order (the heaviest) | 371 KB | 275 KB  | 199 KB  |
+| One order                | 397 KB | 318 KB  | 196 KB  |
+| One customer             | -      | 276 KB  | 194 KB  |
+| The page in the middle   | 340 KB | 200 KB  | 181 KB  |
+| Pages under the limit    | 0      | 52      | 164     |
+
+The limit counts the first download. Nothing was taken out of the product: what comes later comes by itself
+right after the page, so a page that is left open has fetched about as much as before.
+
+When the page answers a press (slow 4G, a phone four times slower than the computer, middle of three to five
+first visits, demo data), DL-6240:
+
+| Page         | Before   | After    |
+| ------------ | -------- | -------- |
+| Home         | 2,894 ms | 2,885 ms |
+| Orders       | 2,889 ms | 2,503 ms |
+| One order    | 3,769 ms | 3,401 ms |
+| New order    | 3,227 ms | 2,858 ms |
+| New lead     | 2,982 ms | 2,565 ms |
+| One customer | 3,561 ms | 3,154 ms |
+
+The first words (about 830 ms) and the largest content did not change, except for one customer, whose details
+are read by the page itself: 3,560 to 3,144 ms.

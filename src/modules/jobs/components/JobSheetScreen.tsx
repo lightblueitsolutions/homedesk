@@ -1,5 +1,5 @@
 "use client";
-import { sayNoConnection } from "@/core/ui/no-connection";
+import { openStored } from "@/core/ui/no-connection";
 import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -30,17 +30,11 @@ import {
 import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
 import { FlagChips } from "@/modules/customers/components/FlagChips";
 import { showExtraCharge, type JobExtras } from "../extras";
-import { JobHistory } from "./JobHistory";
-import { JobNotesPanel } from "./JobNotesPanel";
-import { RemoveDialog } from "./RemoveDialog";
-import { DecideCancelDialog, ReasonDialog, RejectDialog } from "./SheetDialogs";
 import {
   CustomerPanel,
-  FilesPanel,
   Panel,
   RequestPanel,
   SheetNotices,
-  UploadForm,
   VerificationBox,
   photoState,
   stageState,
@@ -48,19 +42,35 @@ import {
 import type { JobSheetActions, SheetCollect, SheetPermissions } from "./sheet-actions";
 import { OrderTimers, ServerClock } from "./LiveTimer";
 import type { MissedKind } from "../entry-extras";
-import {
-  EditRequestDialog,
-  type RequestParts,
-  type RequestPatch,
-  type SavedAddress,
-} from "./EditRequest";
+import type { RequestParts, RequestPatch, SavedAddress } from "./EditRequest";
 import { ORDER_PHOTO_MAX, savePhotoDetail, uploadForm } from "../direct-upload";
-import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
-import {
-  CodeCancelDialog,
-  type CodeCancelActions,
-} from "@/modules/sms-options/ui/CodeCancelDialog";
-import { CollectDialog } from "@/modules/money/components/CollectDialog";
+import type { CodeCancelActions } from "@/modules/sms-options/ui/CodeCancelDialog";
+import "@/modules/sms-options/ui/sms-options.css";
+import "@/core/address/address.css";
+import { laterPart, laterWindow } from "@/core/ui/later";
+
+// The windows that open on a press come after the page (DL-6240).
+const sheet = () => import("./SheetDialogs");
+const JobHistory = laterPart(() => import("./JobHistory").then((m) => m.JobHistory));
+const JobNotesPanel = laterPart(() => import("./JobNotesPanel").then((m) => m.JobNotesPanel));
+const FilesPanel = laterPart(() => import("./SheetFiles").then((m) => m.FilesPanel));
+const UploadForm = laterPart(() => import("./SheetFiles").then((m) => m.UploadForm));
+const DecideCancelDialog = laterWindow(() => sheet().then((m) => m.DecideCancelDialog));
+const ReasonDialog = laterWindow(() => sheet().then((m) => m.ReasonDialog));
+const RejectDialog = laterWindow(() => sheet().then((m) => m.RejectDialog));
+const RemoveDialog = laterWindow(() => import("./RemoveDialog").then((m) => m.RemoveDialog));
+const EditRequestDialog = laterWindow(() =>
+  import("./EditRequest").then((m) => m.EditRequestDialog),
+);
+const CategoryCancelDialog = laterWindow(() =>
+  import("./PendingLeadCard").then((m) => m.CancelDialog),
+);
+const CodeCancelDialog = laterWindow(() =>
+  import("@/modules/sms-options/ui/CodeCancelDialog").then((m) => m.CodeCancelDialog),
+);
+const CollectDialog = laterWindow(() =>
+  import("@/modules/money/components/CollectDialog").then((m) => m.CollectDialog),
+);
 
 type Done = JobsResult<unknown>;
 
@@ -149,7 +159,8 @@ export function JobSheetScreen({
   const current = sheet.stages.find((s) => s.id === job.stage_id) ?? null;
   const ended = Boolean(job.completed_at || job.cancelled_at);
   const open = !ended && !job.cancel_requested_at;
-  const moves = stageMoves(sheet.stages, job.stage_id);
+  const held = sheet.stages.find((s) => s.id === sheet.held_from_stage_id) ?? null;
+  const moves = stageMoves(sheet.stages, job.stage_id, held?.id);
   // Something to collect or an invoice to enter: Completed opens the collect window (DL-854).
   const moneyDue = Boolean(
     collect && (Number(collect.payment.balance_due) > 0 || collect.payment.needs_invoice),
@@ -191,10 +202,7 @@ export function JobSheetScreen({
     return true;
   };
 
-  const openFile = (path: string) =>
-    void actions.fileLink(path).then((url) => {
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
-    }, sayNoConnection);
+  const openFile = (path: string) => void openStored(() => actions.fileLink(path));
   // A photo whose sending broke off keeps no place among the order's five (DL-6216).
   const isBroken = (file: { id: string }) => extras?.broken_files?.includes(file.id) ?? false;
   const isArriving = (file: { id: string }) => extras?.arriving_files?.includes(file.id) ?? false;
@@ -210,14 +218,15 @@ export function JobSheetScreen({
   const crewReady =
     Boolean(job.transport_option_id) &&
     (Boolean(job.external_driver_id) || sheet.team.some((m) => m.role === "assigned"));
+  const place = held ?? current;
   const isOut = sheet.stages.some(
-    (s) => s.tag === "dispatched" && current && s.sort_order <= current.sort_order,
+    (s) => s.tag === "dispatched" && place && s.sort_order <= place.sort_order,
   );
   // A company may have several stages of this kind: the first sends the order out, the later ones
   // are plain moves, open once there is a crew.
   const sendOut = isOut ? undefined : moves.forward.find((s) => s.tag === "dispatched");
   const forward = moves.forward.filter(
-    (s) => s.tag !== "dispatched" || (can.dispatch && (s === sendOut || crewReady)),
+    (s) => s === held || s.tag !== "dispatched" || (can.dispatch && (s === sendOut || crewReady)),
   );
   const panelLinkAbove = !sendOut || crewReady;
   const moveTo = (s: SheetStage) => {
@@ -362,7 +371,7 @@ export function JobSheetScreen({
                 .map((s) => ({
                   id: s.id,
                   label: s.name,
-                  state: stageState(s, current, job.completed_at !== null),
+                  state: stageState(s, current, job.completed_at !== null, held),
                 }))}
             />
             {open && current?.tag === "verification" && can.verify ? (
@@ -416,7 +425,9 @@ export function JobSheetScreen({
                         ? t("money.collect.button")
                         : s === sendOut
                           ? t("field.dispatch.open")
-                          : t("jobs.sheet.moveTo", { stage: s.name })}
+                          : t(s === held ? "jobs.sheet.moveBack" : "jobs.sheet.moveTo", {
+                              stage: s.name,
+                            })}
                     </ActionButton>
                   ),
                 )}

@@ -2,7 +2,8 @@
 
 import { isMapLink } from "../lib/mapLink";
 import { Input } from "@/core/ui";
-import { AddressForm } from "@/core/address/AddressForm";
+import { laterPart } from "@/core/ui/later";
+import "@/core/address/address.css";
 import {
   addressProblems as partsProblems,
   cleanAddress as cleanParts,
@@ -17,6 +18,12 @@ import { Field } from "./Field";
 import { useLabelled } from "./CustomersProvider";
 import { Segmented } from "./Segmented";
 import { ADDRESS_LABELS, type AddressInput, type AddressLabel } from "../types";
+
+// Comes after the page (DL-6240). It is drawn with it where the page starts with an address.
+const AddressForm = laterPart(
+  () => import("@/core/address/AddressForm").then((m) => m.AddressForm),
+  true,
+);
 
 /** A new customer address, in the branch's or company's country and state (standard 12.5). */
 export const emptyAddress = (d?: Partial<AddressDefaults>): AddressInput => ({

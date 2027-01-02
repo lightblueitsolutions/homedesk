@@ -67,6 +67,39 @@ test.describe("typing before the page is ready", () => {
       await expect(page.getByText("Early Typist").first()).toBeVisible();
     });
 
+    test("new order: what is typed in a part whose code comes later stays (DL-6240)", async ({
+      page,
+    }) => {
+      // The page's own code runs; the code of its later parts is held back.
+      const html = await (await page.request.get("/jobs/new")).text();
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      await page.route("**/_next/static/chunks/*.js", async (route) => {
+        const file = route.request().url().split("/").at(-1)!.split("?")[0]!;
+        if (!html.includes(file)) await gate;
+        await route.continue();
+      });
+      await page.goto("/jobs/new", { waitUntil: "commit" });
+      const line1 = page.getByRole("textbox", { name: "Address line 1" });
+      const city = page.getByRole("textbox", { name: "City" });
+      const mobile = page.getByRole("textbox", { name: "Mobile", exact: true });
+      await line1.fill("12 Early Road");
+      await expect.poll(() => isLive(mobile)).toBe(true);
+      expect(await isLive(line1)).toBe(false);
+      // Each of these draws the form again while the address is still waiting for its code.
+      await mobile.fill("9812345670");
+      const name = page.getByRole("textbox", { name: "Name", exact: true });
+      await name.fill("Early Typist");
+      await expect(line1).toHaveValue("12 Early Road");
+      await city.fill("Kochi");
+      release();
+      await expect.poll(() => isLive(line1)).toBe(true);
+      await name.fill("Early Typist Two");
+      await expect(line1).toHaveValue("12 Early Road");
+      await expect(city).toHaveValue("Kochi");
+      await expect(mobile).toHaveValue(/98123\s?45670/);
+    });
+
     test("new lead: a slow device keeps every box typed early", async ({ page }) => {
       // On a slow device React takes over the form bit by bit. Handing the text over half way lost
       // boxes in many loads, not all (DL-5503), so this tries three times.

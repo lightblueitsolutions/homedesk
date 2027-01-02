@@ -59,7 +59,8 @@ test.describe("order uploads on the job sheet", () => {
     const popup = page.waitForEvent("popup");
     await row.getByRole("button", { name: "View" }).click();
     const opened = await popup;
-    expect(opened.url()).toContain("token=");
+    // The tab opens with the press, the link follows (DL-6236).
+    await expect.poll(() => opened.url()).toContain("token=");
     await opened.close();
   });
 

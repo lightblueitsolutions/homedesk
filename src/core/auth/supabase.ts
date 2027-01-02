@@ -16,6 +16,12 @@ export const authCookieOptions = {
   path: "/",
 };
 
+/** False for a visitor without a sign-in cookie: there is nobody to ask the database about. */
+export async function hasSignInCookie(): Promise<boolean> {
+  await connection();
+  return (await cookies()).getAll().some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
+}
+
 /** Acts as the signed-in person: every query goes through row level security. */
 export async function userClient(): Promise<SupabaseClient> {
   // Only for a real request: never while Next.js builds a page ahead or prefetches it, so no

@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { useState } from "react";
-import { PageSkeleton, SkeletonTable, SkeletonTableRows } from "@/core/ui/skeleton";
+import { SkeletonTableRows } from "@/core/ui/skeleton";
+import { PageSkeleton, SkeletonTable } from "@/core/ui/page-skeleton";
 import { ReservedImage } from "@/core/ui/reserved-image";
 import { ActionButton } from "@/core/ui/action-button";
 import {

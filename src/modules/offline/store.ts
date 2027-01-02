@@ -1,6 +1,7 @@
 "use client";
 
 import { keepThroughSignOut, type OfflinePack, type QueueItem, type SyncResult } from "./model";
+import { DB_NAME } from "./leave";
 
 // The phone's offline store (IndexedDB, in this browser only). Three parts:
 //   pack     the jobs saved for offline use (names, numbers, addresses): wiped at every sign-out
@@ -9,7 +10,6 @@ import { keepThroughSignOut, type OfflinePack, type QueueItem, type SyncResult }
 //   results  what happened to sent changes, shown to the person until they clear them.
 // It survives a refresh and a closed tab; it never leaves the phone except through the sync door.
 
-const DB_NAME = "homedesk-offline";
 const DB_VERSION = 1;
 
 function open(): Promise<IDBDatabase> {

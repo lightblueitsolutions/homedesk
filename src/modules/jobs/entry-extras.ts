@@ -46,7 +46,9 @@ export interface EntryExtras {
   slots: Record<string, string>;
 }
 
-export const MISSED_KINDS = ["details", "photos", "slot"] as const;
+/** What `saveExtras` puts on the orders; the form itself adds the location link and the area reason. */
+const EXTRA_KINDS = ["details", "photos", "slot"] as const;
+export const MISSED_KINDS = [...EXTRA_KINDS, "location", "area"] as const;
 export type MissedKind = (typeof MISSED_KINDS)[number];
 
 /** The kinds named in the address of the order page, unknown words left out. */
@@ -167,7 +169,7 @@ export async function saveExtras(
     }),
   );
   return {
-    kinds: MISSED_KINDS.filter((k) => perJob.some((j) => !j[k])),
-    jobId: perJob.find((j) => MISSED_KINDS.some((k) => !j[k]))?.id ?? null,
+    kinds: EXTRA_KINDS.filter((k) => perJob.some((j) => !j[k])),
+    jobId: perJob.find((j) => EXTRA_KINDS.some((k) => !j[k]))?.id ?? null,
   };
 }

@@ -98,7 +98,7 @@ describe("complaint photos panel", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("says before sending that a photo is too big", () => {
+  it("says before sending that a photo is too big", async () => {
     render(
       <ComplaintPhotosPanel complaintId="x" data={data()} actions={actions()} closed={false} />,
     );
@@ -106,7 +106,7 @@ describe("complaint photos panel", () => {
     const big = new File(["x"], "big.jpg", { type: "image/jpeg" });
     Object.defineProperty(big, "size", { value: 6 * 1024 * 1024 });
     fireEvent.change(input, { target: { files: [big] } });
-    expect(screen.getByRole("alert").textContent).toMatch(/6\.0 MB/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/6\.0 MB/);
   });
 
   it("removes a photo only with a reason", async () => {

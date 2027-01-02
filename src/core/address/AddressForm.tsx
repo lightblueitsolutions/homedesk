@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState } from "react";
 import { Button, Field, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
@@ -10,13 +10,13 @@ import {
   usesPostal,
   withCountry,
   type AddressCatalogue,
-  type AddressDefaults,
   type AddressField,
   type AddressParts,
   type AddressProblem,
   CITY_MAX,
   LINE_MAX,
 } from "./model";
+import { useAddressSetup } from "./AddressSetup";
 import "./address.css";
 
 /**
@@ -29,32 +29,6 @@ import "./address.css";
  * The country and state lists and the defaults come from <AddressSetupProvider>, placed once by the
  * page (server: getAddressSetup). A form can also be given them directly.
  */
-
-interface AddressSetup {
-  catalogue: AddressCatalogue;
-  defaults: AddressDefaults;
-}
-
-const AddressSetupCtx = createContext<AddressSetup | null>(null);
-
-export function AddressSetupProvider({
-  catalogue,
-  defaults,
-  children,
-}: AddressSetup & { children: ReactNode }) {
-  const value = useMemo(() => ({ catalogue, defaults }), [catalogue, defaults]);
-  return <AddressSetupCtx.Provider value={value}>{children}</AddressSetupCtx.Provider>;
-}
-
-const EMPTY_SETUP: AddressSetup = {
-  catalogue: { countries: [], states: [] },
-  defaults: { countryCode: "", stateCode: "" },
-};
-
-/** The lists and defaults of the page, or empty lists when none was given. */
-export function useAddressSetup(): AddressSetup {
-  return useContext(AddressSetupCtx) ?? EMPTY_SETUP;
-}
 
 /** The message for a problem key, with the country's postal word and example where it fits. */
 export function addressProblemText(

@@ -1,12 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Icon, toast } from "@/core/ui";
+import { laterWindow } from "@/core/ui/later";
 import { t } from "@/core/i18n";
 import { announceSoftRefresh } from "@/core/shell/soft-refresh";
 import type { TopQuickButton } from "../top-quick";
-import { QuickEntryDialog, type QuickEntrySubmit } from "./QuickEntryDialog";
+import type { QuickEntrySubmit } from "./QuickEntryDialog";
 import { QuickIcon } from "./QuickIcon";
 import "./top-quick.css";
+
+const QuickEntryDialog = laterWindow(() =>
+  import("./QuickEntryDialog").then((m) => m.QuickEntryDialog),
+);
 
 /**
  * Quick Entry buttons (for example "Emergency Visit") in the top bar of every page (Ibrahim,

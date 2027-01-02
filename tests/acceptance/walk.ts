@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import { routes } from "../e2e/routes";
 
 // What the two walks share: walk-pages.spec.ts opens every page as every role, walk-buttons.spec.ts
@@ -28,7 +28,23 @@ export function listen(page: Page): string[] {
   return seen;
 }
 
+/** What each page still waits for. */
+const waiting = new WeakMap<Page, Set<Request>>();
+
+/** Opens a page and waits until it is at rest. One that never is fails here and says why. */
 export async function open(page: Page, path: string) {
+  let asked = waiting.get(page);
+  if (!asked) {
+    const mine = (asked = new Set<Request>());
+    waiting.set(page, mine);
+    page.on("request", (r) => mine.add(r));
+    page.on("requestfinished", (r) => mine.delete(r));
+    page.on("requestfailed", (r) => mine.delete(r));
+  }
+  asked.clear();
   await page.goto(path);
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 60_000 }).catch(() => {
+    const left = [...asked].map((r) => `${r.method()} ${r.url().slice(0, 160)}`);
+    throw new Error(`${path} does not come to rest, it waits for: ${left.join(", ") || "nothing"}`);
+  });
 }

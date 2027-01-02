@@ -1,4 +1,5 @@
 import "server-only";
+import { linkAnswer } from "@/core/auth/link-read";
 import { serverKeyClient } from "@/core/auth/supabase";
 import { expandShortMapLink, isMapLink } from "@/modules/customers/lib/mapLink";
 import { cleanPoint, isLocateCode, type CaptureState, type PageState } from "../model";
@@ -14,9 +15,8 @@ export async function loadLocatePage(
   ip: string | null,
 ): Promise<{ state: PageState; branch: string | null }> {
   if (!isLocateCode(code)) return { state: "not_found", branch: null };
-  const { data, error } = await serverKeyClient().rpc("locate_page", { p_code: code, p_ip: ip });
-  if (error || !data) return { state: "not_found", branch: null };
-  const d = data as { state: PageState; branch?: string | null };
+  const answer = await serverKeyClient().rpc("locate_page", { p_code: code, p_ip: ip });
+  const d = linkAnswer<{ state: PageState; branch?: string | null }>("locate_page", answer);
   return { state: d.state, branch: d.branch ?? null };
 }
 

@@ -1,5 +1,7 @@
 "use client";
-import { sayNoConnection } from "@/core/ui/no-connection";
+import { fitPhoto } from "@/core/files/fit-photo";
+import { useMakingPhoto } from "@/core/files/use-making-photo";
+import { openStored } from "@/core/ui/no-connection";
 import { answered, keyedAnswer } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -50,7 +52,9 @@ export function ComplaintPhotosPanel({
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const isMaking = useMakingPhoto();
+  const busy = sending || isMaking;
   const [errors, setErrors] = useState<ComplaintErrorKey[]>([]);
   const [refused, setRefused] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -70,9 +74,10 @@ export function ComplaintPhotosPanel({
     return true;
   };
 
-  const add = (file: File | undefined) => {
+  const add = async (picked: File | undefined) => {
     if (input.current) input.current.value = "";
-    if (!file) return;
+    if (!picked) return;
+    const file = await fitPhoto(picked);
     if (photoRefusal(file)) {
       setErrors([]);
       setRefused(photoRefusalText(file));
@@ -88,10 +93,7 @@ export function ComplaintPhotosPanel({
     );
   };
 
-  const view = (path: string) =>
-    void actions.link(path).then((url) => {
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
-    }, sayNoConnection);
+  const view = (path: string) => void openStored(() => actions.link(path));
 
   // Nothing to show to someone who cannot add and has nothing to look at.
   if (!data.photos.length && !data.can_add && !closed) return null;
@@ -153,7 +155,7 @@ export function ComplaintPhotosPanel({
               accept={COMPLAINT_PHOTO_ACCEPT}
               hidden
               aria-label={t("complaints.photos.add")}
-              onChange={(e) => add(e.target.files?.[0])}
+              onChange={(e) => void add(e.target.files?.[0])}
             />
             <p className="cmp-muted">
               {t("complaints.photos.hint", { n: data.max_photos, mb: data.max_file_mb })}

@@ -27,6 +27,7 @@
   },
   "errors": {
     "generic": "Something went wrong. Try again, or refresh the page.",
+    "fileNotOpened": "This file could not be opened. Open the page again and try once more.",
     "noAnswerRead": "No answer came back. Check your connection and try again.",
     "noConnection": "No answer came back. Check your connection and press again without changing anything. Nothing is saved twice.",
     "madeAlready": "This was made already, but it did not reach this screen. Press again to make a new one.",
@@ -84,9 +85,11 @@
   },
   "feel": {
     "loading": "Loading…",
+    "notArrived": "This part has not arrived. Check your connection, or load the page again.",
     "saving": "Saving…",
     "sending": "Sending…",
     "working": "Working…",
+    "photo": "Making the photo smaller…",
     "done": "Done",
     "saved": "Saved",
     "savedNote": "Saved.",

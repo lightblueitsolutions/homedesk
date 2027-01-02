@@ -14,19 +14,17 @@ import {
   managesBranch,
 } from "@/modules/access/server/admin-data";
 import { saveBranch, saveBranchFormat } from "@/modules/access/server/admin-actions";
-import { BranchFormatPanel } from "@/modules/access/ui/admin/BranchFormatPanel";
 import { getRegionCatalogue, getRegionalSettings } from "@/core/regional/server";
 import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
-import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { AddressSetupProvider } from "@/core/address/AddressSetup";
 import { getAddressSetup } from "@/core/address/server";
 import { userClient } from "@/core/auth/supabase";
 import { companyDay, HOLIDAY_DAYS_AHEAD } from "@/modules/branch-hours/model";
 import { loadBranchHours } from "@/modules/branch-hours/server/data";
 import { addHoliday, removeHoliday, saveWeek } from "@/modules/branch-hours/server/actions";
-import { BranchHoursPanel } from "@/modules/branch-hours/ui/BranchHoursPanel";
 import { loadPincodes } from "@/modules/field-extras/server/data";
 import { savePincodes } from "@/modules/field-extras/server/actions";
-import { PincodePanel } from "@/modules/field-extras/ui/PincodePanel";
+import { BranchFormatPanel, BranchHoursPanel, PincodePanel } from "./parts";
 
 // The title carries the company's word for a branch, known once the person is (standard 3.2).
 export async function generateMetadata(): Promise<Metadata> {

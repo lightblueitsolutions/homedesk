@@ -255,6 +255,46 @@ describe("Today board", () => {
     expect(window.location.search).toBe("?b=all");
   });
 
+  it("goes back to the location of the figures when another could not be read (DL-6232)", async () => {
+    window.history.replaceState(null, "", "/?b=all");
+    const refresh = vi.fn(async (): Promise<Board | null> => null);
+    render(
+      <>
+        <Toaster />
+        <TodayBoard initialBoard={full} branchId={null} refresh={refresh} />
+      </>,
+    );
+    const choice = screen.getByRole<HTMLSelectElement>("combobox");
+    await act(async () => fireEvent.change(choice, { target: { value: id(91) } }));
+    expect(refresh).toHaveBeenCalledWith({ branchId: id(91) });
+    expect(choice.value).toBe("");
+    expect(window.location.search).toBe("?b=all");
+    expect(screen.getByText(/could not be opened just now/)).toBeTruthy();
+    // The next try works as usual, and then a failed refresh leaves the choice alone.
+    refresh.mockResolvedValueOnce({ ...full, branches: [full.branches[1]!] });
+    await act(async () => fireEvent.change(choice, { target: { value: id(91) } }));
+    expect(choice.value).toBe(id(91));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Reload board" })));
+    expect(choice.value).toBe(id(91));
+    expect(screen.getByText(/could not be read just now/)).toBeTruthy();
+    act(() => toast.clear());
+  });
+
+  it("follows Back and Forward with the figures (DL-6232)", async () => {
+    window.history.replaceState(null, "", "/");
+    const refresh = vi.fn(async () => full);
+    show(full, refresh);
+    const choice = screen.getByRole<HTMLSelectElement>("combobox");
+    await act(async () => fireEvent.change(choice, { target: { value: id(91) } }));
+    expect(window.location.search).toBe(`?b=${id(91)}`);
+    await act(async () => {
+      window.history.replaceState(null, "", "/");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(refresh).toHaveBeenLastCalledWith({ branchId: null });
+    expect(choice.value).toBe("");
+  });
+
   it("lists who is out now with both live timers and a last-seen note for an old point", () => {
     show(full);
     const first = screen.getByRole("link", { name: /^PD-000001/ }).closest("li")!;

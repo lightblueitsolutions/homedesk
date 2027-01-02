@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { t } from "@/core/i18n";
 import { LegalLinks } from "@/modules/legal/LegalLinks";
 import "./auth.css";
@@ -38,7 +38,7 @@ export function AuthFrame({
         <div className="auth-brandrow">
           <div className="auth-frame">
             <div className="auth-logo">
-              <Image src="/brand/homedesk-mark.svg" alt="" width={225} height={225} priority />
+              <BrandMark size={225} when="first" />
             </div>
           </div>
           <div className="auth-brandtext">

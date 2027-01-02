@@ -1,6 +1,6 @@
 "use client";
 
-import { useAddressSetup } from "@/core/address/AddressForm";
+import { useAddressSetup } from "@/core/address/AddressSetup";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ActionButton, Button, Card, PageHeader, Select, StatTile } from "@/core/ui";
@@ -21,6 +21,7 @@ import {
   type ImportField,
 } from "../lib/csv";
 import type { BranchOption, ImportResult } from "../types";
+import { loadPhoneRules } from "@/core/phone";
 import { normalisePhone } from "../lib/phone";
 
 type Step = "upload" | "map" | "preview" | "done";
@@ -66,6 +67,8 @@ export function ImportScreen() {
 
   const readFile = async (f: File) => {
     setProblem(null);
+    // Every row is checked against the number plan of its country, so the plans come first.
+    if (!(await loadPhoneRules())) return setProblem(t("core.errors.noAnswerRead"));
     const rows = parseCsv(await f.text());
     if (rows.length < 2) return setProblem(t("customers.import.emptyFile"));
     if (rows.length - 1 > MAX_IMPORT_ROWS)

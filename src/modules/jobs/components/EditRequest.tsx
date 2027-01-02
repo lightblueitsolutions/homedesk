@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ActionButton, Button, Dialog, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { useAddressSetup } from "@/core/address/AddressForm";
+import { useAddressSetup } from "@/core/address/AddressSetup";
 import { shiftDay } from "@/core/regional/days";
 import {
   AddressFields,

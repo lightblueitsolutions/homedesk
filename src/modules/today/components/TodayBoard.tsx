@@ -48,6 +48,9 @@ import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
 const POLL_MS = 30_000;
 
+/** "All" is written as b=all, so it wins over a branch picked in the top bar (DL-3460). */
+const addressOf = (branch: string | null) => `/?b=${branch ?? "all"}`;
+
 /**
  * The Today board (Phase 1 section 12) on the workspace home. Pending leads come first and largest
  * (Ibrahim's requirement 3); then the day's stage counts, who is out now, the day's sales, cash in
@@ -79,6 +82,8 @@ export function TodayBoard({
   // the figures change (standard 8.1 section 25.6).
   const [branch, setBranch] = useState(branchId);
   const branchRef = useRef(branchId);
+  // Whose figures the board shows: the branch of the last answer, not of the last choice.
+  const shownRef = useRef(branchId);
   const [switching, setSwitching] = useState(false);
   const [board, setBoard] = useState(initialBoard);
   const [newLeads, setNewLeads] = useState(0);
@@ -91,7 +96,7 @@ export function TodayBoard({
     newestAt: initialBoard.pending?.newest_at ?? null,
   });
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<boolean> => {
     const ticket = ++asked.current;
     const branchId = branchRef.current;
     let next: Board | null;
@@ -108,8 +113,19 @@ export function TodayBoard({
     } else {
       next = await refresh({ branchId }).catch(() => null);
     }
-    if (ticket !== asked.current) return; // A newer refresh started: its answer wins.
-    if (!next) return;
+    if (ticket !== asked.current) return true; // A newer refresh started: its answer wins.
+    if (!next) {
+      // The figures stay those of the branch before, so the choice and the address go back to it: one
+      // branch's figures never stand under another's name (DL-6232).
+      if (branchId !== shownRef.current) {
+        branchRef.current = shownRef.current;
+        setBranch(shownRef.current);
+        window.history.replaceState(null, "", addressOf(shownRef.current));
+        toast.error(t("today.board.notSwitched"));
+      }
+      return false;
+    }
+    shownRef.current = branchId;
     const seen = {
       count: next.pending?.count ?? 0,
       newestAt: next.pending?.newest_at ?? null,
@@ -118,21 +134,41 @@ export function TodayBoard({
     if (added > 0) setNewLeads((n) => n + added);
     lastPending.current = seen;
     setBoard(next);
+    return true;
   }, [refresh, home]);
 
-  const go = async (b: string | null) => {
-    branchRef.current = b;
-    setBranch(b);
+  const switchTo = useCallback(
+    async (b: string | null) => {
+      branchRef.current = b;
+      setBranch(b);
+      setSwitching(true);
+      try {
+        await reload();
+      } finally {
+        setSwitching(false);
+      }
+    },
+    [reload],
+  );
+  const go = (b: string | null) => {
     // The address follows the choice (so a reload or a shared link shows the same branch) without
-    // a new page. "All" is written as b=all, so it wins over a branch picked in the top bar
-    // (DL-3460).
-    window.history.pushState(null, "", `/?b=${b ?? "all"}`);
-    setSwitching(true);
-    try {
-      await reload();
-    } finally {
-      setSwitching(false);
-    }
+    // a new page.
+    window.history.pushState(null, "", addressOf(b));
+    void switchTo(b);
+  };
+  // Back and Forward walk through these choices: the figures follow the address (DL-6232).
+  useEffect(() => {
+    const onMove = () => {
+      if (window.location.pathname !== "/") return;
+      const named = new URLSearchParams(window.location.search).get("b");
+      const next = named === "all" ? null : (named ?? branchId);
+      if (next !== branchRef.current) void switchTo(next);
+    };
+    window.addEventListener("popstate", onMove);
+    return () => window.removeEventListener("popstate", onMove);
+  }, [branchId, switchTo]);
+  const reloadNow = async () => {
+    if (!(await reload())) toast.error(t("today.board.notRead"));
   };
 
   // New leads float over the page until closed; they never push the board down (section 25.2).
@@ -211,7 +247,7 @@ export function TodayBoard({
                   className="today-branch"
                   aria-label={t("today.board.branch")}
                   value={branch ?? ""}
-                  onChange={(e) => void go(e.target.value || null)}
+                  onChange={(e) => go(e.target.value || null)}
                   options={[
                     { value: "", label: t("today.board.allBranches") },
                     ...locations.map((b) => ({ value: b.id, label: b.name })),
@@ -220,7 +256,7 @@ export function TodayBoard({
               ) : null}
               <ActionButton
                 variant="secondary"
-                onAction={reload}
+                onAction={reloadNow}
                 busyLabel={t("today.board.refreshing")}
                 doneLabel={false}
               >

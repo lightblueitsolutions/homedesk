@@ -10,6 +10,7 @@ export {
   telHref,
   whatsAppDigits,
   phoneCountries,
+  loadPhoneRules,
   type PhoneKind,
   type PhoneCountry,
 } from "./phone";

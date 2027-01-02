@@ -5,18 +5,17 @@ import {
   useMemo,
   useState,
   useSyncExternalStore,
+  useTransition,
   type FormEvent,
   type ReactNode,
 } from "react";
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
 import { Button, Icon } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { isSettingsPath, railGroups, settingsItems, type MenuAccess } from "@/core/nav/visible";
-import { withoutOffModules } from "@/core/nav/modules";
-import { moduleRegistries } from "@/modules/registry.generated";
+import { isSettingsPath } from "@/core/nav/settings-path";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import type { RegionalSettings } from "@/core/regional/formats";
 import { Clock } from "./Clock";
@@ -25,6 +24,7 @@ import { BackButton } from "./BackButton";
 import { RefreshButton } from "./RefreshButton";
 import { RailSignOut } from "./RailSignOut";
 import { railIcon } from "./rail-icons";
+import type { StaffMenu } from "./staff-menu";
 import { UpdateBanner } from "./UpdateBanner";
 import { mayLiftPageActions } from "./page-actions";
 import { MotionLayer } from "@/core/ui/MotionLayer";
@@ -35,9 +35,7 @@ const noSubscribe = () => () => {};
 /** The single Settings button at the foot of the left menu; it opens the Settings page. */
 const SETTINGS_ID = "settings-home";
 
-const NO_MODULES_OFF: readonly string[] = [];
-
-/** The menu row that the big "New first entry" button replaces. */
+/** The page that the big "New first entry" button opens: no row of the menu is lit there. */
 const NEW_ENTRY_ID = "jobs-new";
 
 /** The menu row whose workspaces show as rows under it (Ibrahim, 3 Dec 2026). */
@@ -116,16 +114,13 @@ export function searchHref(query: string): string | null {
 
 /**
  * The staff screens: left menu, top bar with search, live clock, refresh and the update banner.
- * `labelVars` fills tenant words in menu labels, e.g. {plural} = "Clients" (supplied by the layout).
  */
 export function AppShell({
   children,
-  labelVars,
+  menu,
   account,
   quickEntry,
   railTone = "light",
-  menuAccess = "all",
-  modulesOff = NO_MODULES_OFF,
   railCounts,
   railUser,
   homeHref = "/",
@@ -135,7 +130,8 @@ export function AppShell({
   branchPicker,
 }: {
   children: ReactNode;
-  labelVars?: Record<string, string>;
+  /** The person's own left menu, built on the server (staffMenu). */
+  menu: StaffMenu;
   account?: ReactNode;
   /**
    * The company's Quick Entry buttons this person may use (DL-5100). Shown in the top bar on
@@ -144,10 +140,6 @@ export function AppShell({
   quickEntry?: ReactNode;
   /** The person's own left menu colour (Ibrahim, 23 Nov; set on My profile). */
   railTone?: "dark" | "light";
-  /** What the person may open: the menu hides the rest (the server still checks every page). */
-  menuAccess?: MenuAccess;
-  /** Modules that are off in the company's plan: their rows are hidden (Phase 4 section 6.4). */
-  modulesOff?: readonly string[];
   /** Counts shown on menu rows (pending leads, open complaints, ...). */
   railCounts?: RailCounts;
   /** The signed-in person, shown at the foot of the menu. */
@@ -179,6 +171,10 @@ export function AppShell({
   const search = useSearchParams();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // The menu row that was clicked is lit until its page, or that page's loading screen, is there: on a
+  // slow line that takes a trip (DL-5753).
+  const [isMoving, startMoving] = useTransition();
+  const [movingTo, setMovingTo] = useState<string>();
 
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -186,7 +182,7 @@ export function AppShell({
     if (href) router.push(href);
   };
 
-  const { groups, hrefById, navHref, settingsNav, canCreate } = useMemo(() => {
+  const { groups, hrefById, navHref } = useMemo(() => {
     const hrefs = new Map<string, string>();
     // Workspace rows go only where the menu sends a click, never into the "which row is lit"
     // matching: their addresses carry a query that would outscore /jobs/new and the job sheets.
@@ -205,50 +201,36 @@ export function AppShell({
             };
           })
         : undefined;
-    const all = withoutOffModules(
-      moduleRegistries.flatMap((r) => r.nav),
-      modulesOff,
-    );
-    const built = railGroups(all, menuAccess);
-    const gs = built
-      .map((g) => ({
-        id: g.id,
-        label: t(g.labelKey, labelVars),
-        items: g.items.map((i) => {
-          hrefs.set(i.id, i.href);
-          return {
-            id: i.id,
-            label: t(i.labelKey, labelVars),
-            icon: railIcon(i.id, i.icon),
-            count: railCounts?.[i.id]?.count,
-            alert: railCounts?.[i.id]?.alert,
-            children: i.id === WORKSPACE_HOME_ID ? workspaceRows : undefined,
-          };
-        }),
-      }))
-      // The big button at the top takes the place of the "New entry" row.
-      .map((g) => ({ ...g, items: g.items.filter((i) => i.id !== NEW_ENTRY_ID) }))
-      .filter((g) => g.items.length > 0);
+    const gs = menu.groups.map((g) => ({
+      id: g.id,
+      label: g.label,
+      items: g.items.map((i) => {
+        hrefs.set(i.id, i.href);
+        return {
+          id: i.id,
+          label: i.label,
+          icon: railIcon(i.icon),
+          count: railCounts?.[i.id]?.count,
+          alert: railCounts?.[i.id]?.alert,
+          children: i.id === WORKSPACE_HOME_ID ? workspaceRows : undefined,
+        };
+      }),
+    }));
+    if (menu.create) hrefs.set(NEW_ENTRY_ID, menu.create);
     hrefs.set(SETTINGS_ID, "/settings");
-    return {
-      groups: gs,
-      hrefById: hrefs,
-      navHref: new Map([...hrefs, ...extra]),
-      settingsNav: settingsItems(all, menuAccess),
-      canCreate: built.some((g) => g.items.some((i) => i.id === NEW_ENTRY_ID)),
-    };
-  }, [labelVars, menuAccess, modulesOff, railCounts, workspaces]);
+    return { groups: gs, hrefById: hrefs, navHref: new Map([...hrefs, ...extra]) };
+  }, [menu, railCounts, workspaces]);
 
   const activeId = useMemo(() => {
     // Every settings screen lights up the one Settings button at the foot of the menu.
-    if (isSettingsPath(pathname, settingsNav)) return SETTINGS_ID;
+    if (isSettingsPath(pathname, menu.settingsElsewhere)) return SETTINGS_ID;
     const ws = activeWorkspaceRow(
       pathname,
       search?.get("w"),
       workspaces.map((w) => w.id),
     );
     return ws ?? activeMenuId(pathname, search, hrefById);
-  }, [pathname, search, hrefById, settingsNav, workspaces]);
+  }, [pathname, search, hrefById, menu, workspaces]);
 
   useEffect(() => {
     if (!open) return;
@@ -285,18 +267,18 @@ export function AppShell({
                 aria-label={t("shell.topbar.logoHome")}
                 onClick={() => setOpen(false)}
               >
-                <Image src="/brand/homedesk-mark.svg" alt="" width={26} height={26} />
+                <BrandMark size={26} />
               </Link>
             ),
           }}
           groups={groups}
           create={
-            canCreate
+            menu.create
               ? {
                   label: t("shell.nav.newFirstEntry"),
                   onClick: () => {
                     setOpen(false);
-                    router.push(navHref.get(NEW_ENTRY_ID) ?? "/jobs/new");
+                    router.push(menu.create!);
                   },
                 }
               : undefined
@@ -342,10 +324,17 @@ export function AppShell({
           }
           signOut={<RailSignOut signInPath="/sign-in" />}
           activeId={activeId}
+          movingId={isMoving ? movingTo : undefined}
+          onAim={(id) => {
+            const href = navHref.get(id);
+            if (href) router.prefetch(href);
+          }}
           onNavigate={(id) => {
             const href = navHref.get(id);
             setOpen(false);
-            if (href) router.push(href);
+            if (!href) return;
+            setMovingTo(id);
+            startMoving(() => router.push(href));
           }}
         />
       </div>

@@ -292,6 +292,65 @@ describe("one Dispatch action (it always needs a person)", () => {
   });
 });
 
+describe("an order on hold keeps its place (DL-5948)", () => {
+  const stages = [...sheet().stages, stage(90, "Waiting", "on_hold")];
+  const move = vi.fn(async () => ({ ok: true as const, data: undefined }));
+  const held = (from: number) =>
+    show(
+      { ...sheet({ stages }, { stage_id: id(90) }), held_from_stage_id: id(from) },
+      { actions: { ...actionsOf(), move } },
+    );
+
+  it("goes back to where it was held with the first button", async () => {
+    held(11);
+    const back = screen.getByRole("button", { name: "Back to Packing" });
+    expect(back.className).toContain("primary");
+    // It has not left yet, so the way on is still the dispatch panel.
+    expect(screen.getByRole("link", { name: "Dispatch" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Put on hold" })).toBeNull();
+    await act(async () => {
+      fireEvent.click(back);
+    });
+    expect(move).toHaveBeenCalledWith(
+      { jobId: id(1), stageId: id(11), reason: null },
+      expect.any(String),
+    );
+  });
+
+  it("goes on after it had left, also for someone who may not dispatch", () => {
+    show(
+      { ...sheet({ stages }, { stage_id: id(90) }), held_from_stage_id: id(12) },
+      { can: { move: true, cancel: true, approveCancel: false, verify: false, dispatch: false } },
+    );
+    expect(screen.getByRole("button", { name: "Back to Sent out" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Dispatch" })).toBeNull();
+  });
+});
+
+describe("what was not saved with a new order (DL-5952)", () => {
+  it("is one readable sentence, with what to do about each", () => {
+    show(sheet(), { created: 1, missed: ["slot", "location", "area"] });
+    expect(screen.getByRole("alert").textContent).toContain(
+      "the time slot (choose another), the location link (send a new one) and the reason for going outside the area (write it in a note)",
+    );
+  });
+});
+
+describe("the words of a decision fit what the order keeps (DL-5952)", () => {
+  it("takes 300 letters for a rejection and for a note with the approval", () => {
+    const s = sheet({}, { stage_id: id(70) });
+    show(
+      { ...s, stages: [...s.stages, stage(70, "Checking", "verification")] },
+      { can: { move: true, cancel: true, approveCancel: false, verify: true, dispatch: true } },
+    );
+    const box = (el: HTMLElement) => (el as HTMLInputElement).maxLength;
+    expect(screen.getAllByRole("textbox").map(box)).toContain(300);
+    expect(screen.getAllByRole("textbox").map(box)).not.toContain(500);
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    expect(within(screen.getByRole("dialog")).getAllByRole("textbox").map(box)).toEqual([300]);
+  });
+});
+
 describe("the timer stops when the order ends", () => {
   // The page is opened a day later (serverTime above); the order took 42 minutes.
   const end = "2026-11-22T10:42:00Z";

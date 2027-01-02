@@ -5,6 +5,12 @@
   "engines": {
     "node": ">=22"
   },
+  "imports": {
+    "#phone-library": {
+      "browser": "./src/core/phone/library.browser.ts",
+      "default": "./src/core/phone/library.ts"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

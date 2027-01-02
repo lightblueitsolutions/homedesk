@@ -1,6 +1,6 @@
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { t } from "@/core/i18n";
-import { PageSkeleton, type PageShape } from "./skeleton";
+import { PageSkeleton, type PageShape } from "./page-skeleton";
 import "./loading.css";
 
 /**
@@ -38,7 +38,7 @@ export function PageLoading({
 function Brand() {
   return (
     <span className="hd-loading-shell__brand">
-      <Image src="/brand/homedesk-mark.svg" alt="" width={26} height={26} loading="eager" />
+      <BrandMark size={26} when="eager" />
       <b>{t("shell.product.name")}</b>
     </span>
   );

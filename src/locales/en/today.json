@@ -10,6 +10,8 @@
     "allBranches": "All my {locs}",
     "refresh": "Reload board",
     "refreshing": "Reloading",
+    "notSwitched": "That could not be opened just now. The figures are still the ones from before. Try again.",
+    "notRead": "The board could not be read just now. The figures are from the time shown. Try again.",
     "updatedAt": "Updated {time}",
     "nothing": "Nothing to show here for your role. Your own work is on the Field work screen.",
     "failed": "The Today board could not be loaded. Try Refresh.",

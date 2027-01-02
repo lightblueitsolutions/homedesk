@@ -3,7 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
-const { BranchHoursPanel, ClosedDayNote } = await import("./ui/BranchHoursPanel");
+const { BranchHoursPanel } = await import("./ui/BranchHoursPanel");
+const { ClosedDayNote } = await import("./ui/ClosedDayNote");
 const { weekFromRows, closedReason } = await import("./model");
 
 const kind = ["check", "box"].join("");

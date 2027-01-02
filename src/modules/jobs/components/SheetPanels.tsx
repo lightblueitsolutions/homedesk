@@ -3,23 +3,31 @@
 import Link from "next/link";
 import { Phone } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { ActionButton, Badge, Button, Input, Select } from "@/core/ui";
+import { ActionButton, Badge, Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { displayPhone, isValidPhone } from "@/core/phone";
-import { PhoneInput } from "@/core/phone/PhoneInput";
+import { displayPhone } from "@/core/phone";
+import "@/core/phone/phone.css";
+import { laterPart } from "@/core/ui/later";
 import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import { jobMapsUrl } from "@/modules/field/model";
 import type { MissedKind } from "../entry-extras";
-import { telHref, type Sheet, type SheetStage } from "../model";
+import { telHref } from "../dial";
+import type { Sheet, SheetStage } from "../model";
+
+// Only for an order without a number (DL-6240).
+const AddMobile = laterPart(() => import("./AddMobile").then((m) => m.AddMobile));
 
 export function stageState(
   s: SheetStage,
   current: SheetStage | null,
   completed: boolean,
+  /** On an order on hold: the stage it was held at. The stages up to it are done, not those up to On hold. */
+  held: SheetStage | null = null,
 ): "done" | "current" | "todo" {
   if (!current) return "todo";
   if (s.id === current.id) return completed ? "done" : "current";
+  if (held) return s.tag !== "on_hold" && s.sort_order <= held.sort_order ? "done" : "todo";
   return s.sort_order < current.sort_order ? "done" : "todo";
 }
 
@@ -63,7 +71,7 @@ export function VerificationBox({
             : t("jobs.errors.photo_required")}
       </p>
       <Field label={t("jobs.sheet.note")}>
-        <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+        <Input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <div className="jobs-actions">
         <ActionButton
@@ -297,61 +305,6 @@ export function RequestPanel({
   );
 }
 
-/** The photos and files of the order. The form that adds one stands below the list. */
-export function FilesPanel({
-  files,
-  busy,
-  isBroken,
-  isArriving,
-  onOpen,
-  mayRemove,
-  onRemove,
-  children,
-}: {
-  files: Sheet["files"];
-  busy: boolean;
-  isBroken: (file: { id: string }) => boolean;
-  isArriving: (file: { id: string }) => boolean;
-  onOpen: (path: string) => void;
-  mayRemove: (file: { id: string }) => boolean;
-  onRemove: (id: string) => void;
-  children?: ReactNode;
-}) {
-  return (
-    <Panel title={t("jobs.sheet.filesTitle")}>
-      {files.length ? (
-        <ul className="jobs-files">
-          {files.map((f) => (
-            <li key={f.id}>
-              <span>{t(`jobs.purpose.${f.purpose}`)}</span>
-              <span className="jobs-muted">
-                {f.file_name ?? ""}
-                {isBroken(f) ? ` · ${t("jobs.uploads.notFinished")}` : null}
-                {isArriving(f) ? ` · ${t("jobs.uploads.arriving")}` : null}
-              </span>
-              <span className="order-uploads__buttons">
-                {isBroken(f) || isArriving(f) ? null : (
-                  <Button size="sm" variant="ghost" onClick={() => onOpen(f.storage_path)}>
-                    {t("jobs.sheet.view")}
-                  </Button>
-                )}
-                {mayRemove(f) ? (
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => onRemove(f.id)}>
-                    {t("jobs.sheet.removeFile")}
-                  </Button>
-                ) : null}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="jobs-muted">{t("jobs.sheet.noFiles")}</p>
-      )}
-      {children}
-    </Panel>
-  );
-}
-
 /**
  * The customer's number, and one press to call it. With numbers hidden on screen this link is how
  * the desk reaches the customer from the order (DL-5248).
@@ -376,82 +329,5 @@ function CallNumber({
       <Phone size={16} aria-hidden="true" />
       <span className="jobs-mono">{number}</span>
     </a>
-  );
-}
-
-function AddMobile({
-  busy,
-  onSave,
-  countryCode,
-}: {
-  busy: boolean;
-  onSave: (mobile: string) => Promise<unknown> | void;
-  countryCode: string;
-}) {
-  const [mobile, setMobile] = useState("");
-  return (
-    <div className="jobs-inline">
-      <p className="jobs-muted">{t("jobs.card.numberPending")}</p>
-      <Field label={t("jobs.entry.mobile")}>
-        <PhoneInput value={mobile} defaultCode={countryCode} onChange={setMobile} />
-      </Field>
-      <ActionButton
-        variant="secondary"
-        disabled={busy || !isValidPhone(mobile)}
-        onAction={() => onSave(mobile)}
-      >
-        {t("jobs.sheet.addMobile")}
-      </ActionButton>
-    </div>
-  );
-}
-
-export function UploadForm({
-  jobId,
-  busy,
-  onUpload,
-}: {
-  jobId: string;
-  busy: boolean;
-  onUpload: (fd: FormData) => Promise<unknown> | void;
-}) {
-  const [purpose, setPurpose] = useState("job_photo");
-  const [file, setFile] = useState<File | null>(null);
-  return (
-    <div className="jobs-upload">
-      <Field label={t("jobs.sheet.filePurpose")}>
-        <Select
-          value={purpose}
-          onChange={(e) => setPurpose(e.target.value)}
-          options={["job_photo", "verification_photo", "proof_of_delivery"].map((p) => ({
-            value: p,
-            label: t(`jobs.purpose.${p}`),
-          }))}
-        />
-      </Field>
-      <Field label={t("jobs.sheet.file")} hint={t("jobs.sheet.fileHint")}>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-          className="cust-file"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        />
-      </Field>
-      <ActionButton
-        variant="secondary"
-        disabled={busy || !file}
-        busyLabel={t("core.feel.sending")}
-        onAction={() => {
-          if (!file) return;
-          const fd = new FormData();
-          fd.set("jobId", jobId);
-          fd.set("purpose", purpose);
-          fd.set("file", file);
-          return onUpload(fd);
-        }}
-      >
-        {t("jobs.sheet.upload")}
-      </ActionButton>
-    </div>
   );
 }

@@ -6,6 +6,7 @@ import { render, screen } from "@testing-library/react";
 let me: Record<string, unknown>;
 let off: string[];
 let tiles: boolean;
+let answer: Record<string, unknown> | null;
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
@@ -19,17 +20,15 @@ vi.mock("@/core/branch/active", () => ({ pageBranch: async (b?: string) => b ?? 
 vi.mock("@/core/auth/company-plan", () => ({
   moduleOn: async (m: string) => !off.includes(m),
 }));
-vi.mock("@/modules/setup/server/data", () => ({ loadSetup: async () => null }));
 vi.mock("@/modules/today/model", () => ({ hasAnyTile: () => tiles, isUuid: () => false }));
 vi.mock("@/modules/today/server/data", () => ({ loadToday: async () => ({ branches: [] }) }));
 vi.mock("@/modules/today/server/home", () => ({
   loadHomePanels: async () => ({}),
-  startHomePanels: () => null,
+  startHome: () => ({ branchId: null, answer: Promise.resolve(answer) }),
 }));
 vi.mock("@/modules/today/components/TodayBoard", () => ({ TodayBoard: () => <p>{"board"}</p> }));
 vi.mock("../today/actions", () => ({ refreshHome: vi.fn(), refreshToday: vi.fn() }));
 vi.mock("../jobs/actions", () => ({
-  listCancelCategories: async () => [],
   cancelWithCategory: vi.fn(),
   confirmLead: vi.fn(),
   setLeadLocation: vi.fn(),
@@ -43,6 +42,7 @@ beforeEach(() => {
   me = { tenantId: "t", isOwner: false, branchIds: [] };
   off = [];
   tiles = true;
+  answer = null;
 });
 
 describe("home", () => {
@@ -75,5 +75,15 @@ describe("home", () => {
     off = ["insights"];
     await open({ module: "off" });
     expect(screen.getByText("board")).toBeTruthy();
+  });
+
+  it("sends the Super Admin of a new company to the set-up, and nobody else", async () => {
+    answer = { setup: { done_steps: ["company"], skipped_steps: [], finished_at: null } };
+    await open({});
+    me = { tenantId: "t", isOwner: true, branchIds: [] };
+    await expect(open({})).rejects.toThrow("redirect /setup");
+    // A read that failed never sends anyone away.
+    answer = null;
+    await open({});
   });
 });

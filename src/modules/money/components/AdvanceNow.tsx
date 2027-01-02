@@ -3,17 +3,8 @@
 import { Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { parseAmount, type PanelMode } from "../model";
-
-/** The modes an advance can be taken in: never Pay Later, points or a prepaid balance. */
-export const advanceModes = (modes: PanelMode[]): PanelMode[] =>
-  modes.filter(
-    (m) => !["pay_later", "loyalty_points", "prepaid_balance"].includes(m.base_key ?? ""),
-  );
-
-/** An empty amount is fine (the advance comes later); anything typed must be a valid amount. */
-export const advanceProblem = (amount: string): boolean =>
-  amount.trim() !== "" && !parseAmount(amount);
+import { advanceProblem } from "../advance";
+import type { PanelMode } from "../model";
 
 /**
  * The advance taken while the request is written down (P1A-178, DL-5707): the amount and how it was

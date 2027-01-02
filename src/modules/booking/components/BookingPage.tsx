@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { BrandMark } from "@/core/ui/BrandMark";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/core/i18n";
 import { LegalLinks } from "@/modules/legal/LegalLinks";
 import { formatPhone, isValidPhone } from "@/core/phone";
@@ -44,8 +44,13 @@ interface Done {
   job: string;
   day: string;
   slot: string | null;
+  /** The request had arrived before the last changes to it, so it does not have them (DL-6233). */
+  isWithoutChanges: boolean;
   photos: { requestKey: string; sent: number; left: PickedPhoto[] };
 }
+
+/** What is sent for one booking. */
+type BookingRequest = Record<string, unknown> & { name: string | null };
 
 /**
  * The customer's "request a job" page (Phase 3 section 9.1). A phone page: one main action per
@@ -76,6 +81,14 @@ export function BookingPage({
   const [honey, setHoney] = useState("");
   const [info, setInfo] = useState<SessionInfo | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+  // The code was right, so another press only asks for the form again.
+  const [isProved, setProved] = useState(false);
+  // What was filled in stays when the session ends on the way: the form waits, hidden, for the same
+  // number, and starts empty for another number or another request.
+  const [round, setRound] = useState(0);
+  const [session, setSession] = useState(0);
+  const [formFor, setFormFor] = useState("");
+  const lost = useRef(false);
 
   const trade = view.trade_name ?? "";
   const phone = formatPhone(view.branch_phone ?? "");
@@ -92,6 +105,7 @@ export function BookingPage({
     if (r.state === "sent" && r.otpId) {
       setOtpId(r.otpId);
       setTyped("");
+      setProved(false);
       setStep("code");
     } else if (r.state === "call_branch") setStep("call");
     else if (r.state === "limit_reached") setStep("limit");
@@ -100,24 +114,42 @@ export function BookingPage({
   };
 
   const loadInfo = useCallback(async () => {
-    const r = await post<SessionInfo>(code, "info", {});
+    setNote(null);
+    const r = await post<SessionInfo | { state: "failed" }>(code, "info", {});
     if (r.state === "open") {
       setInfo(r);
-      setStep(r.requests_left === 0 ? "limit" : "form");
+      setFormFor(mobile);
+      setSession((n) => n + 1);
+      // A booking that was sent without an answer may be the one that used up the day: sent again, it
+      // is found and shown.
+      const isLost = lost.current && formFor === mobile;
+      setStep(r.requests_left === 0 && !isLost ? "limit" : "form");
     } else if (r.state === "call_branch") setStep("call");
-    else {
+    else if (r.state === "expired") {
       setStep("mobile");
       setNote(t("booking.public.expired"));
-    }
-  }, [code]);
+    } else setNote(t("booking.public.notLoaded"));
+  }, [code, mobile, formFor]);
+
+  // One function for the form's life, so that the times are not asked for again at every key press.
+  const onExpired = useCallback(() => {
+    setStep("mobile");
+    setNote(t("booking.public.expiredKept"));
+  }, []);
 
   const verify = async () => {
     setBusy(true);
     setNote(null);
-    const r = await post<{ state: VerifyState }>(code, "verify", { otp_id: otpId, code: typed });
+    const r = isProved
+      ? { state: "ok" as const }
+      : await post<{ state: VerifyState }>(code, "verify", { otp_id: otpId, code: typed });
+    if (r.state === "ok") {
+      setProved(true);
+      await loadInfo();
+    }
     setBusy(false);
-    if (r.state === "ok") await loadInfo();
-    else if (r.state === "off" || r.state === "not_found") setStep(r.state);
+    if (r.state === "ok") return;
+    if (r.state === "off" || r.state === "not_found") setStep(r.state);
     else setNote(t(`booking.public.verify.${r.state in VERIFY_NOTES ? r.state : "failed"}`));
   };
 
@@ -216,22 +248,28 @@ export function BookingPage({
           </section>
         ) : null}
 
-        {step === "form" && info ? (
-          <BookingForm
-            code={code}
-            info={info}
-            timeZone={timeZone}
-            onExpired={() => {
-              setStep("mobile");
-              setNote(t("booking.public.expired"));
-            }}
-            onDone={(d) => {
-              setDone(d);
-              setStep("thanks");
-            }}
-            onLimit={() => setStep("limit")}
-            onCall={() => setStep("call")}
-          />
+        {info && (step === "form" || ((step === "mobile" || step === "code") && formFor)) ? (
+          <div hidden={step !== "form"}>
+            <BookingForm
+              key={`${round}:${formFor}`}
+              code={code}
+              info={info}
+              session={session}
+              timeZone={timeZone}
+              onExpired={onExpired}
+              onDone={(d) => {
+                setDone(d);
+                // Only a form that was really open is kept.
+                setFormFor("");
+                lost.current = false;
+                setRound((n) => n + 1);
+                setStep("thanks");
+              }}
+              onLost={() => (lost.current = true)}
+              onLimit={() => setStep("limit")}
+              onCall={() => setStep("call")}
+            />
+          </div>
         ) : null}
 
         {step === "thanks" && done ? (
@@ -245,7 +283,18 @@ export function BookingPage({
                 ? t("booking.public.whenSlot", { day: formats.day(done.day), slot: done.slot })
                 : t("booking.public.whenDay", { day: formats.day(done.day) })}
             </p>
+            {done.isWithoutChanges ? (
+              <>
+                <p>{t("booking.public.withoutChanges")}</p>
+                {phone ? (
+                  <a className="bk-secondary bk-call" href={`tel:${phone.replace(/[^0-9+]/g, "")}`}>
+                    {t("booking.public.callButton", { phone })}
+                  </a>
+                ) : null}
+              </>
+            ) : null}
             <PhotosSent code={code} {...done.photos} />
+            <Note text={note} />
             {info && (info.requests_left ?? 0) > 1 ? (
               <button type="button" className="bk-secondary" onClick={() => void loadInfo()}>
                 {t("booking.public.another")}
@@ -295,7 +344,7 @@ export function BookingPage({
       </main>
 
       <footer className="bk-foot">
-        <Image src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />
+        <BrandMark size={16} />
         <span>{t("booking.public.poweredBy")}</span>
         <LegalLinks forCustomer />
       </footer>
@@ -331,17 +380,23 @@ function Note({ text }: { text: string | null }) {
 function BookingForm({
   code,
   info,
+  session,
   timeZone,
   onExpired,
   onDone,
+  onLost,
   onLimit,
   onCall,
 }: {
   code: string;
   info: SessionInfo;
+  /** Goes up each time the customer proves the number: what was asked before is asked again. */
+  session: number;
   timeZone: string;
   onExpired: () => void;
   onDone: (d: Done) => void;
+  /** Sent without an answer: it may have arrived all the same. */
+  onLost: () => void;
   onLimit: () => void;
   onCall: () => void;
 }) {
@@ -365,14 +420,18 @@ function BookingForm({
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [sending, setSending] = useState(0);
   const [reload, setReload] = useState(0);
+  // What was sent without an answer: it may have arrived all the same.
+  const unanswered = useRef<BookingRequest[]>([]);
 
   const ws = workspaces.find((w) => w.id === wsId) ?? null;
   const maxDay = addDays(today, ws?.ahead_days ?? info.booking_ahead_days ?? 14);
 
   // Free slots for the chosen workspace and day, kept with the query they answer, so a change of
   // day or workspace shows "loading" until its own answer arrives (and a picked slot is cleared).
-  const slotQuery = ws?.slots ? `${ws.id}|${day}|${reload}` : null;
-  const [slotAnswer, setSlotAnswer] = useState<{ q: string; slots: FreeSlot[] } | null>(null);
+  const slotQuery = ws?.slots ? `${ws.id}|${day}|${reload}|${session}` : null;
+  const [slotAnswer, setSlotAnswer] = useState<{ q: string; slots: FreeSlot[] | "failed" } | null>(
+    null,
+  );
   const slots = slotQuery && slotAnswer?.q === slotQuery ? slotAnswer.slots : null;
   const [slotPick, setSlotPick] = useState<{ q: string; at: string } | null>(null);
   const slot = slotQuery && slotPick?.q === slotQuery ? slotPick.at : null;
@@ -387,7 +446,9 @@ function BookingForm({
     }).then((r) => {
       if (!live) return;
       if (r.state === "expired") onExpired();
-      else setSlotAnswer({ q: slotQuery, slots: r.slots ?? [] });
+      else
+        // Only an answer of the calendar is an answer: anything else is times that are not known.
+        setSlotAnswer({ q: slotQuery, slots: r.state === "open" ? (r.slots ?? []) : "failed" });
     });
     return () => {
       live = false;
@@ -441,32 +502,38 @@ function BookingForm({
     if (!ws) return;
     setBusy(true);
     setNote(null);
+    const request = {
+      request_key: key,
+      workspace_id: ws.id,
+      requested_on: day,
+      slot_starts_at: ws.slots ? slot : null,
+      name: info.name ? null : name,
+      notes: notes.trim() || null,
+      ...(isNew
+        ? {
+            new_address: {
+              address_text: addressText,
+              landmark: landmark.trim() || null,
+              pin_code: pin.trim() || null,
+              latitude: point?.latitude ?? null,
+              longitude: point?.longitude ?? null,
+            },
+          }
+        : { address_id: addressId }),
+    };
     const r = await post<{
       state: SubmitState;
+      repeat?: boolean;
       job_number?: string;
       requested_on?: string;
       slot?: string | null;
-    }>(code, "submit", {
-      request: {
-        request_key: key,
-        workspace_id: ws.id,
-        requested_on: day,
-        slot_starts_at: ws.slots ? slot : null,
-        name: info.name ? null : name,
-        notes: notes.trim() || null,
-        ...(isNew
-          ? {
-              new_address: {
-                address_text: addressText,
-                landmark: landmark.trim() || null,
-                pin_code: pin.trim() || null,
-                latitude: point?.latitude ?? null,
-                longitude: point?.longitude ?? null,
-              },
-            }
-          : { address_id: addressId }),
-      },
-    });
+    }>(code, "submit", { request });
+    if (r.state === "failed") {
+      unanswered.current.push(request);
+      onLost();
+    }
+    // The booking that arrived may have made this person a customer, whose name is not asked again.
+    const words = (b: BookingRequest) => JSON.stringify(info.name ? { ...b, name: null } : b);
     if (r.state === "thanks" && r.job_number) {
       // The request is in; its photos follow. One that fails is offered again on the next screen.
       const left = await sendPhotos(code, key, photos, setSending);
@@ -474,6 +541,8 @@ function BookingForm({
         job: r.job_number,
         day: r.requested_on ?? day,
         slot: r.slot ?? null,
+        isWithoutChanges:
+          r.repeat === true && unanswered.current.some((b) => words(b) !== words(request)),
         photos: { requestKey: key, sent: photos.length - left.length, left },
       });
       return;
@@ -571,6 +640,19 @@ function BookingForm({
           </p>
           {slots === null ? (
             <p className="bk-muted">{t("booking.public.form.slotsLoading")}</p>
+          ) : slots === "failed" ? (
+            <>
+              <p className="bk-note" role="status">
+                {t("booking.public.form.slotsFailed")}
+              </p>
+              <button
+                type="button"
+                className="bk-secondary"
+                onClick={() => setReload((n) => n + 1)}
+              >
+                {t("booking.public.form.slotsAgain")}
+              </button>
+            </>
           ) : slots.length === 0 ? (
             <p className="bk-muted">{t("booking.public.form.noSlots")}</p>
           ) : (

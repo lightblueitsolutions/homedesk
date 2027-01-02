@@ -1,12 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import {
-  isSettingsPath,
-  mayOpen,
-  railGroups,
-  settingsItems,
-  settingsTree,
-} from "@/core/nav/visible";
+import { mayOpen, railGroups, settingsItems, settingsTree } from "@/core/nav/visible";
 import {
   SETTINGS_GROUPS,
   SETTINGS_SCREENS,
@@ -17,6 +11,8 @@ import type { NavGroup } from "@/core/nav/types";
 import { moduleRegistries } from "@/modules/registry.generated";
 import { SettingsFrame } from "@/modules/settings/components/SettingsMenu";
 import { AppShell } from "@/core/shell/AppShell";
+import { staffMenu } from "@/core/shell/staff-menu";
+import { isSettingsPath } from "@/core/nav/settings-path";
 import { t } from "@/core/i18n";
 
 vi.mock("next/navigation", () => ({
@@ -97,15 +93,16 @@ describe("Settings is not a list in the left menu", () => {
   });
 
   it("knows which screens belong to Settings", () => {
-    const items = settingsItems(all, "all");
-    expect(isSettingsPath("/settings", items)).toBe(true);
-    expect(isSettingsPath("/staff/abc", items)).toBe(true);
-    expect(isSettingsPath("/jobs", items)).toBe(false);
+    const elsewhere = staffMenu().settingsElsewhere;
+    expect(isSettingsPath("/settings", elsewhere)).toBe(true);
+    expect(isSettingsPath("/settings/stages", elsewhere)).toBe(true);
+    expect(isSettingsPath("/staff/abc", elsewhere)).toBe(true);
+    expect(isSettingsPath("/jobs", elsewhere)).toBe(false);
   });
 
   it("shows one Settings button in the menu, lit on a settings screen", () => {
     render(
-      <AppShell>
+      <AppShell menu={staffMenu()}>
         <p>body</p>
       </AppShell>,
     );

@@ -1,4 +1,5 @@
 import "server-only";
+import { linkAnswer } from "@/core/auth/link-read";
 import { serverKeyClient } from "@/core/auth/supabase";
 import { isTrackingCode, type TrackingData } from "../model";
 
@@ -14,11 +15,10 @@ export async function loadTracking(
   countMap: boolean,
 ): Promise<TrackingData> {
   if (!isTrackingCode(code)) return { state: "not_found" };
-  const { data, error } = await serverKeyClient().rpc("tracking_page", {
+  const answer = await serverKeyClient().rpc("tracking_page", {
     p_token: code,
     p_ip: ip,
     p_count_map: countMap,
   });
-  if (error || !data) return { state: "not_found" };
-  return data as TrackingData;
+  return linkAnswer<TrackingData>("tracking_page", answer);
 }

@@ -199,12 +199,3 @@ export function settingsSections(items: NavItem[]): SettingsSection[] {
   out.push({ id: "more", items: items.filter((i) => !i.section || !known.has(i.section)) });
   return out.filter((s) => s.items.length > 0);
 }
-
-/** True when the path is a settings destination (so the menu's Settings button shows as active). */
-export function isSettingsPath(pathname: string, items: NavItem[]): boolean {
-  if (pathname === "/settings" || pathname.startsWith("/settings/")) return true;
-  return items.some((i) => {
-    const href = i.href.split("?")[0]!;
-    return pathname === href || pathname.startsWith(`${href}/`);
-  });
-}

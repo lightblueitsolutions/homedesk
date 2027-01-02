@@ -13,21 +13,24 @@ import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
 import { NotificationBell } from "@/modules/messaging/components/NotificationBell";
 import { AnnouncementBanner } from "@/modules/announcements/components/AnnouncementBanner";
+import { myAnnouncements } from "@/modules/announcements/server/data";
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
-import { companyPlan } from "@/core/auth/company-plan";
+import { parseCompanyPlan } from "@/core/auth/company-plan";
 import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
+import { staffMenu } from "@/core/shell/staff-menu";
 import { TwoFactorBanner } from "@/core/shell/TwoFactorBanner";
 import { twoFactorWhen } from "@/core/shell/two-factor-when";
-import { loadMenuNumbers } from "@/core/shell/rail-counts";
+import { loadStaffFrame } from "@/core/shell/frame";
+import { menuWorkspaces, railCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
-import { getCompanyLook, getRegionalSettings, getSupportContact } from "@/core/regional/server";
+import { regionalFrom, supportFrom } from "@/core/regional/server";
 import { markSetupStep } from "@/modules/setup/server/actions";
 import { loadSetup } from "@/modules/setup/server/data";
-import { SetupBar } from "@/modules/setup/ui/SetupBar";
+import { SetupBarLater } from "@/modules/setup/ui/SetupBarLater";
 import { SetupGate } from "@/modules/setup/ui/SetupGate";
-import { loadTopQuickButtons } from "@/modules/jobs/server/data";
-import { TopQuickEntry } from "@/modules/jobs/components/TopQuickEntry";
+import { pickTopQuickButtons } from "@/modules/jobs/top-quick";
+import { TopQuickEntryLater } from "@/modules/jobs/components/TopQuickEntryLater";
 import { createQuickEntry } from "./jobs/actions";
 import { rememberedBranch } from "@/core/branch/active";
 import { setActiveBranch } from "@/core/branch/actions";
@@ -37,66 +40,47 @@ import { pickerBranches } from "@/core/branch/names";
 async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
   await tagServerReports({ tenantId: me.tenantId, role: me.isOwner ? "owner" : me.roleName });
-  // Everything the frame needs, read in one round (slow-clicks audit step 4, DL-2837). Each read
-  // is made as the signed-in person, so row rules still decide what comes back; none depends on
-  // another, so they run side by side instead of one after another.
   const supabase = await userClient();
+  // The announcements above the page start now, not when the frame is drawn; Home shares the answer.
+  myAnnouncements().catch(() => undefined);
+  // The location picked in the top bar on this device (standard 6.1 section 9.2); null is "All".
+  const remembered = await rememberedBranch(me.branchIds);
+  // Everything the frame needs in one trip (DL-5752), read as the signed-in person: the company's
+  // words and switches, the person's menu colour, the plan, where they land, the menu's numbers and
+  // workspaces, the locations of the picker and the Quick Entry buttons.
+  const frame = await loadStaffFrame(supabase, remembered);
+  // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
+  const plan = parseCompanyPlan(frame?.plan);
+  const regional = regionalFrom(frame?.settings, null);
   // Quick Entry buttons (for example "Emergency Visit") sit in the top bar of every page for people
   // who may make first entries, in the branches each button is switched on for (DL-5100). The
   // database checks the same again when a button is used (create_quick_entry).
-  const mayQuickEntry = can(me, "jobs.create_first_entry");
-  // The location picked in the top bar on this device (standard 6.1 section 9.2); null is "All".
-  const remembered = await rememberedBranch(me.branchIds);
-  // People in two or more locations get the picker. The names come with the person's own row, so
-  // the frame makes no extra trip (DL-3461); row rules still decide which locations come back.
-  const mayPick = me.branchIds.length > 1;
-  const [
-    data,
-    profile,
-    plan,
-    { railCounts, workspaces },
-    support,
-    landing,
-    quickButtons,
-    regional,
-    pickedRegional,
-  ] = await Promise.all([
-    // The menu uses the company's own customer word (for example "Members" or "Clients").
-    getCompanyLook(me.tenantId),
-    // The person's own left menu colour (light or dark), read as themselves.
-    supabase
-      .from("staff_profiles")
-      .select(
-        mayPick
-          ? "rail_tone, tenants!staff_profiles_tenant_id_fkey(branches!branches_tenant_id_fkey(id, name, short_name, is_active))"
-          : "rail_tone",
-      )
-      .eq("id", me.staffId)
-      .maybeSingle(),
-    // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
-    companyPlan(),
-    // The menu's small numbers, and the workspaces as rows under Workspace home for people who may
-    // open it.
-    loadMenuNumbers(supabase, me.staffId, can(me, "jobs.view_queue") ? me.jobBranchIds : null),
-    // The help menu's support contact (standard 2.3).
-    getSupportContact(me.tenantId),
-    supabase.rpc("my_landing_path"),
-    mayQuickEntry ? loadTopQuickButtons(supabase, me.jobBranchIds) : Promise.resolve([]),
-    // Shares its one read with the company's words and the support contact above.
-    getRegionalSettings(me.tenantId),
-    // The clock follows the picked location's own time zone and formats (standard 9.4).
-    remembered ? getRegionalSettings(me.tenantId, remembered) : Promise.resolve(null),
-  ]);
+  const quickButtons =
+    frame && can(me, "jobs.create_first_entry")
+      ? pickTopQuickButtons({
+          myBranchIds: me.jobBranchIds,
+          buttons: frame.buttons,
+          buttonBranches: frame.button_branches,
+          branchWorkspaces: frame.branch_workspaces,
+          branches: frame.branches,
+          workspaces: frame.workspaces,
+        })
+      : [];
   // Read only while the company is being set up, or while its Owner shows the steps again (DL-5867).
+  const landing = frame?.landing ?? "/";
   const setup =
-    landing.data === "/setup" || (me.isOwner && data?.is_setup_shown === true)
+    landing === "/setup" || (me.isOwner && frame?.settings?.is_setup_shown === true)
       ? await loadSetup(supabase, me.tenantId)
       : null;
-  const branches = pickerBranches(profile.data, me.branchIds);
+  // People in two or more locations get the picker.
+  const branches = pickerBranches(frame?.branches, me.branchIds);
   // A location closed since it was picked is no longer in the list, and counts as "All".
   const picked = branches.some((b) => b.id === remembered) ? remembered : null;
-  const railTone =
-    (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
+  const data = frame?.settings as {
+    customer_label_singular: string;
+    customer_label_plural: string;
+    phone_country_code?: string;
+  } | null;
   const label = data
     ? { singular: data.customer_label_singular, plural: data.customer_label_plural }
     : sampleCustomerLabel;
@@ -108,24 +92,28 @@ async function StaffFrame({ children }: { children: ReactNode }) {
         {/* Standard 6.1 section 12.6: the company may hide phone numbers on screen. */}
         <PhoneMaskProvider masked={display.hidePhones}>
           <AppShell
-            labelVars={customerLabelVars(label)}
-            railTone={railTone}
-            railCounts={railCounts}
-            workspaces={workspaces}
+            menu={staffMenu({
+              access: menuAccessOf(me.isOwner, me.permissions),
+              modulesOff: plan?.modulesOff,
+              labelVars: customerLabelVars(label),
+            })}
+            railTone={frame?.rail_tone === "dark" ? "dark" : "light"}
+            railCounts={railCounts(frame)}
+            // The workspaces as rows under Workspace home, for people who may open it.
+            workspaces={can(me, "jobs.view_queue") ? menuWorkspaces(frame, me.jobBranchIds) : []}
             clockShowDate={display.showDate}
-            clockSettings={picked ? pickedRegional : null}
+            // The clock follows the picked location's own time zone and formats (standard 9.4).
+            clockSettings={picked ? regionalFrom(frame?.settings, frame?.branch_formats) : null}
             branchPicker={
               branches.length > 1 ? (
                 <BranchPicker branches={branches} active={picked} save={setActiveBranch} />
               ) : undefined
             }
             railUser={{ name: me.fullName, role: me.roleName }}
-            homeHref={typeof landing.data === "string" ? landing.data : "/"}
-            menuAccess={menuAccessOf(me.isOwner, me.permissions)}
-            modulesOff={plan?.modulesOff ?? []}
+            homeHref={landing}
             quickEntry={
               quickButtons.length ? (
-                <TopQuickEntry
+                <TopQuickEntryLater
                   buttons={quickButtons}
                   countryCode={data?.phone_country_code ?? "+91"}
                   submit={createQuickEntry}
@@ -136,7 +124,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
               <>
                 <NotificationBell />
                 <HelpMenu
-                  contact={support}
+                  contact={supportFrom(frame?.settings)}
                   settingsHref={me.isOwner ? "/settings/company" : undefined}
                 />
                 <UserMenu
@@ -152,8 +140,8 @@ async function StaffFrame({ children }: { children: ReactNode }) {
             }
           >
             {/* Standard 6.1 §2.5: the landing page is the wizard while it is unfinished (DL-3343). */}
-            <SetupGate open={landing.data === "/setup"} />
-            {setup ? <SetupBar state={setup} mark={markSetupStep} /> : null}
+            <SetupGate open={landing === "/setup"} />
+            {setup ? <SetupBarLater state={setup} mark={markSetupStep} /> : null}
             <CompanyStatusBanner plan={plan} />
             <TwoFactorBanner notice={me.twoFactor} when={await twoFactorWhen(me)} />
             <AnnouncementBanner listPath="/announcements" />

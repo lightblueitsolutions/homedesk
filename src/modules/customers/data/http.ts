@@ -3,7 +3,7 @@ import type { CustomersRepository } from "./repository";
 import { CustomersError, NOT_FOUND } from "../types";
 import { omit } from "../lib/omit";
 import { takeKey } from "@/core/idempotency/keyed";
-import { needsRequestKey } from "../server/handler";
+import { needsRequestKey } from "../lib/keyed-ops";
 
 /**
  * The browser side of the customers door: every call goes to /api/customers, which acts as the

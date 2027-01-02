@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { PageLoading } from "@/core/ui/PageLoading";
 import { requireStaff } from "@/core/auth/access";
-import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { AddressSetupProvider } from "@/core/address/AddressSetup";
 import { getAddressSetup } from "@/core/address/server";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { mayOpenCustomersArea } from "@/modules/customers/lib/area";

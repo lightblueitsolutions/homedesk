@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { BrandMark } from "@/core/ui/BrandMark";
 import { t } from "@/core/i18n";
+import { linkAnswer } from "@/core/auth/link-read";
 import { serverKeyClient } from "@/core/auth/supabase";
 import { isLinkCode, rateStateKey, type WorkspaceType } from "@/modules/messaging/model";
 import { RatingForm } from "@/modules/messaging/components/RatingForm";
@@ -26,8 +27,8 @@ export default async function RatingPage({ params }: { params: Promise<{ code: s
   const { code } = await params;
   let page: Page = { state: "not_found" };
   if (isLinkCode(code)) {
-    const { data } = await serverKeyClient().rpc("rating_page", { p_token: code });
-    if (data) page = data as Page;
+    const answer = await serverKeyClient().rpc("rating_page", { p_token: code });
+    page = linkAnswer<Page>("rating_page", answer);
   }
   const date = page.job_date ? (await linkFormats("rating", code)).day(page.job_date) : "";
   return (
@@ -45,8 +46,7 @@ export default async function RatingPage({ params }: { params: Promise<{ code: s
           <p role="status">{t(rateStateKey(page.state))}</p>
         )}
         <p className="msg-rate__foot">
-          <Image src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />{" "}
-          {t("messaging.rate.poweredBy")}
+          <BrandMark size={16} /> {t("messaging.rate.poweredBy")}
         </p>
       </div>
     </main>

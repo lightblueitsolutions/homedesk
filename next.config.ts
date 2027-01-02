@@ -55,6 +55,27 @@ const config: NextConfig = {
     "/today/**": REPORT_FILE_PARTS,
     "/api/matching/**": REPORT_FILE_PARTS,
   },
+  // Each page loads only the words its own code uses (DL-5750).
+  turbopack: {
+    rules: {
+      "*.{ts,tsx}": {
+        condition: {
+          all: [
+            "browser",
+            { not: "foreign" },
+            { path: /^src\// },
+            {
+              any: [
+                { path: /locales\/en\/index\.generated\.ts$/ },
+                { not: { content: /^\s*["']use server["']/ } },
+              ],
+            },
+          ],
+        },
+        loaders: ["./src/core/i18n/page-words.cjs"],
+      },
+    },
+  },
   async rewrites() {
     return {
       // Settings opened by its address goes straight on to its first screen (DL-5745). A move inside

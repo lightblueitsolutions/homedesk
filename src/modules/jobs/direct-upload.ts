@@ -9,6 +9,7 @@ import { keyed, type WithKey } from "@/core/idempotency/keyed";
 // browser then sends the file straight to storage with that ticket. No service key is ever used,
 // and the bucket still enforces its 5 MB limit and file types. If the upload fails, the record
 // is cleared away ("Upload not finished or not accepted").
+import { fitPhoto } from "@/core/files/fit-photo";
 import { sendFile } from "@/core/files/send-to-ticket";
 
 export interface UploadTicket {
@@ -77,7 +78,7 @@ export async function uploadDirect<E extends string>(
 }
 
 /** Same as uploadDirect, reading the job, purpose and file from a form. */
-export function uploadForm<E extends string>(
+export async function uploadForm<E extends string>(
   prepare: WithKey<(meta: FileMeta) => Promise<TicketResult<E>>>,
   abandon: WithKey<(attachmentId: string) => Promise<unknown>>,
   form: FormData,
@@ -86,12 +87,13 @@ export function uploadForm<E extends string>(
   const jobId = form.get("jobId");
   const purpose = form.get("purpose");
   if (!(file instanceof File) || typeof jobId !== "string")
-    return Promise.resolve({ ok: false as const, errors: ["failed" as const] });
+    return { ok: false as const, errors: ["failed" as const] };
+  const sent = await fitPhoto(file);
   return uploadDirect(
     prepare,
     abandon,
-    metaOf(jobId, file, typeof purpose === "string" ? purpose : undefined),
-    file,
+    metaOf(jobId, sent, typeof purpose === "string" ? purpose : undefined),
+    sent,
   );
 }
 
@@ -127,11 +129,12 @@ export async function savePhotoDetail<E extends string>(
   },
   jobId: string,
   fieldId: string,
-  file: File,
+  picked: File,
 ): Promise<
   | { ok: true; data: unknown }
   | { ok: false; errors: (E | "failed" | "file_too_big" | "photo_type_invalid")[] }
 > {
+  const file = await fitPhoto(picked);
   if (file.size > ORDER_PHOTO_MB * 1024 * 1024) return { ok: false, errors: ["file_too_big"] };
   if (!ORDER_PHOTO_TYPES.includes(file.type)) return { ok: false, errors: ["photo_type_invalid"] };
   const sent = await uploadDirect(
