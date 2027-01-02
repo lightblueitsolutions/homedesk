@@ -350,7 +350,15 @@ export function PaymentPanel({
             {panel.payments.map((p) => (
               <li key={p.id} className="money-item">
                 <div className="money-item__main">
-                  <span className="money-strong">{t(`money.kind.${p.kind}`)}</span>
+                  <span className="money-strong">
+                    {/* Less given back is money that stays: a line above zero (DL-6043). */}
+                    {p.kind === "correction_plus" &&
+                    panel.payments.some(
+                      (o) => o.id === p.corrects_payment_id && o.kind === "refund",
+                    )
+                      ? t("money.kind.refund_less")
+                      : t(`money.kind.${p.kind}`)}
+                  </span>
                   <span>{p.mode_name}</span>
                   <span
                     className={`money-amount${p.signed_amount < 0 ? " money-amount--minus" : ""}`}

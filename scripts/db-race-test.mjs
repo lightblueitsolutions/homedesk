@@ -1807,6 +1807,55 @@ try {
     `select string_agg(amount || ' ' || (calc ->> 'place'), ', ' order by amount desc) from public.incentive_lines where job_id = any (array['${made48.join("','")}']::uuid[]);`,
   );
   check(sum48 === "50.00 first, 20.00 later", "and only one of them is the first", sum48);
+
+  // Race 49 (DL-6043): a driver's payment is corrected while the desk receives all the cash the driver holds.
+  const owner49 = await session("d1c00000-0000-4000-8000-000000000001");
+  const driver49 = "d1f10000-0000-4000-8000-000000000001";
+  const money49 = (action, args) =>
+    `select set_config('role', 'service_role', true);
+     select public.money_action('${owner49}'::uuid, '198.51.100.9'::inet, '${action}',
+       jsonb_build_object('request_key', gen_random_uuid()) || '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const held49 = () => one(`select app.money_driver_cash('${tenantA}', '${driver49}');`);
+  const pay49 = async (num) => {
+    await main.send(`insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, requested_on, needs_text, is_pending_lead,
+        stage_id, external_driver_id, first_entry_by, created_by)
+      select tenant_id, branch_id, workspace_id, '${num}', customer_id, requested_on, 'Cash race', false, stage_id, null, created_by, created_by
+      from public.jobs where id = '${j1}';`);
+    return one(`insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+        collected_by_external_driver_id, is_desk_collection, business_date, request_key, created_by)
+      select j.tenant_id, j.branch_id, j.id, j.id, 'advance', m.id, true, 1000, '${driver49}', false, current_date, gen_random_uuid(), j.created_by
+      from public.jobs j join public.payment_modes m on m.tenant_id = j.tenant_id and m.base_key = 'cash'
+      where j.job_number = '${num}' returning id;`);
+  };
+  const p49 = await pay49("IV-790049");
+  const all49 = await held49();
+  const receive49 = (amount) =>
+    money49("record_driver_handover", {
+      branch_id: "d1b00000-0000-4000-8000-000000000001",
+      external_driver_id: driver49,
+      amount,
+    });
+  const less49 = (id) =>
+    money49("correct_payment", {
+      payment_id: id,
+      direction: "minus",
+      amount: "1000",
+      reason: "Typed twice",
+    });
+  const r49 = await hold(less49(p49), receive49(all49));
+  check(
+    r49.blocked && /more_than_in_hand|not that much|more than/.test(r49.bErr?.message ?? ""),
+    "race 49: the desk waits for the correction, and does not receive cash that is not there",
+    r49.bErr?.message ?? "",
+  );
+  const p49b = await pay49("IV-790050");
+  const r49b = await hold(receive49(await held49()), less49(p49b));
+  check(
+    r49b.blocked && !!r49b.bErr,
+    "a correction waits for the desk, and is refused",
+    r49b.bErr?.message ?? "",
+  );
+  check(Number(await held49()) === 0, "a driver's cash never goes below zero", await held49());
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

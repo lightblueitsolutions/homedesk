@@ -119,6 +119,43 @@ const panelActions = (over: Partial<PaymentPanelActions> = {}): PaymentPanelActi
   ...over,
 });
 
+describe("a refund that is corrected (DL-6043)", () => {
+  const refund = {
+    ...panel().payments[0]!,
+    id: id(21),
+    kind: "refund" as const,
+    amount: 200,
+    signed_amount: -200,
+  };
+  const less = {
+    ...refund,
+    id: id(22),
+    kind: "correction_plus" as const,
+    amount: 50,
+    signed_amount: 50,
+    corrects_payment_id: id(21),
+  };
+
+  it("says what less and more mean, and names the line that was added", () => {
+    render(
+      <PaymentPanel
+        panel={panel({
+          payments: [panel().payments[0]!, refund, less],
+          can: { ...panel().can, correct: true },
+        })}
+        currency="INR"
+        actions={panelActions()}
+      />,
+    );
+    expect(screen.getByText("Refund correction (less given back)")).toBeTruthy();
+    expect(screen.queryByText("Correction (more)")).toBeNull();
+    const buttons = screen.getAllByRole("button", { name: "Correct" });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]!);
+    expect(screen.getByText(/Choose less if less was given back/)).toBeTruthy();
+  });
+});
+
 describe("who may enter the bill (DL-5701, DL-5702)", () => {
   const show = (can: Partial<JobPanel["can"]>, over: Partial<JobPanel> = {}) =>
     render(
