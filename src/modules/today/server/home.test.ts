@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { StaffAccess } from "@/core/auth/access";
 import type { TodayBoard } from "../model";
-import { loadHomePanels, startHome } from "./home";
+import { loadHomePanels, ownLocations, startHome } from "./home";
 
 let rights: string[];
 vi.mock("server-only", () => ({}));
@@ -135,5 +135,22 @@ describe("Home's one read, started beside the Today board (DL-5746, DL-5752)", (
     const panels = await loadHomePanels(db, me, null, board);
     expect([panels.workspaces, panels.orders]).toEqual([null, null]);
     expect(panels.announcements).toHaveLength(1);
+  });
+});
+
+describe("the locations to choose from on Home", () => {
+  const named = { locations: ["b1", "b2", "b3"].map((id) => ({ id, name: id })) };
+
+  it("are the person's own, not every location whose orders they take", () => {
+    expect(ownLocations({ branchIds: ["b1", "b3"] }, named)?.map((b) => b.id)).toEqual([
+      "b1",
+      "b3",
+    ]);
+  });
+
+  it("are left out for one location, and when Home could not be read", () => {
+    expect(ownLocations({ branchIds: ["b1"] }, named)).toBeUndefined();
+    expect(ownLocations({ branchIds: ["b1", "b2"] }, null)).toBeUndefined();
+    expect(ownLocations({ branchIds: ["b1", "b2"] }, { locations: null })).toBeUndefined();
   });
 });

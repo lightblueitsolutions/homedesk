@@ -12,7 +12,7 @@ import "@/modules/customers/components/customers.css";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/today/components/today.css";
 import { refreshHome, refreshToday } from "../today/actions";
-import { loadHomePanels, startHome } from "@/modules/today/server/home";
+import { loadHomePanels, ownLocations, startHome } from "@/modules/today/server/home";
 import { cancelWithCategory, confirmLead, setLeadLocation } from "../jobs/actions";
 import { loadBriefingCard } from "@/modules/briefing/server/data";
 import { parseSetup } from "@/modules/setup/model";
@@ -57,7 +57,7 @@ export default async function HomePage({
     briefingRead,
   ]);
   // A board of one location names only that one: the choice still lists all of the person's own.
-  const locations = shown && me.branchIds.length > 1 ? answer?.locations : null;
+  const locations = shown ? ownLocations(me, answer) : undefined;
   // The board switches location in place, so a pick in the top bar (which drops the location from
   // the address) must start it afresh even when it names the location the page opened on.
   const today = (
@@ -65,7 +65,7 @@ export default async function HomePage({
       key={`${shown ?? "all"}:${fromAddress ? "address" : "picked"}`}
       initialBoard={board}
       branchId={shown}
-      locations={locations ?? undefined}
+      locations={locations}
       refresh={refreshToday}
       home={{
         panels,

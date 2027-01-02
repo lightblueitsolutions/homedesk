@@ -137,8 +137,7 @@ begin
     'cancel_categories', case when (public.my_access() -> 'permissions') ? 'jobs.cancel' then
        (select coalesce(jsonb_agg(to_jsonb(x) order by x.sort_order, x.name), '[]') from (select id, name, is_text_required, is_active, sort_order from public.job_cancel_categories) x) end,
     'locations', case when p_branch is not null then
-       (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name) order by name), '[]') from public.branches where is_active
-          and id = any (array(select jsonb_array_elements_text(public.my_access() -> 'branch_ids'))::uuid[])) end,
+       (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name) order by name), '[]') from public.branches where is_active and tenant_id = v_tenant) end,
     'setup', case when (public.my_access() ->> 'is_owner')::boolean then
        (select to_jsonb(x) from (select done_steps, skipped_steps, finished_at from public.tenant_setup where tenant_id = v_tenant) x) end);
   perform set_config('role', 'none', true);

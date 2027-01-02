@@ -162,8 +162,8 @@ revoke all on function app.board_rows(uuid[], uuid, boolean) from public, anon;
 grant execute on function app.board_rows(uuid[], uuid, boolean) to authenticated, service_role;
 
 -- What Home shows beside the Today board: the open orders and waiting leads per workspace, how many
--- orders came in on each of the last eight days, the reasons to cancel with, the person's own locations
--- to choose from once one is picked, and the Owner's set-up.
+-- orders came in on each of the last eight days, the reasons to cancel with, the locations the
+-- person may see once one is picked (the page lists their own among them), and the Owner's set-up.
 -- p_is_refresh: the page is open already, so only today is counted again and the last three stay away.
 create function public.home_page(p_branch_id uuid default null, p_is_refresh boolean default false)
 returns jsonb
@@ -222,9 +222,9 @@ begin
 
     -- Orders of the locations on the Today board: the one asked for, else all the person's own. First
     -- entries that became orders: a lead that still waits and a cancelled order do not count.
+    -- The row rule of the locations decides which ones, as it does for the board.
     v_places := array(select b.id from public.branches b
-                      where b.tenant_id = v_tenant and b.id = any (app.named_branch_ids())
-                        and (p_branch_id is null or b.id = p_branch_id));
+                      where b.tenant_id = v_tenant and (p_branch_id is null or b.id = p_branch_id));
     if cardinality(v_places) > 0 then
       select jsonb_agg(jsonb_build_object('day', d.day, 'count', coalesce(c.n, 0)) order by d.day)
       into v_counts
@@ -252,7 +252,7 @@ begin
     'locations', case when not p_is_refresh and p_branch_id is not null then coalesce((
       select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name) order by b.name)
       from public.branches b
-      where b.tenant_id = v_tenant and b.is_active and b.id = any (app.visible_branch_ids())), '[]'::jsonb) end,
+      where b.tenant_id = v_tenant and b.is_active), '[]'::jsonb) end,
     'setup', case when not p_is_refresh and app.is_owner() then (
       select jsonb_build_object('done_steps', s.done_steps, 'skipped_steps', s.skipped_steps, 'finished_at', s.finished_at)
       from public.tenant_setup s where s.tenant_id = v_tenant) end);

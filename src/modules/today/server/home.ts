@@ -37,6 +37,7 @@ interface HomeAnswer {
   order_days: Array<{ day: string; count: number }> | null;
   /** The next three stay away on a live refresh: the open page has them. */
   cancel_categories: CancelCategory[] | null;
+  /** Every location the row rules name to the person; the page lists ownLocations() of them. */
   locations: TodayBranch[] | null;
   setup: unknown;
 }
@@ -71,6 +72,18 @@ export function startHome(
       )
       .catch(() => null),
   };
+}
+
+/**
+ * The person's own locations to choose from. Someone who takes orders for other locations may read
+ * their names too, but the board is not theirs to open.
+ */
+export function ownLocations(
+  me: Pick<StaffAccess, "branchIds">,
+  answer: Pick<HomeAnswer, "locations"> | null,
+): TodayBranch[] | undefined {
+  if (me.branchIds.length < 2) return undefined;
+  return answer?.locations?.filter((b) => me.branchIds.includes(b.id));
 }
 
 async function askHome(
