@@ -10,6 +10,8 @@ import { useChoice } from "@/core/ui/use-choice";
 import { Field } from "@/modules/customers/components/Field";
 import {
   LINE_STATUSES,
+  lineNote,
+  promoterPayout,
   shiftMonth,
   totalsByStatus,
   type LineStatus,
@@ -31,7 +33,11 @@ export interface PromoterPayActions {
     }) => Promise<ReferralResult<{ count: number }>>
   >;
   settle: WithKey<
-    (input: { ids: string[]; note?: string }) => Promise<ReferralResult<{ count: number }>>
+    (input: {
+      ids: string[];
+      note?: string;
+      total: number;
+    }) => Promise<ReferralResult<{ count: number }>>
   >;
 }
 
@@ -69,6 +75,8 @@ export function PromoterPayScreen({
   const lines = useMemo(() => page?.lines ?? [], [page]);
   const totals = totalsByStatus(lines);
   const picked = lines.filter((l) => selected.has(l.id));
+  const takeBacks = page?.take_backs ?? [];
+  const payout = promoterPayout(picked, takeBacks);
   const canApprove = picked.length > 0 && picked.every((l) => l.can_decide);
   const canSettle = picked.length > 0 && picked.every((l) => l.can_settle);
 
@@ -79,7 +87,18 @@ export function PromoterPayScreen({
     if (got) setPage(got);
   };
   const finish = async (r: { count: number } | null) => {
-    if (!r) return;
+    if (!r) {
+      // Not paid, for example because the amount changed meanwhile: the open window shows the new figure.
+      if (pending?.kind === "settle") {
+        const fresh = await actions.load({ month, status }).catch(() => null);
+        if (fresh) {
+          setPage(fresh);
+          const open = new Set(fresh.lines.filter((l) => l.can_settle).map((l) => l.id));
+          setSelected((s) => new Set([...s].filter((id) => open.has(id))));
+        }
+      }
+      return;
+    }
     setPending(null);
     setText("");
     setDone(r.count);
@@ -150,6 +169,22 @@ export function PromoterPayScreen({
         ))}
       </div>
 
+      {takeBacks.length ? (
+        <div>
+          <p className="ref-muted">{t("referrals.pay.takeBacks")}</p>
+          <ul className="ref-list">
+            {takeBacks.map((b) => (
+              <li key={b.promoter_id} className="ref-row">
+                <span className="ref-row__main ref-row__name">{b.promoter}</span>
+                <span className="ref-row__amount ref-figure">
+                  {formats.money(b.amount, currency)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {lines.length ? (
         <ul className="ref-list">
           {lines.map((l) => (
@@ -175,6 +210,9 @@ export function PromoterPayScreen({
                   <p className="ref-muted ref-small">
                     {t("referrals.pay.rejectedBecause", { reason: l.reject_reason })}
                   </p>
+                ) : null}
+                {lineNote(l) ? (
+                  <p className="ref-muted ref-small">{t(`referrals.note.${lineNote(l)}`)}</p>
                 ) : null}
                 {l.settle_note ? <p className="ref-muted ref-small">{l.settle_note}</p> : null}
               </div>
@@ -244,7 +282,7 @@ export function PromoterPayScreen({
             <ActionButton
               busyLabel={t("core.feel.working")}
               variant={pending?.kind === "reject" ? "danger" : "primary"}
-              disabled={act.busy}
+              disabled={act.busy || (pending?.kind === "settle" && !canSettle)}
               onAction={() =>
                 act
                   .run(() =>
@@ -252,15 +290,11 @@ export function PromoterPayScreen({
                       ? keyedAnswer(
                           actions.decide,
                           "PromoterPayScreen.decide",
-                        )({
-                          ids: [...selected],
-                          approve: false,
-                          reason: text,
-                        })
+                        )({ ids: [...selected], approve: false, reason: text })
                       : keyedAnswer(
                           actions.settle,
                           "PromoterPayScreen.settle",
-                        )({ ids: [...selected], note: text }),
+                        )({ ids: picked.map((l) => l.id), note: text, total: payout.total }),
                   )
                   .then(finish)
               }
@@ -271,6 +305,16 @@ export function PromoterPayScreen({
           </div>
         }
       >
+        {pending?.kind === "settle" ? (
+          <p>
+            {payout.taken > 0
+              ? t("referrals.pay.toPayLess", {
+                  total: formats.money(payout.total, currency),
+                  taken: formats.money(payout.taken, currency),
+                })
+              : t("referrals.pay.toPay", { total: formats.money(payout.total, currency) })}
+          </p>
+        ) : null}
         <Field
           label={pending?.kind === "reject" ? t("referrals.pay.reason") : t("referrals.pay.note")}
         >

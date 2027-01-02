@@ -673,6 +673,149 @@ select throws_ok(format($$ update public.referrals set new_customer_voucher_id =
                            where status = 'waiting' and tenant_id = %L $$, :'v_fix', :tenant_a),
                  '42501', null, 'nor is one added to a referral that was not rewarded');
 
+-- ======================================================================== promoter pay already paid (DL-6041)
+reset role;
+select set_config('request.jwt.claims', '', false);
+create function pg_temp.referred(p_number text, p_mobile text, p_promoter uuid) returns uuid
+language plpgsql as $$
+declare v_job uuid;
+begin
+  v_job := pg_temp.job(p_number, pg_temp.customer(p_mobile, 'Customer ' || p_number));
+  perform pg_temp.door('d1c00000-0000-4000-8000-000000000001', 'record', jsonb_build_object('job_id', v_job, 'promoter_id', p_promoter));
+  perform pg_temp.complete(v_job);
+  return v_job;
+end;
+$$;
+create function pg_temp.pay_ids(variadic p_jobs uuid[]) returns jsonb
+language sql as $$ select jsonb_agg(id) from public.promoter_pay_lines where job_id = any (p_jobs) and line_kind = 'pay' $$;
+create function pg_temp.owed(p_user uuid, p_mine boolean default false) returns jsonb
+language sql as $$ select pg_temp.read_as(p_user, format('select public.promoter_pay_list(null, null, %L)', p_mine)) -> 'take_backs' $$;
+create function pg_temp.lines_of(p_job uuid) returns text[]
+language sql as $$
+  select array_agg(line_kind || ' ' || amount || ' ' || status order by line_kind desc, status desc, amount) from public.promoter_pay_lines where job_id = p_job
+$$;
+insert into public.promoters (tenant_id, name, mobile) values (:tenant_a, 'Taken Back', '9822222299') returning id as p_tb \gset
+update public.loyalty_settings set promoter_pay_amount = 200 where tenant_id = :tenant_a;
+select pg_temp.referred('PD-700061', '9822222261', :'p_tb') as t1 \gset
+select pg_temp.referred('PD-700062', '9822222262', :'p_tb') as t2 \gset
+update public.loyalty_settings set promoter_pay_amount = 150 where tenant_id = :tenant_a;
+select pg_temp.referred('PD-700063', '9822222263', :'p_tb') as t3 \gset
+select pg_temp.referred('PD-700064', '9822222264', :'p_tb') as t4 \gset
+select pg_temp.referred('PD-700065', '9822222265', :'p_tb') as t5 \gset
+select is(pg_temp.door(:a_owner, 'approve', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t1', :'t2', :'t3', :'t4', :'t5'))), 'ok', 'five promoter pays are approved');
+select is(pg_temp.door_data(:a_owner, 'settle', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t1', :'t2'))),
+  '{"count": 2, "total": 400.00, "taken_off": 0}'::jsonb, 'two are paid: 400');
+select is(pg_temp.owed(:a_owner), '[]'::jsonb, 'nothing is to be taken back');
+
+select pg_temp.cut_to_zero(:'t1');
+select is(pg_temp.lines_of(:'t1'), array['take_back -200.00 approved', 'pay 200.00 settled'],
+  'the sale is cut to zero: the paid line stays, and one below zero stands beside it');
+select pg_temp.cut_to_zero(:'t1');
+select is(cardinality(pg_temp.lines_of(:'t1')), 2, 'a second correction takes nothing more');
+select is((pg_temp.owed(:a_owner) -> 0) - 'promoter_id', '{"promoter": "Taken Back", "amount": 200.00}'::jsonb, 'the list says that 200 is still to be taken off');
+select is(pg_temp.owed(:a_manager) -> 0 ->> 'amount', '200.00', 'the branch manager, who pays too, sees it');
+select is(pg_temp.owed(:a_reception), '[]'::jsonb, 'somebody who does not pay does not');
+select is(pg_temp.owed(:b_owner), '[]'::jsonb, 'nor does another company');
+select id as tb1 from public.promoter_pay_lines where job_id = :'t1' and line_kind = 'take_back' \gset
+select is(pg_temp.door(:a_owner, 'settle', jsonb_build_object('line_ids', jsonb_build_array(:'tb1'))), 'nothing_to_pay', 'an amount to take back is not a payment');
+select is(pg_temp.door(:a_owner, 'reject', jsonb_build_object('line_ids', jsonb_build_array(:'tb1'), 'reason', 'x')), 'line_status_changed', 'and is not rejected');
+
+select is(pg_temp.door(:a_owner, 'settle', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t3'), 'total', '150')), 'payment_changed',
+  'whoever saw another figure pays nothing');
+select is(pg_temp.door_data(:a_owner, 'settle', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t3'), 'total', '0', 'note', 'December')),
+  '{"count": 1, "total": 0.00, "taken_off": 150.00}'::jsonb, 'the next payment of 150 is used up: nobody pays in');
+select is(pg_temp.lines_of(:'t1'), array['take_back -200.00 settled', 'pay 200.00 settled', 'carried 50.00 settled', 'carried -50.00 approved'],
+  'what did not fit waits as a line of its own');
+select is(pg_temp.owed(:a_owner) -> 0 ->> 'amount', '50.00', 'so 50 is left');
+select is(pg_temp.door_data(:a_owner, 'settle', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t4', :'t5'), 'total', '250')),
+  '{"count": 2, "total": 250.00, "taken_off": 50.00}'::jsonb, 'the payment after gives the rest: 300 less 50');
+select is(pg_temp.owed(:a_owner), '[]'::jsonb, 'nothing is left to take');
+select is((select sum(amount) from public.promoter_pay_lines where promoter_id = :'p_tb' and status = 'settled'), 650.00,
+  'paid in all: 200, 150 twice and 150; the 200 of the cut sale came back');
+
+-- The table keeps to it whoever writes.
+select is(pg_temp.err(format($$ insert into public.promoter_pay_lines (tenant_id, branch_id, referral_id, job_id, promoter_id, amount, status, earned_on,
+    decided_at, line_kind, takes_back_line_id) select tenant_id, branch_id, referral_id, job_id, promoter_id, -201, 'approved', earned_on, now(), 'take_back', id
+    from public.promoter_pay_lines where job_id = %L and line_kind = 'pay' $$, :'t2')), '23514', 'more than was paid is never taken back');
+select is(pg_temp.err(format($$ insert into public.promoter_pay_lines (tenant_id, branch_id, referral_id, job_id, promoter_id, amount, status, earned_on)
+    select tenant_id, branch_id, referral_id, job_id, promoter_id, 10, 'pending_approval', earned_on
+    from public.promoter_pay_lines where job_id = %L and line_kind = 'pay' $$, :'t2')), '23505', 'and a referral is paid once');
+select is(pg_temp.err(format($$ update public.promoter_pay_lines set takes_back_line_id = null, line_kind = 'pay' where id = %L $$, :'tb1')), '42501',
+  'what a line takes back never changes');
+
+-- The sale is put right again: what waits is dropped, what was taken comes back, and a new cut starts again.
+create function pg_temp.sale_again(p_job uuid) returns void
+language sql as $$
+  insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, amount, corrects_row_id, reason, business_date, request_key, created_by)
+  select r.tenant_id, r.branch_id, r.job_id, r.bill_id, 'correction', r.amount, r.id, 'Put right', current_date, gen_random_uuid(), r.created_by
+  from public.invoice_rows r where r.job_id = p_job and r.row_kind = 'invoice'
+$$;
+select pg_temp.cut_to_zero(:'t2');
+select is(pg_temp.owed(:a_owner) -> 0 ->> 'amount', '200.00', 'another paid sale is cut to zero: 200 to take back');
+select pg_temp.sale_again(:'t2');
+select is(pg_temp.owed(:a_owner), '[]'::jsonb, 'the sale is there again before anything was taken: nothing comes off');
+select is(pg_temp.lines_of(:'t2'), array['take_back -200.00 rejected', 'pay 200.00 settled'], 'the line that waited is closed, and nothing is paid twice');
+select pg_temp.cut_to_zero(:'t2');
+select is(pg_temp.lines_of(:'t2'), array['take_back -200.00 rejected', 'take_back -200.00 approved', 'pay 200.00 settled'], 'cut once more: it waits again');
+select pg_temp.referred('PD-700068', '9822222268', :'p_tb') as t8 \gset
+select is(pg_temp.door(:a_owner, 'approve', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t8'))), 'ok', 'a new customer: 150');
+select is(pg_temp.door_data(:a_owner, 'settle', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t8'), 'total', '0')) ->> 'taken_off', '150.00', '150 of the 200 is taken');
+select pg_temp.sale_again(:'t2');
+select is(pg_temp.owed(:a_owner), '[]'::jsonb, 'the sale comes back: the 50 that waited is dropped');
+select is((select row(amount, status)::text from public.promoter_pay_lines where job_id = :'t2' and line_kind = 'put_back'), '(150.00,approved)',
+  'and the 150 that was taken waits to be paid');
+select pg_temp.cut_to_zero(:'t2');
+select is(pg_temp.owed(:a_owner) -> 0 ->> 'amount', '50.00', 'cut before it was paid: only the 50 the promoter still holds is to be taken');
+select pg_temp.sale_again(:'t2');
+select is(pg_temp.door_data(:a_owner, 'settle', jsonb_build_object('line_ids',
+    (select jsonb_agg(id) from public.promoter_pay_lines where job_id = :'t2' and line_kind = 'put_back' and status = 'approved'), 'total', '150')) ->> 'total', '150.00', 'the 150 is paid back');
+select is((select sum(amount) from public.promoter_pay_lines where job_id = :'t2' and status = 'settled'), 200.00, 'in the end the promoter has the 200 of a sale that stands');
+
+-- A line belongs to the day of the change, so a month that is over stays as it was.
+alter table public.promoter_pay_lines disable trigger promoter_pay_lines_guard;
+update public.promoter_pay_lines set earned_on = earned_on - 60 where job_id = :'t3';
+alter table public.promoter_pay_lines enable trigger promoter_pay_lines_guard;
+select pg_temp.cut_to_zero(:'t3');
+select is((select earned_on from public.promoter_pay_lines where job_id = :'t3' and line_kind = 'take_back'), app.tenant_today(:tenant_a),
+  'pay of an earlier month is taken back today');
+select pg_temp.sale_again(:'t3');
+
+-- With Loyalty off for the company the sale is still followed (DL-1842).
+select is(pg_temp.platform('set_override', '{"module_key": "loyalty", "state": "off", "reason": "Plan check"}'), 'ok', 'Loyalty is switched off');
+select pg_temp.login_as(:a_owner);
+reset role;
+select is(app.module_on(:tenant_a, 'loyalty'), false, 'for this company');
+select pg_temp.cut_to_zero(:'t4');
+select is((select count(*)::int from public.promoter_pay_lines where job_id = :'t4' and line_kind = 'take_back' and status = 'approved'), 1,
+  'a cut while Loyalty is off is not forgotten');
+select pg_temp.sale_again(:'t4');
+select is(pg_temp.platform('set_override', '{"module_key": "loyalty", "state": "from_plan", "reason": "Plan check"}'), 'ok', 'and on again');
+reset role;
+select set_config('request.jwt.claims', '', false);
+
+-- What the door cannot read.
+select is(pg_temp.door(:a_owner, 'settle', '{"line_ids": [null]}'), 'lines_required', 'no line');
+select is(pg_temp.door(:a_owner, 'settle', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t5'), 'total', 'abc')), 'value_invalid', 'an amount that is no amount');
+
+-- A staff promoter: they see it themselves, and only their own; two promoters are never mixed.
+select pg_temp.referred('PD-700066', '9822222266', :'p_staff') as t6 \gset
+select pg_temp.referred('PD-700067', '9822222267', :'p_tb') as t7 \gset
+select is(pg_temp.door(:a_owner, 'approve', jsonb_build_object('line_ids', (select jsonb_agg(id) from public.promoter_pay_lines where job_id in (:'t6', :'t7') and status = 'pending_approval'))),
+  'ok', 'one more for each');
+select is(pg_temp.door(:a_owner, 'settle', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t6'))), 'ok', 'the staff promoter is paid');
+select is(app.referral_promoter_paid_on_job(:tenant_a, :'t6', :a_reception), true, 'so first-entry pay does not apply');
+select pg_temp.cut_to_zero(:'t6');
+select is(app.referral_promoter_paid_on_job(:tenant_a, :'t6', :a_reception), false, 'after the cut it does again, as after a rejection');
+select is(pg_temp.owed(:a_reception, true) -> 0 ->> 'amount', '150.00', 'the staff promoter sees what comes off');
+select is(pg_temp.first_entry_paid(:'t6'), 30::numeric, 'and earns the first-entry pay of 30 instead');
+update public.incentive_lines set status = 'approved', decided_at = now() where job_id = :'t6' and status = 'pending_approval';
+update public.incentive_lines set status = 'settled', settled_by = :a_owner, settled_at = now() where job_id = :'t6' and status = 'approved';
+select pg_temp.sale_again(:'t6');
+select is(pg_temp.first_entry_paid(:'t6'), 0::numeric, 'when the promoter pay stands again, the 30 that was paid comes off: never both for one order');
+select pg_temp.cut_to_zero(:'t6');
+select is(pg_temp.first_entry_paid(:'t6'), 30::numeric, 'and the other way round again');
+select is(pg_temp.door_data(:a_owner, 'settle', jsonb_build_object('line_ids', pg_temp.pay_ids(:'t7'))) ->> 'total', '150.00',
+  'another promoter''s payment stays whole');
 -- ======================================================================== the paths nothing else runs (finding 36)
 \set nobody '''00000000-0000-4000-8000-0000000000ff'''
 select is(pg_temp.door(:a_owner, 'give_away', '{}'), 'value_invalid', 'an unknown referrals action is refused');

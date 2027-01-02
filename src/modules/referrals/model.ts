@@ -18,7 +18,9 @@ export const ERROR_KEYS = [
   "not_found",
   "not_new_customer",
   "not_signed_in",
+  "nothing_to_pay",
   "note_invalid",
+  "payment_changed",
   "points_invalid",
   "promoter_exists",
   "promoter_inactive",
@@ -131,6 +133,9 @@ export type LineStatus = (typeof LINE_STATUSES)[number];
 
 export interface PromoterPayLine {
   id: string;
+  /** Earned; a paid line taken back; a half of a take-back that did not fit; or given back again. */
+  kind: "pay" | "take_back" | "carried" | "put_back";
+  promoter_id: string;
   amount: string;
   status: LineStatus;
   earned_on: string;
@@ -147,8 +152,16 @@ export interface PromoterPayLine {
   can_settle: boolean;
 }
 
+/** What still comes off a promoter's next payment (DL-6041), whatever month is shown. */
+export interface PromoterTakeBack {
+  promoter_id: string;
+  promoter: string;
+  amount: string;
+}
+
 export interface PromoterPayPage {
   month: string;
+  take_backs?: PromoterTakeBack[];
   lines: PromoterPayLine[];
 }
 
@@ -160,9 +173,39 @@ export function totalsByStatus(lines: PromoterPayLine[]): Record<LineStatus, num
     rejected: 0,
     settled: 0,
   };
-  for (const l of lines) out[l.status] += Math.round(Number(l.amount) * 100);
+  // What waits to be taken back has its own list, and what was dropped was never paid: only "Settled",
+  // the money that really went out, counts amounts below zero.
+  for (const l of lines)
+    if (l.status === "settled" || Number(l.amount) > 0)
+      out[l.status] += Math.round(Number(l.amount) * 100);
   for (const s of LINE_STATUSES) out[s] = out[s] / 100;
   return out;
+}
+
+/** What is paid for the chosen lines: each promoter's pay less what comes off it, never below zero. */
+export function promoterPayout(
+  picked: PromoterPayLine[],
+  takeBacks: PromoterTakeBack[],
+): { total: number; taken: number } {
+  const paise = (v: string) => Math.round(Number(v) * 100);
+  const pay = new Map<string, number>();
+  for (const l of picked) pay.set(l.promoter_id, (pay.get(l.promoter_id) ?? 0) + paise(l.amount));
+  let total = 0;
+  let taken = 0;
+  for (const [id, amount] of pay) {
+    const back = takeBacks.find((b) => b.promoter_id === id);
+    const off = Math.min(amount, back ? paise(back.amount) : 0);
+    taken += off;
+    total += amount - off;
+  }
+  return { total: total / 100, taken: taken / 100 };
+}
+
+/** The words beside a line that is not simply pay; null for pay. */
+export function lineNote(l: Pick<PromoterPayLine, "kind" | "amount">): string | null {
+  if (l.kind === "pay") return null;
+  if (l.kind !== "carried") return l.kind;
+  return Number(l.amount) < 0 ? "carried_left" : "carried_now";
 }
 
 /** "YYYY-MM" moved by a number of months. */

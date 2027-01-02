@@ -24,6 +24,8 @@ beforeEach(() => refresh.mockClear());
 
 const line = (n: number, over: Partial<PromoterPayLine> = {}): PromoterPayLine => ({
   id: id(n),
+  kind: "pay",
+  promoter_id: id(80),
   amount: "200.00",
   status: "pending_approval",
   earned_on: "2026-11-23",
@@ -121,7 +123,12 @@ describe("promoter pay", () => {
     type("Note (optional)", "Paid in cash");
     const box = within(screen.getByRole("dialog"));
     await act(async () => fireEvent.click(box.getByRole("button", { name: "Mark settled" })));
-    expect(a.settle.mock.calls[0]![0]).toEqual({ ids: [id(1)], note: "Paid in cash" });
+    // The total the person saw goes along, so a take-back made meanwhile is not missed (DL-6041).
+    expect(a.settle.mock.calls[0]![0]).toEqual({
+      ids: [id(1)],
+      note: "Paid in cash",
+      total: 200,
+    });
     expect(a.decide).not.toHaveBeenCalled();
   });
 
