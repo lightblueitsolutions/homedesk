@@ -224,7 +224,7 @@ export function MyTwoFactor({
   );
 }
 
-/** Staff page: the person's switch and lock, and (Super Admin) reset. */
+/** Staff page: the person's switch and lock, and the reset for whoever has the right to it. */
 export function StaffTwoFactor({
   staffId,
   name,
@@ -238,12 +238,13 @@ export function StaffTwoFactor({
   state: TwoFactorState;
   canReset: boolean;
   save: (staffId: string, isOn: boolean, isLocked: boolean) => Promise<AdminResult<unknown>>;
-  reset: (staffId: string) => Promise<AdminResult<unknown>>;
+  reset: (staffId: string, identityChecked: boolean) => Promise<AdminResult<unknown>>;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [askReset, setAskReset] = useState(false);
+  const [isKnown, setKnown] = useState(false);
   const s = state;
 
   async function change(isOn: boolean, isLocked: boolean) {
@@ -254,7 +255,7 @@ export function StaffTwoFactor({
   }
   async function doReset() {
     setAskReset(false);
-    const res = await answered(() => reset(staffId));
+    const res = await answered(() => reset(staffId, isKnown));
     if (res.ok) setMessage(t("access.twoFactor.resetDone"));
     else setError(errorText(res));
     router.refresh();
@@ -288,7 +289,13 @@ export function StaffTwoFactor({
       {error ? <p className="auth-error">{error}</p> : null}
       {canReset ? (
         <div>
-          <Button variant="danger" onClick={() => setAskReset(true)}>
+          <Button
+            variant="danger"
+            onClick={() => {
+              setKnown(false);
+              setAskReset(true);
+            }}
+          >
             {t("access.twoFactor.reset")}
           </Button>
         </div>
@@ -302,13 +309,21 @@ export function StaffTwoFactor({
             <Button variant="ghost" onClick={() => setAskReset(false)}>
               {t("access.admin.cancel")}
             </Button>
-            <Button variant="primary" onClick={doReset}>
+            <Button variant="primary" onClick={doReset} disabled={!isKnown}>
               {t("access.twoFactor.reset")}
             </Button>
           </>
         }
       >
-        <p>{t("access.twoFactor.resetConfirm", { name })}</p>
+        <div className="app-stack">
+          <p>{t("access.twoFactor.resetConfirm", { name })}</p>
+          <Toggle
+            checked={isKnown}
+            onChange={setKnown}
+            label={t("access.twoFactor.resetKnown", { name })}
+            hint={t("access.twoFactor.resetKnownHint")}
+          />
+        </div>
       </Dialog>
     </div>
   );

@@ -271,7 +271,7 @@ select is(pg_temp.start('after', :a_reception) ->> 'second_step', 'app', 'a new 
 select pg_temp.start('stolen', :a_reception);
 update app_auth.sessions set needs_code = false, second_step = null, second_step_due_at = now() - interval '1 second' where session_id = pg_temp.s('stolen');
 select is(public.auth_two_factor_owe(pg_temp.s('stolen'), true) ->> 'outcome', 'waiting', 'a session stands at the app code');
-select is(pg_temp.act(:a_owner, 'reset_two_factor', jsonb_build_object('staff_id', :a_reception)) ->> 'reset', 'true', 'the Super Admin resets the person');
+select is(pg_temp.act(:a_owner, 'reset_two_factor', jsonb_build_object('staff_id', :a_reception, 'identity_checked', true)) ->> 'reset', 'true', 'the Super Admin resets the person');
 select is(public.auth_two_factor_owe(pg_temp.s('stolen'), true) ->> 'outcome', 'nothing', 'the session is not offered an app of its own');
 select is(pg_temp.status(:a_reception, 'stolen'), 'ended', 'it is signed out');
 select is((select count(*)::int from app_auth.sessions where user_id = :a_reception and revoked_at is null), 0, 'with every other one of the person');
