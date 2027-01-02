@@ -1,5 +1,9 @@
 # Change log
 
+## The two IDs that support asks for (27 Dec 2026)
+
+- My profile shows the Organisation ID and the User ID, each with a button to copy it. The staff page has the button too (DL-5942).
+
 ## A Super Admin's email stays (27 Dec 2026)
 
 - Nobody in the company changes a Super Admin's email in the app. A new email is a new person and "Make Owner", confirmed by both. When the old email is gone, the Product Admin moves it in the console on a support request, with a reason that the company can read (DL-5941).

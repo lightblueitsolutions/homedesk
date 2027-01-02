@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireSetting } from "@/modules/settings/server/frame";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Badge, PageHeader } from "@/core/ui";
+import { Badge, CopyButton, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { can } from "@/core/auth/access";
 import { isUuid } from "@/core/auth/route";
@@ -166,7 +166,10 @@ export default async function StaffDetailPage({
           {staff.userNumber ? (
             <div>
               <dt>{t("access.userId")}</dt>
-              <dd>{staff.userNumber}</dd>
+              <dd className="adm-copy">
+                <span className="adm-copy__value">{staff.userNumber}</span>
+                <CopyButton value={staff.userNumber} what={t("access.userId")} />
+              </dd>
             </div>
           ) : null}
           {staff.employeeId ? (
