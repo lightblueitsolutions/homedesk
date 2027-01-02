@@ -834,6 +834,7 @@ Update the line in the same change that builds the feature.
 | P3-163 | Every new Phase 3 list is closed to other companies.                                                                    | Phase 3 §2 step 1, §18 item 1                     | Built and proven  | supabase/tests/database/10_separation.test.sql, 00_catalogue.test.sql                                                                   | -         |
 | P3-164 | All of Phase 3 has been checked against its acceptance list.                                                            | Phase 3 §2 step 17                                | Missing           |                                                                                                                                         | M13       |
 | P3-166 | The Owner can cancel a package sold by mistake while nothing of it is used.                                             | DL-6040                                           | Built, not proven | 97_memberships.test.sql "a sale cancelled"; waits for approval TC-P22M13-06                                                             | M13       |
+| P3-167 | Promoter pay already paid comes off the next payment when the sale is cut to zero.                                      | DL-6041                                           | Built, not proven | 98_referrals.test.sql "promoter pay already paid"; waits for TC-P22M13-07                                                               | M13       |
 
 ## Phase 4
 

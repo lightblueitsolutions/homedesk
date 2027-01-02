@@ -216,5 +216,11 @@ export async function settlePromoterPay(
   if (!a || !ids) return invalid();
   const note = typeof a.note === "string" ? a.note.trim() : "";
   if (note.length > 200) return { ok: false, errors: ["note_invalid"] };
-  return door("settle", { line_ids: ids, note: note || null }, requestKey);
+  // The figure the person saw; the database pays nothing when it has changed since.
+  if (typeof a.total !== "number" || !Number.isFinite(a.total)) return invalid();
+  return door(
+    "settle",
+    { line_ids: ids, note: note || null, total: a.total.toFixed(2) },
+    requestKey,
+  );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MyPromoterPayCard } from "./components/MyPromoterPayCard";
 import { PromoterPayScreen, type PromoterPayActions } from "./components/PromoterPayScreen";
 import { ReferralJobCard, type ReferralJobActions } from "./components/ReferralJobCard";
 import {
@@ -11,6 +12,7 @@ import {
   cleanNumber,
   errorKeysFrom,
   shiftMonth,
+  promoterPayout,
   totalsByStatus,
   type PromoterPayLine,
 } from "./model";
@@ -25,6 +27,8 @@ const noCheckbox = (c: HTMLElement) =>
 
 const line = (n: number, over: Partial<PromoterPayLine> = {}): PromoterPayLine => ({
   id: id(n),
+  kind: "pay",
+  promoter_id: id(200),
   amount: "200.00",
   status: "pending_approval",
   earned_on: "2026-11-23",
@@ -62,11 +66,68 @@ describe("referrals model", () => {
       line(1, { amount: "0.10" }),
       line(2, { amount: "0.20" }),
       line(3, { amount: "5", status: "settled" }),
+      line(4, { amount: "7", status: "approved" }),
+      line(5, { amount: "-3", status: "approved", kind: "take_back" }),
+      line(6, { amount: "-3", status: "rejected", kind: "take_back" }),
     ]);
+    expect(t.rejected).toBe(0);
     expect(t.pending_approval).toBe(0.3);
     expect(t.settled).toBe(5);
+    expect(t.approved).toBe(7);
     expect(shiftMonth("2026-01", -1)).toBe("2025-12");
     expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+  });
+});
+
+describe("what a promoter is paid", () => {
+  const back = (n: number, amount: string) => ({ promoter_id: id(n), promoter: "Ravi", amount });
+  it("takes off what was paid for a cut sale, never below zero, each promoter alone", () => {
+    const two = [line(1), line(2), line(3, { promoter_id: id(201), amount: "150.00" })];
+    expect(promoterPayout(two, [])).toEqual({ total: 550, taken: 0 });
+    expect(promoterPayout(two, [back(200, "50.10")])).toEqual({ total: 499.9, taken: 50.1 });
+    expect(promoterPayout(two, [back(200, "900")])).toEqual({ total: 150, taken: 400 });
+    expect(promoterPayout(two, [back(202, "900")])).toEqual({ total: 550, taken: 0 });
+  });
+  it("shows it before paying, sends the figure, and shows the new one when it changed", async () => {
+    const settle = vi.fn(async () => ({
+      ok: false as const,
+      errors: ["payment_changed" as const],
+    }));
+    const page = (amount: string) => ({
+      month: "2026-11",
+      take_backs: [back(200, amount)],
+      lines: [
+        line(1, { status: "approved", can_decide: false, can_settle: true }),
+        line(2, { kind: "take_back", amount: "-50.00", status: "approved", can_decide: false }),
+      ],
+    });
+    render(
+      <PromoterPayScreen
+        initial={page("50.00")}
+        currency="INR"
+        actions={{ load: vi.fn(async () => page("80.00")), decide: vi.fn(), settle }}
+      />,
+    );
+    expect(screen.getByText(/It comes off the next payment/)).toBeTruthy();
+    expect(screen.getByText("Taken back: the sale was cut to zero.")).toBeTruthy();
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    await act(async () => fireEvent.click(screen.getByRole("switch")));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Mark settled" })));
+    expect(screen.getByText(/^To pay: .*150.*50.* is taken off/)).toBeTruthy();
+    const press = screen.getAllByRole("button", { name: "Mark settled" }).at(-1)!;
+    await act(async () => fireEvent.click(press));
+    expect(settle).toHaveBeenCalledWith({ ids: [id(1)], note: "", total: 150 }, expect.any(String));
+    expect(await screen.findByText(/^To pay: .*120.*80.* is taken off/)).toBeTruthy();
+    expect(screen.getAllByText(/What is to be paid has changed/).length).toBeGreaterThan(0);
+  });
+  it("tells a staff promoter on their own page", () => {
+    render(
+      <MyPromoterPayCard
+        page={{ month: "2026-11", lines: [], take_backs: [back(200, "50.00")] }}
+        currency="INR"
+      />,
+    );
+    expect(screen.getByText(/^Comes off your next payment: .*50/)).toBeTruthy();
   });
 });
 

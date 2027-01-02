@@ -1060,6 +1060,31 @@ try {
     );
     const st23 = await one(`select status from public.promoter_pay_lines where id = '${line}';`);
     check(st23 === "approved", "the line is approved, once", st23);
+
+    // Then it is paid at the moment its sale is cut to zero: the cut waits, and takes the paid line back.
+    const r23b = await hold(
+      refDoor(owner, "settle", { line_ids: [line], total: 200 }),
+      `reset role;
+       insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, amount, corrects_row_id, reason,
+                                        business_date, request_key, created_by)
+       select r.tenant_id, r.branch_id, r.job_id, r.bill_id, 'correction', -r.amount, r.id, 'Race', current_date,
+              gen_random_uuid(), r.created_by
+       from public.invoice_rows r join public.jobs j on j.id = r.job_id where j.job_number = 'PD-960018' and r.row_kind = 'invoice';`,
+    );
+    check(
+      r23b.blocked && !r23b.bErr,
+      "race 23: a cut of the sale waits for the payment",
+      r23b.bErr?.message ?? "",
+    );
+    const back = await one(
+      `select string_agg(line_kind || ' ' || amount || ' ' || status, ', ' order by line_kind) from public.promoter_pay_lines
+       where id = '${line}' or takes_back_line_id = '${line}';`,
+    );
+    check(
+      back === "pay 200.00 settled, take_back -200.00 approved",
+      "and the pay is taken back once, from the next payment",
+      back,
+    );
   }
 
   // Race 20 (Phase 4): two Super admins switch each other off at the same moment. The second waits,

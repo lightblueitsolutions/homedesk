@@ -100,11 +100,21 @@
     "rejectTitle": "Reject promoter pay",
     "settleTitle": "Mark promoter pay settled",
     "reason": "Reason",
-    "note": "Note (optional)"
+    "note": "Note (optional)",
+    "takeBacks": "Already paid for a sale that was later cut to zero. It comes off the next payment:",
+    "toPay": "To pay: {total}.",
+    "toPayLess": "To pay: {total}. {taken} is taken off for a sale that was cut to zero."
+  },
+  "note": {
+    "take_back": "Taken back: the sale was cut to zero.",
+    "put_back": "Given back: the sale was put right again.",
+    "carried_left": "What is left of an amount to take back.",
+    "carried_now": "Not taken off this time: the payment was smaller."
   },
   "mine": {
     "title": "My promoter pay",
-    "subtitle": "For new customers you brought this month."
+    "subtitle": "For new customers you brought this month.",
+    "takeBack": "Comes off your next payment: {amount}. A sale you were paid for was cut to zero. What does not fit waits for the payment after; you never pay in."
   },
   "status": {
     "pending_approval": "Waiting for approval",
@@ -123,6 +133,8 @@
     "not_found": "Not found. It may have been removed or belong to another {loc}.",
     "not_new_customer": "Only a new customer (no completed job yet) can be referred.",
     "not_signed_in": "Sign in again.",
+    "nothing_to_pay": "An amount to take back comes off the next payment by itself.",
+    "payment_changed": "What is to be paid has changed, so nothing was marked. Look at the new figure and try again.",
     "note_invalid": "Keep the note to 200 characters.",
     "points_invalid": "Give the points for the referring customer (0 or more).",
     "promoter_exists": "This person is already a promoter.",
