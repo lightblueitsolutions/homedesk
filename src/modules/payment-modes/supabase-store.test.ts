@@ -47,6 +47,27 @@ describe("payment modes database store", () => {
     expect(f.raw.from).not.toHaveBeenCalled();
   });
 
+  it("lists the modes in the company's own order, and never an empty list for a refusal", async () => {
+    const row = {
+      id: "m1",
+      name: "Cash",
+      base_key: "cash",
+      is_built_in: true,
+      is_cash_like: true,
+      is_active: true,
+      is_locked: false,
+      is_used: false,
+      sort_order: 10,
+    };
+    const f = fakeClient({ data: [row] });
+    const list = await supabasePaymentModesStore(f.client, TENANT).list();
+    expect(list).toMatchObject([{ id: "m1", name: "Cash", isCashLike: true, sortOrder: 10 }]);
+    const no = fakeClient({ error: { code: "42501", message: "refused" } });
+    await expect(supabasePaymentModesStore(no.client, TENANT).list()).rejects.toMatchObject({
+      code: "42501",
+    });
+  });
+
   it("treats a change that touched no row as refused", async () => {
     const f = fakeClient({ data: null });
     await expect(

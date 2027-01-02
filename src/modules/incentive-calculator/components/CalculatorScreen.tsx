@@ -129,8 +129,9 @@ export function CalculatorScreen({
       } else {
         setJobs((j) => Math.min(j, r.data.max));
       }
+      // The person's own average fills an empty box, never one in which something was typed.
       if (avg === "" && r.data.needs_sale && r.data.avg_sale > 0)
-        setAvgSale(String(r.data.avg_sale));
+        setAvgSale((typed) => (cleanAmount(typed) === "" ? String(r.data.avg_sale) : typed));
     },
     [loadMonth, dayOfMonth, daysInMonth],
   );
@@ -150,13 +151,24 @@ export function CalculatorScreen({
     setAvgSale(value);
     if (avgTimer.current) clearTimeout(avgTimer.current);
     const clean = cleanAmount(value);
-    if (!plan || !dept || clean === null) return;
-    // Emptied: back to the person's own average (the answer fills the box again).
-    if (clean === "") {
+    if (!plan || !dept) return;
+    // An answer still on its way is for the amount that was in the box before: it no longer counts.
+    latest.current++;
+    const isShown = month?.rule_id === plan.rule_id && month.workspace_id === dept.id;
+    // No amount yet ("5000."): the figures of this plan stay as they are.
+    if (clean === null && isShown) {
+      setBusy(false);
+      return;
+    }
+    // Emptied, or no amount yet under a plan that is still on its way: the person's own average.
+    if (!clean) {
       avgTimer.current = setTimeout(() => void fetchMonth(plan, dept.id, ""), 450);
       return;
     }
-    if (Number(clean) === month?.avg_sale) return;
+    if (isShown && Number(clean) === month.avg_sale) {
+      setBusy(false);
+      return;
+    }
     avgTimer.current = setTimeout(() => void fetchMonth(plan, dept.id, clean), 450);
   };
   useEffect(

@@ -172,6 +172,96 @@ describe("choosing a file", () => {
     );
     expect(push).not.toHaveBeenCalled();
   });
+
+  it("keeps everything when the connection breaks, and can be sent again", async () => {
+    submit.mockRejectedValueOnce(new Error("offline"));
+    open();
+    await choose("april.csv", CSV);
+    fireEvent.change(await screen.findByLabelText(/^Last bill date/), {
+      target: { value: "2026-04-30" },
+    });
+    const match = () => screen.getByRole("button", { name: "Match" });
+    await act(async () => {
+      fireEvent.click(match());
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(
+      /No answer came back.*Nothing is saved twice/,
+    );
+    expect(push).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(match());
+    });
+    expect((submit.mock.calls.at(-1)![0] as MatchInput).to).toBe("2026-04-30");
+    expect(push).toHaveBeenCalledWith("/money/matching/r1");
+  });
+
+  it("does not send without both dates", async () => {
+    open();
+    await choose("april.csv", CSV);
+    fireEvent.change(await screen.findByLabelText(/^Last bill date/), { target: { value: "" } });
+    expect(screen.getByRole("button", { name: "Match" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("reads the columns again from the line that is chosen for their names", async () => {
+    open();
+    await choose("april.csv", CSV);
+    const first = (label: RegExp) =>
+      (screen.getByLabelText(label) as HTMLSelectElement).selectedOptions[0]!.text;
+    fireEvent.change(await screen.findByLabelText("Line with the column names"), {
+      target: { value: "-1" },
+    });
+    // Without names nothing is guessed, and nothing can be sent on a guess.
+    expect(first(/^Bill amount/)).toBe("Choose a column");
+    expect(screen.getByRole("button", { name: "Match" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByLabelText("Line with the column names"), {
+      target: { value: "1" },
+    });
+    expect(first(/^Bill amount/)).toBe("Net Amount");
+    // Without the date column every line counts, and none is sent with a date.
+    fireEvent.change(screen.getByLabelText(/^Bill date/), { target: { value: "-1" } });
+    expect(screen.getByText(/Without a date column/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/^First bill date/), {
+      target: { value: "2026-04-01" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Last bill date/), {
+      target: { value: "2026-04-30" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Match" }));
+    });
+    const sent = submit.mock.calls[0]![0] as MatchInput;
+    expect(sent.columns).toEqual({ number: "Bill No", amount: "Net Amount" });
+    expect(unpackLines(sent.lines)!.map((l) => l[3])).toEqual([null, null, null]);
+  });
+
+  it("refuses a file that is too large before opening it", async () => {
+    open();
+    const file = new File(["x"], "year.csv");
+    const opened = vi.fn();
+    Object.defineProperty(file, "size", { value: 200 * 1024 * 1024 });
+    Object.defineProperty(file, "arrayBuffer", { value: opened });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Bill list from the billing software"), {
+        target: { files: [file] },
+      });
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(/larger than .* Export a shorter period/);
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it("goes back to choosing a file, and nothing of the first one stays", async () => {
+    open();
+    await choose("april.csv", CSV);
+    fireEvent.click(await screen.findByRole("button", { name: "Choose another file" }));
+    expect(screen.queryByText("Check the columns")).toBeNull();
+    await choose("may.csv", "Bill No,Net,Bill Date\nM-1,5,01/05/2026\n");
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Match" }));
+    });
+    const sent = submit.mock.calls[0]![0] as MatchInput;
+    expect(sent.fileName).toBe("may.csv");
+    expect([sent.from, sent.to]).toEqual(["2026-05-01", "2026-05-01"]);
+  });
 });
 
 const upload: Upload = {

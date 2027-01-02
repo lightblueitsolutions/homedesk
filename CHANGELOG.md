@@ -44,6 +44,11 @@
 
 - Nobody in the company changes a Super Admin's email in the app. A new email is a new person and "Make Owner", confirmed by both. When the old email is gone, the Product Admin moves it in the console on a support request, with a reason that the company can read (DL-5941).
 
+## Money pages say when they could not be read (27 Dec 2026)
+
+- Cash in hand on the phone says that it could not be opened when no answer came, instead of showing an amount of zero. The settings for referrals, automatic VIP and the day-end alert do the same, so standard values are never saved over the company's own (DL-6432).
+- Incentive calculator: the figures always belong to the average sale in the box, also when it is changed quickly (DL-6431).
+
 ## Home stays quick as a company grows (27 Dec 2026)
 
 - The cash tile on Home, the cash page and the morning briefing look up what they need instead of going through every payment and every cancelled order of the company. With 100,000 orders Home is ready on the server in under 0.2 seconds, before 0.28 (DL-5748, DL-5749).

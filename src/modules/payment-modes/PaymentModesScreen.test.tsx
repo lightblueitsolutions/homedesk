@@ -155,6 +155,96 @@ describe("PaymentModesScreen", () => {
     );
   });
 
+  it("renames a mode, after the same name check, and keeps the dialog open when refused", async () => {
+    const actions = actionsMock();
+    vi.mocked(actions.rename).mockResolvedValueOnce({ ok: false, errorKey: "nameTaken" });
+    const { container } = render(
+      <PaymentModesScreen initialModes={modes} canManage actions={actions} />,
+    );
+    fireEvent.click(within(row(container, 10)).getByRole("button", { name: /^Rename/ }));
+    const name = () => screen.getByLabelText(/^Name/) as HTMLInputElement;
+    const save = () =>
+      act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      });
+    expect(name().value).toBe("Cheque");
+    fireEvent.change(name(), { target: { value: " " } });
+    await save();
+    expect(screen.getByText("Enter a name.")).toBeTruthy();
+    expect(actions.rename).not.toHaveBeenCalled();
+    fireEvent.change(name(), { target: { value: "  Post-dated   cheque " } });
+    await save();
+    // The database knows a name this screen does not: the person reads it and can type another.
+    expect(screen.getByText("Another payment mode already has this name.")).toBeTruthy();
+    expect(actions.rename).toHaveBeenCalledWith(
+      { id: id(10), name: "Post-dated cheque" },
+      expect.any(String),
+    );
+    fireEvent.change(name(), { target: { value: "Cheque, dated" } });
+    await save();
+    expect(screen.queryByLabelText(/^Name/)).toBeNull();
+  });
+
+  it("makes a mode count as cash only where that is still free", async () => {
+    const actions = actionsMock();
+    const { container } = render(
+      <PaymentModesScreen initialModes={modes} canManage actions={actions} />,
+    );
+    const cash = (n: number) =>
+      within(row(container, n)).getByRole("switch", { name: "Cash-like" }) as HTMLButtonElement;
+    expect(cash(1).disabled).toBe(true);
+    expect(cash(11).disabled).toBe(true);
+    await act(async () => {
+      fireEvent.click(cash(10));
+    });
+    expect(actions.setCashLike).toHaveBeenCalledWith(
+      { id: id(10), isCashLike: false },
+      expect.any(String),
+    );
+  });
+
+  it("adds a cash-like mode as cash-like, and says why when it or a removal is refused", async () => {
+    const actions = actionsMock();
+    vi.mocked(actions.add).mockResolvedValueOnce({ ok: false, errorKey: "failed" });
+    vi.mocked(actions.remove).mockResolvedValueOnce({ ok: false, errorKey: "reasonRequired" });
+    const { container } = render(
+      <PaymentModesScreen initialModes={modes} canManage actions={actions} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add payment mode" }));
+    const add = within(screen.getByRole("dialog"));
+    fireEvent.change(add.getByLabelText(/^Name/), { target: { value: "Coupon book" } });
+    fireEvent.click(add.getByRole("switch", { name: "Cash-like" }));
+    await act(async () => {
+      fireEvent.click(add.getByRole("button", { name: "Add mode" }));
+    });
+    expect(actions.add).toHaveBeenCalledWith(
+      { name: "Coupon book", isCashLike: true },
+      expect.any(String),
+    );
+    expect(add.getByText(/Could not save/)).toBeTruthy();
+    expect((add.getByLabelText(/^Name/) as HTMLInputElement).value).toBe("Coupon book");
+    fireEvent.click(add.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(row(container, 10)).getByRole("button", { name: /^Delete/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Delete mode" }));
+    });
+    expect(screen.getByText("Give a reason of 3 to 500 characters.")).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("a saved change stays saved when the list cannot be read again just now", async () => {
+    const actions = actionsMock();
+    vi.mocked(actions.reload).mockRejectedValueOnce(new Error("offline"));
+    const { container } = render(
+      <PaymentModesScreen initialModes={modes} canManage actions={actions} />,
+    );
+    await act(async () => {
+      fireEvent.click(within(row(container, 2)).getByRole("switch", { name: "Active" }));
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(row(container, 2)).toBeTruthy();
+  });
+
   it("is read-only for staff without Manage settings", () => {
     render(<PaymentModesScreen initialModes={modes} canManage={false} actions={actionsMock()} />);
     expect(screen.queryByRole("button", { name: "Add payment mode" })).toBeNull();
