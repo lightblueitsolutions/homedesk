@@ -122,7 +122,7 @@ export const endHolder = (log: Client, lock: [number, number], minutes: number) 
     `select pg_terminate_backend(l.pid) from pg_locks l join pg_stat_activity a on a.pid = l.pid
      where l.locktype = 'advisory' and l.classid = $1 and l.objid = $2 and l.pid <> pg_backend_pid()
        and l.database = (select oid from pg_database where datname = current_database())
-       and a.state_change <= now() - make_interval(mins => $3)`,
+       and a.state_change <= clock_timestamp() - make_interval(mins => $3)`,
     [...lock, minutes],
   );
 

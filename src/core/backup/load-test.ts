@@ -246,6 +246,7 @@ export async function testNewestBackup(p: Parts): Promise<LoadTest | null> {
   const work = databaseClient(p.databaseUrl, p.plainConnection);
   let run: string | null = null;
   let fits = "";
+  let mine = false;
   const structure = async () =>
     (
       await log.query<{ version: string }>(
@@ -262,6 +263,7 @@ export async function testNewestBackup(p: Parts): Promise<LoadTest | null> {
   try {
     await log.connect();
     await takeLock(log, TESTER, p.staleMinutes ?? STALE_MINUTES);
+    mine = true;
     // Only the holder of the first lock loads, so a loader left now belongs to a stopped test: its
     // temporary tables and its settings end with its session.
     await endHolder(log, LOADER, 0);
@@ -327,7 +329,7 @@ export async function testNewestBackup(p: Parts): Promise<LoadTest | null> {
     let code = AT_A_LIMIT[told] ?? (ABOUT_THE_COPY.test(told) ? told : "not_proven_interrupted");
     if (run) {
       // A change to the structure during the test can look like bad data.
-      if (!code.startsWith("not_proven_") && (await structure().catch(() => "")) !== fits)
+      if (fits && !code.startsWith("not_proven_") && (await structure().catch(() => "")) !== fits)
         code = "not_proven_interrupted";
       await end(code).catch(() => undefined);
     }
@@ -335,8 +337,8 @@ export async function testNewestBackup(p: Parts): Promise<LoadTest | null> {
       `Practice load of the backup is not proven: ${code}${told === code ? "" : ` (${told})`}`,
     );
   } finally {
-    // Also when the clock ran out while the database was still busy.
-    await endHolder(log, LOADER, 0).catch(() => undefined);
+    // Also when the clock ran out while the database was still busy. Never the load of another call.
+    if (mine) await endHolder(log, LOADER, 0).catch(() => undefined);
     await log
       .query(
         "select pg_advisory_unlock($1, $2) from pg_locks where pid = pg_backend_pid() and locktype = 'advisory' and classid = $1 and objid = $2",

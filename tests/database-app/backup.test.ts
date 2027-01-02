@@ -745,6 +745,40 @@ describe("the practice load of each night's copy (DL-5269)", () => {
     expect(left.rows).toEqual([]);
   });
 
+  it("is not disturbed by a second call", async () => {
+    await again();
+    let second = "";
+    const calls: BackupStore = {
+      ...store,
+      open: async (from) => {
+        // While the first one loads.
+        if (from.endsWith("data.sql.gz.hdb")) second ||= await failure({});
+        return store.open(from);
+      },
+    };
+    expect(await practice({ store: calls })).toMatchObject({ place: night });
+    expect(second).toContain("backup_already_running");
+    expect(await results()).toEqual([{ ok: true, error_code: "", ended: true }]);
+  });
+
+  it("is final when the copy cannot be opened", async () => {
+    const list = readFileSync(join(place, night, "contents.json.hdb"));
+    list[list.length - 20]! ^= 1;
+    const damaged: BackupStore = {
+      ...store,
+      open: async (from) => (from.includes("contents") ? Readable.from([list]) : store.open(from)),
+    };
+    for (const [code, over] of [
+      ["backup_damaged", { store: damaged }],
+      ["wrong_passphrase_or_key", { passphrase: "another long passphrase 1234" }],
+    ] as const) {
+      await again();
+      expect(await failure(over)).toBe(`Practice load of the backup is not proven: ${code}`);
+      expect(await results()).toEqual([{ ok: false, error_code: code, ended: true }]);
+      expect(await practice()).toBeNull();
+    }
+  });
+
   it("is not kept away by what a stopped run left behind", async () => {
     await again();
     const old = [3, 4].map(() => new pg.Client({ connectionString: url }));
