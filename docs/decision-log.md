@@ -9902,3 +9902,52 @@ Question: Does the right "Customer flags" open its page for somebody who may not
 Decision: Yes. Each Settings screen opens with its own right (standard 6.1 section 8.5). This one stands at an address inside the customers area, and the area asked for "see customers" first. The area now also lets in people with this right (or the older "manage settings" right that contains it). Every page in it asks for its own right, and a test holds them to it, so somebody with this right alone sees the kinds of flags and no customer. Bringing in a list asks for "see customers" as well as its own right, as before.
 Decided by: Builder, from the document named
 Tier: B (a page's door; nothing in the database changes) · Affects: customers area · Supersedes: none
+
+## DL-6050 · 2 Jan 2027
+
+Question: May somebody do with a direct request what the page refuses them?
+Decision: No. Which locations a person works at follows the rule of the staff page in every way in: only the Owner changes it for a person in a manager-level or higher role, and nobody changes their own. The list of vouchers is read only by a person who may open the vouchers or the referrals page, and the shared code, the budget and the named customers come only from the vouchers page itself.
+Decided by: Builder, from Phase 1 section 4.2 (who may change whom) and the right that opens the vouchers page, on Ibrahim's standing rule of 27 Dec 2026, no card pressed
+Tier: C (permissions) · Card: TC-P22M13-32 · Affects: public.staff_branches, public.vouchers · Supersedes: none
+
+## DL-6051 · 2 Jan 2027
+
+Question: Can one invoice number stand twice on an order, and is an advance that was kept as points "paid with points"?
+Decision: No to both. A number that already stands on the order is refused, however it is typed (capitals and spaces do not matter), also when another line is renamed to it or a line that was taken down to nothing is raised again; what was typed wrong is corrected on its own line. A line that was taken down to nothing does not count, and the same number on another order is allowed, because one invoice can cover two orders. Lines that exist stay as they are. In the month-end statement "paid with points" counts what customers paid with points; an advance that was given back as points is money given back, and stays in the list of payment modes as it was.
+Decided by: Ibrahim for the invoice number, 2 Jan 2027, "Refuse it" (decision card cmsg_018iPxArNKZrka8CPzWioQG1S3nxeXbeWGKfLBrKVxQzDX); the points follow DL-6044
+Tier: C (money) · Card: TC-P22M13-33 · Affects: app.money_add_invoice_row, app.money_set_invoice_number, public.report_month_statement · Supersedes: none
+
+## DL-5948 · 2 Jan 2027
+
+Question: Where does an order on hold go from there, and what may be skipped on the way?
+Decision: It keeps its place. It goes back to the stage it was held at, by whoever may move it, or by the person assigned to it when that stage is the work itself. Every other rule counts from that stage and not from where On hold stands in the company's list: one step back for the branch manager or the Owner, Verification not skipped, a person and a transport before it leaves. Putting an order on hold asks for the right to move it and a reason, never for the steps in between. If the stage it was held at is hidden since then, the last one before it that is used takes its place, and what the hidden stage gave (the approval, the time it was sent out) goes, as with a step back. The payment, the required photo or file, the checklist, the crew of an order that left, the last photo that must stay and the nightly close count from the same stage: they ask nothing for the way back and everything for the way on. Dispatch on the phone and in a route batch takes the order off hold. A trip leaves an order on hold where it is.
+Decided by: Builder, from the Phase 1 order stages (forward any number of steps, back one step)
+Tier: C · Affects: moving an order, Dispatch, the phone, trips, the order page, the rules that wait at a stage, the nightly close · Supersedes: none · Card TC-P22M4-41
+
+## DL-5949 · 2 Jan 2027
+
+Question: When does "kept for later" end?
+Decision: With the first step out of New; On hold and back is no step. What was agreed (reason, call-back day, offer) stays on the order. The order then counts for the day it goes on, unless a later day was agreed, and its time to be sent out runs from the moment it goes on, because it would otherwise be late at once. An order that went on before this change loses the mark with its next step and keeps its day; no stored row is changed by the change itself.
+Decided by: Builder, from the rules for late orders and the nightly close
+Tier: C · Affects: moving an order, alerts for late orders, the nightly close · Supersedes: none · Card TC-P22M4-41
+
+## DL-5950 · 2 Jan 2027
+
+Question: Which orders does a route batch offer, when some are asked for a later day?
+Decision: All orders that are ready, each later day in batches of its own that carry the day, after the batches that go now. They stay on the page, because a company may send tomorrow's round out the evening before. The page shows 20 batches and says how many wait behind them. An order whose cancellation waits for an answer is not offered, because it cannot leave.
+Decided by: Builder, from Phase 3 section 12 (route batching)
+Tier: C (database function) · Affects: route batches · Supersedes: none · Card TC-P22M4-42
+
+## DL-5951 · 2 Jan 2027
+
+Question: What does the Appointments calendar show when a day is closed, or its hours get shorter, after something was booked?
+Decision: The booking stays, in its place of the day, marked "Outside the opening hours", also when only a part of it is outside. In a slot that it reaches into it still takes its place, but is not named twice. The customer still expects somebody; what to do about it is for the branch. Nothing new can be booked there, as before.
+Decided by: Builder, from Phase 3 section 9.2 (Appointments)
+Tier: C (database function) · Affects: the Appointments calendar · Supersedes: none · Card TC-P22M4-42
+
+## DL-5952 · 2 Jan 2027
+
+Question: What does an entry form say when something around the order changes or cannot be kept?
+Decision: The "already open" warning belongs to the number, place and work it was asked about: when one of them changes it goes, with its reason, and saving asks again. So does the question about an address outside the area. When something changes while the answer is on its way, the form says that nothing was saved. When the location link or the reason for going outside the area could not be kept, the order is still saved and its page says what is missing. The note of an approval or a rejection takes 300 letters, the length that the order keeps.
+Decided by: Builder, from the rule that a save never fails without a word
+Tier: B · Affects: New entry, Quick Entry, order page · Supersedes: none

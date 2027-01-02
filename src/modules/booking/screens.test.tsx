@@ -27,7 +27,8 @@ vi.mock("./components/shrink-photo", () => ({ shrinkPhoto: (f: File) => shrink(f
 const { BookingPage } = await import("./components/BookingPage");
 const { BookingSettings } = await import("./components/BookingSettings");
 const { JobSlotPanel } = await import("./components/JobSlotPanel");
-const { loadFreeSlots } = await import("./server/actions");
+const { AppointmentsCalendar } = await import("./components/AppointmentsCalendar");
+const { loadFreeSlots, loadCalendar } = await import("./server/actions");
 
 const kind = ["check", "box"].join("");
 const CODE = "a".repeat(43);
@@ -53,6 +54,42 @@ const view = {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("the appointments calendar", () => {
+  it("keeps what was booked on a day that is closed now, and says so (DL-5951)", async () => {
+    vi.mocked(loadCalendar).mockResolvedValue([
+      {
+        day: "2026-12-30",
+        slots: [
+          {
+            starts_at: "2026-12-30T09:30:00Z",
+            label: "15:00",
+            capacity: 1,
+            booked: 1,
+            is_outside: true,
+            jobs: [{ id: "j1", job_number: "LS-000007" }],
+          },
+        ],
+      },
+      { day: "2026-12-31", slots: [] },
+    ]);
+    render(
+      <AppointmentsCalendar
+        places={[
+          { branch_id: "b1", branch_name: "Main", workspace_id: "w1", workspace_name: "Lab" },
+        ]}
+        today="2026-12-30"
+        timeZone="Asia/Kolkata"
+      />,
+    );
+    const booked = await screen.findByRole("link", { name: "LS-000007" });
+    const day = booked.closest("section")!;
+    expect(day.textContent).toContain("Closed");
+    expect(day.textContent).toContain("Outside the opening hours");
+    expect(day.textContent).not.toContain("1 of 1");
+    expect(screen.getAllByText("Closed")).toHaveLength(2);
+  });
 });
 
 describe("the time slot on an order", () => {

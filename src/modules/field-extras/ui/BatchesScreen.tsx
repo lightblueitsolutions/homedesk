@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import { postField } from "@/modules/field/components/client";
 import type { DispatchOptions } from "@/modules/field/model";
@@ -19,6 +20,7 @@ export interface BatchWithOptions {
 
 function BatchCard({ index, entry }: { index: number; entry: BatchWithOptions }) {
   const router = useRouter();
+  const formats = useFormats();
   const { batch, options } = entry;
   const [included, setIncluded] = useState<string[]>(batch.jobs.map((j) => j.id));
   const [assigned, setAssigned] = useState("");
@@ -97,6 +99,11 @@ function BatchCard({ index, entry }: { index: number; entry: BatchWithOptions })
             : t("fieldExtras.batches.jobs", { n: batch.jobs.length })}
         </span>
       </div>
+      {batch.laterDay ? (
+        <p className="fx-batch__day">
+          {t("fieldExtras.batches.later", { day: formats.weekday(batch.laterDay) })}
+        </p>
+      ) : null}
       {batch.pinCodes.length ? (
         <p className="fx-muted">
           {t("fieldExtras.batches.pins", { list: batch.pinCodes.join(", ") })}
@@ -238,10 +245,13 @@ export function BatchesScreen({
   branches,
   branchId,
   entries,
+  more = 0,
 }: {
   branches: Array<{ id: string; name: string }>;
   branchId: string;
   entries: BatchWithOptions[];
+  /** Batches that wait behind those on the page. */
+  more?: number;
 }) {
   const router = useRouter();
   return (
@@ -271,6 +281,7 @@ export function BatchesScreen({
       ) : (
         <p className="fx-muted">{t("fieldExtras.batches.none")}</p>
       )}
+      {more > 0 ? <p className="fx-muted">{t("fieldExtras.batches.more", { n: more })}</p> : null}
     </div>
   );
 }

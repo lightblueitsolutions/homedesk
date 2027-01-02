@@ -333,6 +333,8 @@ export interface CalendarSlot {
   label: string;
   capacity: number;
   booked: number;
+  /** Booked, but the branch is not open then (any more): a holiday, or shorter hours (DL-5951). */
+  is_outside?: boolean;
   jobs: Array<{ id: string; job_number: string }>;
 }
 
