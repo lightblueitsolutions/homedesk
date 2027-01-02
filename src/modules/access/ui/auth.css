@@ -237,6 +237,12 @@
   box-shadow: 0 10px 24px -8px rgba(52, 200, 150, 0.6);
   cursor: pointer;
 }
+.auth-primary--link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
 .auth-primary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -556,4 +562,9 @@
   flex-wrap: wrap;
   gap: var(--space-2, 8px);
   justify-content: center;
+}
+
+/* "Set up now" jumps here: the title stays below the top bar. */
+.auth-anchor {
+  scroll-margin-top: 96px;
 }

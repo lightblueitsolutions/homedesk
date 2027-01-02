@@ -119,3 +119,16 @@ describe("gatekeeper session memory (DL-2834)", () => {
     expect(recall("s1:u2", now)).toBeNull();
   });
 });
+
+// Standard 8.1 §5.7 (DL-5943): the remembered answer includes the second step the session will owe.
+describe("a session that will owe a second step", () => {
+  it("is remembered no longer than until that moment", () => {
+    clearMemory();
+    const now = 1_000_000_000_000;
+    remember("k", { ...live(now), second_step_due_at: new Date(now + 5_000).toISOString() }, now);
+    expect(recall("k", now + 4_000)?.status).toBe("live");
+    expect(recall("k", now + 5_000)).toBeNull();
+    remember("k", { ...live(now), second_step_due_at: new Date(now - 1).toISOString() }, now);
+    expect(recall("k", now)).toBeNull();
+  });
+});

@@ -35,4 +35,10 @@ describe("signed-in devices", () => {
     expect(screen.getByText(/could not be loaded/)).toBeTruthy();
     expect(screen.queryByText("No devices are signed in.")).toBeNull();
   });
+
+  it("says which device waits for the second check, and lets it be signed out", () => {
+    render(<SessionList rows={[{ ...row("s1", "Asha"), owes: true }]} endOne={vi.fn()} />);
+    expect(screen.getByText("Waiting for the second check")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+  });
 });

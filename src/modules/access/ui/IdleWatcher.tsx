@@ -55,8 +55,15 @@ export function IdleWatcher({
     lastBeat.current = Date.now();
     const res = await postJson("/api/auth/heartbeat", {});
     // A suspended company's open screens move to the page that says why (DL-3360).
+    // One whose role now asks for a second step moves to the page that asks for it (DL-5943).
     if (res.status === 401)
-      window.location.replace(res.data.error === "company_suspended" ? "/suspended" : signInPath);
+      window.location.replace(
+        res.data.error === "company_suspended"
+          ? "/suspended"
+          : res.data.second_step === true
+            ? "/sign-in/code"
+            : signInPath,
+      );
   }, [signInPath]);
 
   const markActive = useCallback(() => {

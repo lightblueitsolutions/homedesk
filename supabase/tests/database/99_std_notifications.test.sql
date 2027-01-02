@@ -64,6 +64,7 @@ select results_eq('select event_key, push_default, placeholders from app.notific
   ('access.password_change_asked', false, array[]::text[]),
   ('access.role_changed', false, array['locs', 'role']::text[]),
   ('access.staff_document_expiring', false, array['date', 'name', 'type']::text[]),
+  ('access.two_factor_required', false, array['from']::text[]),
   ('access.two_factor_reset', false, array[]::text[]),
   ('customers.free_delivery_ending', false, array['customer', 'ends_on']::text[]),
   ('earnings.dispute_closed', false, array['job_number']::text[]),

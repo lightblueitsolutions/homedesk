@@ -16,6 +16,8 @@ import { AnnouncementBanner } from "@/modules/announcements/components/Announcem
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 import { companyPlan } from "@/core/auth/company-plan";
 import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
+import { TwoFactorBanner } from "@/core/shell/TwoFactorBanner";
+import { twoFactorWhen } from "@/core/shell/two-factor-when";
 import { loadMenuNumbers } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
@@ -150,6 +152,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
             <SetupGate open={landing.data === "/setup"} />
             {setup ? <SetupBar state={setup} mark={markSetupStep} /> : null}
             <CompanyStatusBanner plan={plan} />
+            <TwoFactorBanner notice={me.twoFactor} when={await twoFactorWhen(me)} />
             <AnnouncementBanner listPath="/announcements" />
             {children}
           </AppShell>
