@@ -1,0 +1,18 @@
+# Approvals: repairs after the last search for faults
+
+## Two new rules, chosen by Ibrahim
+
+On 27 December 2026 at 12:37 IST he was asked "Approve these two rules for customers and cash?" and pressed "Approve both" (decision card cmsg_018iPxArNKZrka8CPzWioQG1FQSkFGr6GagPLkjbo56njT). He approved the rules in plain words. He did not review the code; an independent review does that before each merge.
+
+TC-P22M13-16 · Approved · 27 Dec 2026 · "Remove personal details" of a customer is refused while that customer has an open order or lead; the page names them
+TC-P22M13-17 · Approved · 27 Dec 2026 · cash held by staff who left can be received without their code by a Branch Manager or Super Admin with the right to receive cash; with a reason, any difference written down, and the activity log says no code was used
+
+## Five repairs that follow an earlier decision
+
+On Ibrahim's standing rule, no card pressed. On 27 December 2026 at 02:47 IST he wrote about money, sign-in, privacy and permission changes: "if the clear decision is already provided and no change to that. then merge when ready" (message cmsg_018iPxArNKZrka8CPzWioQG18aF7RMwG6c2UkFCCvZ9j1X). Each line names the decision that it relies on and does not alter. He has not looked at these changes themselves, and he did not review the code; an independent review does that before each merge.
+
+TC-P22M13-11 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card pressed: money corrections do what they say (Phase 1 sections 9.4 and 9.5; nobody gives back more than was paid, nobody hands over more than they hold; DL-5708, card TC-P22M3-02)
+TC-P22M13-12 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card pressed: Balance due, Pay Later and points show the same figure on every page (DL-703 and DL-5709: Pay Later is followed order by order, and paying off an account is not a payment on a bill; card TC-P22M3-06)
+TC-P22M13-13 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card pressed: a recurring order does not come back to dates for which it was paused (DL-6100 to DL-6114, card TC-P22M7-01: a paused order makes nothing)
+TC-P22M13-14 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card pressed: "Remove personal details" reaches every place that holds the person's name, number or words (Phase 1 section 6.4; card TC-P22M7-01 for recurring orders)
+TC-P22M13-15 · Approved · 27 Dec 2026 · on Ibrahim's standing rule, no card pressed: ratings in the activity log are read by the people the company chose for ratings, and the log does not repeat words (the rating setting of Phase 1 section 9; decision DL-052)
