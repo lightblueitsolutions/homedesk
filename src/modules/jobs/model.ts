@@ -298,6 +298,7 @@ export const ERROR_KEYS = [
   "driver_required",
   "duplicate_open_job",
   "edit_closed",
+  "entry_changed",
   "erased",
   "external_driver_required",
   "field_invalid",

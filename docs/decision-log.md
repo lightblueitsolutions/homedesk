@@ -9930,3 +9930,24 @@ Question: When does "kept for later" end?
 Decision: With the first step out of New; On hold and back is no step. What was agreed (reason, call-back day, offer) stays on the order. The order then counts for the day it goes on, unless a later day was agreed, and its time to be sent out runs from the moment it goes on, because it would otherwise be late at once. An order that went on before this change loses the mark with its next step and keeps its day; no stored row is changed by the change itself.
 Decided by: Builder, from the rules for late orders and the nightly close
 Tier: C · Affects: moving an order, alerts for late orders, the nightly close · Supersedes: none · Card TC-P22M4-41
+
+## DL-5950 · 2 Jan 2027
+
+Question: Which orders does a route batch offer, when some are asked for a later day?
+Decision: All orders that are ready, each later day in batches of its own that carry the day, after the batches that go now. They stay on the page, because a company may send tomorrow's round out the evening before. The page shows 20 batches and says how many wait behind them. An order whose cancellation waits for an answer is not offered, because it cannot leave.
+Decided by: Builder, from Phase 3 section 12 (route batching)
+Tier: C (database function) · Affects: route batches · Supersedes: none · Card TC-P22M4-42
+
+## DL-5951 · 2 Jan 2027
+
+Question: What does the Appointments calendar show when a day is closed, or its hours get shorter, after something was booked?
+Decision: The booking stays, in its place of the day, marked "Outside the opening hours", also when only a part of it is outside. In a slot that it reaches into it still takes its place, but is not named twice. The customer still expects somebody; what to do about it is for the branch. Nothing new can be booked there, as before.
+Decided by: Builder, from Phase 3 section 9.2 (Appointments)
+Tier: C (database function) · Affects: the Appointments calendar · Supersedes: none · Card TC-P22M4-42
+
+## DL-5952 · 2 Jan 2027
+
+Question: What does an entry form say when something around the order changes or cannot be kept?
+Decision: The "already open" warning belongs to the number, place and work it was asked about: when one of them changes it goes, with its reason, and saving asks again. So does the question about an address outside the area. When something changes while the answer is on its way, the form says that nothing was saved. When the location link or the reason for going outside the area could not be kept, the order is still saved and its page says what is missing. The note of an approval or a rejection takes 300 letters, the length that the order keeps.
+Decided by: Builder, from the rule that a save never fails without a word
+Tier: B · Affects: New entry, Quick Entry, order page · Supersedes: none

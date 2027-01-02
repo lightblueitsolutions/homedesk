@@ -327,6 +327,30 @@ describe("an order on hold keeps its place (DL-5948)", () => {
   });
 });
 
+describe("what was not saved with a new order (DL-5952)", () => {
+  it("is one readable sentence, with what to do about each", () => {
+    show(sheet(), { created: 1, missed: ["slot", "location", "area"] });
+    expect(screen.getByRole("alert").textContent).toContain(
+      "the time slot (choose another), the location link (send a new one) and the reason for going outside the area (write it in a note)",
+    );
+  });
+});
+
+describe("the words of a decision fit what the order keeps (DL-5952)", () => {
+  it("takes 300 letters for a rejection and for a note with the approval", () => {
+    const s = sheet({}, { stage_id: id(70) });
+    show(
+      { ...s, stages: [...s.stages, stage(70, "Checking", "verification")] },
+      { can: { move: true, cancel: true, approveCancel: false, verify: true, dispatch: true } },
+    );
+    const box = (el: HTMLElement) => (el as HTMLInputElement).maxLength;
+    expect(screen.getAllByRole("textbox").map(box)).toContain(300);
+    expect(screen.getAllByRole("textbox").map(box)).not.toContain(500);
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    expect(within(screen.getByRole("dialog")).getAllByRole("textbox").map(box)).toEqual([300]);
+  });
+});
+
 describe("the timer stops when the order ends", () => {
   // The page is opened a day later (serverTime above); the order took 42 minutes.
   const end = "2026-11-22T10:42:00Z";

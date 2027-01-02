@@ -1,5 +1,11 @@
 # Change log
 
+## Route batches know the day, and the calendar keeps its bookings (2 Jan 2027)
+
+- A route batch says when an order is for a later day, and keeps it apart from those that go now. An order whose cancellation waits for an answer is not offered (DL-5950).
+- The Appointments calendar keeps a booking when its day becomes a holiday or the opening hours get shorter, marked "Outside the opening hours" (DL-5951).
+- New entry and Quick Entry: the "already open" warning goes away with the number, place or work it was about, and saving asks again; the question about an address outside the area does the same. When the location link or the reason for going outside the area could not be kept, the order page says so. A note with an approval or a rejection takes 300 letters, as many as the order keeps (DL-5952).
+
 ## On hold keeps the order's place (2 Jan 2027)
 
 - An order on hold goes back to the stage it was held at, with one button ("Back to Ready"), wherever the company has put On hold in its list. The stages on the order page show how far it really was. The person on the road can go on with a held order from the phone (DL-5948).

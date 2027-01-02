@@ -197,7 +197,9 @@
     "missedKind": {
       "details": "the details",
       "photos": "one or more photos",
-      "slot": "the time slot, choose another"
+      "slot": "the time slot (choose another)",
+      "location": "the location link (send a new one)",
+      "area": "the reason for going outside the area (write it in a note)"
     },
     "createdTrip": "Entry saved: {count} jobs on one trip.",
     "cancelWaiting": "A cancellation is waiting for approval ({reason}).",
@@ -368,6 +370,7 @@
     "driver_required": "Choose the driver.",
     "duplicate_open_job": "This mobile already has an open job in this workspace from the last 24 hours.",
     "edit_closed": "This job can no longer be changed.",
+    "entry_changed": "Not saved: something was changed while it was being saved. Check it and save again.",
     "erased": "This item's details were removed and cannot come back.",
     "external_driver_required": "Choose the external driver.",
     "failed": "Something went wrong. Try again.",

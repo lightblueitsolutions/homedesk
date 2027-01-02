@@ -66,7 +66,7 @@ export function VerificationBox({
             : t("jobs.errors.photo_required")}
       </p>
       <Field label={t("jobs.sheet.note")}>
-        <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+        <Input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <div className="jobs-actions">
         <ActionButton
