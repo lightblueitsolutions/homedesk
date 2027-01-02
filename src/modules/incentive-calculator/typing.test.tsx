@@ -126,6 +126,20 @@ describe("the average sale", () => {
     });
   });
 
+  it("changes the figures and not the number of jobs that was chosen", async () => {
+    show(yes({ avg_sale: 500, curve: [0, 1, 2, 3, 4] }));
+    fireEvent.change(slider(), { target: { value: "2" } });
+    typeAverage("500");
+    await wait(500);
+    expect(slider().value).toBe("2");
+    await wait(1000);
+    expect(screen.getByTestId("ic-incentive").textContent).toBe("₹2");
+    // The box keeps what was typed, whatever average comes back with the figures.
+    typeAverage("600");
+    await wait(500);
+    expect(average().value).toBe("600");
+  });
+
   it("goes back to the person's own average when the box is emptied", async () => {
     const ask = show(yes({ avg_sale: 900 }));
     typeAverage("");
