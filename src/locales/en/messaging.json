@@ -114,6 +114,7 @@
       "owner_handover_declined": "{staff_name} declined the Owner handover.",
       "two_factor_required": "From {from} your organisation asks for a second check after your password. My profile shows what you need for it.",
       "two_factor_reset": "Your two-step sign-in was reset. Set up your authenticator app again at your next sign-in. If you did not ask for this, tell your Super Admin.",
+      "backup_code_used": "A backup code was used to sign in to your account. Codes left: {left}. If it was not you, change your password and make new codes at once.",
       "password_change_asked": "You will be asked to choose a new password at your next sign-in."
     },
     "jobs": {
@@ -243,6 +244,7 @@
     "link_not_ready": "The tracking link is ready once this order is dispatched on its own or started.",
     "external_driver": "Orders with an external driver have no tracking link.",
     "in_app_always_on": "In-app notifications are always on.",
+    "email_always_on": "The email of this notice is always on, because it is about the safety of the person's own account.",
     "unknown_placeholder": "The text uses a placeholder this event does not have. Use only the ones listed beside the text.",
     "text_required": "Write the text, or reset it to the default.",
     "text_too_long": "The text is too long.",
@@ -354,6 +356,7 @@
         "owner_handover_declined": "Owner handover declined",
         "two_factor_required": "Two-step sign-in starts for me",
         "two_factor_reset": "My two-step sign-in was reset",
+        "backup_code_used": "A backup code of mine was used",
         "password_change_asked": "New password asked of me",
         "company_download_asked": "Someone asked for all company data",
         "company_download_opened": "Someone downloaded all company data",

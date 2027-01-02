@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import {
   CATALOGUE_START,
+  EMAIL_ALWAYS,
   NOTIFICATION_EVENTS,
   SAMPLE_VALUES,
   STAFF_EVENTS,
@@ -50,6 +51,15 @@ describe("notification event catalogue (standard 6.1 §11.3, DL-3520)", () => {
     const db = notifiedKeys();
     expect(db.size).toBeGreaterThan(20);
     expect(new Set(STAFF_EVENTS.map((e) => e.key))).toEqual(db);
+  });
+
+  it("holds the same always-on emails as the database's app.email_always_events()", () => {
+    // 99_security_notices compares this line with the function itself.
+    const sql = readFileSync("supabase/tests/database/99_security_notices.test.sql", "utf8");
+    const line = sql.split("\n").find((l) => l.startsWith("\\set notices"))!;
+    expect([...line.matchAll(/''([a-z_.]+)''/g)].map((m) => m[1])).toEqual([...EMAIL_ALWAYS]);
+    for (const key of EMAIL_ALWAYS)
+      expect(STAFF_EVENTS.find((e) => e.key === key)?.channels, key).toContain("email");
   });
 
   it("matches the database mirror app.notification_catalogue() exactly", () => {

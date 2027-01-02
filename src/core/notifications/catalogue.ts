@@ -22,6 +22,20 @@ export const SWITCHABLE: readonly Channel[] = ["push", "email"];
 /** Channels whose text a company edits in Template Master (staff events). Push shows the in-app text. */
 export const EDITABLE_TEXT: readonly Channel[] = ["in_app", "email"];
 
+/**
+ * Notices about the safety of a person's own account: their email has no switch, and the company's
+ * email switch does not hold them back (standard 8.1 §11.3, DL-5871). The same list as the
+ * database's app.email_always_events().
+ */
+export const EMAIL_ALWAYS: readonly string[] = [
+  "access.two_factor_required",
+  "access.two_factor_reset",
+  "access.backup_code_used",
+];
+/** Whether nobody can switch this channel of this event off. */
+export const isAlwaysOn = (eventKey: string, channel: Channel): boolean =>
+  channel === "in_app" || (channel === "email" && EMAIL_ALWAYS.includes(eventKey));
+
 export type Audience = "staff" | "customer";
 
 export interface NotificationEvent {
@@ -102,6 +116,7 @@ export const NOTIFICATION_EVENTS: readonly NotificationEvent[] = [
   staff("access.owner_handover_declined", BELL, ["staff_name"]),
   staff("access.two_factor_required", BELL, ["from"]),
   staff("access.two_factor_reset", BELL, []),
+  { ...staff("access.backup_code_used", BELL, ["left"]), since: "2026-12-27" },
   staff("access.password_change_asked", BELL, []),
   { ...staff("access.company_download_asked", BELL, ["staff_name"]), since: "2026-12-27" },
   { ...staff("access.company_download_opened", BELL, ["staff_name"]), since: "2026-12-27" },
@@ -198,6 +213,7 @@ export const SAMPLE_VALUES: Readonly<Record<string, string>> = {
   count: "3",
   title: "Holiday hours this week",
   balance: "120",
+  left: "9",
   customer: "Mary Thomas",
   ends_on: "31 Dec 2026",
   from: "3 Jan 2027, 3:30 PM",

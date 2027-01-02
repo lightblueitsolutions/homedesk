@@ -52,6 +52,7 @@ select is((select array_agg(event_key order by event_key) from app.notification_
 -- test and the database hold the same events. A new staff event gets its line here.
 select results_eq('select event_key, push_default, placeholders from app.notification_catalogue() order by event_key collate "C"', $list$ select * from (values
   ('access.account_locked', true, array['staff_name']::text[]),
+  ('access.backup_code_used', false, array['left']::text[]),
   ('access.company_download_asked', false, array['staff_name']::text[]),
   ('access.company_download_failed', false, array[]::text[]),
   ('access.company_download_opened', false, array['staff_name']::text[]),
