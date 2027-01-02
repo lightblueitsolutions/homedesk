@@ -33,6 +33,7 @@ export const LOCATE_ERRORS = [
   "locate_link_no_point",
   "location_link_invalid",
   "not_allowed",
+  "company_read_only",
   "not_found",
   "not_signed_in",
   "value_invalid",

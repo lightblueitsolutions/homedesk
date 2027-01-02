@@ -10,13 +10,23 @@ import {
 } from "@/modules/jobs/direct-upload";
 import {
   KEEP_AND_STOP,
+  keepsChange,
   syncBody,
   type OfflinePack,
   type OutcomeKind,
   type QueueItem,
   type SyncResult,
 } from "./model";
-import { countTry, listQueue, loadPack, markStopped, savePack, settle, wipe } from "./store";
+import {
+  countTry,
+  listQueue,
+  loadPack,
+  markStopped,
+  markWaiting,
+  savePack,
+  settle,
+  wipe,
+} from "./store";
 
 // Sending the queue and refreshing the saved jobs (Phase 3 section 15). One sender at a time per
 // phone (a browser lock), changes strictly in the order they were made, and a lost connection
@@ -101,7 +111,7 @@ export async function dropShell(): Promise<void> {
 
 /**
  * "again": it stays and is tried next time. "stop": the person must sign in again (or offline mode
- * is off), so it stays too. Only "refused" takes the picture off the phone.
+ * is off, or the company is read-only), so it stays too. Only "refused" takes the picture off the phone.
  */
 type PhotoAnswer = { as: "ok" | "again" | "refused" } | { as: "stop"; key: string };
 
@@ -119,10 +129,14 @@ async function sendPhoto(item: QueueItem, photos: PhotoSender): Promise<PhotoAns
       { key: tries ? await partKeyOf(item.id, `try${tries}`) : item.id },
     );
     if (r.ok) return { as: "ok" };
-    if (r.isLost) return { as: "again" };
+    if (r.isLost) {
+      if (item.status === "stopped") await markWaiting(item);
+      return { as: "again" };
+    }
     const stop = r.errors.find((e) => (KEEP_AND_STOP as readonly string[]).includes(e));
     if (stop) return { as: "stop", key: stop };
-    if (!r.errors.includes("failed")) return { as: "refused" };
+    // "Not allowed" is also what a sign-in that ended a moment ago gives: the next tries tell.
+    if (!r.errors.some((e) => e === "failed" || e === "not_allowed")) return { as: "refused" };
     const since = item.firstTryAt ? Date.now() - Date.parse(item.firstTryAt) : 0;
     if (tries + 1 >= PHOTO_TRIES && since >= PHOTO_TRIES_MS) return { as: "refused" };
     await countTry(item);
@@ -257,14 +271,11 @@ export async function flush(
         continue;
       }
       const key = typeof json.error === "string" ? json.error : "failed";
-      if (
-        res.status >= 500 ||
-        res.status === 429 ||
-        key === "failed" ||
-        (KEEP_AND_STOP as readonly string[]).includes(key)
-      ) {
+      if (keepsChange(res.status, key)) {
         // Not a refusal of the change itself: keep it, stop, try again later.
         if ((KEEP_AND_STOP as readonly string[]).includes(key)) await markStopped(item, key);
+        else if (res.status === 401 || res.status === 403) await markStopped(item, "forbidden");
+        else if (item.status === "stopped") await markWaiting(item);
         sum.stoppedBy = key;
         sum.left = mine.length - i;
         break;
@@ -293,9 +304,10 @@ export async function photoWaits(jobId: string): Promise<boolean> {
 }
 
 /** Sends what waits on this phone now (the order page does so before the finish step). */
-export async function sendWaiting(photos: PhotoSender): Promise<void> {
+export async function sendWaiting(photos: PhotoSender): Promise<FlushSummary | null> {
   const pack = await loadPack();
-  if (pack?.enabled) await flush({ staffId: pack.staff_id, tenantId: pack.tenant_id }, photos);
+  if (!pack?.enabled) return null;
+  return flush({ staffId: pack.staff_id, tenantId: pack.tenant_id }, photos);
 }
 
 /** The queued changes of one person (the offline screen and the field bar count them). */

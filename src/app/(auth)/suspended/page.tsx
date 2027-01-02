@@ -24,7 +24,7 @@ export default async function SuspendedPage() {
   return (
     <AuthFrame title={t("access.suspended.title")} subtitle={page.company}>
       {/* As on the sign-in screen: jobs saved on this phone go, changes not yet sent stay. */}
-      <OfflineWipe />
+      <OfflineWipe when="suspended" />
       <SuspendedScreen page={page} />
     </AuthFrame>
   );

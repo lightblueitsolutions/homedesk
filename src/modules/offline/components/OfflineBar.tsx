@@ -99,7 +99,9 @@ export function OfflineBar({ photos }: { photos?: PhotoSender }) {
           : waiting
             ? stoppedBy === "offline_off"
               ? t("offline.bar.waitingOff", { count: waiting })
-              : t("offline.bar.waiting", { count: waiting })
+              : stoppedBy === "company_read_only"
+                ? t("offline.bar.waitingReadOnly", { count: waiting })
+                : t("offline.bar.waiting", { count: waiting })
             : t("offline.bar.attention", { count: attention })}
       </span>
       {/* A plain link: the offline screen loads even when the app's own navigation cannot. */}

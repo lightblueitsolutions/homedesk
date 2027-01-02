@@ -14,6 +14,7 @@ export const ERROR_KEYS = [
   "amount_invalid",
   "assigned_only",
   "collector_invalid",
+  "company_read_only",
   "correct_original",
   "correction_too_large",
   "prepaid_package_ended",

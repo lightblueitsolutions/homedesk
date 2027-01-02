@@ -287,6 +287,7 @@ export const ERROR_KEYS = [
   "branch_invalid",
   "button_invalid",
   "cancel_pending",
+  "company_read_only",
   "customer_removed",
   "date_invalid",
   "defer_invalid",

@@ -2,7 +2,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { QueueItem } from "./model";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 let queue: QueueItem[] = [];
+let hasPack = true;
 const pack = {
   enabled: true,
   staff_id: "s1",
@@ -34,23 +37,29 @@ const pack = {
   ],
 };
 vi.mock("./store", () => ({
-  loadPack: async () => pack,
+  loadPack: async () => (hasPack ? pack : null),
+  wipe: vi.fn(),
   listResults: async () => [],
+  listQueue: async () => [...queue],
   clearResults: vi.fn(),
   enqueue: async (q: QueueItem) => void queue.push({ ...q, seq: queue.length + 1 }),
 }));
-const flush = vi.fn<() => Promise<void>>(async () => undefined);
+const flush = vi.fn<() => Promise<unknown>>(async () => undefined);
 vi.mock("./sync", () => ({
   flush: () => flush(),
   queueOf: async () => [...queue],
   refreshPack: async () => pack,
   warmShell: vi.fn(),
+  dropShell: vi.fn(),
 }));
 
 import { OfflineApp } from "./components/OfflineApp";
+import { OfflineBar } from "./components/OfflineBar";
+import { OfflineWipe } from "./components/OfflineWipe";
 
 beforeEach(() => {
   queue = [];
+  hasPack = true;
   flush.mockReset().mockResolvedValue(undefined);
 });
 afterEach(cleanup);
@@ -92,4 +101,44 @@ it("sends a finish step made while its photo was being sent, right after it", as
   expect(flush).toHaveBeenCalledTimes(1);
   await act(async () => arrived());
   expect(flush).toHaveBeenCalledTimes(2);
+});
+
+it("says that a read-only company's changes stay on the phone, in the bar and in the list (DL-5264)", async () => {
+  queue = [
+    {
+      seq: 1,
+      id: "c1",
+      ownerStaffId: "s1",
+      tenantId: "t1",
+      kind: "start",
+      jobId: "j1",
+      jobNumber: "PD-1",
+      at: "2026-12-26T10:00:00Z",
+      status: "stopped",
+      stopKey: "company_read_only",
+    },
+  ];
+  flush.mockResolvedValue({ sent: 0, left: 1, stoppedBy: "company_read_only" });
+  const { unmount } = render(<OfflineBar />);
+  expect((await screen.findByText(/1 change waiting/)).textContent).toMatch(
+    /read-only for your company now\. It stays on this phone/,
+  );
+  unmount();
+  render(<OfflineApp />);
+  expect(await screen.findByText(/Waiting changes stay on this phone for now/)).toBeTruthy();
+  expect(screen.getByText(/is sent when your company can save again/)).toBeTruthy();
+});
+
+it("tells how many changes are kept after a sign-out or a suspended company, never what they are (DL-5264)", async () => {
+  hasPack = false;
+  queue = [1, 2].map(
+    (n) => ({ seq: n, id: `c${n}`, kind: "payment", jobNumber: "PD-1" }) as QueueItem,
+  );
+  const { unmount } = render(<OfflineWipe when="suspended" />);
+  const words = (await screen.findByText(/2 changes not sent yet are kept/)).textContent;
+  expect(words).toMatch(/They go out when HomeDesk is on again for your company/);
+  expect(words).not.toMatch(/PD-1/);
+  unmount();
+  render(<OfflineApp />);
+  expect(await screen.findByText(/2 changes not sent yet are kept on this phone/)).toBeTruthy();
 });

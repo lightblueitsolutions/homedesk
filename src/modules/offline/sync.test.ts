@@ -5,6 +5,8 @@ import type { QueueItem, SyncResult } from "./model";
 let queue: QueueItem[] = [];
 let results: SyncResult[] = [];
 let isFull = false;
+const markStopped = vi.fn();
+const markWaiting = vi.fn();
 let pack: { enabled: boolean; staff_id: string; tenant_id: string } | null = null;
 vi.mock("./store", () => ({
   listQueue: async () => [...queue],
@@ -20,7 +22,8 @@ vi.mock("./store", () => ({
         : q,
     );
   },
-  markStopped: vi.fn(),
+  markStopped: (...a: unknown[]) => markStopped(...a),
+  markWaiting: (...a: unknown[]) => markWaiting(...a),
   loadPack: async () => pack,
   savePack: vi.fn(),
   wipe: vi.fn(),
@@ -31,6 +34,11 @@ vi.mock("@/modules/jobs/direct-upload", async (real) => ({
   uploadDirect: (...a: unknown[]) => upload(...a),
 }));
 
+import { fieldExtrasErrorKeys } from "@/modules/field-extras/model";
+import { fieldErrorKey } from "@/modules/field/model";
+import { errorKeysFrom as jobsKeys } from "@/modules/jobs/model";
+import { locateErrorKey } from "@/modules/locate/model";
+import { errorKeysFrom as moneyKeys } from "@/modules/money/model";
 import { flush, photoWaits } from "./sync";
 
 const owner = { staffId: "s1", tenantId: "t1" };
@@ -65,6 +73,8 @@ beforeEach(() => {
   results = [];
   isFull = false;
   pack = { enabled: true, staff_id: owner.staffId, tenant_id: owner.tenantId };
+  markStopped.mockReset();
+  markWaiting.mockReset();
   upload.mockReset().mockResolvedValue({ ok: true });
   door
     .mockReset()
@@ -172,5 +182,90 @@ describe("a proof photo taken without a connection (DL-6217)", () => {
     queue = [item("photo", "j1")];
     upload.mockResolvedValue({ ok: false, errors: ["photo_limit"] });
     expect(await flush(owner, photos)).toMatchObject({ refused: 1, left: 0 });
+  });
+});
+
+describe("an answer that is not about the change itself (DL-5264)", () => {
+  const answer = (status: number, error?: string) =>
+    door.mockImplementation(
+      async () => new Response(JSON.stringify(error ? { error } : {}), { status }),
+    );
+
+  it.each([
+    [403, "company_read_only"],
+    [401, "company_suspended"],
+    [401, "signed_out"],
+    [403, "module_off"],
+    [403, "a_reason_added_later"],
+  ])("keeps everything on the phone, in order (%i %s)", async (status, key) => {
+    queue = [item("start", "j1"), item("payment", "j1"), item("complete", "j1")];
+    answer(status, key);
+    expect(await flush(owner, photos)).toMatchObject({
+      sent: 0,
+      refused: 0,
+      left: 3,
+      stoppedBy: key,
+    });
+    expect(queue.map((q) => q.kind)).toEqual(["start", "payment", "complete"]);
+    expect(results).toEqual([]);
+    // The list says why; a reason this phone does not know reads "Open HomeDesk again".
+    expect(markStopped).toHaveBeenCalledWith(
+      queue[0],
+      key === "a_reason_added_later" ? "forbidden" : key,
+    );
+    expect(door).toHaveBeenCalledTimes(1);
+
+    // The company can save again: the same changes go out, each once, as they were made.
+    door
+      .mockReset()
+      .mockImplementation(async () => new Response(JSON.stringify({ outcome: "applied" })));
+    expect(await flush(owner, photos)).toMatchObject({ sent: 3, left: 0 });
+    expect(sent().map((b) => b.kind)).toEqual(["start", "payment", "complete"]);
+  });
+
+  it("keeps a photo of an overdue company, however often it is tried", async () => {
+    queue = [item("photo", "j1"), item("payment", "j1")];
+    upload.mockResolvedValue({ ok: false, errors: ["company_read_only"] });
+    for (let i = 0; i < 7; i++)
+      expect(await flush(owner, photos)).toMatchObject({
+        refused: 0,
+        left: 2,
+        stoppedBy: "company_read_only",
+      });
+    expect(queue.map((q) => q.kind)).toEqual(["photo", "payment"]);
+  });
+
+  it("does not delete a photo because the sign-in ended while it was sent", async () => {
+    queue = [item("photo", "j1")];
+    upload.mockResolvedValue({ ok: false, errors: ["not_allowed"] });
+    expect(await flush(owner, photos)).toMatchObject({ refused: 0, left: 1 });
+    expect(queue.map((q) => q.kind)).toEqual(["photo"]);
+  });
+
+  it("no longer names a reason that is over", async () => {
+    queue = [item("photo", "j1", { status: "stopped", stopKey: "company_read_only" })];
+    upload.mockResolvedValue({ ok: false, errors: ["failed"], isLost: true });
+    await flush(owner, photos);
+    expect(markWaiting).toHaveBeenCalledWith(queue[0]);
+  });
+
+  // The answers of the photo's own path come from the order rules; a reason these lists do not
+  // know turns into "not allowed", and the field screens would blame the person or the connection.
+  it("is a reason of its own in every list the field screens use", () => {
+    const e = { code: "42501", hint: "company_read_only" };
+    expect([
+      ...jobsKeys(e),
+      ...moneyKeys(e),
+      ...fieldExtrasErrorKeys(e),
+      fieldErrorKey(e.hint),
+      locateErrorKey(e.hint),
+    ]).toEqual(Array(5).fill("company_read_only"));
+  });
+
+  it("still takes a change off the phone when the change itself is refused", async () => {
+    queue = [item("start", "j1")];
+    answer(404, "not_found");
+    expect(await flush(owner, photos)).toMatchObject({ refused: 1, left: 0 });
+    expect(results.map((r) => r.key)).toEqual(["not_found"]);
   });
 });

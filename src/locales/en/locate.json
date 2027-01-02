@@ -126,6 +126,7 @@
     "location_link_invalid": "Paste a Google Maps link.",
     "not_allowed": "You cannot change this order.",
     "not_found": "Not found.",
+    "company_read_only": "HomeDesk is read-only for your company now, so nothing can be saved.",
     "not_signed_in": "Sign in again.",
     "value_invalid": "Something typed is not valid.",
     "email_invalid": "Type a valid email address.",

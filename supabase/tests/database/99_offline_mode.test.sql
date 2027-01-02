@@ -108,6 +108,9 @@ insert into t values ('j1', pg_temp.offline_job('OF-000001')), ('j2', pg_temp.of
 insert into t values ('cash', (select id from public.payment_modes where tenant_id = :tenant_a and base_key = 'cash'));
 insert into t values ('pay_later', (select id from public.payment_modes where tenant_id = :tenant_a and base_key = 'pay_later'));
 create function pg_temp.v(p text) returns uuid language sql as $$ select v from t where k = p $$;
+-- When each job had last moved while the phone still had a connection.
+create temp table t2 (k text primary key, at timestamptz);
+create function pg_temp.seen(p text) returns timestamptz language sql as $$ select at from t2 where k = p $$;
 
 -- ---------------------------------------------------------------------------------------------
 -- 1. Rights: only the server reaches the door; the reads need a sign-in.
@@ -246,6 +249,40 @@ select is((select proof_note from public.jobs where id = pg_temp.v('j1')), 'Left
 select is(pg_temp.sync(:a_field2, pg_temp.change('note', pg_temp.v('j1'), :a_field2, now(),
                                                  jsonb_build_object('note', repeat('x', 1001)))),
           'note_too_long', 'a note over 1000 characters is refused');
+
+-- One job worked from start to finish without a connection: the phone's own start, arriving first,
+-- is not "somebody else's later change" for the changes made after it (DL-5262).
+insert into t values ('j6', pg_temp.offline_job('OF-000006')), ('j7', pg_temp.offline_job('OF-000007'));
+insert into t2 select k, stage_changed_at from t join public.jobs j on j.id = t.v where k in ('j6', 'j7');
+select is(pg_temp.sync(:a_field2, pg_temp.change('start', pg_temp.v('j6'), :a_field2, now() - interval '40 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j6')))),
+          'applied', 'the start of a job worked without a connection is applied');
+select is(pg_temp.sync(:a_field2, pg_temp.change('note', pg_temp.v('j6'), :a_field2, now() - interval '30 minutes',
+                                                 jsonb_build_object('note', 'At the gate', 'base_note', null))),
+          'applied', 'its note is saved');
+select is(pg_temp.sync(:a_field2, pg_temp.change('note', pg_temp.v('j6'), :a_field2, now() - interval '25 minutes',
+                                                 jsonb_build_object('note', 'Given to the neighbour', 'base_note', null))),
+          'applied', 'a second note of the same phone replaces the first, with nothing to review');
+select is(pg_temp.sync(:a_field2, pg_temp.change('payment', pg_temp.v('j6'), :a_field2, now() - interval '22 minutes',
+                                                 jsonb_build_object('payment_kind', 'final', 'amount', '1000',
+                                                                    'payment_mode_id', pg_temp.v('cash')))),
+          'applied', 'the money taken is recorded');
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j6'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j6')))),
+          'applied', 'and its completion is applied too');
+select is(pg_temp.tag_of(pg_temp.v('j6')), 'completed', 'the job is completed');
+select is((select proof_note from public.jobs where id = pg_temp.v('j6')), 'Given to the neighbour', 'with the last note');
+select is((select count(*) from public.offline_conflicts where job_id = pg_temp.v('j6')), 0::bigint,
+          'and nothing waits for a review');
+-- The desk moved the job after the phone's start had arrived, and after the completion was made: the desk wins.
+select is(pg_temp.sync(:a_field2, pg_temp.change('start', pg_temp.v('j7'), :a_field2, now() - interval '40 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j7')))),
+          'applied', 'another job is started without a connection');
+update public.jobs set stage_changed_at = now() - interval '1 minute' where id = pg_temp.v('j7');
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j7'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j7')))),
+          'overwritten conflict', 'a later change of the desk still wins over the phone''s completion');
+select is(pg_temp.tag_of(pg_temp.v('j7')), 'in_progress', 'and the desk''s stage stays');
 
 -- ---------------------------------------------------------------------------------------------
 -- 6. Payments: added, never doubled, never lost from view.
@@ -386,6 +423,199 @@ select ok(pg_temp.read_as(:a_manager, 'select public.offline_conflict_list()::te
           'a reviewed conflict leaves the list');
 select ok(pg_temp.read_as(:a_manager, 'select public.offline_conflict_list(true)::text') like '%OF-000003%',
           'and shows with the reviewed ones');
+
+-- A completion that carries a note, while the desk has written its own note later: the job is completed, the
+-- desk's note stays, and the phone's note is kept for review.
+insert into t values ('j9', pg_temp.offline_job('OF-000009'));
+insert into t2 select k, stage_changed_at from t join public.jobs j on j.id = t.v where k = 'j9';
+select is(pg_temp.sync(:a_field2, pg_temp.change('start', pg_temp.v('j9'), :a_field2, now() - interval '40 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j9')))),
+          'applied', 'a third job is started without a connection');
+select is(pg_temp.sync(:a_field2, pg_temp.change('payment', pg_temp.v('j9'), :a_field2, now() - interval '30 minutes',
+                                                 jsonb_build_object('payment_kind', 'final', 'amount', '1000',
+                                                                    'payment_mode_id', pg_temp.v('cash')))),
+          'applied', 'and paid');
+-- (The desk's change is stood in for by its row, written with the Owner signed in.)
+select pg_temp.login_as(:a_owner);
+update public.jobs set proof_note = 'Desk: the customer called' where id = pg_temp.v('j9');
+select is((select proof_note from public.jobs where id = pg_temp.v('j9')), 'Desk: the customer called', 'then the desk writes a note');
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j9'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j9'),
+                                                                    'proof_note', 'Left at the gate'))),
+          'applied conflict', 'the completion made before that note arrives later: applied, with something to review');
+select is(pg_temp.tag_of(pg_temp.v('j9')) || ', ' || (select proof_note from public.jobs where id = pg_temp.v('j9')),
+          'completed, Desk: the customer called', 'the job is completed and the later note stays');
+select is((select string_agg(change_kind || ' ' || (overwritten_value ->> 'note') || ' > ' || (winning_value ->> 'note'), '; ')
+           from public.offline_conflicts where job_id = pg_temp.v('j9')),
+          'note Left at the gate > Desk: the customer called', 'the phone''s note is kept for review');
+
+-- One completion can meet a change of somebody else twice: the stage (earlier, unseen) and the note (later). Both are
+-- kept for review, and the phone's queue goes on.
+insert into t values ('j10', pg_temp.offline_job('OF-000010'));
+insert into t2 select k, stage_changed_at from t join public.jobs j on j.id = t.v where k = 'j10';
+select is(pg_temp.sync(:a_field2, pg_temp.change('payment', pg_temp.v('j10'), :a_field2, now() - interval '30 minutes',
+                                                 jsonb_build_object('payment_kind', 'final', 'amount', '1000',
+                                                                    'payment_mode_id', pg_temp.v('cash')))),
+          'applied', 'a fourth job is paid without a connection');
+select pg_temp.login_as(:a_owner);
+update public.jobs set proof_note = 'Desk: a dog in the yard' where id = pg_temp.v('j10');
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j10'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j10') - interval '1 hour',
+                                                                    'proof_note', 'Given to the son'))),
+          'applied conflict', 'a completion that meets an unseen stage and a later note is applied');
+select is((select string_agg(change_kind, ', ' order by change_kind) from public.offline_conflicts where job_id = pg_temp.v('j10')),
+          'note, stage', 'with a line for each on the review list');
+select is(pg_temp.tag_of(pg_temp.v('j10')) || ', ' || (select proof_note from public.jobs where id = pg_temp.v('j10')),
+          'completed, Desk: a dog in the yard', 'the job is completed and the later note stays');
+
+insert into t values ('c10', gen_random_uuid());
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j10'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('client_change_id', pg_temp.v('c10'),
+                                                                    'base_stage_changed_at', pg_temp.seen('j10'),
+                                                                    'proof_note', 'Given to the daughter')))
+          || ', ' || pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j10'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('client_change_id', pg_temp.v('c10'),
+                                                                    'base_stage_changed_at', pg_temp.seen('j10'),
+                                                                    'proof_note', 'Given to the daughter'))),
+          'applied already_done conflict, applied already_done repeated conflict',
+          'a completion of a job that is completed already keeps its words, and a repeat adds nothing');
+select is((select count(*) from public.offline_conflicts where job_id = pg_temp.v('j10')), 3::bigint, 'one line more on the review list');
+
+-- The phone is back for a moment between the start and the completion: it saw the desk's move meanwhile.
+insert into t values ('j13', pg_temp.offline_job('OF-000013'));
+insert into t2 select k, stage_changed_at from t join public.jobs j on j.id = t.v where k = 'j13';
+select is(pg_temp.sync(:a_field2, pg_temp.change('payment', pg_temp.v('j13'), :a_field2, now() - interval '50 minutes',
+                                                 jsonb_build_object('payment_kind', 'final', 'amount', '1000',
+                                                                    'payment_mode_id', pg_temp.v('cash')))),
+          'applied', 'one more job is paid without a connection');
+select is(pg_temp.sync(:a_field2, pg_temp.change('start', pg_temp.v('j13'), :a_field2, now() - interval '40 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j13') - interval '1 hour'))),
+          'applied conflict', 'and started from an old view of it');
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j13'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j13')))),
+          'applied', 'the completion made from a newer view is applied');
+select is(pg_temp.tag_of(pg_temp.v('j13')), 'completed', 'and the job is completed');
+
+-- The same for notes: the third one was written after the phone had seen its own first one.
+insert into t values ('j14', pg_temp.offline_job('OF-000014'));
+select is(pg_temp.sync(:a_field2, pg_temp.change('note', pg_temp.v('j14'), :a_field2, now() - interval '40 minutes',
+                                                 jsonb_build_object('note', 'One', 'base_note', null)))
+          || ', ' || pg_temp.sync(:a_field2, pg_temp.change('note', pg_temp.v('j14'), :a_field2, now() - interval '30 minutes',
+                                                 jsonb_build_object('note', 'Two', 'base_note', null)))
+          || ', ' || pg_temp.sync(:a_field2, pg_temp.change('note', pg_temp.v('j14'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('note', 'Three', 'base_note', 'One'))),
+          'applied, applied, applied', 'three notes of one person, the last from a newer view, are all applied');
+select is((select proof_note from public.jobs where id = pg_temp.v('j14')), 'Three', 'and the last one stays');
+
+-- A note nobody is known for (older than the History of words) is somebody else's until shown otherwise.
+insert into t values ('j15', pg_temp.offline_job('OF-000015'));
+insert into t2 select k, stage_changed_at from t join public.jobs j on j.id = t.v where k = 'j15';
+select is(pg_temp.sync(:a_field2, pg_temp.change('payment', pg_temp.v('j15'), :a_field2, now() - interval '30 minutes',
+                                                 jsonb_build_object('payment_kind', 'final', 'amount', '1000',
+                                                                    'payment_mode_id', pg_temp.v('cash')))),
+          'applied', 'one more is paid');
+alter table public.jobs disable trigger jobs_value_changes;
+update public.jobs set proof_note = 'From long ago' where id = pg_temp.v('j15');
+alter table public.jobs enable trigger jobs_value_changes;
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j15'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j15'),
+                                                                    'proof_note', 'Given at the door'))),
+          'applied conflict', 'it is replaced');
+select is((select overwritten_value ->> 'note' from public.offline_conflicts where job_id = pg_temp.v('j15')), 'From long ago',
+          'and kept for review');
+
+-- A note of somebody else that is OLDER than the completion loses, and is kept for review too.
+insert into t values ('j11', pg_temp.offline_job('OF-000011'));
+insert into t2 select k, stage_changed_at from t join public.jobs j on j.id = t.v where k = 'j11';
+select is(pg_temp.sync(:a_field2, pg_temp.change('payment', pg_temp.v('j11'), :a_field2, now() - interval '30 minutes',
+                                                 jsonb_build_object('payment_kind', 'final', 'amount', '1000',
+                                                                    'payment_mode_id', pg_temp.v('cash')))),
+          'applied', 'a fifth job is paid without a connection');
+select pg_temp.login_as(:a_owner);
+update public.jobs set proof_note = 'Desk: ring twice' where id = pg_temp.v('j11');
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j11'), :a_field2, now(),
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j11'),
+                                                                    'proof_note', 'Rang twice, given'))),
+          'applied conflict', 'a completion later than the desk''s note is applied');
+select is((select string_agg(change_kind || ' ' || (overwritten_value ->> 'note') || ' > ' || (winning_value ->> 'note'), '; ')
+           from public.offline_conflicts where job_id = pg_temp.v('j11')),
+          'note Desk: ring twice > Rang twice, given', 'the older note of the desk is kept for review');
+select is((select proof_note from public.jobs where id = pg_temp.v('j11')), 'Rang twice, given', 'the later one is on the job');
+
+-- The desk cleared the note after the completion: the phone's words are the only proof, so they stay.
+insert into t values ('j12', pg_temp.offline_job('OF-000012'));
+insert into t2 select k, stage_changed_at from t join public.jobs j on j.id = t.v where k = 'j12';
+select is(pg_temp.sync(:a_field2, pg_temp.change('payment', pg_temp.v('j12'), :a_field2, now() - interval '30 minutes',
+                                                 jsonb_build_object('payment_kind', 'final', 'amount', '1000',
+                                                                    'payment_mode_id', pg_temp.v('cash')))),
+          'applied', 'a sixth job is paid without a connection');
+select pg_temp.login_as(:a_owner);
+update public.jobs set proof_note = 'Wrong order' where id = pg_temp.v('j12');
+update public.jobs set proof_note = null where id = pg_temp.v('j12');
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j12'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j12'),
+                                                                    'proof_note', 'Left with the guard'))),
+          'applied conflict', 'after a clearing by the desk the completion is applied');
+select is(pg_temp.tag_of(pg_temp.v('j12')) || ', ' || (select proof_note from public.jobs where id = pg_temp.v('j12')),
+          'completed, Left with the guard', 'with the phone''s note as the proof');
+
+-- The small questions behind this are nobody's own door.
+select is((select count(*) from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in
+            ('offline_own_stage', 'offline_others_note', 'offline_own_note', 'offline_replaces_others_note', 'offline_note_value')
+            and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))),
+          0::bigint, 'nobody can call the helpers directly');
+-- The phone's own earlier words, put back by the desk, are the desk's note.
+select is(pg_temp.sync(:a_field2, pg_temp.change('note', pg_temp.v('j7'), :a_field2, now() - interval '30 minutes',
+                                                 jsonb_build_object('note', 'Nobody home', 'base_note', null))),
+          'applied', 'a note is written without a connection');
+insert into public.job_value_changes (tenant_id, branch_id, job_id, what, old_value, new_value, created_at, created_by)
+select tenant_id, branch_id, id, 'proof_note', 'Something else', 'Nobody home', now() + interval '1 second',
+       'd1c00000-0000-4000-8000-000000000001' from public.jobs where id = pg_temp.v('j7');
+select is(pg_temp.sync(:a_field2, pg_temp.change('note', pg_temp.v('j7'), :a_field2, now() - interval '10 minutes',
+                                                 jsonb_build_object('note', 'Nobody home, called twice', 'base_note', null))),
+          'overwritten conflict', 'after the desk wrote the same words, an older note of the phone goes to the review');
+
+-- Somebody else's start on another phone is not the person's own.
+insert into t values ('j8', pg_temp.offline_job('OF-000008'));
+insert into t2 select k, stage_changed_at from t join public.jobs j on j.id = t.v where k = 'j8';
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, is_lead_worker, created_by)
+select j.tenant_id, j.id, 'd1c00000-0000-4000-8000-000000000006', 'accompanying', false, j.created_by
+from public.jobs j where j.id = pg_temp.v('j8');
+select is(pg_temp.sync(:a_field1, pg_temp.change('start', pg_temp.v('j8'), :a_field1, now() - interval '40 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j8')))),
+          'applied', 'a colleague starts a shared job without a connection');
+select is(pg_temp.sync(:a_field2, pg_temp.change('complete', pg_temp.v('j8'), :a_field2, now() - interval '20 minutes',
+                                                 jsonb_build_object('base_stage_changed_at', pg_temp.seen('j8')))),
+          'overwritten conflict', 'the change of another person that arrived later is still reviewed');
+
+-- ---------------------------------------------------------------------------------------------
+-- 7b. A read-only (overdue) company (DL-5264): the door takes nothing and writes nothing, so the
+-- phone keeps the change; once the company can save again, the same change is saved as it was made.
+-- ---------------------------------------------------------------------------------------------
+insert into t values ('ro', pg_temp.offline_job('OF-000091'));
+create temp table ro_change as
+select 1 as n, pg_temp.change('start', pg_temp.v('ro'), :a_field2, now() - interval '30 minutes',
+                              jsonb_build_object('base_stage_changed_at', (select stage_changed_at from public.jobs where id = pg_temp.v('ro')))) as c
+union all
+select 2, pg_temp.change('payment', pg_temp.v('ro'), :a_field2, now() - interval '20 minutes',
+                         jsonb_build_object('payment_kind', 'final', 'amount', '400', 'payment_mode_id', pg_temp.v('cash')));
+create temp table ro_before as
+select (select count(*) from public.offline_changes) as changes, (select count(*) from public.offline_conflicts) as conflicts,
+       (select count(*) from public.payments) as payments;
+update public.tenant_subscriptions set status = 'read_only' where tenant_id = :tenant_a;
+select is((select string_agg(pg_temp.sync(:a_field2, c), ',' order by n) from ro_change), 'company_read_only,company_read_only',
+          'a read-only company saves no start and no payment of a phone, and says why');
+select ok(pg_temp.tag_of(pg_temp.v('ro')) <> 'in_progress', 'the job has not moved');
+select is((select (select count(*) from public.offline_changes) - changes || ' ' || (select count(*) from public.offline_conflicts) - conflicts
+                  || ' ' || (select count(*) from public.payments) - payments from ro_before), '0 0 0',
+          'nothing is written: no receipt that would make the phone drop it');
+update public.tenant_subscriptions set status = 'active' where tenant_id = :tenant_a;
+select is((select pg_temp.sync(:a_field2, c) from ro_change where n = 1), 'applied', 'when it can save again, the same start is saved');
+select is((select pg_temp.sync(:a_field2, c) from ro_change where n = 2), 'applied', 'and the same payment');
+select is((select pg_temp.sync(:a_field2, c) from ro_change where n = 2), 'applied repeated', 'sent twice, it is still one payment');
+select is((select count(*) || ' ' || sum(amount)::numeric(12,2) from public.payments where job_id = pg_temp.v('ro')), '1 400.00',
+          'the money is recorded once');
+select is(pg_temp.tag_of(pg_temp.v('ro')), 'in_progress', 'the job is started');
 
 -- ---------------------------------------------------------------------------------------------
 -- 8. Receipts never change; the switch off again stops new changes.

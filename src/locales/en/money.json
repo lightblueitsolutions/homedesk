@@ -290,6 +290,7 @@
     "edit_window_closed": "This job can no longer be edited.",
     "has_invoice": "This job already has invoice rows.",
     "invoice_number_required": "Type the invoice number.",
+    "company_read_only": "HomeDesk is read-only for your company now, so no money can be recorded. Tell your Owner or manager.",
     "job_ended": "This job is completed or cancelled. Use a correction.",
     "mode_inactive": "This payment mode is switched off or not available yet.",
     "mode_invalid": "Choose a payment mode.",

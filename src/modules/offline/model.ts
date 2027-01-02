@@ -237,7 +237,8 @@ export function syncPayload(b: Record<string, unknown>): Record<string, unknown>
 
 /**
  * Answers that stop the queue without losing anything: the change stays on the phone and is sent
- * again later (the company switched offline mode off, or the person must sign in again).
+ * again later (the company switched offline mode off or is read-only, or the person must sign in
+ * again).
  */
 export const KEEP_AND_STOP = [
   "offline_off",
@@ -245,7 +246,26 @@ export const KEEP_AND_STOP = [
   "signed_out",
   "forbidden",
   "not_yours",
+  "company_read_only",
+  "company_suspended",
+  "module_off",
 ] as const;
+
+/**
+ * Is this answer about the moment, not about the change? Then the change stays on the phone. The
+ * door says 401 and 403 only for the person's sign-in and the company's state, so every such
+ * answer keeps it, also one with a reason this phone has never heard of (DL-5264).
+ */
+export function keepsChange(status: number, key: string): boolean {
+  return (
+    status >= 500 ||
+    status === 401 ||
+    status === 403 ||
+    status === 429 ||
+    key === "failed" ||
+    (KEEP_AND_STOP as readonly string[]).includes(key)
+  );
+}
 
 /**
  * A payment the server refused without keeping any record of it (no receipt, no review row): the
@@ -275,6 +295,9 @@ export const OFFLINE_ERROR_KEYS = [
   "not_yours",
   "signed_out",
   "forbidden",
+  "company_read_only",
+  "company_suspended",
+  "module_off",
   "photo_failed",
   "proof_needed",
   "amount_invalid",
