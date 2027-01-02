@@ -856,8 +856,10 @@ begin
                                          requested_on, status, request_key)
     values (v_t, v_branch, v_link, v_ws, '919700000001', v_cust, v_job.id, app.tenant_today(v_t) + 1, 'job_created', gen_random_uuid());
     insert into public.appointment_slots (tenant_id, branch_id, workspace_id, slot_starts_at, slot_ends_at, job_id, created_by)
-    values (v_t, v_branch, v_ws, date_trunc('hour', now()) + interval '1 day', date_trunc('hour', now()) + interval '25 hours',
-            v_job.id, v_owner);
+    -- Tomorrow from 12:00 to 13:00 by the company's clock: inside the opening hours at whatever hour the tests run.
+    select v_t, v_branch, v_ws, (app.tenant_today(v_t) + 1 + time '12:00') at time zone ts.time_zone,
+           (app.tenant_today(v_t) + 1 + time '13:00') at time zone ts.time_zone, v_job.id, v_owner
+    from public.tenant_settings ts where ts.tenant_id = v_t;
 
     insert into public.complaints (tenant_id, branch_id, complaint_number, customer_id, job_id, category_id, description,
                                    assigned_staff_id, created_by)
