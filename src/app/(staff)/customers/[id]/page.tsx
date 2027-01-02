@@ -28,6 +28,7 @@ import { GiftsCard } from "@/modules/vouchers/ui/Gifts";
 import { VipCard } from "@/modules/vouchers/ui/Vip";
 import { loadCustomerMemberships } from "@/modules/memberships/server/data";
 import {
+  cancelMembershipSale,
   extendMembership,
   sellMembership,
   shareWallet,
@@ -225,6 +226,7 @@ async function MembershipsSection({ customerId }: { customerId: string }) {
       actions={{
         sell: data.may_sell ? sellMembership : null,
         extend: data.may_extend ? extendMembership : null,
+        cancelSale: data.may_cancel ? cancelMembershipSale : null,
         share: shareWallet,
       }}
     />

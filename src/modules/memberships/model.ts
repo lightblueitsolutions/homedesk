@@ -30,6 +30,9 @@ export const MEMBERSHIP_ERRORS = [
   "visit_none_left",
   "visit_not_used",
   "extend_date_invalid",
+  "membership_used",
+  "membership_cancelled",
+  "membership_mode_off",
 ] as const;
 export type MembershipErrorKey = (typeof MEMBERSHIP_ERRORS)[number];
 const KNOWN = new Set<string>(MEMBERSHIP_ERRORS);
@@ -115,6 +118,14 @@ export interface SoldMembership {
   prepaid_amount: number | null;
   prepaid_left: number | null;
   price: number;
+  /** The sale was cancelled (DL-6040): when, and the reason that was given. */
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  /** Every visit and the whole balance are still there. */
+  is_unused: boolean;
+  /** For the Owner: how the sale was paid, and at which location. */
+  paid?: Array<{ mode: string; amount: number }>;
+  branch?: string | null;
   workspaces: string[];
 }
 
@@ -123,6 +134,7 @@ export interface CustomerMemberships {
   memberships: SoldMembership[];
   may_sell: boolean;
   may_extend: boolean;
+  may_cancel: boolean;
   may_share: boolean;
   packages: {
     id: string;

@@ -9881,3 +9881,10 @@ Question: Three rules of standard 8.1 add work or trouble here without making Ho
 Decision: No, they are written exceptions, listed in docs/pre-pilot-checklist.md. (1) §8.12 to §8.14: no settings lists for number series, reasons and letterheads until a company asks for one. Order numbers already run without gaps, and staff type their reasons. (2) §1.3: no single checking library. Every save is checked on the server and once more in the database. (3) §1.4: 600 requests a minute for each internet address, not 100, because a whole office shares one address. The limit of 30 sign-in tries stays.
 Decided by: Ibrahim, 27 Dec 2026, 9:38 AM IST, option "Accept all three" on decision card cmsg_018iPxArNKZrka8CPzWioQG1Vmxhs4cpwo717BAH9EjLiG
 Tier: A · Affects: docs/pre-pilot-checklist.md · Supersedes: none
+
+## DL-6040 · 27 Dec 2026
+
+Question: What can the Owner do with a membership package that was sold by mistake?
+Decision: Cancel the sale, with a reason, while nothing of the package is used and it has not ended (Phase 3 section 6.2 names no way back). Each payment of the sale gets a correction for the whole amount, in the same payment mode and at the same location, on the first day that is still open there: money lines are never edited. The prepaid balance goes out with an entry of its own, and the package stops at once. A sale is cancelled once and never started again: the package is sold again instead. If a visit or an amount is used, that is given back first. The Owner only; the AI connection cannot do it. HomeDesk moves no money, so the page says to give it back by hand.
+Decided by: Ibrahim, 27 Dec 2026, on decision card cmsg_018iPxArNKZrka8CPzWioQG1Y3zixb89QvFx2ZdbBmMtkA, option "Approve all five"
+Tier: C (money) · Card: TC-P22M13-06 · Affects: customer_memberships, membership_entries, wallet_entries, payments, month-end statement, day-end close · Supersedes: none

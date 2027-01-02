@@ -508,7 +508,8 @@
       "prepaid_credit": "Prepaid money added",
       "prepaid_spend": "Prepaid money used",
       "prepaid_return": "Prepaid money given back",
-      "prepaid_expire": "Prepaid money expired"
+      "prepaid_expire": "Prepaid money expired",
+      "prepaid_cancel": "Prepaid money taken out, sale cancelled"
     },
     "points_kind": {
       "earn": "Earned",

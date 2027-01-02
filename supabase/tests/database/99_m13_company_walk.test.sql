@@ -141,6 +141,10 @@ select is((select string_agg(t || ' ' || what || ' ' || a, ', ' order by t) from
 -- show them in any order. An answer is compared by everything it says, not by that order.
 create function pg_temp.said(p text) returns text language sql immutable as
 $$ select string_agg(x, ',' order by x collate "C") from regexp_split_to_table(p, '[][{},]') x $$;
+-- A person's list shows their last 30 sign-ins, and this walk makes thousands in that one moment. Whether the one
+-- in use is among the 30 is chance, so its mark is left out of the comparison; the rest of the list is compared.
+create function pg_temp.any_sign_in(p_f text, p text) returns text language sql immutable as
+$$ select case when p_f = 'my_sign_ins' then replace(p, ',t,f)', ',f,f)') else p end $$;
 create temp table alone (n integer, a text);
 set local session_replication_role = replica;
 do $$
@@ -154,7 +158,7 @@ end;
 $$;
 set local session_replication_role = origin;
 insert into alone select c.n, pg_temp.answer((select owner from sides where who = 'first'), c.q) from calls c;
-select is((select string_agg(distinct a.f || ' (' || a.arg || ')', ', ') from answers a join alone b using (n) where a.by_tenant = :tenant_a and pg_temp.said(a.a) <> pg_temp.said(b.a)
+select is((select string_agg(distinct a.f || ' (' || a.arg || ')', ', ') from answers a join alone b using (n) where a.by_tenant = :tenant_a and pg_temp.said(pg_temp.any_sign_in(a.f, a.a)) <> pg_temp.said(pg_temp.any_sign_in(a.f, b.a))
              and a.f not in ('access_sessions', 'my_sessions', 'access_sign_in_overview')), null, -- every question of this walk is a new sign-in, and these three show it
          
           'and every answer, totals too, is the same when the other company has nothing at all');

@@ -19,8 +19,14 @@ vi.mock("@/core/auth/request", () => ({ visitorIp: () => "198.18.0.1" }));
 vi.mock("@/core/auth/sign-in", () => ({ currentSessionId: async () => "session" }));
 vi.mock("@/core/auth/supabase", () => ({ serverKeyClient: () => ({ rpc }) }));
 
-const { extendMembership, membershipVisit, savePackage, sellMembership, shareWallet } =
-  await import("./actions");
+const {
+  cancelMembershipSale,
+  extendMembership,
+  membershipVisit,
+  savePackage,
+  sellMembership,
+  shareWallet,
+} = await import("./actions");
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const lastArgs = () => (rpc.mock.calls.at(-1) as unknown as [string, Record<string, unknown>])[1];
@@ -115,6 +121,21 @@ describe("membership actions", () => {
     });
     await membershipVisit({ jobId: id(1), requestKey: id(2), give: true, reason: "Wrong job" });
     expect(lastArgs()).toMatchObject({ p_action: "return_visit" });
+  });
+  it("cancels a sale only with a reason", async () => {
+    expect(
+      await cancelMembershipSale({ membershipId: id(1), reason: " ", requestKey: id(2) }),
+    ).toEqual({ ok: false, errors: ["reason_required"] });
+    expect(rpc).not.toHaveBeenCalled();
+    await cancelMembershipSale({
+      membershipId: id(1),
+      reason: "Wrong person",
+      requestKey: id(2),
+    });
+    expect(lastArgs()).toMatchObject({
+      p_action: "cancel_sale",
+      p_args: { membership_id: id(1), reason: "Wrong person" },
+    });
   });
   it("extends with a date and a reason", async () => {
     expect(
