@@ -1,0 +1,5 @@
+# Approvals: a money page says when it could not be read (P22-M10)
+
+No card was pressed for this. It is recorded under Ibrahim's standing rule of 27 December 2026 (message cmsg_018iPxArNKZrka8CPzWioQG18aF7RMwG6c2UkFCCvZ9j1X): a money change is merged when it is ready if the decision is already made and does not change. The decisions are his: a company sets its own amounts for referrals, the automatic VIP level and the day-end alert, and the incentive calculator shows in live time what the chosen numbers pay (his words of 23 November 2026). Every amount, every rule, who may see it and who may change it stay as they are. The change only keeps the pages to those decisions when an answer is missing or comes late. The database does not change and no stored row changes. He has not looked at this himself. Each point has a test that failed before the repair.
+
+TC-P22M10-06 · Approved · 27 Dec 2026 · standing rule: money pages say when they could not be read instead of showing zero or a standard value; the calculator follows the amount in the box
